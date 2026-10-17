@@ -29,7 +29,7 @@
 // deadline.
 
 import { describe, it, expect } from 'vitest'
-import { readFileSync } from 'fs'
+import { readFileSync, readdirSync } from 'fs'
 import { resolve } from 'path'
 
 import { leagueTableDeadlineMovedTemplate } from '@/lib/email/templates'
@@ -478,10 +478,13 @@ describe('the admin form no longer promises a frozen deadline', () => {
 })
 
 // =============================================================
-// Migration 114 is where the LIVE deadline rule now is. 104, 107, 109 and 110
+// Migration 114 is where the deadline rule was WRITTEN. 104, 107, 109 and 110
 // above are the history that produced it, and the assertions that describe a
 // frozen deadline are assertions about those FILES — migrations are append-only,
 // so they stay true and must not be edited to match the new rule.
+//
+// ⚠ It is not where the live rule is. 143 replaced the function after it, and
+// 192 replaced it again. The block after this one checks whichever file is last.
 // =============================================================
 describe('migration 114 — the deadline reopens', () => {
   it('removes the freeze', () => {
@@ -525,6 +528,64 @@ describe('migration 114 — the deadline reopens', () => {
     // the reasoning survives next to the code that permits it.
     expect(m114).toMatch(/re-?hides/i)
     expect(m114).toMatch(/disclosure gate/i)
+  })
+})
+
+// =============================================================
+// THE FILE THAT RUNS. Every block above checks one migration's FILE, and every
+// one of them stayed true while production ran something else: 143 rebuilt
+// this function from 077's text and quietly put the freeze back, from
+// 2026-09-12 until 192 (see 192's header). None of the assertions was about the
+// LAST file to replace the function, so nothing failed.
+//
+// This one is. It takes the highest-numbered migration that replaces
+// enforce_league_mode_immutable, which is what a fresh apply leaves in place,
+// and requires every rule to be in it. The next migration to replace the
+// function has to restate all of them, or this fails.
+// =============================================================
+const latestTrigger = (() => {
+  const dir = resolve(process.cwd(), 'lib/migrations')
+  const files = readdirSync(dir)
+    .filter((f) => /^\d+_.*\.sql$/.test(f))
+    .sort((a, b) => parseInt(a, 10) - parseInt(b, 10))
+    .map((file) => ({ file, src: readFileSync(resolve(dir, file), 'utf8') }))
+    .filter(({ src }) => src.includes('CREATE OR REPLACE FUNCTION public.enforce_league_mode_immutable'))
+  const { file, src } = files[files.length - 1]
+  const fn = src.slice(src.lastIndexOf('CREATE OR REPLACE FUNCTION public.enforce_league_mode_immutable'))
+  return { file, body: fn.slice(0, fn.indexOf('$fn$;')) }
+})()
+
+describe(`the latest trigger (${latestTrigger.file}) keeps every rule`, () => {
+  const { body } = latestTrigger
+
+  it('lets a deadline move, including after it has passed (104, 114)', () => {
+    // 077's freeze, which 143 restored by accident.
+    expect(codeOnly(body)).not.toMatch(/league_table_lock_at is fixed/)
+    // 109's freeze, which 110 kept and 114 removed.
+    expect(codeOnly(body)).not.toMatch(/now\(\)\s*>=\s*OLD\.league_table_lock_at/)
+    expect(codeOnly(body)).not.toMatch(/It cannot be reopened/)
+  })
+
+  it('never into the past (104)', () => {
+    expect(body).toMatch(/NEW\.league_table_lock_at <= now\(\)/)
+    expect(body).toMatch(/a table deadline cannot be set in the past/)
+  })
+
+  it('a move re-arms the reminder (107)', () => {
+    expect(body).toMatch(/NEW\.table_deadline_reminder_sent_at := NULL/)
+  })
+
+  it('league_mode stays immutable (077)', () => {
+    expect(body).toMatch(/league_mode is fixed at pool creation/)
+  })
+
+  it('league_start_matchweek stays immutable once set (143)', () => {
+    expect(body).toMatch(/OLD\.league_start_matchweek IS NOT NULL/)
+    expect(body).toMatch(/league_start_matchweek is fixed at pool creation/)
+  })
+
+  it('brings back no reveal stamp (110)', () => {
+    expect(codeOnly(body)).not.toMatch(/league_table_revealed_at/)
   })
 })
 
