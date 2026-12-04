@@ -129,8 +129,9 @@ function LockCard() {
           picks. You cannot work ahead, and nobody else can either.
         </Step>
         <Step n="2">
-          <strong>It locks at the first kickoff.</strong> Not at a time somebody set — at the
-          moment the first match of that matchweek starts.
+          <strong>It locks an hour before the first kickoff.</strong> Not at a time somebody
+          set — an hour before the first match of that matchweek starts. Everyone&rsquo;s picks
+          show at that moment.
         </Step>
         <Step n="3">
           <strong>The next one opens on its own.</strong> As soon as a matchweek locks, the

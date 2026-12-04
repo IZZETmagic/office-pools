@@ -128,19 +128,19 @@ export function leagueModeInfo(mode: LeagueMode, depth: LeagueDepth): LeagueMode
           : 'Members call the result of every fixture, one matchweek at a time.',
         description: scores
           ? 'Every matchweek, members put a scoreline on all ten fixtures. Picks open one ' +
-            'matchweek at a time and lock at that matchweek’s first kickoff — there is no ' +
+            'matchweek at a time and lock an hour before that matchweek’s first kickoff — there is no ' +
             'single season deadline, and nobody can work ahead. Each fixture is scored on a ' +
             'tier: the exact score is worth most, then the right winner with the right goal ' +
             'difference, then just the right winner. The next matchweek opens on its own the ' +
             'moment the last one locks.'
           : 'Every matchweek, members call all ten fixtures Home, Draw or Away. Picks open one ' +
-            'matchweek at a time and lock at that matchweek’s first kickoff — there is no ' +
+            'matchweek at a time and lock an hour before that matchweek’s first kickoff — there is no ' +
             'single season deadline, and nobody can work ahead. Every fixture is worth the ' +
             'same, so there is nothing to gain from a bolder call than the one you believe. ' +
             'The next matchweek opens on its own the moment the last one locks.',
         points: [
           'One matchweek at a time — you cannot pick ahead.',
-          'Locks at the first kickoff of the matchweek, automatically.',
+          'Locks an hour before the matchweek’s first kickoff, automatically.',
           scores
             ? 'Exact score, right margin, or right winner — only the best tier counts.'
             : 'Every fixture is worth the same.',

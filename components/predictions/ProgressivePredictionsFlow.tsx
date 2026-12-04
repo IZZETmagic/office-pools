@@ -671,7 +671,7 @@ export default function ProgressivePredictionsFlow({
           </p>
           <p className="text-neutral-400 text-xs mt-1">
             {isMatchweekKey(selectedRound)
-              ? 'Opens as soon as the previous matchweek locks, at its first kickoff.'
+              ? 'Opens as soon as the previous matchweek locks, an hour before its first kickoff.'
               : 'Available after the previous round completes.'}
           </p>
         </div>

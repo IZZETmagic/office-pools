@@ -125,8 +125,8 @@ export function LeagueHowToPlayTab({ poolName, maxEntries, mode, depth }: Props)
                   ? 'Put a score on all the fixtures in the matchweek.'
                   : 'Tap the home win, the draw or the away win for each fixture.'}
               </Step>
-              <Step number={3} title="Change your mind until kickoff">
-                Picks stay editable until the matchweek locks.
+              <Step number={3} title="Change your mind until it locks">
+                Picks stay editable until the matchweek locks, an hour before its first kickoff.
               </Step>
               {isShowdown && (
                 <Step number={4} title="Check who you have drawn">
@@ -163,8 +163,8 @@ export function LeagueHowToPlayTab({ poolName, maxEntries, mode, depth }: Props)
           ) : (
             <>
               <p>
-                There is <strong>no single season deadline</strong>. Each matchweek locks at its
-                own first kickoff, and the next one opens by itself the moment it does.
+                There is <strong>no single season deadline</strong>. Each matchweek locks an hour
+                before its own first kickoff, and the next one opens by itself the moment it does.
               </p>
               <p>
                 That is handled automatically — nobody has to open or close anything, and the

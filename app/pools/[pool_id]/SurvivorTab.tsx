@@ -237,7 +237,7 @@ export default function SurvivorTab({
           // derived live — the two-state contract from migration 115.
           { round_id: round.round_id, entry_id: entryId, matchweek_number: currentMatchweek, club_id: clubId, result: null, fixture_id: null },
         ])
-        setMessage({ kind: 'ok', text: 'Locked in. You can change it until the first kick-off.' })
+        setMessage({ kind: 'ok', text: 'Locked in. You can change it until an hour before the first kick-off.' })
       }
     } catch {
       setMessage({ kind: 'error', text: 'That did not save — check your connection and try again.' })
@@ -925,7 +925,7 @@ function Fixture({ game }: { game: LmsPickFixture | null }) {
  */
 function verdictLine(game: LmsPickFixture | null, opts: { changeable?: boolean } = {}): string {
   const yetToPlay = opts.changeable
-    ? 'They have to win. A draw is not enough — you can change it until the first kick-off.'
+    ? 'They have to win. A draw is not enough — you can change it until an hour before the first kick-off.'
     : 'They have to win. A draw is not enough.'
   if (!game) {
     return 'They have no game this matchweek, so you go through — you cannot be beaten by a match that was not played.'

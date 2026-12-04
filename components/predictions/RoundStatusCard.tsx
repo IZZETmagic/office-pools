@@ -272,7 +272,7 @@ export function RoundStatusCard({
 
                  "Locks in" rather than "Deadline" because it is the verb the
                  rest of the product uses for this exact moment — the Scoring
-                 Rules screen says "It locks at the first kickoff", and the
+                 Rules screen says "It locks an hour before the first kickoff", and the
                  locked matchweek says "Opens as soon as the previous matchweek
                  locks". One word, one meaning, everywhere.
 
