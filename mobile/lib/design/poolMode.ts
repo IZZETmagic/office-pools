@@ -119,6 +119,33 @@ export function getModeName(mode: string | null | undefined, leagueMode?: string
 }
 
 /**
+ * Full labels, for surfaces with room to spell the mode out — the pool
+ * detail's header. Mirrors `MODE_LONG_NAME` / `LEAGUE_LONG_NAME` /
+ * `getModeLongName` in lib/design/poolMode.ts, word for word; pinned by
+ * lib/design/__tests__/poolModeLongName.mirror.test.ts.
+ */
+const MODE_LONG_NAME: Record<string, string> = {
+  full_tournament: 'Full Tournament',
+  progressive: 'Progressive',
+  bracket_picker: 'Bracket Picker',
+};
+
+const LEAGUE_LONG_NAME: Record<LeagueMode, string> = {
+  pickem: 'Matchweek Pick’em',
+  showdown: 'Showdown',
+  last_man_standing: 'Last Man Standing',
+  table: 'Predict the Table',
+};
+
+export function getModeLongName(mode: string | null | undefined, leagueMode?: string | null): string {
+  if (isLeaguePoolMode(mode)) {
+    return isLeagueMode(leagueMode) ? LEAGUE_LONG_NAME[leagueMode] : 'League';
+  }
+  if (typeof mode === 'string' && isPoolMode(mode)) return MODE_LONG_NAME[mode];
+  return 'Pool';
+}
+
+/**
  * Which of the seven identity colours a pool takes.
  *
  * Same fallbacks the web uses: a league pool with no `league_mode` reads as

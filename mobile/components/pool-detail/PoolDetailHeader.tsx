@@ -4,20 +4,14 @@ import { Image, Share, Text as RNText, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, Text, Pressable } from '@/components/ui';
+import { getModeChip, getModeLongName } from '@/lib/design/poolMode';
 import type { PoolDetailInfo } from '@/lib/usePoolDetail';
 import { fontFamilies, useTheme, withOpacity } from '@/theme';
 
-const MODE_LABEL: Record<string, string> = {
-  full_tournament: 'Full Tournament',
-  progressive: 'Progressive',
-  bracket_picker: 'Bracket',
-};
-
-const MODE_COLOR: Record<string, string> = {
-  full_tournament: '#3B6EFF',
-  progressive: '#059669',
-  bracket_picker: '#D97706',
-};
+// ⚠ The mode's name and colour come from lib/design/poolMode, the module the
+// pool card's pill uses. This file used to hold its own three-entry tables
+// (the World Cup's bracket modes only), so every league pool's header read
+// "Pool" in the primary blue — whichever of the four games it was.
 
 function brandHex(hex: string | null): string | null {
   if (!hex) return null;
@@ -41,12 +35,10 @@ type PoolDetailHeaderProps = {
 export function PoolDetailHeader({ pool }: PoolDetailHeaderProps) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const modeLabel = pool.predictionMode ? MODE_LABEL[pool.predictionMode] ?? 'Pool' : 'Pool';
+  const modeLabel = getModeLongName(pool.predictionMode, pool.leagueMode);
   const brandColor = brandHex(pool.brandColor);
   const isBranded = Boolean(pool.brandName && brandColor);
-  const modeColor = pool.predictionMode
-    ? MODE_COLOR[pool.predictionMode] ?? theme.colors.primary
-    : theme.colors.primary;
+  const modeChip = getModeChip(pool.predictionMode, pool.leagueMode, theme.mode === 'dark');
 
   async function handleShare() {
     const url = `https://sportpool.io/join/${pool.poolCode}`;
@@ -329,14 +321,14 @@ export function PoolDetailHeader({ pool }: PoolDetailHeaderProps) {
               paddingHorizontal: theme.spacing.sm,
               paddingVertical: 3,
               borderRadius: theme.radii.pill,
-              backgroundColor: withOpacity(modeColor, 0.1),
+              backgroundColor: withOpacity(modeChip.base, modeChip.tint),
             }}
           >
             <RNText
               style={{
                 fontFamily: fontFamilies.semibold,
                 fontSize: 11,
-                color: modeColor,
+                color: modeChip.ink,
               }}
             >
               {modeLabel}
