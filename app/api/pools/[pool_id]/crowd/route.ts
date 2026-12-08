@@ -32,28 +32,28 @@ export type PoolCrowdResponse = {
   aggregate: MatchPredictionAggregate[]
 }
 
-function readCrowdCached(poolId: string): Promise<MatchPredictionAggregate[]> {
-  return unstable_cache(
-    async () => {
-      const admin = createAdminClient()
-      const { data } = await admin.rpc('pool_match_prediction_accuracy', {
-        p_pool_id: poolId,
-        p_submitted_only: true,
-      })
-      return (data ?? []) as MatchPredictionAggregate[]
-    },
-    ['pool-crowd-aggregate', poolId],
-    { tags: [poolBulkCacheTag(poolId)], revalidate: POOL_CACHE_TTL_SECONDS },
-  )()
-}
-
-async function readCrowdUncached(poolId: string): Promise<MatchPredictionAggregate[]> {
+/**
+ * ⚠ THROWS on a database error, and must. It used to read `const { data }`,
+ * dropping the error and returning `[]` — and `unstable_cache` then kept that
+ * empty answer for POOL_CACHE_TTL_SECONDS (45 s), for everyone in the pool. A
+ * thrown read is not cached, so the next request simply asks again.
+ */
+async function readCrowd(poolId: string): Promise<MatchPredictionAggregate[]> {
   const admin = createAdminClient()
-  const { data } = await admin.rpc('pool_match_prediction_accuracy', {
+  const { data, error } = await admin.rpc('pool_match_prediction_accuracy', {
     p_pool_id: poolId,
     p_submitted_only: true,
   })
+  if (error) throw new Error(`pool_match_prediction_accuracy: ${error.message}`)
   return (data ?? []) as MatchPredictionAggregate[]
+}
+
+function readCrowdCached(poolId: string): Promise<MatchPredictionAggregate[]> {
+  return unstable_cache(
+    () => readCrowd(poolId),
+    ['pool-crowd-aggregate', poolId],
+    { tags: [poolBulkCacheTag(poolId)], revalidate: POOL_CACHE_TTL_SECONDS },
+  )()
 }
 
 async function handleGET(
@@ -77,11 +77,18 @@ async function handleGET(
     return NextResponse.json({ error: 'Not a member of this pool' }, { status: 403 })
   }
 
-  const aggregate = (await isPoolCacheEnabled())
-    ? await readCrowdCached(pool_id)
-    : await readCrowdUncached(pool_id)
-
-  return NextResponse.json({ aggregate } satisfies PoolCrowdResponse)
+  try {
+    const aggregate = (await isPoolCacheEnabled())
+      ? await readCrowdCached(pool_id)
+      : await readCrowd(pool_id)
+    return NextResponse.json({ aggregate } satisfies PoolCrowdResponse)
+  } catch (e) {
+    // The Form tab already shows a non-OK answer as "no crowd figures yet"
+    // (AnalyticsTab), so the screen is unchanged for this one load; the
+    // difference is that the next load retries instead of reading a cached [].
+    console.error(`[crowd] pool ${pool_id}:`, e instanceof Error ? e.message : e)
+    return NextResponse.json({ error: 'Could not read the crowd figures' }, { status: 500 })
+  }
 }
 
 export const GET = withPerfLogging('pools/crowd', handleGET)
