@@ -155,7 +155,7 @@ export type GroupStanding = {
 };
 
 const MATCH_SELECT = `
-  match_id, match_number, stage, group_letter, match_date, status, status_detail, original_match_date, venue,
+  match_id, tournament_id, match_number, stage, group_letter, match_date, status, status_detail, original_match_date, venue,
   home_team_id, away_team_id,
   home_score_ft, away_score_ft, home_score_pso, away_score_pso, live_minute, live_period, live_added,
   home_team_placeholder, away_team_placeholder,
@@ -612,7 +612,11 @@ export function useMatchDetail(matchId: string | undefined) {
 
       // 8. Group standings for group-stage matches.
       if (m.groupLetter) {
-        await loadGroupStandings(m.groupLetter, setGroupStandings);
+        await loadGroupStandings(
+          m.groupLetter,
+          (matchRow as { tournament_id?: string | null }).tournament_id ?? null,
+          setGroupStandings,
+        );
       } else {
         setGroupStandings([]);
       }
@@ -834,8 +838,18 @@ async function loadLeagueFacts(
 
 async function loadGroupStandings(
   groupLetter: string,
+  tournamentId: string | null,
   set: (standings: GroupStanding[]) => void,
 ) {
+  // ⚠ SCOPED TO THE MATCH'S TOURNAMENT. A group letter alone is not a group:
+  // "Group A" exists in every tournament with a group stage, and this read
+  // used to take every group-stage match with that letter, from any of them.
+  // Harmless while production held one such tournament (2026-12-08), and wrong
+  // the moment it holds a second. No tournament, no table — never a mixed one.
+  if (!tournamentId) {
+    set([]);
+    return;
+  }
   try {
     const { data: rows, error: err } = await supabase
       .from('matches')
@@ -844,6 +858,7 @@ async function loadGroupStandings(
           ' home_team:teams!matches_home_team_id_fkey(country_name, flag_url),' +
           ' away_team:teams!matches_away_team_id_fkey(country_name, flag_url)',
       )
+      .eq('tournament_id', tournamentId)
       .eq('stage', 'group')
       .eq('group_letter', groupLetter);
     if (err) throw err;
