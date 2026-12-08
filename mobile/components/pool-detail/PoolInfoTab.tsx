@@ -107,7 +107,10 @@ export function PoolInfoTab({ pool, matchweekDeadline = null }: Props) {
     setLeaveBusy(true);
     try {
       await leavePool(pool.poolId);
-      void fetch(`/api/pools/${pool.poolId}/recalculate`, { method: 'POST' });
+      // No client re-rank: /leave re-ranks on the server. A relative
+      // `fetch('/api/…/recalculate')` here never reached it (React Native has
+      // no origin to resolve it against), and would 403 if it did, since the
+      // caller is no longer a member.
       void refreshHomeData();
       router.replace('/(tabs)');
     } catch (err) {

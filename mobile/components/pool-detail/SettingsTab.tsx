@@ -292,10 +292,10 @@ export function SettingsTab({ pool, onSaved, onOpenScoring }: Props) {
     setStopParticipatingBusy(true);
     try {
       const result = await stopParticipating(pool.poolId);
-      // Recalculate ranks so remaining members' ranks re-settle
-      // without the now-deleted entries skewing the leaderboard. Same
-      // fire-and-forget pattern web's handleLeavePool uses.
-      void fetch(`/api/pools/${pool.poolId}/recalculate`, { method: 'POST' });
+      // ⚠ NO CLIENT RE-RANK. The server re-ranks inside /stop-participating
+      // (2026-12-08). The `fetch('/api/…/recalculate')` that used to sit here
+      // was a RELATIVE URL, which React Native cannot resolve, so it never
+      // reached the server. Don't reintroduce it (see /recalculate's header).
       // Refresh the home dashboard (your card's entry list shrinks)
       // and the in-screen pool detail (leaderboard re-renders without
       // your standings). usePoolEntries' realtime sub already removes

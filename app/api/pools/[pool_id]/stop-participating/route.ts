@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { requireAuth } from '@/lib/auth'
 import { createAdminClient } from '@/lib/supabase/server'
 import { retireEntries } from '@/lib/entries/retire'
+import { recalculatePool } from '@/lib/scoring'
 
 // POST /api/pools/:pool_id/stop-participating
 //
@@ -74,6 +75,24 @@ export async function POST(
 
   if (retireError) {
     return NextResponse.json({ error: retireError }, { status: 500 })
+  }
+
+  // Re-rank the pool now that these entries are off the leaderboard, so the
+  // others' ranks close the gap. Same as /leave (leave/route.ts).
+  //
+  // ⚠ THIS BELONGS HERE, NOT IN THE CLIENT. Until 2026-12-08 nothing re-ranked
+  // after stopping: the website never asked, and the app fired a RELATIVE
+  // `fetch('/api/pools/…/recalculate')`, which in React Native has no origin
+  // and never reaches the server (`void` hid the failure). The /recalculate
+  // route's own header says the client call is not to be reintroduced.
+  //
+  // Non-fatal: the entries HAVE been retired, and reporting otherwise would be
+  // wrong. A failure leaves ranks stale until the next scoring event.
+  if (retired > 0) {
+    const recalc = await recalculatePool({ poolId: pool_id })
+    if (!recalc.success) {
+      console.error(`[stop-participating] re-rank failed for pool ${pool_id}:`, recalc.error)
+    }
   }
 
   return NextResponse.json({ removed_entries: retired })
