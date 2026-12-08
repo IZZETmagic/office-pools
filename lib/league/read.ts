@@ -949,14 +949,24 @@ export async function readAllLeaguePredictions(
  * bounded per entry. This answers it for EVERY entry in a pool at once, which
  * is a different query shape — one round trip instead of one per member.
  *
+ * ## Newest means KICKED OFF last, not numbered last
+ *
+ * Ordered by `kicked_off_at`, with `fixture_number` only as the tie-break.
+ * `fixture_number` runs 1–380 through the season in FIXTURE-LIST order, and
+ * that is not the order the games are played: measured 2026-12-08, 13 of the
+ * Premier League's 38 matchweeks number their fixtures out of kickoff order, and
+ * a postponed game keeps the number of the week it was moved out of. Ordered by
+ * number, the dots of 40 of the 51 league entries in production were not the
+ * last five games those entries had played.
+ *
  * ## The 1,000-row cap is handled by ordering, not by hoping
  *
  * `league_match_scores` grows to (entries × fixtures) — 3,800 rows for a
  * ten-person pool by May, well past PostgREST's silent 1,000-row ceiling. So
- * this orders by `fixture_number DESC` and takes the top slice: the newest rows
- * are exactly the ones form needs, and truncation removes only ancient history
- * that would have been discarded anyway. A ten-entry pool still gets ~100
- * fixtures each, twenty times what it uses.
+ * this takes the newest slice: the newest rows are exactly the ones form needs,
+ * and truncation removes only ancient history that would have been discarded
+ * anyway. A ten-entry pool still gets ~100 fixtures each, twenty times what it
+ * uses. (It stops being enough at roughly 170 entries in one pool.)
  *
  * Returns oldest-first per entry, matching how the dots read left to right.
  *
@@ -978,8 +988,11 @@ export async function readLeagueFormByEntry(
 ): Promise<{ form: Map<string, string[]>; error: string | null }> {
   const { data, error } = await admin
     .from('league_match_scores')
-    .select('entry_id, score_type, fixture_number')
+    .select('entry_id, score_type, fixture_number, kicked_off_at')
     .eq('pool_id', poolId)
+    // nullsFirst: false — Postgres puts NULLs FIRST in a descending sort, which
+    // would make a row with no kickoff the "newest". None exist today.
+    .order('kicked_off_at', { ascending: false, nullsFirst: false })
     .order('fixture_number', { ascending: false })
     .limit(1000)
   if (error) return { form: new Map(), error: error.message }
