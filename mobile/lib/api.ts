@@ -810,6 +810,13 @@ export type ActivityFeedResponse = {
   seen_at?: string | null;
   /** v2 only. Cursor for the next (older) page; NULL at the end of the history. */
   next_before?: string | null;
+  /**
+   * The feed's "+XP" and badge rows, ALL TIME, built on the server from stored
+   * data (asked for with `xp=1`, first page only). Absent when the server
+   * predates it, or when any World Cup entry's XP events aren't stored yet —
+   * the app then builds them itself from `/analytics`, as before.
+   */
+  xp_items?: ActivityFeedItemRaw[];
 };
 
 /**
@@ -819,10 +826,13 @@ export type ActivityFeedResponse = {
  */
 export function fetchUserActivity(userId: string, before?: string | null) {
   const cursor = before ? `&before=${encodeURIComponent(before)}` : '';
+  // ⚠ `xp=1` is a capability flag too (recommendation 5, step 2): it asks the
+  // server for the feed's XP rows, so this build need not call `/analytics` once
+  // per entry. An older server ignores it and this build falls back.
   // ⚠ `crews=1` is a CAPABILITY FLAG, not a version: it asks for the crew cards this build can
   // answer (CrewNeedsCard). A server that predates Crews ignores it and answers v2 as before —
   // which is why this is not `v=3`, which an old server would answer with v1 and no Needs You.
-  return apiFetch<ActivityFeedResponse>(`/api/users/${userId}/activity?v=2&crews=1${cursor}`);
+  return apiFetch<ActivityFeedResponse>(`/api/users/${userId}/activity?v=2&crews=1&xp=1${cursor}`);
 }
 
 // ── Crews ────────────────────────────────────────────────────────────────────

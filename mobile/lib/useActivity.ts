@@ -306,6 +306,21 @@ async function fetchActivity(appUserId: string): Promise<ActivityFetch> {
   const res = await fetchUserActivity(appUserId);
   const items: ActivityItem[] = res.items.map(fromRaw);
 
+  // ⭐ THE SERVER'S XP ROWS WHEN IT SENDS THEM (recommendation 5, step 2). They
+  // are built from stored data, with the same ids and wording as the rows below,
+  // so nothing here needs to call `/analytics` once per entry — the busiest app
+  // route. Absent from an older server, or while any World Cup entry's XP events
+  // are not stored yet; then the phone builds them as it always has.
+  if (res.xp_items) {
+    return {
+      items,
+      xpItems: res.xp_items.map(fromRaw),
+      needsYou: res.needs_you ?? [],
+      seenAt: res.seen_at ?? null,
+      nextBefore: res.next_before ?? null,
+    };
+  }
+
   // XP gains still need membership data for entry context + timestamps.
   // Fetch the minimal slice required by appendXPEvents.
   const { data: rows, error } = await supabase
