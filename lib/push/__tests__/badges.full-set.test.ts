@@ -74,6 +74,7 @@ const analyticsRow = (badges: Array<{ id: string; earnedAt?: number }> | undefin
   last_five: ['exact', 'exact', 'no_pick', 'no_pick', 'no_pick'], current_streak: { type: 'hot', length: 2 },
   hit_rate: 100, total_completed: 2, exact_count: 2, contrarian_wins: 1, crowd_agreement_pct: 50,
   analytics_updated_at: '2026-12-09T00:00:00.000Z',
+  xp_events: { match: [{ n: 1, xp: 120, tier: 'exact' }], bonus: [] },
   ...(badges ? { earned_badges: badges } : {}),
 })
 const stored = () => h.upserts.find((u) => u.table === 'entry_xp_state')!.payload.earned_badge_ids as string[]
@@ -109,6 +110,14 @@ describe('what is stored', () => {
 
   it('drops a badge the full set no longer awards (a stale Legend)', () => {
     expect(storedBadgeIds(['oracle'], ['oracle', 'legend'])).toEqual(['oracle'])
+  })
+})
+
+describe('the XP events (migration 201)', () => {
+  it('stores the XP events with the analytics row, for the Activity feed', async () => {
+    await detectAndPushBadgesForPool('pool-1')
+    expect(h.upserts.find((u) => u.table === 'entry_xp_state')!.payload.xp_events)
+      .toEqual({ match: [{ n: 1, xp: 120, tier: 'exact' }], bonus: [] })
   })
 })
 

@@ -258,6 +258,8 @@ async function detectAndPushBadgesForEntry(args: {
           contrarian_wins: xp.contrarian_wins,
           crowd_agreement_pct: xp.crowd_agreement_pct,
           analytics_updated_at: xp.analytics_updated_at,
+          // Migration 201 — the Activity feed's XP rows are served from this.
+          ...(xp.xp_events ? { xp_events: xp.xp_events } : {}),
         }
       : {}),
     earned_badge_ids: earnedBadgeIds,

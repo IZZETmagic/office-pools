@@ -28,6 +28,7 @@ import {
   applyCrowdOverlay,
 } from '@/app/pools/[pool_id]/analytics/analyticsHelpers'
 import { computeFullXPBreakdown } from '@/app/pools/[pool_id]/analytics/xpSystem'
+import { toXpEvents, type XpEvents } from '@/lib/activity/xpEvents'
 import { getScoringSource, readEntryScoring, readMatchScores } from '@/lib/scoring/readSource'
 
 export type EntryAnalyticsRow = {
@@ -55,6 +56,12 @@ export type EntryAnalyticsRow = {
    * writer (lib/push/badges.ts) decides what to store from it.
    */
   earned_badges?: Array<{ id: string; earnedAt?: number }>
+  /**
+   * The per-match and bonus XP behind `total_xp` (migration 201), so the app's
+   * Activity feed can be served its XP rows instead of calling `/analytics` per
+   * entry. ⚠ A COLUMN: migration 201 must be applied before this is written.
+   */
+  xp_events: XpEvents
 }
 
 type Admin = ReturnType<typeof createAdminClient>
@@ -272,6 +279,7 @@ export async function computePoolEntryAnalytics(
       crowd_agreement_pct: crowdTotal > 0 ? Math.round((agreements / crowdTotal) * 10000) / 100 : 0,
       analytics_updated_at: now,
       earned_badges: xp.earnedBadges.map((b) => ({ id: b.id, ...(b.earnedAt !== undefined ? { earnedAt: b.earnedAt } : {}) })),
+      xp_events: toXpEvents(xp.matchXP, xp.bonusEvents),
     })
   }
 
