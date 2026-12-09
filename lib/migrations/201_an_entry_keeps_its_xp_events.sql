@@ -33,6 +33,10 @@
 --   feed carries no XP rows.)
 -- =============================================================
 
+-- A nullable column with no default is a catalogue change only (no rewrite),
+-- but it still takes a brief exclusive lock: give up rather than queue.
+set local lock_timeout = '3s';
+
 alter table public.entry_xp_state
   add column if not exists xp_events jsonb;
 
