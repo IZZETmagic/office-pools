@@ -351,18 +351,18 @@ type Tab =
  * the post-deadline "everyone else" section and the spectator view; the single
  * active entry's own picks come from their own per-entry fetch.
  */
-// `duels` is here for the team sheet: the Showdown breakdown shows BOTH sides'
-// picks, and the only reveal-gated source of another member's picks is the bulk
-// route. Reusing it rather than reading `league_predictions` from the duel path
-// is deliberate — a second read would be a second place to get the gate wrong,
-// and getting it wrong means showing picks before lock.
-// ⚠ `room` IS HERE FOR THE SAME REASON `duels` IS, one step further. The Room
-// shows BOTH sides of every duel in a week, for members the viewer is not
-// playing — and the only reveal-gated source of another member's picks is the
-// bulk route. Reading `league_predictions` from the Room instead would be a
-// second place to get the gate wrong, and getting it wrong means showing picks
-// before lock.
-const TABS_NEEDING_BULK: Tab[] = ['community', 'results', 'members', 'duels', 'room']
+// ⚠ `duels` AND `room` LEFT THIS LIST ON 2026-12-08. Showdown opens on the duel,
+// so every Showdown pool open downloaded every pick in the pool for the whole
+// season — to draw one matchweek. Both now read that one week from
+// `/matchweek-picks` (`useMatchweekPicks`), which applies the same reveal gate
+// server-side through the same two calls (`computeReveal` +
+// `gatePoolPredictions`), so there is still one rule and no second place to get
+// it wrong. The Duel tab's own-season numbers use your own picks, which this
+// page already loads (`userPredictions`, `leagueOutcomes`).
+const TABS_NEEDING_BULK: Tab[] = ['community', 'results', 'members']
+
+/** A stable empty map, so a pool without own outcomes does not re-render the duel every time. */
+const NO_OUTCOMES: Map<string, 'home' | 'draw' | 'away'> = new Map()
 
 /**
  * Showdown leads with the duel.
@@ -2376,9 +2376,8 @@ export function PoolDetail({
               : undefined
             return live ? { ...f, ...live, status: live.status ?? f.status } : f
           })}
-          leagueOutcomes={allLeagueOutcomes}
-          allPredictions={allPredictions}
-          bulkState={bulkState}
+          ownOutcomes={leagueOutcomes ?? NO_OUTCOMES}
+          ownPredictions={userPredictions}
           totals={showdownData.totals}
           /* ⚠ THE PHASE MACHINE'S PER-VIEWER INPUTS. `duelPhase` orders the six
              phases but derives nothing, so the two one-shot markers have to be
@@ -3064,9 +3063,8 @@ export function PoolDetail({
                   // otherwise lose the status it had.
                   return live ? { ...f, ...live, status: live.status ?? f.status } : f
                 })}
-                leagueOutcomes={allLeagueOutcomes}
-                allPredictions={allPredictions}
-                bulkState={bulkState}
+                ownOutcomes={leagueOutcomes ?? NO_OUTCOMES}
+                ownPredictions={userPredictions}
                 totals={showdownData.totals}
                 /* ⚠ THE PHASE MACHINE'S PER-VIEWER INPUTS. `duelPhase` orders the six
                    phases but derives nothing, so the two one-shot markers have to be
@@ -3136,9 +3134,6 @@ export function PoolDetail({
                    the first. In the gap it lists a name the band is still
                    calling "Sealed". Same function the band reads, same inputs. */
                 unwatchedMatchweek={unwatchedMatchweek(showdownPhaseState)}
-                leagueOutcomes={allLeagueOutcomes}
-                allPredictions={allPredictions}
-                bulkState={bulkState}
                 /* ⚠ THE LIVE WEEK'S POINTS COME FROM HERE, not from a second
                    poller inside the Room. This page already polls `/duel-live`
                    and folds 125's broadcast into it; two pollers would visibly

@@ -79,6 +79,7 @@ import { headToHead, type DuelRow } from '@/lib/league/duels'
 import { orientDuels, showdownPhase } from '@/lib/league/showdownPhase'
 import { buildDuelRecords } from '@/lib/league/duelRecord'
 import { ownPickDirections } from '@/lib/league/ownPicks'
+import { useMatchweekPicks } from './useMatchweekPicks'
 import { getLiveClock } from '@/lib/matchStatus'
 import type { MatchweekFixture } from './PoolDetail'
 import { ShowdownBand } from './ShowdownBand'
@@ -166,17 +167,16 @@ type Props = {
   /** Every fixture of the live matchweek, scored or not. */
   fixtures: MatchweekFixture[]
   /**
-   * Everyone's Results-depth taps and full predictions, REVEAL-GATED by the
-   * bulk route — a matchweek still open for picks is not in here at all.
+   * YOUR OWN picks for the whole season, as the page loaded them: Results-depth
+   * taps by fixture, and Scores-depth scorelines. They are yours, so they need no
+   * gate. Everybody else's come from `/matchweek-picks`, one week at a time.
    *
-   * ⚠ That gate is the only thing standing between this card and showing an
-   * opponent's picks before lock. It is enforced server-side in
-   * `app/api/pools/[pool_id]/bulk/route.ts`; nothing in this component may
-   * reconstruct picks from another source.
+   * ⚠ UNTIL 2026-12-08 THIS CARD READ EVERY PICK IN THE POOL (`/bulk`) TO FIND
+   * YOURS. That download ran on every Showdown pool open and grows with
+   * members × weeks; your own season was already on the page.
    */
-  leagueOutcomes: Array<{ entry_id: string; match_id: string; outcome: 'home' | 'draw' | 'away' }>
-  allPredictions: Array<{ entry_id: string; match_id: string; predicted_home_score: number; predicted_away_score: number }>
-  bulkState: 'idle' | 'loading' | 'ready' | 'error'
+  ownOutcomes: Map<string, 'home' | 'draw' | 'away'>
+  ownPredictions: Array<{ match_id: string; predicted_home_score: number; predicted_away_score: number }>
   /** Season totals per entry — points, rank, duel points. */
   totals: Map<string, { totalPoints: number; rank: number | null; duelPoints: number; correct: number }>
   /** Last five score types per entry, oldest first. Same source as the leaderboard's dots. */
@@ -446,9 +446,8 @@ export default function DuelsTab({
   livePoints,
   perFixture,
   fixtures,
-  leagueOutcomes,
-  allPredictions,
-  bulkState,
+  ownOutcomes,
+  ownPredictions,
   totals,
   form,
   duelPoints,
@@ -735,18 +734,17 @@ export default function DuelsTab({
    * at yourself keeps the card and loses nothing, because a member reading
    * their own tendencies is the one who can act on them.
    *
-   * ⚠ Both read `myPicks` below, which spans the WHOLE SEASON and always
-   * includes your own entries — the bulk route withholds other members' picks
-   * until revealable, never yours (`bulk/route.ts:110`). So this needs no
-   * extra read.
+   * ⚠ Both read `myPicks` below, which spans the WHOLE SEASON: your own
+   * picks, as the page loaded them (`ownOutcomes`, `ownPredictions`). So this
+   * needs no extra read.
    */
   /**
    * YOUR OWN PICKS, IN BOTH SHAPES, as a direction per fixture.
    *
    * ⚠ THE DEPTH IS NOT A PROP AND MUST NOT BECOME ONE. A Results pool files a
-   * tap that arrives in `leagueOutcomes`; a Scores pool files a scoreline that
-   * arrives in `allPredictions`. Migration 064 makes them mutually exclusive,
-   * so a Scores pool's `leagueOutcomes` is EMPTY, not partial.
+   * tap that arrives in `ownOutcomes`; a Scores pool files a scoreline that
+   * arrives in `ownPredictions`. Migration 064 makes them mutually exclusive,
+   * so a Scores pool's `ownOutcomes` is EMPTY, not partial.
    *
    * ⚠ THIS IS THE BUG THE TWO CARDS BELOW SHIPPED WITH. Both counted
    * `leagueOutcomes` alone, so on `Showdown: Exact Scores` a member with all
@@ -760,9 +758,32 @@ export default function DuelsTab({
    * because two components had independently got it wrong and a third copy
    * here would have been the same bet a third time.
    */
+  const ownEntry = ownEntryIds[0] ?? null
+  const ownOutcomeRows = useMemo(
+    () => (ownEntry === null ? [] : [...ownOutcomes].map(([match_id, outcome]) => ({ entry_id: ownEntry, match_id, outcome }))),
+    [ownOutcomes, ownEntry],
+  )
+  const ownScoreRows = useMemo(
+    () => (ownEntry === null ? [] : ownPredictions.map((p) => ({
+      entry_id: ownEntry, match_id: p.match_id,
+      predicted_home_score: p.predicted_home_score, predicted_away_score: p.predicted_away_score,
+    }))),
+    [ownPredictions, ownEntry],
+  )
+
+  /**
+   * The week the team sheet shows, from `/matchweek-picks`: both sides' picks
+   * once it has locked, which it has by the time it is in play.
+   *
+   * ⚠ THE GATE IS SERVER-SIDE, in that route — `computeReveal` +
+   * `gatePoolPredictions`, the same two calls `/bulk` makes. Nothing in this
+   * component may reconstruct a rival's pick from another source.
+   */
+  const week = useMatchweekPicks(poolId, inPlayMatchweek)
+
   const myPicks = useMemo(
-    () => ownPickDirections(ownEntryIds[0], leagueOutcomes, allPredictions),
-    [leagueOutcomes, allPredictions, ownEntryIds],
+    () => ownPickDirections(ownEntry, ownOutcomeRows, ownScoreRows),
+    [ownOutcomeRows, ownScoreRows, ownEntry],
   )
 
   const mySheet = useMemo(() => {
@@ -889,15 +910,16 @@ export default function DuelsTab({
    */
   const pickLabel = useMemo(() => {
     const taps = new Map<string, string>()
-    for (const o of leagueOutcomes) {
+    // Your own first, so your column is there before the week's read lands.
+    for (const o of [...ownOutcomeRows, ...week.outcomes]) {
       taps.set(`${o.entry_id}:${o.match_id}`, o.outcome === 'home' ? 'HOME' : o.outcome === 'away' ? 'AWAY' : 'DRAW')
     }
-    for (const p of allPredictions) {
+    for (const p of [...ownScoreRows, ...week.predictions]) {
       const k = `${p.entry_id}:${p.match_id}`
       if (!taps.has(k)) taps.set(k, `${p.predicted_home_score}-${p.predicted_away_score}`)
     }
     return (entryId: string, fixtureId: string) => taps.get(`${entryId}:${fixtureId}`) ?? null
-  }, [leagueOutcomes, allPredictions])
+  }, [ownOutcomeRows, ownScoreRows, week.outcomes, week.predictions])
 
   /**
    * Is a match being played AT THIS MOMENT — as opposed to the matchweek merely
@@ -1757,11 +1779,10 @@ export default function DuelsTab({
       )}
 
       {/* THE TEAM SHEET — both sides' picks, fixture by fixture.
-          ⚠ The opponent's column is REVEAL-GATED. `leagueOutcomes` and
-          `allPredictions` come from the bulk route, which withholds a matchweek
-          that is still open for picks; before lock there is simply nothing to
-          render on their side. Nothing here may reconstruct a pick from
-          another source. */}
+          ⚠ The opponent's column is REVEAL-GATED. It comes from
+          `/matchweek-picks`, which withholds a matchweek that is still open for
+          picks; before lock there is simply nothing to render on their side.
+          Nothing here may reconstruct a pick from another source. */}
       {inPlay?.them && breakdown.length > 0 && (
         <Card padding="none" className="overflow-hidden">
           <div className="grid grid-cols-[3.25rem_1fr_3.25rem] sm:grid-cols-[4.75rem_1fr_4.75rem] items-center gap-3 sm:gap-5 px-3 sm:px-5 pt-5 pb-3.5">
@@ -1822,7 +1843,7 @@ export default function DuelsTab({
 
       {/* Picks are withheld until the matchweek locks — say so, rather than
           rendering an empty sheet that reads as "nobody picked". */}
-      {inPlay?.them && breakdown.length > 0 && !anyPicksRevealed && bulkState === 'ready' && (
+      {inPlay?.them && breakdown.length > 0 && !anyPicksRevealed && week.state === 'ready' && (
         <Card padding="md">
           <p className="t-body text-muted text-center">
             Both team sheets open when matchweek {inPlayMatchweek} locks. Until then nobody can

@@ -79,6 +79,32 @@ const leagueOutcomes = [
   pick('e3', 'm6-0', 'draw'), pick('e4', 'm6-0', 'home'),
 ]
 
+/**
+ * The Room reads each week from `/matchweek-picks` (2026-12-08). Here that read is
+ * answered from the picks above, for the harness pool only.
+ *
+ * ⚠ IT RETURNS THE RIVALS' WEEK-6 PICKS TOO, deliberately. The real route would
+ * withhold them; handing them over anyway is how this page proves the Room's
+ * SECOND wall — it must still draw a dash for a rival in a week that has not
+ * locked, whatever the payload holds.
+ */
+if (typeof window !== 'undefined') {
+  const realFetch = window.fetch.bind(window)
+  window.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
+    const m = url.match(/\/api\/pools\/harness\/matchweek-picks\?matchweek=(\d+)/)
+    if (!m) return realFetch(input, init)
+    const week = Number(m[1])
+    const body = {
+      matchweek: week,
+      locked: week < 6,
+      predictions: [],
+      outcomes: leagueOutcomes.filter((o) => o.match_id.startsWith(`m${week}-`)),
+    }
+    return new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json' } })
+  }) as typeof fetch
+}
+
 export default function ShowdownRoomHarness() {
   return (
     <main className="min-h-screen bg-snow py-8 px-4">
@@ -94,9 +120,6 @@ export default function ShowdownRoomHarness() {
           inPlayMatchweek={null}
           openMatchweek={6}
           unwatchedMatchweek={null}
-          leagueOutcomes={leagueOutcomes}
-          allPredictions={[]}
-          bulkState="ready"
           livePerFixture={new Map()}
         />
       </div>

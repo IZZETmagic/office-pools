@@ -25,7 +25,8 @@
 //
 // ## ⚠ AN OPEN WEEK HAS NO RIVALS' PICKS, AND THAT IS NOT AN EMPTY WEEK
 //
-// `/bulk` withholds a matchweek that is still open for picks. So the current
+// `/matchweek-picks` withholds a matchweek that is still open for picks (as
+// `/bulk`, which this screen read until 2026-12-08, does). So the current
 // week's card lists its fixtures with a dash where each rival's pick will be,
 // and SAYS so under the sheet — a bare dash reads as "nobody picked". Nothing
 // here may reconstruct a pick from another source.
@@ -67,6 +68,7 @@ import { duelResult } from '@/lib/league/duelPoints'
 import type { DuelRow } from '@/lib/league/duels'
 import { matchweekFixtures, type SeasonMatch } from '@/lib/league/matchweekFixtures'
 import { Scoreline, TeamSheetRows } from './TeamSheet'
+import { useMatchweekPicks } from './useMatchweekPicks'
 
 type Props = {
   poolId: string
@@ -93,10 +95,6 @@ type Props = {
    * NULL`), so faking one is a lie the rest of the code cannot see through.
    */
   unwatchedMatchweek: number | null
-  /** Reveal-gated picks from `/bulk`. An open week is not in here at all. */
-  leagueOutcomes: Array<{ entry_id: string; match_id: string; outcome: 'home' | 'draw' | 'away' }>
-  allPredictions: Array<{ entry_id: string; match_id: string; predicted_home_score: number; predicted_away_score: number }>
-  bulkState: 'idle' | 'loading' | 'ready' | 'error'
   /**
    * The IN-PLAY week's per-fixture points, kept fresh by `PoolDetail`.
    *
@@ -118,7 +116,7 @@ const EMPTY: WeekPoints = { perFixture: new Map(), points: new Map() }
 
 export function ShowdownRoom({
   poolId, duels, entryNames, entryPeople, ownEntryIds, matches,
-  inPlayMatchweek, openMatchweek, unwatchedMatchweek, leagueOutcomes, allPredictions, bulkState,
+  inPlayMatchweek, openMatchweek, unwatchedMatchweek,
   livePerFixture,
 }: Props) {
   /**
@@ -160,6 +158,17 @@ export function ShowdownRoom({
   const [openDuel, setOpenDuel] = useState<string | null>(null)
 
   /**
+   * The picks for the week on screen, and only that week.
+   *
+   * ⚠ UNTIL 2026-12-08 THE ROOM READ EVERY PICK IN THE POOL (`/bulk`), loaded
+   * on every Showdown pool open, to draw ten fixtures. `/matchweek-picks` applies
+   * the same reveal gate server-side: your own picks always, a rival's only once
+   * the week has locked.
+   */
+  const { outcomes: weekOutcomes, predictions: weekPredictions, state: picksState } =
+    useMatchweekPicks(poolId, shown)
+
+  /**
    * One member's pick for one fixture, as a short label.
    *
    * Depth-agnostic on purpose, the same way the duel engine is: a Results pool
@@ -172,16 +181,16 @@ export function ShowdownRoom({
    */
   const pickLabel = useMemo(() => {
     const taps = new Map<string, string>()
-    for (const o of leagueOutcomes) {
+    for (const o of weekOutcomes) {
       taps.set(`${o.entry_id}:${o.match_id}`,
         o.outcome === 'home' ? 'HOME' : o.outcome === 'away' ? 'AWAY' : 'DRAW')
     }
-    for (const p of allPredictions) {
+    for (const p of weekPredictions) {
       const k = `${p.entry_id}:${p.match_id}`
       if (!taps.has(k)) taps.set(k, `${p.predicted_home_score}-${p.predicted_away_score}`)
     }
     return (entryId: string, fixtureId: string) => taps.get(`${entryId}:${fixtureId}`) ?? null
-  }, [leagueOutcomes, allPredictions])
+  }, [weekOutcomes, weekPredictions])
 
   /**
    * The per-fixture points for whichever week is on screen.
@@ -369,7 +378,7 @@ export function ShowdownRoom({
           perFixture={weekPoints.perFixture}
           points={weekPoints.points}
           pickLabel={pickLabel}
-          bulkState={bulkState}
+          picksState={picksState}
           own={own}
           picksRevealed={picksRevealed}
         />
@@ -385,7 +394,7 @@ const FACE = 44
 
 function DuelCard({
   duel, name, person, isYours, open, onToggle,
-  fixtures, live, inkFor, perFixture, points, pickLabel, bulkState, own, picksRevealed,
+  fixtures, live, inkFor, perFixture, points, pickLabel, picksState, own, picksRevealed,
 }: {
   duel: DuelRow
   name: (id: string | null) => string
@@ -399,7 +408,7 @@ function DuelCard({
   perFixture: Map<string, Map<number, number>>
   points: Map<string, number>
   pickLabel: (entryId: string, fixtureId: string) => string | null
-  bulkState: 'idle' | 'loading' | 'ready' | 'error'
+  picksState: 'idle' | 'loading' | 'ready' | 'error'
   own: Set<string>
   picksRevealed: boolean
 }) {
@@ -519,7 +528,7 @@ function DuelCard({
         <Sheets
           duel={duel} name={name} fixtures={fixtures} live={live}
           aInk={aInk} bInk={bInk} perFixture={perFixture} pickLabel={pickLabel}
-          bulkState={bulkState} own={own} picksRevealed={picksRevealed} isYours={isYours}
+          picksState={picksState} own={own} picksRevealed={picksRevealed} isYours={isYours}
         />
       )}
     </Card>
@@ -569,7 +578,7 @@ function Corner({
  * is why the picks are worth showing side by side rather than as two lists.
  */
 function Sheets({
-  duel, name, fixtures, live, aInk, bInk, perFixture, pickLabel, bulkState, own, picksRevealed, isYours,
+  duel, name, fixtures, live, aInk, bInk, perFixture, pickLabel, picksState, own, picksRevealed, isYours,
 }: {
   duel: DuelRow
   name: (id: string | null) => string
@@ -580,7 +589,7 @@ function Sheets({
   bInk: AvatarInk
   perFixture: Map<string, Map<number, number>>
   pickLabel: (entryId: string, fixtureId: string) => string | null
-  bulkState: 'idle' | 'loading' | 'ready' | 'error'
+  picksState: 'idle' | 'loading' | 'ready' | 'error'
   own: Set<string>
   picksRevealed: boolean
   isYours: boolean
@@ -589,7 +598,7 @@ function Sheets({
    * One pick, or null for a dash.
    *
    * ⚠⚠ A RIVAL'S PICK IS NULL UNTIL THE WEEK LOCKS, whatever the payload holds —
-   * Ryan, 2026-10-09. The server is the real wall (`/bulk` through
+   * Ryan, 2026-10-09. The server is the real wall (`/matchweek-picks` through
    * `bypassesRevealGate`); this is the second one.
    *
    * ⚠ YOUR OWN STAY. They are yours to see at any time.
@@ -619,7 +628,7 @@ function Sheets({
    * picks are there — and would announce "Identical sheets" over a sheet nobody
    * can see yet.
    */
-  const summary = picksRevealed && bulkState === 'ready' ? sheetSummary(rows) : null
+  const summary = picksRevealed && picksState === 'ready' ? sheetSummary(rows) : null
 
   if (duel.entry_b === null) {
     return (
@@ -633,15 +642,15 @@ function Sheets({
    * The line under the sheet. A dash means "not yet" before lock and "did not
    * pick" after it, so only this tells a member which they are looking at.
    *
-   * ⚠ AND "LOADING" ONLY AFTER LOCK. While `/bulk` is in flight a locked week's
+   * ⚠ AND "LOADING" ONLY AFTER LOCK. While the week's picks are in flight a locked week's
    * rivals are dashes too, and calling that "not yet" would be false about a
    * week that locked in August.
    */
   const note = !picksRevealed
     ? `${isYours ? "Your opponent's picks show" : 'Picks show'} when the matchweek locks — an hour before the first kickoff.`
-    : bulkState === 'error'
+    : picksState === 'error'
       ? 'Picks did not load — refresh the page to try again.'
-      : bulkState !== 'ready'
+      : picksState !== 'ready'
         ? 'Loading picks…'
         : summary
 
