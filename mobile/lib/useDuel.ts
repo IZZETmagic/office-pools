@@ -15,10 +15,13 @@ import {
 import { fixturesForWeek } from './pickemWeek';
 import { useDuelLive } from './useDuelLive';
 import {
+  useEntryPicks,
   useLeaguePool,
-  useLeaguePoolPicks,
+  useMatchweekPicks,
   type DuelRow,
   type LeagueMatch,
+  type LeaguePoolPayload,
+  type MatchweekPicksPayload,
 } from './useLeaguePool';
 
 // =============================================================
@@ -164,14 +167,6 @@ export type DuelState = {
   /** Matchweeks with duels in them, ascending — what the switcher can reach. */
   revealedWeeks: number[];
   /**
-   * Everyone's picks, entry → fixture → direction.
-   *
-   * ⚠ EMPTY FOR A MATCHWEEK STILL OPEN. `/bulk` withholds picks until the week
-   * locks, so a rival's column is genuinely absent rather than empty — the
-   * screen must read that as "not yet", never as "they did not pick".
-   */
-  pickDirections: Map<string, Map<string, string>>;
-  /**
    * When this entry's most recently settled duel settled, or null.
    *
    * ⚠ THE RECAP'S TRIGGER, AND IT IS NOT `current`. Once next week's duel
@@ -247,15 +242,6 @@ export type DuelState = {
    * window; the picking still has to be reachable.
    */
   openMatchweek: number | null;
-  /**
-   * Every member's pick as a SHORT LABEL — "HOME" at Results depth, "2-1" at
-   * Scores. Keyed entry → fixture.
-   *
-   * ⚠ Exposed for THE ROOM, which renders the same team sheet for duels that
-   * are not yours. The reveal gate is upstream in `/bulk`, so a week that has
-   * not locked simply has no entries here — this map cannot leak it.
-   */
-  pickLabels: Map<string, Map<string, string>>;
   /** The matchweek being played, or null between them. */
   inPlayMatchweek: number | null;
   /** Every OTHER duel in the live matchweek — the rest of the card. */
@@ -642,11 +628,12 @@ export function useDuel(poolId: string | null | undefined): DuelState {
   /**
    * The opponent's picks, from weeks that have already LOCKED.
    *
-   * ⚠ LAZY, AND THAT IS A SIZE DECISION RATHER THAN A TIDINESS ONE. The bulk
-   * payload is every revealed pick in the pool — ~200 rows today, ~3,800 for a
-   * ten-person pool by May. It is fetched only once a matchweek has locked,
-   * which is exactly the gate `useLeaguePoolPicks` documents. Anything looser
-   * and the phone pulls a season of picks to render a card nobody can see yet.
+   * ⚠ ONE ENTRY, NOT THE POOL (2026-12-08). This used to read `/bulk` — every
+   * revealed pick in the pool, ~3,800 rows for a ten-person pool by May — to
+   * find one opponent's. It now reads that opponent's own revealed season
+   * through the per-entry route, which applies the same gate. Still lazy:
+   * nothing is fetched before the first matchweek locks, because the route has
+   * nothing to reveal before then.
    *
    * ⚠ `opponentEntryId` USED TO SIT HERE AND WAS ALREADY DEAD — assigned and
    * never read, left behind when the gate widened from "there is an opponent
@@ -665,14 +652,7 @@ export function useDuel(poolId: string | null | undefined): DuelState {
   const somethingLocked = (data?.season.matchweeks ?? []).some(
     (m) => openWeek !== null && m.number < openWeek,
   );
-  /**
-   * ⚠ The gate is now `somethingLocked` ALONE, not "and there is an opponent".
-   * The Room reads every member's picks, so it needs the payload whether or not
-   * the viewer's own duel has opened. Still lazy: nothing is fetched before the
-   * first matchweek locks, because before that there is nothing revealed to
-   * fetch.
-   */
-  const picks = useLeaguePoolPicks(poolId, somethingLocked);
+  const theirPicks = useEntryPicks(poolId, current?.them?.entryId ?? null, somethingLocked);
 
   const opponent = useMemo<Opponent | null>(() => {
     const them = current?.them;
@@ -689,12 +669,11 @@ export function useDuel(poolId: string | null | undefined): DuelState {
      * disagreeing about one row is worse than either answer.
      */
     const theirs = new Map<string, string>();
-    for (const o of picks.data?.outcomes ?? []) {
-      if (o.entry_id !== them.entryId) continue;
-      theirs.set(o.match_id, o.outcome);
-    }
-    for (const p of picks.data?.predictions ?? []) {
-      if (p.entry_id !== them.entryId || theirs.has(p.match_id)) continue;
+    for (const o of theirPicks.data?.outcomes ?? []) theirs.set(o.match_id, o.outcome);
+    for (const p of theirPicks.data?.predictions ?? []) {
+      if (theirs.has(p.match_id)) continue;
+      // A league scoreline is never half-filled; skip one that somehow is.
+      if (p.predicted_home_score === null || p.predicted_away_score === null) continue;
       theirs.set(
         p.match_id,
         p.predicted_home_score > p.predicted_away_score
@@ -792,7 +771,7 @@ export function useDuel(poolId: string | null | undefined): DuelState {
       // wearing a statistic.
       agreement: shared >= 5 ? Math.round((same / shared) * 100) : null,
     };
-  }, [current, picks.data, bouts, showdown, myDirections]);
+  }, [current, theirPicks.data, bouts, showdown, myDirections]);
 
   /**
    * One record per entry — W / T / L, byes, form and duel points.
@@ -817,41 +796,6 @@ export function useDuel(poolId: string | null | undefined): DuelState {
     () => buildDuelRecords(showdown?.duels ?? []),
     [showdown],
   );
-
-  /**
-   * Everyone's revealed picks, folded into one map.
-   *
-   * ⚠⚠ BOTH SHAPES, as everywhere else in this file: a Results pool sends
-   * `outcomes` and no scores, a Scores pool sends `predictions` and no
-   * `outcomes` key at all. ⚠ And a tap wins over a scoreline, the same way the
-   * other three readers resolve it — two readers disagreeing about one row is
-   * worse than either answer.
-   */
-  const pickDirections = useMemo(() => {
-    const out = new Map<string, Map<string, string>>();
-    const forEntry = (id: string) => {
-      let m = out.get(id);
-      if (!m) {
-        m = new Map<string, string>();
-        out.set(id, m);
-      }
-      return m;
-    };
-    for (const o of picks.data?.outcomes ?? []) forEntry(o.entry_id).set(o.match_id, o.outcome);
-    for (const p of picks.data?.predictions ?? []) {
-      const m = forEntry(p.entry_id);
-      if (m.has(p.match_id)) continue;
-      m.set(
-        p.match_id,
-        p.predicted_home_score > p.predicted_away_score
-          ? 'home'
-          : p.predicted_home_score < p.predicted_away_score
-            ? 'away'
-            : 'draw',
-      );
-    }
-    return out;
-  }, [picks.data]);
 
   const revealedWeeks = useMemo(() => {
     const weeks = new Set((showdown?.duels ?? []).map((d) => d.matchweek_number));
@@ -882,48 +826,12 @@ export function useDuel(poolId: string | null | undefined): DuelState {
   const live = useDuelLive(poolId, isInPlay ? inPlayWeek : null);
 
   /**
-   * One member's pick as a SHORT LABEL — "HOME" at Results depth, "2-1" at
-   * Scores depth.
+   * The live matchweek's picks as short labels, for the sheet below.
    *
-   * ⚠ A SECOND PROJECTION OF THE SAME ROWS, not a second source. `pickDirections`
-   * below collapses a scoreline to the direction it backs, which is what The
-   * Room needs; the team sheet needs the scoreline itself, because on a Scores
-   * pool two members who both backed the home side are only separated by the
-   * digits. Same rows, same precedence, different rendering.
-   *
-   * ⚠ YOUR OWN PICKS ARE SEEDED FIRST AND NEVER GATED. The bulk payload
-   * withholds a matchweek still open for picks — correctly — but your own sheet
-   * is yours to see at any time, and it is already in the contract. Without
-   * this seed your own column would be empty for as long as the bulk fetch
-   * takes, on the one card that exists to compare the two.
+   * ⚠ THAT WEEK ONLY (2026-12-08). The Room and the duel screen read their own
+   * week through `useWeekPickLabels`; nothing here holds another week's picks.
    */
-  const pickLabels = useMemo(() => {
-    const out = new Map<string, Map<string, string>>();
-    const forEntry = (id: string) => {
-      let m = out.get(id);
-      if (!m) {
-        m = new Map<string, string>();
-        out.set(id, m);
-      }
-      return m;
-    };
-    const direction = (o: string) => (o === 'home' ? 'HOME' : o === 'away' ? 'AWAY' : 'DRAW');
-
-    for (const e of data?.you.entries ?? []) {
-      const m = forEntry(e.entry_id);
-      for (const [fixtureId, outcome] of Object.entries(e.outcomes)) m.set(fixtureId, direction(outcome));
-      for (const p of e.predictions) {
-        if (!m.has(p.match_id)) m.set(p.match_id, `${p.predicted_home_score}-${p.predicted_away_score}`);
-      }
-    }
-    for (const o of picks.data?.outcomes ?? []) forEntry(o.entry_id).set(o.match_id, direction(o.outcome));
-    for (const p of picks.data?.predictions ?? []) {
-      const m = forEntry(p.entry_id);
-      if (m.has(p.match_id)) continue;
-      m.set(p.match_id, `${p.predicted_home_score}-${p.predicted_away_score}`);
-    }
-    return out;
-  }, [data, picks.data]);
+  const inPlayLabels = useWeekPickLabels(poolId, isInPlay ? inPlayWeek : null);
 
   /** The live matchweek's fixtures, in the shape the sheet builder takes. */
   const sheetFixtures = useMemo<SheetFixture[]>(
@@ -941,11 +849,11 @@ export function useDuel(poolId: string | null | undefined): DuelState {
       live: new Map(live.fixtures.map((f) => [f.number, f])),
       mine: live.perFixture.get(current.you.entryId) ?? new Map(),
       theirs: current.them ? live.perFixture.get(current.them.entryId) ?? new Map() : new Map(),
-      label: (entryId, fixtureId) => pickLabels.get(entryId)?.get(fixtureId) ?? null,
+      label: (entryId, fixtureId) => inPlayLabels.labels.get(entryId)?.get(fixtureId) ?? null,
       youEntry: current.you.entryId,
       themEntry: current.them?.entryId ?? null,
     });
-  }, [isInPlay, current, sheetFixtures, live, pickLabels]);
+  }, [isInPlay, current, sheetFixtures, live, inPlayLabels.labels]);
 
   /**
    * The running scoreline.
@@ -1023,7 +931,6 @@ export function useDuel(poolId: string | null | undefined): DuelState {
     duels: showdown?.duels ?? [],
     names: showdown?.names ?? {},
     revealedWeeks,
-    pickDirections,
     season,
     opponent,
     lastSettledAt: lastSettled?.duel.settled_at ?? null,
@@ -1039,7 +946,74 @@ export function useDuel(poolId: string | null | undefined): DuelState {
     verdict,
     elsewhere,
     openMatchweek: openWeek,
-    pickLabels,
     inPlayMatchweek: inPlayWeek,
   };
+}
+
+// =============================================================
+// ONE WEEK'S PICKS, AS LABELS — the Room, the duel screen, the live sheet
+// =============================================================
+
+/**
+ * Every pick as a SHORT LABEL — "HOME" at Results depth, "2-1" at Scores depth —
+ * keyed entry → fixture.
+ *
+ * ⚠ YOUR OWN PICKS ARE SEEDED FIRST AND NEVER GATED. They are yours to see at
+ * any time and already in the league contract, so your column is there before
+ * the week's read lands. ⚠ A tap wins over a scoreline where a row somehow
+ * carried both, the same way every other reader resolves it.
+ */
+export function buildPickLabels(
+  ownEntries: LeaguePoolPayload['you']['entries'],
+  week: MatchweekPicksPayload | undefined,
+): Map<string, Map<string, string>> {
+  const out = new Map<string, Map<string, string>>();
+  const forEntry = (id: string) => {
+    let m = out.get(id);
+    if (!m) {
+      m = new Map<string, string>();
+      out.set(id, m);
+    }
+    return m;
+  };
+  const direction = (o: string) => (o === 'home' ? 'HOME' : o === 'away' ? 'AWAY' : 'DRAW');
+
+  for (const e of ownEntries) {
+    const m = forEntry(e.entry_id);
+    for (const [fixtureId, outcome] of Object.entries(e.outcomes)) m.set(fixtureId, direction(outcome));
+    for (const p of e.predictions) {
+      if (!m.has(p.match_id)) m.set(p.match_id, `${p.predicted_home_score}-${p.predicted_away_score}`);
+    }
+  }
+  for (const o of week?.outcomes ?? []) forEntry(o.entry_id).set(o.match_id, direction(o.outcome));
+  for (const p of week?.predictions ?? []) {
+    const m = forEntry(p.entry_id);
+    if (m.has(p.match_id)) continue;
+    m.set(p.match_id, `${p.predicted_home_score}-${p.predicted_away_score}`);
+  }
+  return out;
+}
+
+/**
+ * The picks for ONE matchweek, as labels — for a screen that shows one week.
+ *
+ * ⚠ THE REVEAL GATE IS UPSTREAM, in `/matchweek-picks`: a week that has not
+ * locked returns your own picks and nobody else's, so this map cannot leak one.
+ * The screens keep their own second wall as well.
+ *
+ * `status` lets a screen tell "loading" from "did not pick": both are a dash.
+ */
+export function useWeekPickLabels(
+  poolId: string | null | undefined,
+  week: number | null,
+): { labels: Map<string, Map<string, string>>; status: 'idle' | 'loading' | 'ready' | 'error' } {
+  const league = useLeaguePool(poolId);
+  const picks = useMatchweekPicks(poolId, week);
+  const labels = useMemo(
+    () => buildPickLabels(league.data?.you.entries ?? [], picks.data),
+    [league.data, picks.data],
+  );
+  const status =
+    week === null ? 'idle' : picks.isError ? 'error' : picks.data ? 'ready' : 'loading';
+  return { labels, status };
 }

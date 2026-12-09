@@ -14,7 +14,7 @@ import {
 import { duelResult } from '@/lib/duelPoints';
 import { buildSheet, sheetSummary, type SheetFixture } from '@/lib/duelSheet';
 import { fixturesForWeek } from '@/lib/pickemWeek';
-import { toSheetFixtures, useDuel } from '@/lib/useDuel';
+import { toSheetFixtures, useDuel, useWeekPickLabels } from '@/lib/useDuel';
 import { useDuelLive, type DuelLive } from '@/lib/useDuelLive';
 import { useLeaguePool } from '@/lib/useLeaguePool';
 import type { Standing } from './ShowdownDuelHeader';
@@ -50,7 +50,8 @@ import { fontFamilies, useTheme, withOpacity } from '@/theme';
 //
 // ## ⚠ AN OPEN WEEK HAS NO RIVALS' PICKS, AND THAT IS NOT AN EMPTY WEEK
 //
-// `/bulk` withholds a matchweek that is still open. So the current week's card
+// `/matchweek-picks` withholds a matchweek that is still open (as `/bulk`, read
+// here until 2026-12-08, does). So the current week's card
 // lists its duels and its fixtures with a dash where each rival's pick will be,
 // and SAYS so under the sheet — a bare dash reads as "nobody picked". Nothing
 // here may reconstruct a pick from another source.
@@ -97,7 +98,7 @@ type Props = {
 export function ShowdownRoom({ poolId, standings, unwatchedMatchweek = null }: Props) {
   const theme = useTheme();
   const league = useLeaguePool(poolId);
-  const { duels, names, revealedWeeks: rlsRevealed, pickLabels, bouts } = useDuel(poolId);
+  const { duels, names, revealedWeeks: rlsRevealed, bouts } = useDuel(poolId);
 
   /**
    * What this member may actually look at — see `unwatchedMatchweek`.
@@ -157,6 +158,19 @@ export function ShowdownRoom({ poolId, standings, unwatchedMatchweek = null }: P
    */
   const openWeek = league.data?.season.openMatchweekNumber ?? null;
   const picksRevealed = shown !== null && (openWeek === null || shown < openWeek);
+
+  /**
+   * The picks for the week on screen, and only that week.
+   *
+   * ⚠ UNTIL 2026-12-08 THIS READ EVERY PICK IN THE POOL (`/bulk`), on every
+   * Showdown pool open, to draw ten fixtures. `/matchweek-picks` applies the
+   * same reveal gate server-side; your own picks are seeded from the league
+   * contract. An open week is not fetched at all: a rival's pick cannot be in it.
+   */
+  const { labels: pickLabels, status: picksStatus } = useWeekPickLabels(
+    poolId,
+    picksRevealed ? shown : null,
+  );
 
   const weekDuels = useMemo(
     () => duels.filter((d) => d.matchweek_number === shown),
@@ -267,6 +281,7 @@ export function ShowdownRoom({ poolId, standings, unwatchedMatchweek = null }: P
             onToggle={() => setOpenDuel(openDuel === d.duel_id ? null : d.duel_id)}
             fixtures={fixtures}
             pickLabels={pickLabels}
+            picksLoaded={picksStatus === 'ready'}
             live={live}
           />
         );
@@ -294,6 +309,7 @@ function DuelRow({
   onToggle,
   fixtures,
   pickLabels,
+  picksLoaded,
   live,
 }: {
   duel: ReturnType<typeof useDuel>['duels'][number];
@@ -306,6 +322,7 @@ function DuelRow({
   onToggle: () => void;
   fixtures: SheetFixture[];
   pickLabels: Map<string, Map<string, string>>;
+  picksLoaded: boolean;
   live: DuelLive;
 }) {
   const theme = useTheme();
@@ -449,6 +466,7 @@ function DuelRow({
           duel={duel}
           fixtures={fixtures}
           pickLabels={pickLabels}
+          picksLoaded={picksLoaded}
           live={live}
           names={names}
           ownEntryIds={ownEntryIds}
@@ -576,6 +594,7 @@ function Sheets({
   duel,
   fixtures,
   pickLabels,
+  picksLoaded,
   live,
   names,
   ownEntryIds,
@@ -585,6 +604,8 @@ function Sheets({
   duel: ReturnType<typeof useDuel>['duels'][number];
   fixtures: SheetFixture[];
   pickLabels: Map<string, Map<string, string>>;
+  /** Has the week's read landed? Until then a rival's dash is "loading", not "did not pick". */
+  picksLoaded: boolean;
   live: DuelLive;
   names: Record<string, string>;
   ownEntryIds: Set<string>;
@@ -598,8 +619,8 @@ function Sheets({
    *
    * ⚠⚠ A RIVAL'S PICK IS NULL UNTIL THE WEEK LOCKS, whatever the payload holds —
    * Ryan, 2026-10-09: "no user should be able to see the predictions for that
-   * matchup" before the matchweek starts. The server is the real wall (`/bulk`
-   * through `bypassesRevealGate`); this is the second one, so a payload that
+   * matchup" before the matchweek starts. The server is the real wall
+   * (`/matchweek-picks` through `bypassesRevealGate`); this is the second one, so a payload that
    * somehow carries an open week still draws a dash.
    *
    * ⚠ YOUR OWN STAY. They are yours, and the Duel tab shows them already.
@@ -630,9 +651,10 @@ function Sheets({
    * ⚠ ONLY ONCE THE WEEK HAS LOCKED. Against a column of dashes `sheetSummary`
    * counts every row as agreement — it only calls a row different when BOTH
    * picks are there — and would announce "Identical sheets" over a sheet nobody
-   * can see yet.
+   * can see yet. ⚠ And only once the week's picks have LOADED, for the same
+   * reason: while they are in flight a rival's column is dashes too.
    */
-  const summary = picksRevealed ? sheetSummary(rows) : null;
+  const summary = picksRevealed && picksLoaded ? sheetSummary(rows) : null;
 
   if (duel.entry_b === null) {
     return (

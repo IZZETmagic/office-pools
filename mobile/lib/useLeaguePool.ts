@@ -34,7 +34,7 @@
 // =============================================================
 
 import { useQuery } from '@tanstack/react-query'
-import { apiFetch } from './api'
+import { apiFetch, fetchEntryPredictionsView } from './api'
 
 /** ⚠ Mirrors the route's response. Widening one without the other is how two
  *  surfaces start disagreeing — the route is the contract, this is the copy. */
@@ -277,37 +277,29 @@ export function useLeaguePool(poolId: string | null | undefined) {
 }
 
 // =============================================================
-// EVERYBODY'S PICKS — and why this calls a route it does not own
+// OTHER MEMBERS' PICKS — one matchweek, or one entry, never the pool
 // =============================================================
-// `GET /api/pools/:id/bulk` is the World Cup's bulk read, and it already grew a
-// league arm on the web: `readAllLeaguePredictions` for the rows, then
-// `computeReveal` + `gatePoolPredictions` to strip everyone else's picks for
-// any matchweek that has not locked.
+// ⚠⚠ THE REVEAL GATE IS THE WHOLE FEATURE, AND IT RUNS ON THE SERVER. You may
+// never see a pick for a week you can still change yourself. Both routes below
+// apply it before anything crosses the wire — `computeReveal` +
+// `gatePoolPredictions`, the same two calls the website makes — so there is no
+// second implementation of the rule on the phone. Filtering here would ship
+// every unlocked pick and merely hide it.
 //
-// ⚠⚠ THAT GATE IS THE WHOLE FEATURE, AND IT IS WHY MOBILE CALLS THIS ROUTE
-// RATHER THAN GETTING ITS OWN. The rule is: you may never see a pick for a week
-// you can still change yourself. Building a second, mobile-shaped endpoint means
-// a second implementation of that rule, and the LMS pass wrote the lesson down
-// after re-implementing one policy in TypeScript because an admin client walked
-// past it: *"One re-implementation of a policy is a liability; two is a matter
-// of time."* The gate runs SERVER-SIDE and strips rows before they cross the
-// wire — filtering here would ship every unlocked pick and merely hide it.
+// ⚠ UNTIL 2026-12-08 THE APP READ `/bulk` HERE: every revealed pick in the pool,
+// for the whole season, fetched on every Showdown pool open once matchweek 1 had
+// locked — (entries × locked fixtures) rows to draw one week's sheet. The header
+// this replaces said what to do if it outgrew that: "a matchweek parameter on
+// the route — NOT a second reveal gate here". This is that.
 //
-// ⚠ It also gates `outcomes` separately from `predictions`, which matters: a
-// Results-depth pool stores a TAP, not a scoreline, so it would have leaked
-// through a gate that only knew about scores.
-//
-// ## ⚠ It is fetched LAZILY, and that is a size decision
-//
-// The payload is every revealed pick in the pool — (entries × locked fixtures).
-// Two locked matchweeks is ~200 rows today; a ten-person pool in May is ~3,800,
-// plus `matchScores` that this screen does not use. So it is enabled only when a
-// LOCKED matchweek is actually being looked at, which is never the common case
-// of picking the open week. If it outgrows that, the fix is a matchweek
-// parameter on the route — NOT a second reveal gate here.
+// ⚠ Both gate `outcomes` (Results-depth taps) exactly like scorelines.
 // =============================================================
 
-export type PoolBulkPayload = {
+/** One matchweek's picks: everyone's once it has locked, only yours before. */
+export type MatchweekPicksPayload = {
+  matchweek: number
+  /** Has the week locked? Before it, a rival's column is "not yet", never "did not pick". */
+  locked: boolean
   predictions: {
     entry_id: string
     /** ⚠ The FIXTURE id for a league pool — `match_id` is the World Cup's name. */
@@ -315,25 +307,43 @@ export type PoolBulkPayload = {
     predicted_home_score: number
     predicted_away_score: number
   }[]
-  /** Results depth only; absent entirely for a Scores pool. */
-  outcomes?: { entry_id: string; match_id: string; outcome: 'home' | 'draw' | 'away' }[]
-}
-
-export function leaguePicksQueryKey(poolId: string) {
-  return ['league-pool-picks', poolId] as const
+  outcomes: { entry_id: string; match_id: string; outcome: 'home' | 'draw' | 'away' }[]
 }
 
 /**
- * Every pick in the pool that the viewer is ALLOWED to see.
+ * One matchweek's picks, from `GET /api/pools/:id/matchweek-picks`.
  *
- * @param enabled pass `false` while no locked matchweek is on screen — see the
- *                size note above. It is not an optimisation, it is the reason
- *                this is safe to call from a phone at all.
+ * ⚠ A LOCKED WEEK NEVER GOES STALE: its picks cannot change after lock, so
+ * walking back and forth through the Room reads each week once. An open week
+ * holds only your own picks, which you may still be changing, so it keeps the
+ * app's ordinary 30-second staleness.
+ *
+ * @param matchweek null disables the read.
  */
-export function useLeaguePoolPicks(poolId: string | null | undefined, enabled: boolean) {
+export function useMatchweekPicks(poolId: string | null | undefined, matchweek: number | null) {
   return useQuery({
-    queryKey: leaguePicksQueryKey(poolId ?? ''),
-    queryFn: () => apiFetch<PoolBulkPayload>(`/api/pools/${poolId}/bulk`),
-    enabled: Boolean(poolId) && enabled,
+    queryKey: ['league-matchweek-picks', poolId ?? '', matchweek] as const,
+    queryFn: () => apiFetch<MatchweekPicksPayload>(`/api/pools/${poolId}/matchweek-picks?matchweek=${matchweek}`),
+    enabled: Boolean(poolId) && matchweek !== null,
+    staleTime: (query) => (query.state.data?.locked ? Infinity : 30_000),
+  })
+}
+
+/**
+ * One entry's revealed picks for the season, from
+ * `GET /api/pools/:id/entries/:entryId/predictions` — a rival's sheet, or the
+ * opponent's tendencies on the Duel tab. Only weeks that have locked come back
+ * (the route's league branch), and the route answers 403 while none has, so
+ * enable it only once something has locked.
+ */
+export function useEntryPicks(
+  poolId: string | null | undefined,
+  entryId: string | null | undefined,
+  enabled: boolean,
+) {
+  return useQuery({
+    queryKey: ['league-entry-picks', poolId ?? '', entryId ?? ''] as const,
+    queryFn: () => fetchEntryPredictionsView(poolId as string, entryId as string),
+    enabled: Boolean(poolId) && Boolean(entryId) && enabled,
   })
 }

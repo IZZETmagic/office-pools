@@ -48,7 +48,7 @@ import type { Standing } from '@/components/pool-detail/ShowdownDuelHeader';
 import { buildSheet, sheetSummary } from '@/lib/duelSheet';
 import { duelResult } from '@/lib/duelPoints';
 import { fixturesForWeek } from '@/lib/pickemWeek';
-import { toSheetFixtures, useDuel } from '@/lib/useDuel';
+import { toSheetFixtures, useDuel, useWeekPickLabels } from '@/lib/useDuel';
 import { useDuelBanter } from '@/lib/useDuelBanter';
 import { useDuelLive } from '@/lib/useDuelLive';
 import { useLeaguePool } from '@/lib/useLeaguePool';
@@ -100,6 +100,12 @@ export default function DuelDecisionScreen() {
    */
   const live = useDuelLive(id, Number.isFinite(week) ? week : null, false);
 
+  /**
+   * This week's picks, and only this week's (2026-12-08). Until then the screen
+   * read every pick in the pool (`/bulk`) through `useDuel`, for one sheet.
+   */
+  const weekPicks = useWeekPickLabels(id, Number.isFinite(week) ? week : null);
+
   const sheetRows = useMemo(() => {
     if (!bout) return [];
     return buildSheet({
@@ -107,11 +113,11 @@ export default function DuelDecisionScreen() {
       live: new Map(live.fixtures.map((f) => [f.number, f])),
       mine: live.perFixture.get(bout.you.entryId) ?? new Map(),
       theirs: bout.them ? live.perFixture.get(bout.them.entryId) ?? new Map() : new Map(),
-      label: (entryId, fixtureId) => duel.pickLabels.get(entryId)?.get(fixtureId) ?? null,
+      label: (entryId, fixtureId) => weekPicks.labels.get(entryId)?.get(fixtureId) ?? null,
       youEntry: bout.you.entryId,
       themEntry: bout.them?.entryId ?? null,
     });
-  }, [bout, fixtures, live, duel.pickLabels]);
+  }, [bout, fixtures, live, weekPicks.labels]);
 
   /** Everybody else's duel that week — scores only, per Ryan. */
   const elsewhere = useMemo(
@@ -287,7 +293,9 @@ export default function DuelDecisionScreen() {
             <TeamSheetRows rows={sheetRows} />
             {/* Where you agreed could not separate you, whatever it finished.
                 Saying how many is what makes the rest mean something. */}
-            {sheetSummary(sheetRows) ? (
+            {/* ⚠ Only once the week's picks have loaded: against a column of
+                dashes `sheetSummary` reads every row as agreement. */}
+            {weekPicks.status === 'ready' && sheetSummary(sheetRows) ? (
               <Text variant="detail" color="slate" style={{ marginTop: theme.spacing.sm }}>
                 {sheetSummary(sheetRows)}
               </Text>

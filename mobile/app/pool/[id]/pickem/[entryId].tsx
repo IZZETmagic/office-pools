@@ -14,8 +14,8 @@ import { saveLeaguePicks, type LeaguePickBody } from '@/lib/api';
 import { defaultWeek, fixturesForWeek, lastLockedWeek, stepWeek, weekState } from '@/lib/pickemWeek';
 import {
   leaguePoolQueryKey,
+  useEntryPicks,
   useLeaguePool,
-  useLeaguePoolPicks,
   type LeagueMatch,
 } from '@/lib/useLeaguePool';
 import { useScreenStatusBar } from '@/lib/useScreenStatusBar';
@@ -147,9 +147,12 @@ export default function PickemPickScreen() {
   // of the season — a future week of your own is empty, not secret.
   const nextWeek = !isOwn && rawNext !== null && ceiling !== null && rawNext > ceiling ? null : rawNext;
 
-  // A rival's picks live behind the reveal gate, so they come from `/bulk` and
-  // only for a locked week. Your own always come from the league contract.
-  const picks = useLeaguePoolPicks(poolId, !isOwn && state === 'locked');
+  // A rival's picks live behind the reveal gate, so they come from the per-entry
+  // route — THIS entry's revealed weeks, not the pool's (until 2026-12-08 this
+  // read `/bulk`: every pick in the pool) — and only for a locked week. One read
+  // covers every week the arrows can reach. Your own always come from the
+  // league contract.
+  const picks = useEntryPicks(poolId, isOwn ? null : entryId, !isOwn && state === 'locked');
 
   const fixtures = useMemo(
     () => (week === null ? [] : fixturesForWeek(season?.matches ?? [], week)),
@@ -187,13 +190,11 @@ export default function PickemPickScreen() {
     const s = new Map<string, { home: number | null; away: number | null }>();
     const o = new Map<string, Outcome>();
     for (const p of picks.data?.predictions ?? []) {
-      if (p.entry_id === entryId) s.set(p.match_id, { home: p.predicted_home_score, away: p.predicted_away_score });
+      s.set(p.match_id, { home: p.predicted_home_score, away: p.predicted_away_score });
     }
-    for (const x of picks.data?.outcomes ?? []) {
-      if (x.entry_id === entryId) o.set(x.match_id, x.outcome);
-    }
+    for (const x of picks.data?.outcomes ?? []) o.set(x.match_id, x.outcome);
     return { scores: s, outcomes: o };
-  }, [picks.data, entryId, isOwn]);
+  }, [picks.data, isOwn]);
 
   // ---- saving --------------------------------------------------------------
   // ⚠ IN-FLIGHT COALESCING, NOT A DEBOUNCE. The table picker chose the same and

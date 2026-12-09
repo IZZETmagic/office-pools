@@ -1007,7 +1007,8 @@ function OpponentCard({
         AND THAT IS A KNOWN DEBT RATHER THAN A DESIGN.
 
         The three figures above — accuracy, agreement, and the home/draw/away
-        tendency — are derived HERE, in the browser, off `useLeaguePoolPicks`.
+        tendency — are derived HERE, on the phone, off the opponent's revealed
+        picks (`useEntryPicks`; until 2026-12-08, the whole pool's, from `/bulk`).
         `lib/scouting/opponent.ts` derives the same three on the server, with
         denominators and a different sample floor (10 here, MIN_RATE_SAMPLE=5
         there). They will not always agree, and when they disagree nothing will

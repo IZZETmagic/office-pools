@@ -171,7 +171,7 @@ export function createPool(payload: CreatePoolRequest) {
 export type EntryPredictionsView = {
   entry: { entry_id: string; entry_name: string; entry_number: number; member_id: string };
   owner: { user_id: string; full_name: string; username: string };
-  prediction_mode: 'full_tournament' | 'progressive' | 'bracket_picker';
+  prediction_mode: 'full_tournament' | 'progressive' | 'bracket_picker' | 'league_pickem';
   is_own_entry: boolean;
   reveal: { revealed: boolean; scope?: 'all' | 'rounds'; roundKeys?: string[] };
   predictions?: {
@@ -183,6 +183,12 @@ export type EntryPredictionsView = {
     predicted_away_pso: number | null;
     predicted_winner_team_id: string | null;
   }[];
+  /**
+   * A league pool's Results-depth taps (the route's league branch). A tap has no
+   * scoreline, so it rides here rather than in `predictions`; a Scores pool sends
+   * an empty array. Gated exactly like `predictions`.
+   */
+  outcomes?: { match_id: string; outcome: 'home' | 'draw' | 'away' }[];
   bracketPicks?: {
     groupRankings: BPGroupRanking[];
     thirdPlaceRankings: BPThirdPlaceRanking[];

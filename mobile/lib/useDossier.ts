@@ -12,9 +12,10 @@ import { fetchDossier, type DossierResponse } from './api';
 // and the caller passing an entry id is not the caller being entitled to it —
 // the route decides that too.
 //
-// ⚠ NOT LAZY, UNLIKE `useLeaguePoolPicks`. That one pulls every revealed pick in
-// the pool — thousands of rows by May — so it is gated on there being something
-// to read. This is one entry's finished summary: a few hundred bytes, computed
+// ⚠ NOT LAZY, UNLIKE the picks reads in `useLeaguePool` (`useMatchweekPicks`,
+// `useEntryPicks`), which are gated on there being something revealed to read.
+// (Until 2026-12-08 the app pulled every revealed pick in the pool here — thousands
+// of rows by May.) This is one entry's finished summary: a few hundred bytes, computed
 // in the database, and it is only ever fetched because somebody opened a screen
 // that is entirely made of it.
 // =============================================================
