@@ -4,9 +4,10 @@ import { useState, useMemo, useEffect } from 'react'
 import { ResultsView } from './results/ResultsView'
 import type { ResultMatch } from './results/MatchCard'
 import type { PoolSettings } from './results/points'
-import type { MatchData, TeamData, ExistingPrediction, EntryData, MemberData, PredictionData, BonusScoreData, MatchScoreData } from './types'
+import type { MatchData, TeamData, ExistingPrediction, EntryData, MemberData, BonusScoreData, MatchScoreData } from './types'
 import type { MatchConductData, ScoreEntry } from '@/lib/tournament'
 import { resolvePredictedBracket } from '@/lib/bracketResolver'
+import { useEntryPicks } from './useEntryPicks'
 
 type ResultsTabProps = {
   matches: MatchData[]
@@ -27,7 +28,6 @@ type ResultsTabProps = {
   bonusScores: BonusScoreData[]
   isAdmin: boolean
   members: MemberData[]
-  allPredictions: PredictionData[]
   matchScores: MatchScoreData[]
   currentEntryId: string
   userEntries: EntryData[]
@@ -46,12 +46,10 @@ type ResultsTabProps = {
    * encoding home/draw/away as 1-0/0-0/0-1 would show a member a prediction
    * they never made.
    *
-   * `ownLeagueOutcomes` is the viewer's own entry, loaded with the page.
-   * `allLeagueOutcomes` is everyone else's, and arrives from the bulk route
-   * ALREADY REVEAL-GATED — a matchweek still open is not in it.
+   * `ownLeagueOutcomes` is the viewer's own entry, loaded with the page. A
+   * second own entry's taps come with its picks from the per-entry route.
    */
   ownLeagueOutcomes?: Map<string, 'home' | 'draw' | 'away'>
-  allLeagueOutcomes?: Array<{ entry_id: string; match_id: string; outcome: 'home' | 'draw' | 'away' }>
 }
 
 export function ResultsTab({
@@ -65,14 +63,12 @@ export function ResultsTab({
   bonusScores,
   isAdmin,
   members,
-  allPredictions,
   matchScores,
   currentEntryId,
   userEntries,
   poolId,
   isLeaguePool = false,
   ownLeagueOutcomes,
-  allLeagueOutcomes,
 }: ResultsTabProps) {
   const [selectedEntryId, setSelectedEntryId] = useState(currentEntryId)
   const showEntrySelector = userEntries.length > 1
@@ -84,39 +80,40 @@ export function ResultsTab({
   // league entry, the member's own included. Derived from the picks instead,
   // which is what `deriveRoundSubmissions` already does for the matchweek
   // headers.
-  // Which side of the pick this entry made, for a Results-depth pool. Own
-  // entry reads the map the page already loaded; any other entry reads the
-  // reveal-gated array from the bulk route.
-  const outcomeByMatch = useMemo(() => {
-    if (selectedEntryId === currentEntryId) {
-      return ownLeagueOutcomes ?? new Map<string, 'home' | 'draw' | 'away'>()
-    }
-    const m = new Map<string, 'home' | 'draw' | 'away'>()
-    for (const o of allLeagueOutcomes ?? []) {
-      if (o.entry_id === selectedEntryId) m.set(o.match_id, o.outcome)
-    }
-    return m
-  }, [selectedEntryId, currentEntryId, ownLeagueOutcomes, allLeagueOutcomes])
-
-  const hasAnyPick = useMemo(
-    () =>
-      allPredictions.some((p) => p.entry_id === selectedEntryId) ||
-      // A Results pool has NO scoreline rows at all, so counting only those
-      // would call every one of its entries unsubmitted.
-      outcomeByMatch.size > 0 ||
-      (allLeagueOutcomes ?? []).some((o) => o.entry_id === selectedEntryId),
-    [allPredictions, allLeagueOutcomes, outcomeByMatch, selectedEntryId],
+  /**
+   * Another of YOUR entries, picked in the switcher: its picks, from the
+   * per-entry route (the owner sees the whole entry).
+   *
+   * ⚠ UNTIL 2026-12-08 THIS TAB READ EVERY MEMBER'S PICKS (`/bulk`) TO FIND
+   * YOUR OTHER ENTRY'S. It never shows anyone else's.
+   */
+  const otherEntry = useEntryPicks(
+    poolId,
+    selectedEntryId && selectedEntryId !== currentEntryId ? selectedEntryId : null,
   )
+  const isOtherEntry = selectedEntryId !== currentEntryId
+
+  // Which side of the pick this entry made, for a Results-depth pool. The
+  // current entry reads the map the page already loaded; another own entry
+  // reads its taps from the per-entry route.
+  const outcomeByMatch = useMemo(
+    () => (isOtherEntry ? otherEntry.outcomes : ownLeagueOutcomes ?? new Map<string, 'home' | 'draw' | 'away'>()),
+    [isOtherEntry, otherEntry.outcomes, ownLeagueOutcomes],
+  )
+
+  const hasAnyPick =
+    (isOtherEntry ? otherEntry.predictions.length > 0 : initialPredictions.length > 0) ||
+    // A Results pool has NO scoreline rows at all, so counting only those
+    // would call every one of its entries unsubmitted.
+    outcomeByMatch.size > 0
   const isEntrySubmitted =
     (selectedEntry?.has_submitted_predictions ?? false) || (isLeaguePool && hasAnyPick)
 
   // Derive predictions for the selected entry (empty if not submitted)
   const predictions = useMemo(() => {
     if (!isEntrySubmitted) return []
-    if (selectedEntryId === currentEntryId) return initialPredictions
-    // Rebuild from allPredictions for a different entry
-    return allPredictions
-      .filter(p => p.entry_id === selectedEntryId)
+    if (!isOtherEntry) return initialPredictions
+    return otherEntry.predictions
       .map(p => ({
         match_id: p.match_id,
         predicted_home_score: p.predicted_home_score,
@@ -125,14 +122,13 @@ export function ResultsTab({
         predicted_away_pso: p.predicted_away_pso,
         predicted_winner_team_id: p.predicted_winner_team_id,
       }))
-  }, [selectedEntryId, currentEntryId, initialPredictions, allPredictions, isEntrySubmitted])
+  }, [isOtherEntry, initialPredictions, otherEntry.predictions, isEntrySubmitted])
 
   // Derive userPredictions (ExistingPrediction[]) for the selected entry (empty if not submitted)
   const userPredictions = useMemo(() => {
     if (!isEntrySubmitted) return []
-    if (selectedEntryId === currentEntryId) return initialUserPredictions
-    return allPredictions
-      .filter(p => p.entry_id === selectedEntryId)
+    if (!isOtherEntry) return initialUserPredictions
+    return otherEntry.predictions
       .map(p => ({
         match_id: p.match_id,
         predicted_home_score: p.predicted_home_score,
@@ -142,7 +138,7 @@ export function ResultsTab({
         predicted_winner_team_id: p.predicted_winner_team_id,
         prediction_id: p.prediction_id,
       }))
-  }, [selectedEntryId, currentEntryId, initialUserPredictions, allPredictions, isEntrySubmitted])
+  }, [isOtherEntry, initialUserPredictions, otherEntry.predictions, isEntrySubmitted])
 
   const activeEntryId = selectedEntryId || currentEntryId
 

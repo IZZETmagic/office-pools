@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useRef, useCallback, useEffect, useMemo } from 'react'
+import { useState, useRef, useCallback, useEffect, useMemo, type ReactNode } from 'react'
 import { Alert } from '@/components/ui/Alert'
 import { useSearchParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -19,6 +19,7 @@ import { Modal } from '@/components/ui/Modal'
 import { LeaderboardTab } from './LeaderboardTab'
 import { DuelRecapSheet, type DuelRecap } from './DuelRecapSheet'
 import { ResultsTab } from './ResultsTab'
+import { countEntryPicks, useEntryPicks } from './useEntryPicks'
 import { BracketResultsTab } from './BracketResultsTab'
 import { StandingsTab } from './StandingsTab'
 import { ScoringRulesTab } from './ScoringRulesTab'
@@ -337,7 +338,8 @@ type Tab =
   | 'rounds'
 
 /**
- * Tabs that read the pool-wide predictions and/or match_scores arrays.
+ * Tabs that read the pool-wide predictions and/or match_scores arrays — since
+ * 2026-12-08, only Banter (`community`).
  *
  * `analytics` (Form) is deliberately NOT here: it reads the counted crowd
  * aggregate from /api/pools/:id/crowd plus its own entry's rows, so it opens
@@ -347,9 +349,14 @@ type Tab =
  * scoring rules, fees, settings — renders without either, which is what makes
  * pool open ~445 kB instead of 7,721 kB on the largest pool.
  *
- * `predictions` is here for the multi-entry list (per-entry progress counts),
- * the post-deadline "everyone else" section and the spectator view; the single
- * active entry's own picks come from their own per-entry fetch.
+ * ⚠ `results`, `members` AND THE PREDICTIONS TAB LEFT IT ON 2026-12-08
+ * (recommendation 4, step 2). Each showed ONE entry — your other entry in
+ * Results, a member's sheet when tapped, an admin's "View predictions" — and
+ * read every member's picks to find it. Each now reads that entry from the
+ * per-entry route (`useEntryPicks`), which applies the reveal gate server-side.
+ * The entries list's progress counts come from your own entries the same way,
+ * and "has picks" for the admin's Unlock comes from the rounds data the Members
+ * tab already loads.
  */
 // ⚠ `duels` AND `room` LEFT THIS LIST ON 2026-12-08. Showdown opens on the duel,
 // so every Showdown pool open downloaded every pick in the pool for the whole
@@ -359,7 +366,7 @@ type Tab =
 // `gatePoolPredictions`), so there is still one rule and no second place to get
 // it wrong. The Duel tab's own-season numbers use your own picks, which this
 // page already loads (`userPredictions`, `leagueOutcomes`).
-const TABS_NEEDING_BULK: Tab[] = ['community', 'results', 'members']
+const TABS_NEEDING_BULK: Tab[] = ['community']
 
 /** A stable empty map, so a pool without own outcomes does not re-render the duel every time. */
 const NO_OUTCOMES: Map<string, 'home' | 'draw' | 'away'> = new Map()
@@ -697,16 +704,10 @@ export function PoolDetail({
   const [members, setMembers] = useState(initialMembers)
   const [matches, setMatches] = useState(initialMatches)
   const [settings, setSettings] = useState(initialSettings)
-  // Loaded on demand — see loadBulkData below. Empty until a tab needs them.
+  // Loaded on demand — see loadBulkData below. Empty until a tab needs them,
+  // and since 2026-12-08 only Banter does. (Banter never read the league taps
+  // `/bulk` also sends, so they are no longer kept here.)
   const [allPredictions, setAllPredictions] = useState<PredictionData[]>([])
-  /**
-   * Everyone's Results-depth taps, reveal-gated by the bulk route — a matchweek
-   * that is still open is not in here. Separate from `allPredictions` because
-   * `PredictionData` requires non-null scores and a tap has none.
-   */
-  const [allLeagueOutcomes, setAllLeagueOutcomes] = useState<
-    Array<{ entry_id: string; match_id: string; outcome: 'home' | 'draw' | 'away' }>
-  >([])
   // Stateful so the live delta can be merged in without a full RSC refresh.
   const [matchScores, setMatchScores] = useState<MatchScoreNarrow[]>([])
   const [bulkState, setBulkState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle')
@@ -769,6 +770,45 @@ export function PoolDetail({
   const [predictionsView, setPredictionsView] = useState<{ mode: 'list' } | { mode: 'detail'; entryId: string }>({ mode: 'list' })
   // Post-lock: viewing ANOTHER member's entry read-only (Phase 3b "stop screen").
   const [spectatingEntry, setSpectatingEntry] = useState<{ entryId: string; ownerName: string; entryName: string } | null>(null)
+  /**
+   * The member being spectated: THEIR entry, read when tapped, through the
+   * per-entry route's reveal gate. Until 2026-12-08 this read every member's
+   * picks in the pool (`/bulk`) to show one sheet — and a league Results pool's
+   * taps were never in that read, so its sheets came up empty.
+   */
+  // (A Bracket entry's spectator view reads its own three tables itself.)
+  const spectated = useEntryPicks(
+    pool.pool_id,
+    spectatingEntry && !isBracketPicker ? spectatingEntry.entryId : null,
+  )
+  /**
+   * What the spectator sheet shows until that entry's picks are in.
+   *
+   * ⚠ THE SHEET ITSELF MUST NOT MOUNT EARLY: the flows seed their state from
+   * `existingPredictions` on mount, so an early mount draws an empty sheet that
+   * never fills — "they picked nothing".
+   */
+  const spectatorPending: ReactNode = spectated.state === 'ready' ? null : (
+    spectated.state === 'locked' || spectated.state === 'error' ? (
+      <div className="rounded-xl p-8 text-center bg-surface border border-border-default">
+        <p className="text-neutral-500 dark:text-neutral-400 mb-3">
+          {spectated.state === 'locked'
+            ? 'These predictions unlock once the pool closes for everyone.'
+            : 'Couldn\u2019t load these predictions.'}
+        </p>
+        <button
+          onClick={() => setSpectatingEntry(null)}
+          className="text-sm font-medium text-primary-600 hover:text-primary-700"
+        >
+          Back
+        </button>
+      </div>
+    ) : (
+      <div className="flex items-center justify-center py-12">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600" />
+      </div>
+    )
+  )
   const [pendingBackToList, setPendingBackToList] = useState(false)
 
   // Derive submission state from active entry
@@ -1040,24 +1080,15 @@ export function PoolDetail({
           ))
         }
       } else {
-        // Refresh predictions + entry metadata for non-BP modes
-        const [predsResult, entryResult] = await Promise.all([
-          supabase
-            .from('predictions')
-            .select('prediction_id, entry_id, match_id, predicted_home_score, predicted_away_score, predicted_home_pso, predicted_away_pso, predicted_winner_team_id')
-            .eq('entry_id', entryId),
-          supabase
-            .from('pool_entries')
-            .select('has_submitted_predictions, predictions_submitted_at, predictions_last_saved_at')
-            .eq('entry_id', entryId)
-            .single(),
-        ])
-        if (predsResult.data) {
-          setAllPredictions(prev => [
-            ...prev.filter(p => p.entry_id !== entryId),
-            ...(predsResult.data as PredictionData[]),
-          ])
-        }
+        // Refresh entry metadata for non-BP modes. The list's pick COUNTS are
+        // re-read by their own effect each time the list is shown (see
+        // `ownPickCounts`); this used to refresh them by patching the pool-wide
+        // picks array instead — from the World Cup table, even for a league pool.
+        const entryResult = await supabase
+          .from('pool_entries')
+          .select('has_submitted_predictions, predictions_submitted_at, predictions_last_saved_at')
+          .eq('entry_id', entryId)
+          .single()
         if (entryResult.data) {
           setEntries(prev => prev.map(e =>
             e.entry_id === entryId
@@ -1159,7 +1190,6 @@ export function PoolDetail({
       }
       setAllPredictions(data.predictions ?? [])
       setMatchScores(data.matchScores ?? [])
-      setAllLeagueOutcomes(data.outcomes ?? [])
       setBulkState('ready')
     } catch {
       // These tabs render empty rather than wrong on failure, and the banner
@@ -1169,9 +1199,7 @@ export function PoolDetail({
     }
   }, [pool.pool_id])
 
-  const needsBulk =
-    TABS_NEEDING_BULK.includes(activeTab) ||
-    (activeTab === 'predictions' && (pool.max_entries_per_user > 1 || isPastDeadline))
+  const needsBulk = TABS_NEEDING_BULK.includes(activeTab)
 
   useEffect(() => {
     if (!needsBulk || bulkState !== 'idle') return
@@ -1523,9 +1551,12 @@ export function PoolDetail({
     return map
   }, [members])
 
-  // Fetch predictions/BP data when switching to predictions/my_bracket tab or changing active entry
+  // Fetch predictions/BP data when switching to predictions/my_bracket/results tab or changing active entry.
+  // ⚠ `results` joined on 2026-12-08: the Results tab shows the ACTIVE entry, and
+  // a non-default active entry used to be found in the pool-wide picks array,
+  // which that tab no longer loads.
   useEffect(() => {
-    if ((activeTab === 'predictions' || activeTab === 'my_bracket') && activeEntry) {
+    if ((activeTab === 'predictions' || activeTab === 'my_bracket' || activeTab === 'results') && activeEntry) {
       if (isBracketPicker) {
         fetchEntryBPData(activeEntry.entry_id)
       } else {
@@ -1545,19 +1576,11 @@ export function PoolDetail({
     if (activeEntry.entry_id === userEntries[0]?.entry_id) {
       return userPredictions
     }
-    // Fall back to allPredictions for other entries
-    return allPredictions
-      .filter(p => p.entry_id === activeEntry.entry_id)
-      .map(p => ({
-        match_id: p.match_id,
-        predicted_home_score: p.predicted_home_score,
-        predicted_away_score: p.predicted_away_score,
-        predicted_home_pso: p.predicted_home_pso,
-        predicted_away_pso: p.predicted_away_pso,
-        predicted_winner_team_id: p.predicted_winner_team_id,
-        prediction_id: p.prediction_id,
-      }))
-  }, [activeEntry, userPredictions, allPredictions, userEntries, liveEntryPredictions])
+    // Any other entry: nothing until its own read lands (the effect above
+    // fetches it on the Predictions and Results tabs). This used to fall back
+    // to the pool-wide picks array, which only those tabs ever loaded.
+    return []
+  }, [activeEntry, userPredictions, userEntries, liveEntryPredictions])
 
   // Derive active entry's round submissions: prefer live data, fall back to server props
   const activeRoundSubmissions: EntryRoundSubmission[] = useMemo(() => {
@@ -1667,6 +1690,55 @@ export function PoolDetail({
   // replaces the Predictions tab rather than adding to it — there are no fixture
   // picks in this mode at all.
   const isLms = leagueMode === 'last_man_standing'
+
+  /**
+   * How many fixtures each of YOUR entries has picked, for the entries list.
+   *
+   * ⚠ UNTIL 2026-12-08 THESE WERE COUNTED FROM EVERY MEMBER'S PICKS IN THE POOL
+   * (`/bulk`), downloaded for this one list. They now come from your own
+   * entries, through the per-entry route, read each time the list is shown — so
+   * coming back from editing an entry shows its new count. A league Results
+   * pool's taps count too; they were never in the old download, so those
+   * entries read 0.
+   *
+   * Bracket pools keep their own map (`bpEntryProgressMap`): their picks are in
+   * three other tables.
+   */
+  const entriesListShown =
+    activeTab === 'predictions' && !isBracketPicker && !isTableMode && !isLms && !spectatingEntry &&
+    (pool.max_entries_per_user > 1 || isPastDeadline) && predictionsView.mode === 'list'
+  const ownEntryIdsKey = entries.map((e) => e.entry_id).join(',')
+  const [ownPickCounts, setOwnPickCounts] = useState<{ key: string; counts: Record<string, number> } | null>(null)
+  const [ownPickCountsFailed, setOwnPickCountsFailed] = useState<string | null>(null)
+  useEffect(() => {
+    if (!entriesListShown || ownEntryIdsKey === '') return
+    let cancelled = false
+    const ids = ownEntryIdsKey.split(',')
+    Promise.all(ids.map((id) => countEntryPicks(pool.pool_id, id)))
+      .then((n) => {
+        if (cancelled) return
+        setOwnPickCounts({ key: ownEntryIdsKey, counts: Object.fromEntries(ids.map((id, i) => [id, n[i]])) })
+      })
+      .catch((e) => {
+        console.error('[pool detail] entry pick counts failed:', e)
+        if (!cancelled) setOwnPickCountsFailed(ownEntryIdsKey)
+      })
+    return () => { cancelled = true }
+  }, [entriesListShown, ownEntryIdsKey, pool.pool_id])
+  // The list waits for its counts, as it waited for the download before: a
+  // column of zeros would read as "your picks are gone".
+  const ownPickCountsReady = ownPickCounts?.key === ownEntryIdsKey
+  const entriesListPending: ReactNode = ownPickCountsReady ? null : ownPickCountsFailed === ownEntryIdsKey ? (
+    <div className="rounded-xl p-8 text-center bg-surface border border-border-default">
+      <p className="text-neutral-500 dark:text-neutral-400">
+        Couldn&apos;t load your entries&apos; progress — refresh the page to try again.
+      </p>
+    </div>
+  ) : (
+    <div className="flex items-center justify-center py-12">
+      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600" />
+    </div>
+  )
   const USER_TABS = useMemo(
     () =>
       isBracketPicker
@@ -2655,7 +2727,7 @@ export function PoolDetail({
             )}
 
             {activeTab === 'predictions' && !isTableMode && !isLms && activeEntry && usesRoundFlow && (
-              spectatingEntry ? (
+              spectatingEntry ? (spectatorPending ?? (
                 <ProgressiveSpectatorView
                   ownerName={spectatingEntry.ownerName}
                   entryName={spectatingEntry.entryName}
@@ -2664,31 +2736,22 @@ export function PoolDetail({
                   teams={teams}
                   poolId={pool.pool_id}
                   psoEnabled={psoEnabled}
-                  existingPredictions={allPredictions
-                    .filter(p => p.entry_id === spectatingEntry.entryId)
-                    .map(p => ({
-                      match_id: p.match_id,
-                      predicted_home_score: p.predicted_home_score,
-                      predicted_away_score: p.predicted_away_score,
-                      predicted_home_pso: p.predicted_home_pso,
-                      predicted_away_pso: p.predicted_away_pso,
-                      predicted_winner_team_id: p.predicted_winner_team_id,
-                      prediction_id: p.prediction_id,
-                    }))}
+                  existingPredictions={spectated.predictions}
+                  existingOutcomes={spectated.outcomes}
                   roundStates={roundStates}
                   leagueDepth={leagueDepth}
                   onBack={() => setSpectatingEntry(null)}
                 />
-              ) : (pool.max_entries_per_user > 1 || isPastDeadline) ? (
+              )) : (pool.max_entries_per_user > 1 || isPastDeadline) ? (
                 // Multi-entry, OR post-lock stop screen for single-entry
-                predictionsView.mode === 'list' ? (
+                predictionsView.mode === 'list' ? (entriesListPending ?? (
                   <>
                   <EntriesListView
                     entries={entries}
                     poolId={pool.pool_id}
                     totalMatches={matches.length}
                     isPastDeadline={isPastDeadline}
-                    allPredictions={allPredictions}
+                    pickCounts={ownPickCounts?.counts ?? {}}
                     canAddEntry={canAddEntry}
                     addingEntry={addingEntry}
                     onAddEntry={handleAddEntry}
@@ -2705,12 +2768,11 @@ export function PoolDetail({
                     <EveryoneElseSection
                       members={members}
                       currentUserId={currentUserId}
-                      allPredictions={allPredictions}
                       onSelect={setSpectatingEntry}
                     />
                   )}
                   </>
-                ) : loadingPredictions ? (
+                )) : loadingPredictions ? (
                   <div className="flex items-center justify-center py-12">
                     <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600" />
                   </div>
@@ -2790,14 +2852,13 @@ export function PoolDetail({
                     poolId={pool.pool_id}
                     totalMatches={bpTotalExpectedPicks}
                     isPastDeadline={isPastDeadline}
-                    allPredictions={allPredictions}
                     canAddEntry={canAddEntry}
                     addingEntry={addingEntry}
                     onAddEntry={handleAddEntry}
                     onDeleteEntry={handleDeleteEntryFromList}
                     onRenameEntry={handleRenameEntryFromList}
                     onEditEntry={handleOpenEntryDetail}
-                    entryProgressOverride={bpEntryProgressMap}
+                    pickCounts={bpEntryProgressMap}
                     entryFee={pool.entry_fee}
                     entryFeeCurrency={pool.entry_fee_currency}
                   />
@@ -2805,7 +2866,6 @@ export function PoolDetail({
                     <EveryoneElseSection
                       members={members}
                       currentUserId={currentUserId}
-                      allPredictions={allPredictions}
                       onSelect={setSpectatingEntry}
                     />
                   )}
@@ -2863,7 +2923,7 @@ export function PoolDetail({
             )}
 
             {activeTab === 'predictions' && !isTableMode && !isLms && activeEntry && !usesRoundFlow && !isBracketPicker && (
-              spectatingEntry ? (
+              spectatingEntry ? (spectatorPending ?? (
                 <SpectatorEntryView
                   ownerName={spectatingEntry.ownerName}
                   entryName={spectatingEntry.entryName}
@@ -2872,29 +2932,19 @@ export function PoolDetail({
                   teams={teams}
                   poolId={pool.pool_id}
                   psoEnabled={psoEnabled}
-                  existingPredictions={allPredictions
-                    .filter(p => p.entry_id === spectatingEntry.entryId)
-                    .map(p => ({
-                      match_id: p.match_id,
-                      predicted_home_score: p.predicted_home_score,
-                      predicted_away_score: p.predicted_away_score,
-                      predicted_home_pso: p.predicted_home_pso,
-                      predicted_away_pso: p.predicted_away_pso,
-                      predicted_winner_team_id: p.predicted_winner_team_id,
-                      prediction_id: p.prediction_id,
-                    }))}
+                  existingPredictions={spectated.predictions}
                   onBack={() => setSpectatingEntry(null)}
                 />
-              ) : (pool.max_entries_per_user > 1 || isPastDeadline) ? (
+              )) : (pool.max_entries_per_user > 1 || isPastDeadline) ? (
                 // Multi-entry, OR post-lock "stop screen" for single-entry: list + detail
-                predictionsView.mode === 'list' ? (
+                predictionsView.mode === 'list' ? (entriesListPending ?? (
                   <>
                   <EntriesListView
                     entries={entries}
                     poolId={pool.pool_id}
                     totalMatches={matches.length}
                     isPastDeadline={isPastDeadline}
-                    allPredictions={allPredictions}
+                    pickCounts={ownPickCounts?.counts ?? {}}
                     canAddEntry={canAddEntry}
                     addingEntry={addingEntry}
                     onAddEntry={handleAddEntry}
@@ -2908,12 +2958,11 @@ export function PoolDetail({
                     <EveryoneElseSection
                       members={members}
                       currentUserId={currentUserId}
-                      allPredictions={allPredictions}
                       onSelect={setSpectatingEntry}
                     />
                   )}
                   </>
-                ) : loadingPredictions ? (
+                )) : loadingPredictions ? (
                   <div className="flex items-center justify-center py-12">
                     <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600" />
                   </div>
@@ -3163,10 +3212,8 @@ export function PoolDetail({
                 bonusScores={bonusScores}
                 isAdmin={isAdmin}
                 members={members}
-                allPredictions={allPredictions}
                 isLeaguePool={isLeaguePool}
                 ownLeagueOutcomes={leagueOutcomes}
-                allLeagueOutcomes={allLeagueOutcomes}
                 matchScores={activeEntryScores}
                 currentEntryId={activeEntry?.entry_id || ''}
                 userEntries={entries}
@@ -3297,7 +3344,6 @@ export function PoolDetail({
                 pool={pool}
                 members={members}
                 setMembers={setMembers}
-                predictions={allPredictions}
                 matches={matches}
                 teams={teams}
                 currentUserId={currentUserId}

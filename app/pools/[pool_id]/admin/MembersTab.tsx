@@ -25,6 +25,7 @@ import {
 import { resolvePredictedBracket } from '@/lib/bracketResolver'
 import { resolveFullBracketFromPicks } from '@/lib/bracketPickerResolver'
 import { PoolSpotsSaved } from '@/components/crews/PoolCrew'
+import { useEntryPicks } from '../useEntryPicks'
 
 type MemberBadgeStatus = 'submitted' | 'partial' | 'pending' | 'awaiting'
 
@@ -39,7 +40,6 @@ type MembersTabProps = {
   pool: PoolData
   members: MemberData[]
   setMembers: (members: MemberData[]) => void
-  predictions: PredictionData[]
   matches: MatchData[]
   teams: TeamData[]
   currentUserId: string
@@ -60,7 +60,6 @@ export function MembersTab({
   pool,
   members,
   setMembers,
-  predictions,
   matches,
   teams,
   currentUserId,
@@ -140,13 +139,19 @@ export function MembersTab({
   const isEntrySubmittedForCurrentRound = (entryId: string): boolean =>
     currentRoundSubmissions[entryId] === true
 
-  // For progressive mode, an entry is "unlockable" if it has any predictions (round submissions exist per-round)
-  // For other modes, check has_submitted_predictions
-  const hasUnlockableEntries = (member: MemberData) =>
-    (member.entries || []).some(e =>
-      e.has_submitted_predictions ||
-      (isProgressive && predictions.some(p => p.entry_id === e.entry_id))
-    )
+  /**
+   * Is there anything to UNLOCK? Outside progressive pools, the entry's submitted
+   * flag. In a progressive pool, a submitted OPEN round — which is exactly what
+   * the unlock route resets — from the rounds data this tab already loads.
+   *
+   * ⚠ UNTIL 2026-12-08 the progressive half was "has any pick", read from every
+   * member's picks in the pool (`/bulk`), downloaded for this one menu item. An
+   * entry with picks but no submitted open round offered an Unlock that reset
+   * nothing it could see.
+   */
+  const isUnlockable = (e: EntryData) =>
+    e.has_submitted_predictions || (isProgressive && isEntrySubmittedForCurrentRound(e.entry_id))
+  const hasUnlockableEntries = (member: MemberData) => (member.entries || []).some(isUnlockable)
 
   // Resolved badge tier for a member row:
   // - 'submitted' : all of the member's entries are submitted (for the current round in progressive mode)
@@ -422,10 +427,7 @@ export function MembersTab({
     // If a specific entry is provided, unlock only that one
     const entriesToUnlock = specificEntry
       ? [specificEntry]
-      : (member.entries || []).filter(e =>
-          e.has_submitted_predictions ||
-          (isProgressive && predictions.some(p => p.entry_id === e.entry_id))
-        )
+      : (member.entries || []).filter(isUnlockable)
 
     if (entriesToUnlock.length === 0) {
       setError('No submitted entries found.')
@@ -688,9 +690,9 @@ export function MembersTab({
           />
         ) : (
           <ViewPredictionsModal
+            poolId={pool.pool_id}
             member={modal.member}
             initialEntry={modal.entry}
-            predictions={predictions}
             matches={matches}
             teams={teams}
             onClose={() => setModal({ type: 'none' })}
@@ -798,8 +800,7 @@ export function MembersTab({
           loading={loading}
           onUnlock={(entry?: EntryData) => handleUnlockPredictions(modal.member, entry)}
           onClose={() => setModal({ type: 'none' })}
-          isProgressive={isProgressive}
-          predictions={predictions}
+          isUnlockable={isUnlockable}
         />
       )}
 
@@ -876,18 +877,18 @@ export function MembersTab({
 // =============================================
 
 function ViewPredictionsModal({
+  poolId,
   member,
   initialEntry,
-  predictions,
   matches,
   teams,
   onClose,
   getEntryTotalPoints,
   isProgressive,
 }: {
+  poolId: string
   member: MemberData
   initialEntry?: EntryData
-  predictions: PredictionData[]
   matches: MatchData[]
   teams: TeamData[]
   onClose: () => void
@@ -900,9 +901,16 @@ function ViewPredictionsModal({
     initialEntry?.entry_id || (entries.length > 0 ? entries[0].entry_id : null)
   )
 
-  // Filter predictions to selected entry only
-  const memberPreds = predictions.filter(
-    (p) => p.entry_id === selectedEntryId
+  /**
+   * The selected entry's picks, read for this entry (per-entry route; a World
+   * Cup pool's admin sees the whole entry, a league pool's admin only what has
+   * locked for everyone). Until 2026-12-08 this filtered every member's picks in
+   * the pool (`/bulk`) down to one entry.
+   */
+  const entryPicks = useEntryPicks(poolId, selectedEntryId)
+  const memberPreds: PredictionData[] = useMemo(
+    () => entryPicks.predictions.map((p) => ({ ...p, entry_id: selectedEntryId ?? '' })),
+    [entryPicks.predictions, selectedEntryId],
   )
 
   const selectedEntry = entries.find(e => e.entry_id === selectedEntryId) || entries[0]
@@ -1107,7 +1115,15 @@ function ViewPredictionsModal({
 
         {/* Scrollable content */}
         <div className="overflow-y-auto flex-1 p-4 sm:px-6">
-          {memberPreds.length === 0 ? (
+          {entryPicks.state === 'loading' ? (
+            <div className="flex items-center justify-center py-8">
+              <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary-600" />
+            </div>
+          ) : entryPicks.state === 'error' ? (
+            <p className="text-muted text-sm py-4">
+              Couldn&apos;t load these predictions — close and try again.
+            </p>
+          ) : memberPreds.length === 0 ? (
             <p className="text-muted text-sm py-4">
               No predictions submitted.
             </p>
@@ -1556,22 +1572,17 @@ function UnlockPredictionsModal({
   loading,
   onUnlock,
   onClose,
-  isProgressive,
-  predictions,
+  isUnlockable,
 }: {
   member: MemberData
   initialEntry?: EntryData
   loading: boolean
   onUnlock: (entry?: EntryData) => void
   onClose: () => void
-  isProgressive?: boolean
-  predictions?: PredictionData[]
+  /** The Members tab's own rule — see `isUnlockable` there. */
+  isUnlockable: (e: EntryData) => boolean
 }) {
-  // For progressive mode, an entry is "submitted" if it has any predictions (round submissions are per-round)
-  const submittedEntries = (member.entries || []).filter(e =>
-    e.has_submitted_predictions ||
-    (isProgressive && (predictions ?? []).some(p => p.entry_id === e.entry_id))
-  )
+  const submittedEntries = (member.entries || []).filter(isUnlockable)
   const hasMultipleSubmitted = submittedEntries.length > 1
   const [selectedEntryId, setSelectedEntryId] = useState<string | 'all'>(
     initialEntry?.entry_id || (hasMultipleSubmitted ? 'all' : (submittedEntries[0]?.entry_id || 'all'))

@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { ListRow } from '@/components/ui/ListRow'
 import { formatTimeAgo } from '@/lib/format'
-import type { EntryData, PredictionData } from '@/app/pools/[pool_id]/types'
+import type { EntryData } from '@/app/pools/[pool_id]/types'
 import type { PoolRoundState, EntryRoundSubmission } from '@/app/pools/[pool_id]/types'
 
 type EntriesListViewProps = {
@@ -14,15 +14,20 @@ type EntriesListViewProps = {
   poolId: string
   totalMatches: number
   isPastDeadline: boolean
-  allPredictions: PredictionData[]
   canAddEntry: boolean
   addingEntry: boolean
   onAddEntry: () => Promise<void>
   onDeleteEntry: (entry: EntryData) => void
   onRenameEntry: (entry: EntryData, newName: string) => Promise<void>
   onEditEntry: (entry: EntryData) => void
-  /** Override predicted counts per entry (used for bracket picker where predictions table isn't used) */
-  entryProgressOverride?: Record<string, number>
+  /**
+   * How many fixtures (or Bracket picks) each of your entries has picked,
+   * counted by the page for your own entries only.
+   *
+   * ⚠ UNTIL 2026-12-08 THIS WAS COUNTED FROM EVERY MEMBER'S PICKS (`/bulk`),
+   * which never held a league Results pool's taps — so those entries read 0.
+   */
+  pickCounts: Record<string, number>
   /** Progressive mode: round states for the pool */
   roundStates?: PoolRoundState[]
   /** Progressive mode: server-loaded round submissions for all user entries */
@@ -70,14 +75,13 @@ export function EntriesListView({
   poolId,
   totalMatches,
   isPastDeadline,
-  allPredictions,
   canAddEntry,
   addingEntry,
   onAddEntry,
   onDeleteEntry,
   onRenameEntry,
   onEditEntry,
-  entryProgressOverride,
+  pickCounts,
   roundStates,
   allRoundSubmissions,
   liveRoundSubmissions,
@@ -91,7 +95,7 @@ export function EntriesListView({
   const renameInputRef = useRef<HTMLInputElement>(null)
 
   const getPredictedCount = (entryId: string) =>
-    entryProgressOverride?.[entryId] ?? allPredictions.filter(p => p.entry_id === entryId).length
+    pickCounts[entryId] ?? 0
 
   // Progressive mode: compute per-entry submission status
   // "submitted" = no open round is unsubmitted, "draft" = open round exists without submission

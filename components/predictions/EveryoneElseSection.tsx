@@ -1,6 +1,6 @@
 'use client'
 
-import type { MemberData, PredictionData } from '@/app/pools/[pool_id]/types'
+import type { MemberData } from '@/app/pools/[pool_id]/types'
 import { Icon } from '@/components/ui/Icon'
 import { formatNumber } from '@/lib/format'
 import { ListRow } from '@/components/ui/ListRow'
@@ -10,7 +10,6 @@ type SelectedEntry = { entryId: string; ownerName: string; entryName: string }
 type EveryoneElseSectionProps = {
   members: MemberData[]
   currentUserId: string
-  allPredictions: PredictionData[]
   onSelect: (entry: SelectedEntry) => void
 }
 
@@ -20,11 +19,10 @@ type EveryoneElseSectionProps = {
  * read-only view can never leak a still-editable pick. Rendering is safe pre-lock
  * too (it shows nothing sensitive — just names), but callers gate it on lock.
  */
-export function EveryoneElseSection({ members, currentUserId, allPredictions, onSelect }: EveryoneElseSectionProps) {
-  const predictedByEntry = new Map<string, number>()
-  for (const p of allPredictions) {
-    predictedByEntry.set(p.entry_id, (predictedByEntry.get(p.entry_id) ?? 0) + 1)
-  }
+// ⚠ It used to take every member's picks (`allPredictions`) and count them per
+// entry — a count nothing read. Removed 2026-12-08, with the download it rode on:
+// a row's sheet is read when it is tapped (`useEntryPicks`).
+export function EveryoneElseSection({ members, currentUserId, onSelect }: EveryoneElseSectionProps) {
 
   const rows: Array<SelectedEntry & { points: number }> = []
   for (const m of members) {
