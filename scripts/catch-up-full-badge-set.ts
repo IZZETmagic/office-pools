@@ -84,8 +84,12 @@ async function main() {
       if (rows.length === 0) continue
       const ids = rows.map((r) => r.entry_id)
 
-      // When each match was completed, for dating unlocks.
+      // When each match was completed, for dating unlocks. Raw `matches` on
+      // purpose: every pool here is a World Cup pool (league_season_id IS NULL
+      // above), so the fixtures module's World Cup-or-league decision is
+      // already made, and this one-off only needs four columns.
       const { data: matches } = await admin
+        // eslint-disable-next-line no-restricted-syntax
         .from('matches')
         .select('match_number, completed_at, match_date, is_completed')
         .eq('tournament_id', pool.tournament_id)
