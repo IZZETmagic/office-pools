@@ -27,8 +27,8 @@ describe('only Banter downloads every pick in the pool', () => {
     expect(list![1].trim()).toBe("'community'")
   })
 
-  it('the Predictions tab no longer asks for it', () => {
-    expect(pool).toMatch(/const needsBulk = TABS_NEEDING_BULK\.includes\(activeTab\)\n/)
+  it('the Predictions tab no longer asks for it — and Banter only in a league pool (step 3)', () => {
+    expect(pool).toMatch(/const needsBulk = TABS_NEEDING_BULK\.includes\(activeTab\) && pool\.league_season_id !== null\n/)
   })
 
   it('the spectator sheets read the tapped entry', () => {

@@ -339,7 +339,8 @@ type Tab =
 
 /**
  * Tabs that read the pool-wide predictions and/or match_scores arrays — since
- * 2026-12-08, only Banter (`community`).
+ * 2026-12-08, only Banter (`community`), and since 2026-12-09 only a LEAGUE
+ * pool's Banter (see `needsBulk`).
  *
  * `analytics` (Form) is deliberately NOT here: it reads the counted crowd
  * aggregate from /api/pools/:id/crowd plus its own entry's rows, so it opens
@@ -1199,7 +1200,11 @@ export function PoolDetail({
     }
   }, [pool.pool_id])
 
-  const needsBulk = TABS_NEEDING_BULK.includes(activeTab)
+  // ⚠ ONLY A LEAGUE POOL'S BANTER, since 2026-12-09 (recommendation 4, step 3).
+  // A World Cup pool's Banter reads stored levels and badges; a Bracket pool's
+  // works from the bracket picks the page holds. Only a league pool — no stored
+  // XP — still works its levels out from every pick, and a league pool is small.
+  const needsBulk = TABS_NEEDING_BULK.includes(activeTab) && pool.league_season_id !== null
 
   useEffect(() => {
     if (!needsBulk || bulkState !== 'idle') return
@@ -3335,6 +3340,7 @@ export function PoolDetail({
                 allBPKnockoutPicks={allBPKnockoutPicks}
                 poolCreatedAt={pool.created_at}
                 initialLastReadAt={banterInitialLastReadAt}
+                isLeaguePool={pool.league_season_id !== null}
               />
             )}
 

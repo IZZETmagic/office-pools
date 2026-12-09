@@ -239,8 +239,10 @@ export function generateSystemEvents(
     // Check for On Fire badge (5-match streak indicator)
     const onFire = memberLevel.badges.find(b => b.id === 'on_fire')
     if (onFire) {
+      // Stored levels carry the unlock time instead of a match number.
       const streakTimestamp =
-        onFire.earnedAt !== undefined ? matchDateByNumber.get(onFire.earnedAt) : undefined
+        (onFire.earnedAt !== undefined ? matchDateByNumber.get(onFire.earnedAt) : undefined) ??
+        memberLevel.badgeUnlockedAt?.[onFire.id]
       // Streak only makes sense once matches have completed; skip if we have no real date.
       if (streakTimestamp) {
         events.push({
@@ -266,7 +268,9 @@ export function generateSystemEvents(
       // submission-based badges (Lightning Rod, Stadium Regular, etc.).
       const matchTimestamp =
         badge.earnedAt !== undefined ? matchDateByNumber.get(badge.earnedAt) : undefined
-      const badgeTimestamp = matchTimestamp || submittedAtByUser.get(userId)
+      // Stored levels (a World Cup pool, since 2026-12-09) carry each badge's
+      // unlock time from `badge_unlocks` rather than a match number.
+      const badgeTimestamp = matchTimestamp || memberLevel.badgeUnlockedAt?.[badge.id] || submittedAtByUser.get(userId)
       // Skip if we still have no real timestamp — better than showing a future date.
       if (!badgeTimestamp) continue
       events.push({

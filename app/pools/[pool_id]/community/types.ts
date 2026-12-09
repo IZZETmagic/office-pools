@@ -131,6 +131,12 @@ export type MemberWithLevel = {
   total_xp: number
   current_rank: number | null
   badges: EarnedBadge[]
+  /**
+   * When each badge was unlocked (ISO), by badge id — stored levels only. The
+   * browser-worked path dates a badge by the match it was earned in
+   * (`EarnedBadge.earnedAt`) instead.
+   */
+  badgeUnlockedAt?: Record<string, string>
 }
 
 // =====================
@@ -176,6 +182,11 @@ export type CommunityTabProps = {
   settings: SettingsData
   conductData: MatchConductData[]
   predictionMode: 'full_tournament' | 'progressive' | 'bracket_picker'
+  /**
+   * A league pool works its levels out in the browser from the pool's picks
+   * (no XP is stored for league entries); every other pool reads stored levels.
+   */
+  isLeaguePool?: boolean
   matchScores: MatchScoreNarrow[]
   onShowHowToPlay: () => void
   // Bracket picker data (for BP badge computation)

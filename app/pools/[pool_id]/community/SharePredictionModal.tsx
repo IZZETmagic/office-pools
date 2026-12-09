@@ -1,18 +1,18 @@
 'use client'
 
-import { useState, useMemo, useRef } from 'react'
+import { useState, useMemo, useRef, useEffect } from 'react'
 import { Icon } from '@/components/ui/Icon'
 import { createClient } from '@/lib/supabase/client'
 import { useStandaloneMode } from '@/hooks/useStandaloneMode'
 import type { MatchData, PredictionData, EntryData } from '../types'
 import type { PredictionShareMetadata } from './types'
 import { formatStageLabel } from './helpers'
+import { fetchEntryPicks } from '../useEntryPicks'
 
 type SharePredictionModalProps = {
   poolId: string
   currentUserId: string
   matches: MatchData[]
-  allPredictions: PredictionData[]
   userEntries: EntryData[]
   onClose: () => void
   onMessageSent?: (message: any) => void
@@ -49,7 +49,6 @@ export function SharePredictionModal({
   poolId,
   currentUserId,
   matches,
-  allPredictions,
   userEntries,
   onClose,
   onMessageSent,
@@ -59,10 +58,30 @@ export function SharePredictionModal({
   const supabaseRef = useRef(createClient())
   const isStandalone = useStandaloneMode()
 
+  /**
+   * YOUR picks, read for your own entries when the picker opens.
+   *
+   * ⚠ UNTIL 2026-12-09 THIS FILTERED EVERY MEMBER'S PICKS IN THE POOL (`/bulk`,
+   * loaded for Banter) DOWN TO YOURS. Banter no longer loads that download in a
+   * World Cup pool, and the per-entry route gives the owner the whole entry.
+   */
+  const [ownPicks, setOwnPicks] = useState<PredictionData[] | null>(null)
+  const ownEntryKey = userEntries.map(e => e.entry_id).join(',')
+  useEffect(() => {
+    let cancelled = false
+    const ids = ownEntryKey ? ownEntryKey.split(',') : []
+    Promise.all(ids.map(id => fetchEntryPicks(poolId, id).then(p => p.predictions.map(x => ({ ...x, entry_id: id }) as PredictionData))))
+      .then(lists => { if (!cancelled) setOwnPicks(lists.flat()) })
+      .catch(e => {
+        console.error('[share prediction] own picks failed:', e)
+        if (!cancelled) setOwnPicks([])
+      })
+    return () => { cancelled = true }
+  }, [poolId, ownEntryKey])
+
   // Find completed matches where user has predictions
   const shareableMatches = useMemo(() => {
-    const userEntryIds = new Set(userEntries.map(e => e.entry_id))
-    const userPreds = allPredictions.filter(p => userEntryIds.has(p.entry_id))
+    const userPreds = ownPicks ?? []
 
     const results: ShareableMatch[] = []
 
@@ -88,7 +107,7 @@ export function SharePredictionModal({
       if (order[a.outcome] !== order[b.outcome]) return order[a.outcome] - order[b.outcome]
       return b.match.match_number - a.match.match_number
     })
-  }, [matches, allPredictions, userEntries])
+  }, [matches, ownPicks])
 
   const handleShare = async () => {
     if (!selectedMatch) return

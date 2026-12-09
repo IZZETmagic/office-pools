@@ -167,7 +167,8 @@ export function mergeEntryStats(
       row.current_level === update.current_level &&
       row.current_streak?.type === update.current_streak?.type &&
       row.current_streak?.length === update.current_streak?.length &&
-      row.last_five.join() === update.last_five.join()
+      row.last_five.join() === update.last_five.join() &&
+      (row.earned_badge_ids ?? []).join() === (update.earned_badge_ids ?? []).join()
     ) {
       return row
     }

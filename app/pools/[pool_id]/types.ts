@@ -506,6 +506,9 @@ export type EntryStatsData = {
    *  strips the padding so an entry with 2 results still shows 2 dots. */
   last_five: ('exact' | 'winner_gd' | 'winner' | 'miss' | 'no_pick')[]
   current_streak: { type: 'hot' | 'cold' | 'none'; length: number }
+  /** Badge ids this entry holds now, as the scoring path stored them. Banter's
+   *  pills read these for a World Cup pool (2026-12-08). */
+  earned_badge_ids?: string[]
 }
 
 /**
