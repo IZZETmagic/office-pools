@@ -57,6 +57,15 @@ async function withRetry<T>(what: string, fn: () => Promise<T>): Promise<T> {
   }
 }
 
+// Postgres stores jsonb with its keys reordered, so compare with keys sorted.
+function canonical(v: unknown): string {
+  if (Array.isArray(v)) return `[${v.map(canonical).join(',')}]`
+  if (v && typeof v === 'object') {
+    return `{${Object.keys(v as object).sort().map((k) => `${JSON.stringify(k)}:${canonical((v as Record<string, unknown>)[k])}`).join(',')}}`
+  }
+  return JSON.stringify(v ?? null)
+}
+
 async function main() {
   const admin = createAdminClient()
   console.log(APPLY ? '*** APPLY — writing ***' : 'dry run — nothing is written')
@@ -95,7 +104,7 @@ async function main() {
           skipped.push(`${pool.pool_code} ${r.entry_id}: stored ${before.total_xp} XP, fresh ${r.total_xp}`)
           continue
         }
-        if (JSON.stringify(before.xp_events) === JSON.stringify(r.xp_events)) { already++; continue }
+        if (canonical(before.xp_events) === canonical(r.xp_events)) { already++; continue }
         toWrite++
         matchRows += r.xp_events.match.length
         bonusRows += r.xp_events.bonus.length
