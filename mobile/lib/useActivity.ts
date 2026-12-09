@@ -16,6 +16,7 @@ import { useAuth } from './auth';
 import { CACHE_KEYS, readCache, writeCache } from './cache/persistentCache';
 import { supabase } from './supabase';
 import { applyFetched, restore, settle, type Settled } from './needsYouState';
+import { xpAnchors } from './xpAnchors';
 
 export type ActivityType =
   | 'mention'
@@ -205,6 +206,8 @@ type MembershipRow = {
     pool_name: string;
     prediction_deadline: string | null;
     tournament_id: string | null;
+    /** Set for a league pool. Its entries are not asked for XP — see lib/xpAnchors.ts. */
+    league_season_id: string | null;
   } | null;
   pool_entries: Array<{
     entry_id: string;
@@ -310,7 +313,7 @@ async function fetchActivity(appUserId: string): Promise<ActivityFetch> {
     .select(
       `
       pool_id, joined_at,
-      pools(pool_id, pool_name, prediction_deadline, tournament_id),
+      pools(pool_id, pool_name, prediction_deadline, tournament_id, league_season_id),
       pool_entries(
         entry_id, entry_name, entry_number,
         has_submitted_predictions, predictions_submitted_at,
@@ -389,36 +392,11 @@ function fromRaw(r: ActivityFeedItemRaw): ActivityItem {
 }
 
 async function appendXPEvents(memberships: MembershipRow[], items: ActivityItem[]): Promise<void> {
-  const entryAnchors: Array<{
-    poolId: string;
-    entryId: string;
-    entryName: string;
-    poolName: string;
-    tournamentId: string | null;
-    // Carried into the badges fallback chain so we can still date an
-    // earned badge when the tournament has no completed matches yet
-    // (typical pre-kickoff state on a fresh pool).
-    predictionsSubmittedAt: string | null;
-    entryCreatedAt: string;
-    joinedAt: string;
-  }> = [];
+  // World Cup entries only: a league entry's `/analytics` always comes back
+  // with zero XP, so asking cost a 1.2 s call for nothing (lib/xpAnchors.ts).
+  const entryAnchors = xpAnchors(memberships);
   const tournamentIds = new Set<string>();
-  for (const m of memberships) {
-    if (!m.pools) continue;
-    for (const e of m.pool_entries ?? []) {
-      entryAnchors.push({
-        poolId: m.pools.pool_id,
-        entryId: e.entry_id,
-        entryName: e.entry_name,
-        poolName: m.pools.pool_name,
-        tournamentId: m.pools.tournament_id,
-        predictionsSubmittedAt: e.predictions_submitted_at,
-        entryCreatedAt: e.created_at,
-        joinedAt: m.joined_at,
-      });
-      if (m.pools.tournament_id) tournamentIds.add(m.pools.tournament_id);
-    }
-  }
+  for (const a of entryAnchors) if (a.tournamentId) tournamentIds.add(a.tournamentId);
   if (entryAnchors.length === 0) return;
 
   // Fetch a stamp per completed match for every tournament the user
