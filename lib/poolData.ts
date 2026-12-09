@@ -185,7 +185,13 @@ export async function getPoolDataUncached(poolId: string, throwOnFetchError = fa
       // gathering point for members pool-wide, and every avatar downstream is built from these
       // same rows. A second query would be a second chance to disagree about a member's colour.
       // `avatar_build` (~330 bytes, null for most) rides along for the same reason — Banter's faces.
-      .select(`${POOL_MEMBER_COLUMNS}, users!inner(user_id, username, full_name, email, avatar_colour, avatar_build), pool_entries(*)`)
+      //
+      // ⚠⚠ NO `email`. Until 2026-12-09 this selected every member's email address, and the result
+      // goes straight into PoolDetail, a CLIENT component — so every viewer's browser received
+      // every co-member's address (and the 45 s cache held them). Nothing on the page used it.
+      // Anything that needs to email members reads addresses server-side, where it sends.
+      // `poolDataNoEmail.guard.test.ts` holds this.
+      .select(`${POOL_MEMBER_COLUMNS}, users!inner(user_id, username, full_name, avatar_colour, avatar_build), pool_entries(*)`)
       .eq('pool_id', poolId)
       // Migration 057: a RETIRED entry is not on the leaderboard.
       //

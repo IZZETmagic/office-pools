@@ -93,7 +93,6 @@ export type MemberData = {
     user_id: string
     username: string
     full_name: string
-    email: string
     /**
      * The colour this member PICKED — `users.avatar_colour`, migration 146.
      *
@@ -181,7 +180,6 @@ export type LeaderboardEntry = EntryData & {
     user_id: string
     username: string
     full_name: string
-    email: string
   }
   role: string
 }

@@ -107,7 +107,7 @@ async function handleGET(
       .eq('entry_id', entry_id),
     adminClient
       .from('pool_members')
-      .select('member_id, pool_id, user_id, role, joined_at, entry_fee_paid, users(user_id, username, full_name, email), pool_entries(entry_id, member_id, entry_name, entry_number, has_submitted_predictions, predictions_submitted_at, predictions_locked, auto_submitted, predictions_last_saved_at, total_points, point_adjustment, adjustment_reason, current_rank, previous_rank, last_rank_update, created_at)')
+      .select('member_id, pool_id, user_id, role, joined_at, entry_fee_paid, users(user_id, username, full_name), pool_entries(entry_id, member_id, entry_name, entry_number, has_submitted_predictions, predictions_submitted_at, predictions_locked, auto_submitted, predictions_last_saved_at, total_points, point_adjustment, adjustment_reason, current_rank, previous_rank, last_rank_update, created_at)')
       .eq('pool_id', pool_id),
   ])
 
