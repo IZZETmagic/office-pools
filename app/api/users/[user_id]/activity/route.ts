@@ -18,6 +18,7 @@ import { pageWeeks, slicePage } from '@/lib/activity/page'
 import { sortNeeds, type ActivityLink, type NeedItem } from '@/lib/activity/needsYou'
 import { readCrewNeeds } from '@/lib/crews/needs'
 import { activityApiVersion } from '@/lib/activity/version'
+import { readXpItems } from '@/lib/activity/xpRows'
 
 // =============================================================
 // GET /api/users/:user_id/activity
@@ -202,6 +203,11 @@ async function handleGET(
   // in both orders: the old server ignores `crews`, the new one adds the cards. A build that
   // doesn't send it never sees a card it can't act on.
   const withCrews = v2 && search.get('crews') === '1'
+  // The feed's XP rows, served from stored data (lib/activity/xpRows.ts) — for a
+  // build that asks, so it can stop calling `/analytics` once per entry
+  // (recommendation 5, step 2). A capability flag for the same reason as
+  // `crews`: an app that doesn't send it, and the website, get today's response.
+  const withXp = v2 && search.get('xp') === '1'
   // Only honoured with v2. A malformed cursor is treated as "first page" rather
   // than an error, so a bad client value cannot strand the feed empty.
   const rawBefore = v2 ? search.get('before') : null
@@ -1013,11 +1019,23 @@ async function handleGET(
     a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : 0,
   )
 
+  // All time, first page only: the app windows XP rows against its pages itself,
+  // as it did when it built them. Null (not sent) when any World Cup entry's
+  // events are not stored yet — the app then builds them the old way. A failure
+  // here is decoration and must not take the feed down.
+  const xpItems = withXp && !before
+    ? await readXpItems(adminClient, memberships).catch((err) => {
+        console.error('[activity] xp rows failed', err)
+        return null
+      })
+    : null
+
   return NextResponse.json({
     items: page,
     needs_you: crewNeeds.length ? sortNeeds([...needs, ...crewNeeds]) : needs,
     seen_at: seenAt,
     next_before: nextBefore,
+    ...(xpItems ? { xp_items: xpItems } : {}),
   })
 }
 
