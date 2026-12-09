@@ -891,6 +891,11 @@ export async function readLeagueRevealContext(
 export async function readAllLeaguePredictions(
   supabase: SupabaseClient,
   entryIds: string[],
+  /**
+   * Only these fixtures — one matchweek's, for `readMatchweekPicks`. Omitted,
+   * it is the whole season, which is what `/bulk` and the per-entry route read.
+   */
+  fixtureIds?: string[],
 ): Promise<{
   predictions: Array<ExistingPrediction & { entry_id: string }>
   outcomes: Array<{ entry_id: string; match_id: string; outcome: 'home' | 'draw' | 'away' }>
@@ -899,12 +904,15 @@ export async function readAllLeaguePredictions(
   const out: Array<ExistingPrediction & { entry_id: string }> = []
   const outcomes: Array<{ entry_id: string; match_id: string; outcome: 'home' | 'draw' | 'away' }> = []
   if (entryIds.length === 0) return { predictions: out, outcomes, error: null }
+  if (fixtureIds && fixtureIds.length === 0) return { predictions: out, outcomes, error: null }
 
   for (let from = 0; ; from += 1000) {
-    const { data, error } = await supabase
+    let query = supabase
       .from('league_predictions')
       .select('prediction_id, entry_id, fixture_id, predicted_home_score, predicted_away_score, predicted_outcome')
       .in('entry_id', entryIds)
+    if (fixtureIds) query = query.in('fixture_id', fixtureIds)
+    const { data, error } = await query
       .order('entry_id', { ascending: true })
       .order('fixture_id', { ascending: true })
       .range(from, from + 999)

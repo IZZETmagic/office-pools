@@ -43,6 +43,7 @@ export function fakeDb(seed: Record<string, Row[]>, rpcAnswers: Record<string, u
     let payload: Row | Row[] | null = null
     let head = false
     let limit: number | null = null
+    let offset = 0
     let sort: { col: string; asc: boolean } | null = null
     const filters: Array<(r: Row) => boolean> = []
 
@@ -81,7 +82,7 @@ export function fakeDb(seed: Record<string, Row[]>, rpcAnswers: Record<string, u
             return sort!.asc ? a.localeCompare(b) : b.localeCompare(a)
           })
         : match
-      const out = (limit === null ? sorted : sorted.slice(0, limit)).map((r) => ({ ...r }))
+      const out = sorted.slice(offset, limit === null ? undefined : offset + limit).map((r) => ({ ...r }))
       return head ? { data: null, error: null, count: match.length } : { data: out, error: null, count: match.length }
     }
 
@@ -115,6 +116,7 @@ export function fakeDb(seed: Record<string, Row[]>, rpcAnswers: Record<string, u
       return b
     }
     b.limit = (n: number) => ((limit = n), b)
+    b.range = (from: number, to: number) => ((offset = from), (limit = to - from + 1), b)
     b.order = (col: string, opts?: { ascending?: boolean }) => ((sort = { col, asc: opts?.ascending !== false }), b)
     b.single = () => {
       const r = run()
