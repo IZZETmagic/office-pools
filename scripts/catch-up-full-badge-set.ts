@@ -110,15 +110,22 @@ async function main() {
       const unlocked = new Map<string, Set<string>>()
       for (let i = 0; i < ids.length; i += 200) {
         const slice = ids.slice(i, i + 200)
-        const [{ data: xs, error: xErr }, { data: us, error: uErr }] = await Promise.all([
-          admin.from('entry_xp_state').select('entry_id, earned_badge_ids').in('entry_id', slice),
-          admin.from('badge_unlocks').select('entry_id, badge_id').in('entry_id', slice),
-        ])
-        if (xErr || uErr) throw new Error(`read failed: ${(xErr ?? uErr)!.message}`)
+        const { data: xs, error: xErr } = await admin
+          .from('entry_xp_state').select('entry_id, earned_badge_ids').in('entry_id', slice)
+        if (xErr) throw new Error(`read failed: ${xErr.message}`)
         for (const x of xs ?? []) stored.set(x.entry_id, x.earned_badge_ids ?? [])
-        for (const u of us ?? []) {
-          if (!unlocked.has(u.entry_id)) unlocked.set(u.entry_id, new Set())
-          unlocked.get(u.entry_id)!.add(u.badge_id)
+        // ⚠ PAGED: 200 entries can hold more than 1,000 unlock rows, and
+        // PostgREST caps a read at 1,000 without saying so.
+        for (let from = 0; ; from += 1000) {
+          const { data: us, error: uErr } = await admin
+            .from('badge_unlocks').select('entry_id, badge_id').in('entry_id', slice)
+            .order('entry_id').order('badge_id').range(from, from + 999)
+          if (uErr) throw new Error(`read failed: ${uErr.message}`)
+          for (const u of us ?? []) {
+            if (!unlocked.has(u.entry_id)) unlocked.set(u.entry_id, new Set())
+            unlocked.get(u.entry_id)!.add(u.badge_id)
+          }
+          if (!us || us.length < 1000) break
         }
       }
 

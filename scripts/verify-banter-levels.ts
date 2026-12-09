@@ -78,11 +78,16 @@ async function main() {
     const entryIds = data.members.flatMap((m) => (m.entries ?? []).map((e) => e.entry_id))
     const unlocked = new Map<string, Map<string, string>>()
     for (let i = 0; i < entryIds.length; i += 200) {
-      const { data: rows } = await admin
-        .from('badge_unlocks').select('entry_id, badge_id, unlocked_at').in('entry_id', entryIds.slice(i, i + 200))
-      for (const r of rows ?? []) {
-        if (!unlocked.has(r.entry_id)) unlocked.set(r.entry_id, new Map())
-        unlocked.get(r.entry_id)!.set(r.badge_id, r.unlocked_at)
+      // Paged: 200 entries can hold more than PostgREST's silent 1,000-row cap.
+      for (let from = 0; ; from += 1000) {
+        const { data: rows } = await admin
+          .from('badge_unlocks').select('entry_id, badge_id, unlocked_at').in('entry_id', entryIds.slice(i, i + 200))
+          .order('entry_id').order('badge_id').range(from, from + 999)
+        for (const r of rows ?? []) {
+          if (!unlocked.has(r.entry_id)) unlocked.set(r.entry_id, new Map())
+          unlocked.get(r.entry_id)!.set(r.badge_id, r.unlocked_at)
+        }
+        if (!rows || rows.length < 1000) break
       }
     }
     const stored = storedMemberLevels(data.members, data.entryStats, unlocked)

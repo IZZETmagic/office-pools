@@ -69,14 +69,17 @@ async function main() {
     const unlocked = new Map<string, Set<string>>()
     for (let i = 0; i < ids.length; i += 200) {
       const slice = ids.slice(i, i + 200)
-      const [{ data: xs }, { data: us }] = await Promise.all([
-        admin.from('entry_xp_state').select('entry_id, total_xp, earned_badge_ids').in('entry_id', slice),
-        admin.from('badge_unlocks').select('entry_id, badge_id').in('entry_id', slice),
-      ])
+      const { data: xs } = await admin.from('entry_xp_state').select('entry_id, total_xp, earned_badge_ids').in('entry_id', slice)
       for (const x of xs ?? []) stored.set(x.entry_id, { xp: x.total_xp, badges: x.earned_badge_ids ?? [] })
-      for (const u of us ?? []) {
-        if (!unlocked.has(u.entry_id)) unlocked.set(u.entry_id, new Set())
-        unlocked.get(u.entry_id)!.add(u.badge_id)
+      // Paged: 200 entries can hold more than PostgREST's silent 1,000-row cap.
+      for (let from = 0; ; from += 1000) {
+        const { data: us } = await admin.from('badge_unlocks').select('entry_id, badge_id').in('entry_id', slice)
+          .order('entry_id').order('badge_id').range(from, from + 999)
+        for (const u of us ?? []) {
+          if (!unlocked.has(u.entry_id)) unlocked.set(u.entry_id, new Set())
+          unlocked.get(u.entry_id)!.add(u.badge_id)
+        }
+        if (!us || us.length < 1000) break
       }
     }
 
