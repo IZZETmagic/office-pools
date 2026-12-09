@@ -14,7 +14,7 @@
 // badge rows whose DATE differs (expected: a real unlock time replaces the
 // phone's "last match of the tournament").
 //
-//   npx tsx scripts/verify-activity-xp-rows.ts [N]   (N = largest pools only; default all)
+//   npx tsx scripts/verify-activity-xp-rows.ts [N | POOLCODE]   (N largest pools, or one pool; default all)
 //
 // Recommendation 5, step 2 (drafts/2026-12-09_activity_without_per_entry_calls_plan.md).
 // =============================================================
@@ -50,7 +50,10 @@ import {
 type Row = { id: string; title: string; at: string; source: string }
 
 async function main() {
-  const limit = process.argv[2] ? Number(process.argv[2]) : Infinity
+  // A number = the N largest pools; anything else = one pool code.
+  const arg = process.argv[2]
+  const limit = arg && /^\d+$/.test(arg) ? Number(arg) : Infinity
+  const onlyCode = arg && !/^\d+$/.test(arg) ? arg : null
   const admin = createAdminClient()
 
   const { data: poolRows, error } = await admin
@@ -61,6 +64,7 @@ async function main() {
   if (error) throw new Error(error.message)
   const pools = (poolRows ?? [])
     .map((p) => ({ ...p, n: (p.pool_entries as unknown as Array<{ count: number }>)[0]?.count ?? 0 }))
+    .filter((p) => !onlyCode || p.pool_code === onlyCode)
     .sort((a, b) => b.n - a.n)
     .slice(0, limit)
 
