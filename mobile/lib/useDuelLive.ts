@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo } from 'react';
 
 import { apiFetch } from './api';
+import { seasonFixturesTopic, touchesMatchweek } from './fixturesBroadcast';
 import { leaseBroadcast } from './realtimeLease';
 
 // =============================================================
@@ -18,9 +19,10 @@ import { leaseBroadcast } from './realtimeLease';
 //
 // ## How it stays fresh, and why it is BOTH
 //
-// Migration 125 broadcasts `fixtures_update` on `pool:{id}:leaderboard` every
-// time the sync writes something that genuinely moved. That is the primary
-// signal and it arrives in about a second.
+// Migration 203 broadcasts `fixtures_update` on `season:{id}:fixtures` every
+// time the sync writes something that genuinely moved (125 sent it to every
+// pool's `pool:{id}:leaderboard` topic instead). That is the primary signal
+// and it arrives in about a second.
 //
 // ⚠ IT IS A DOORBELL HERE, NOT AN APPLY — deliberately, and unlike
 // `useTournamentMatches`, which applies the same payload directly. The
@@ -82,6 +84,14 @@ const EMPTY: DuelLive = { points: new Map(), perFixture: new Map(), fixtures: []
  */
 export function useDuelLive(
   poolId: string | null | undefined,
+  /**
+   * The pool's season, from the league payload (`pool.league_season_id`): the
+   * topic the doorbell listens on. ⚠ Undefined on a league payload cached
+   * before the route started sending it; the doorbell then falls back to the
+   * pool's own topic, which carries the same message while the per-pool sends
+   * are still on.
+   */
+  seasonId: string | null | undefined,
   matchweek: number | null,
   /**
    * Is this week still being played?
@@ -108,16 +118,22 @@ export function useDuelLive(
 
   useEffect(() => {
     if (!enabled || !live || !poolId || matchweek === null) return;
+    const topic = seasonId
+      ? seasonFixturesTopic(seasonId)
+      : `pool:${poolId}:leaderboard`;
     // ⚠ `leaseBroadcast`, never `supabase.channel` directly. Channels dedupe by
-    // topic, so a raw `unsubscribe()` here would end `pool:{id}:leaderboard`
-    // for the live leaderboard holding the same topic — silently, and only for
-    // whoever unmounted second.
-    return leaseBroadcast(`pool:${poolId}:leaderboard`, 'fixtures_update', () => {
+    // topic, so a raw `unsubscribe()` here would end the topic for the match
+    // feed (or, on the fallback, the live leaderboard) holding the same one —
+    // silently, and only for whoever unmounted second.
+    return leaseBroadcast(topic, 'fixtures_update', (msg) => {
+      // The topic carries every matchweek; only this one's fixtures change
+      // what `/duel-live` returns for it.
+      if (!touchesMatchweek(msg.payload, matchweek)) return;
       void queryClient.invalidateQueries({
         queryKey: duelLiveQueryKey(poolId, matchweek),
       });
     });
-  }, [enabled, live, poolId, matchweek, queryClient]);
+  }, [enabled, live, poolId, seasonId, matchweek, queryClient]);
 
   return useMemo(() => {
     const data = query.data;

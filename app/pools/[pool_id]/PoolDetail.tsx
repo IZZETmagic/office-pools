@@ -7,6 +7,7 @@ import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { withShowdownFirst } from '@/lib/league/showdownTabs'
 import { showdownPhase, unwatchedMatchweek } from '@/lib/league/showdownPhase'
+import { seasonFixturesTopic } from '@/lib/league/fixturesTopic'
 import { ShowdownRoom } from './ShowdownRoom'
 import { ShowdownLadder, type LadderEntry } from './ShowdownLadder'
 import type { PoolLiveResponse, LiveEntry } from '@/app/api/pools/[pool_id]/live/route'
@@ -1380,32 +1381,9 @@ export function PoolDetail({
 
     const channel = supabase
       .channel(`pool:${pool.pool_id}:leaderboard`, { config: { private: true } })
-      // ⚠ FIXTURES: applied straight from the payload, no fetch. Migration 125
-      // puts the score, the status and the minute in the message, so this is
-      // the fast path — the card moves on the goal, not on a round trip.
-      //
-      // NOT debounced, deliberately: the whole point of the leaderboard's
-      // debounce is that a message triggers WORK (an HTTP fetch per viewer).
-      // This triggers a setState off data already in hand, so spacing it out
-      // would only make the score late.
-      .on('broadcast', { event: 'fixtures_update' }, (msg) => {
-        const fixtures = (msg as { payload?: { fixtures?: (LiveFixture & { matchweek: number })[] } })
-          ?.payload?.fixtures
-        if (!fixtures?.length || inPlayMw === null) return
-
-        // A season's pools all share one topic per pool, but a pool only ever
-        // draws ONE matchweek. Dropping the rest here costs nothing and keeps a
-        // rescheduled fixture from another week off this card.
-        const mine = fixtures.filter(f => f.matchweek === inPlayMw)
-        if (!mine.length) return
-
-        lastFixtureBroadcast.current = Date.now()
-        setDuelFixtures(prev => {
-          const byNumber = prev?.mw === inPlayMw ? { ...prev.byNumber } : {}
-          for (const f of mine) byNumber[f.number] = f
-          return { mw: inPlayMw, byNumber }
-        })
-      })
+      // Fixtures are NOT on this topic any more: see the season channel below
+      // (migration 203). The database still sends them here for older app
+      // builds, and this page deliberately ignores them.
       .on('broadcast', { event: 'leaderboard_update' }, (msg) => {
         const payload = (msg as { payload?: { entries?: LiveEntry[] } })?.payload
         const entries = payload?.entries
@@ -1420,9 +1398,9 @@ export function PoolDetail({
         if (scoresTimer) clearTimeout(scoresTimer)
         scoresTimer = setTimeout(() => {
           void applyLive()
-          // The duel card's POINTS only — its fixtures came in on the
-          // `fixtures_update` handler above with no fetch at all. Same debounce
-          // and jitter: one goal must not make every viewer fetch in one second.
+          // The duel card's POINTS only — its fixtures came in on the season
+          // channel below with no fetch at all. Same debounce and jitter: one
+          // goal must not make every viewer fetch in one second.
           void applyDuelLive()
         }, 1500 + Math.random() * 4000)
       })
@@ -1438,7 +1416,67 @@ export function PoolDetail({
       if (scoresTimer) clearTimeout(scoresTimer)
       supabase.removeChannel(channel)
     }
-  }, [pool.pool_id, applyLive, applyDuelLive, inPlayMw])
+  }, [pool.pool_id, applyLive, applyDuelLive])
+
+  // ---------------------------------------------------------------------------
+  // Live fixtures for the Showdown duel card: ONE TOPIC PER SEASON.
+  //
+  // Migration 125 sent the same `fixtures_update` to every pool playing a
+  // season, one send per pool (3,679 sends for 1,485 updates on 6 Dec). The
+  // message never had a pool in it, so 203 sends it once to
+  // `season:{id}:fixtures`, which any signed-in user may join (fixture scores
+  // are public football; there is no member data in the message).
+  //
+  // Only while a week is being played: `inPlayMw` is null for every other pool
+  // and every other day, and then this holds no channel at all.
+  // ---------------------------------------------------------------------------
+  useEffect(() => {
+    const seasonId = pool.league_season_id
+    if (!seasonId || inPlayMw === null) return
+
+    const supabase = createClient()
+    let active = true
+
+    const channel = supabase
+      .channel(seasonFixturesTopic(seasonId), { config: { private: true } })
+      // ⚠ Applied straight from the payload, no fetch. The message carries the
+      // score, the status and the minute, so the card moves on the goal, not
+      // on a round trip.
+      //
+      // NOT debounced, deliberately: the leaderboard's debounce exists because
+      // its message triggers WORK (an HTTP fetch per viewer). This triggers a
+      // setState off data already in hand, so spacing it out would only make
+      // the score late.
+      .on('broadcast', { event: 'fixtures_update' }, (msg) => {
+        const fixtures = (msg as { payload?: { fixtures?: (LiveFixture & { matchweek: number })[] } })
+          ?.payload?.fixtures
+        if (!fixtures?.length) return
+
+        // The topic carries the whole season, but the card shows ONE matchweek.
+        // Dropping the rest here costs nothing and keeps a rescheduled fixture
+        // from another week off this card.
+        const mine = fixtures.filter(f => f.matchweek === inPlayMw)
+        if (!mine.length) return
+
+        lastFixtureBroadcast.current = Date.now()
+        setDuelFixtures(prev => {
+          const byNumber = prev?.mw === inPlayMw ? { ...prev.byNumber } : {}
+          for (const f of mine) byNumber[f.number] = f
+          return { mw: inPlayMw, byNumber }
+        })
+      })
+
+    // Private topic: without the JWT the read rule can't authorize it and no
+    // events arrive, silently. Subscribe only after setAuth resolves.
+    void Promise.resolve(supabase.realtime.setAuth()).then(() => {
+      if (active) channel.subscribe()
+    })
+
+    return () => {
+      active = false
+      supabase.removeChannel(channel)
+    }
+  }, [pool.league_season_id, inPlayMw])
 
   // Fallback poll, in case Realtime drops a message (it is a pipe, not a log —
   // a broadcast sent while the socket is down is gone).

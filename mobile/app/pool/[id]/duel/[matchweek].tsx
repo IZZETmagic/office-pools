@@ -98,7 +98,12 @@ export default function DuelDecisionScreen() {
    * `/duel-live` takes the matchweek as a parameter and its own header explains
    * why reading a settled week through it is safe.
    */
-  const live = useDuelLive(id, Number.isFinite(week) ? week : null, false);
+  const live = useDuelLive(
+    id,
+    league.data?.pool.league_season_id,
+    Number.isFinite(week) ? week : null,
+    false,
+  );
 
   /**
    * This week's picks, and only this week's (2026-12-08). Until then the screen

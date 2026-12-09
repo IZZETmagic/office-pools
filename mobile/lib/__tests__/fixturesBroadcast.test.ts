@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import {
   applyFixturesUpdate,
+  seasonFixturesTopic,
+  touchesMatchweek,
   type FixturesUpdateMessage,
   type SeasonFixtures,
 } from '../fixturesBroadcast';
@@ -152,5 +154,45 @@ describe('applyFixturesUpdate', () => {
       ),
     );
     expect(next!.seasons[0].matches.every((m) => m.status === 'live')).toBe(true);
+  });
+});
+
+// =============================================================
+// 203 — THE SEASON TOPIC AND THE ONE-WEEK DOORBELL
+// =============================================================
+describe('seasonFixturesTopic', () => {
+  it('names the season, not a pool', () => {
+    expect(seasonFixturesTopic('8cbb871e-f21a-4810-bae1-69f517142bf9')).toBe(
+      'season:8cbb871e-f21a-4810-bae1-69f517142bf9:fixtures',
+    );
+  });
+});
+
+describe('touchesMatchweek', () => {
+  const fx = (matchweek: number) => ({
+    number: matchweek * 10,
+    matchweek,
+    status: 'live',
+    isCompleted: false,
+    homeScore: 1,
+    awayScore: 0,
+    liveMinute: 30,
+    livePeriod: '1H',
+    liveAdded: null,
+  });
+
+  it('rings for a message that moves the week on screen', () => {
+    expect(touchesMatchweek({ season_id: PL, fixtures: [fx(14), fx(15)] }, 15)).toBe(true);
+  });
+
+  it('stays quiet for a message about another week only', () => {
+    // A rescheduled week-14 fixture played midweek must not refetch week 15.
+    expect(touchesMatchweek({ season_id: PL, fixtures: [fx(14)] }, 15)).toBe(false);
+  });
+
+  it('rings when it cannot read the message — a stale score is the worse failure', () => {
+    expect(touchesMatchweek(undefined, 15)).toBe(true);
+    expect(touchesMatchweek({ season_id: PL }, 15)).toBe(true);
+    expect(touchesMatchweek({ season_id: PL, fixtures: [{ number: 1 }] }, 15)).toBe(true);
   });
 });

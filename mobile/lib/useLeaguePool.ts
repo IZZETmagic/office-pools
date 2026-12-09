@@ -42,6 +42,13 @@ export type LeaguePoolPayload = {
   pool: {
     pool_id: string
     pool_name: string
+    /**
+     * The season this pool plays: the `season:{id}:fixtures` topic its live
+     * fixture state arrives on (migration 203). ⚠ OPTIONAL: a payload cached
+     * before the route sent it has no such key, and `useDuelLive` falls back
+     * to the pool topic for it.
+     */
+    league_season_id?: string | null
     league_mode: 'pickem' | 'showdown' | 'last_man_standing' | 'table' | null
     /**
      * ⚠ NULL IS NOT "RESULTS". A pool created before migration 077 carries NULL,

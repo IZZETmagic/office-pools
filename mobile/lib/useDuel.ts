@@ -823,7 +823,7 @@ export function useDuel(poolId: string | null | undefined): DuelState {
    * query outright, so a pool between matchweeks — most of the week, most of
    * the season — polls nothing and holds no subscription.
    */
-  const live = useDuelLive(poolId, isInPlay ? inPlayWeek : null);
+  const live = useDuelLive(poolId, data?.pool.league_season_id, isInPlay ? inPlayWeek : null);
 
   /**
    * The live matchweek's picks as short labels, for the sheet below.

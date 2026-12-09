@@ -6,6 +6,11 @@
 // writes something that genuinely moved. It has been running in production
 // since 2026-08-31.
 //
+// Migration 203 sends the same message once per SEASON, on
+// `season:{id}:fixtures` (`seasonFixturesTopic` below). That is the topic this
+// app listens on from the update that shipped it; the per-pool sends stay on
+// only until older builds have gone, then a switch turns them off.
+//
 // ⚠ NOTHING ON THE PHONE WAS LISTENING TO IT. That is the defect this module
 // closes, and it was not a missing feature so much as a missing ear:
 //
@@ -72,6 +77,33 @@ export type SeasonFixtures = {
   season_id: string;
   matches: Record<string, unknown>[];
 };
+
+/**
+ * The realtime topic a season's live fixture state is sent on (migration 203).
+ *
+ * ⚠ MIRRORS `lib/league/fixturesTopic.ts` on the web, which this module can't
+ * import. `lib/__tests__/seasonFixturesTopic.guard.test.ts` holds both copies,
+ * and the migration's read rule, to the same string.
+ */
+export function seasonFixturesTopic(seasonId: string): string {
+  return `season:${seasonId}:fixtures`;
+}
+
+/**
+ * Does this message move anything in `matchweek`?
+ *
+ * The season topic carries every matchweek's fixtures, and a screen showing one
+ * week only needs to hear about that week. ⚠ A message it can't read counts as
+ * a YES: a doorbell that rings once too often costs one small fetch, and one
+ * that stays silent leaves a stale score on screen.
+ */
+export function touchesMatchweek(msg: unknown, matchweek: number): boolean {
+  const fixtures = (msg as Partial<FixturesUpdateMessage> | null | undefined)?.fixtures;
+  if (!Array.isArray(fixtures)) return true;
+  return fixtures.some(
+    (f) => typeof f?.matchweek !== 'number' || f.matchweek === matchweek,
+  );
+}
 
 /** True when the message names a fixture this payload does not hold. */
 const isEmpty = (msg: FixturesUpdateMessage) =>

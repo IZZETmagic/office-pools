@@ -199,7 +199,12 @@ export function ShowdownRoom({ poolId, standings, unwatchedMatchweek = null }: P
    * withholds who you are PLAYING, never what was scored in a week already
    * played. Polling is off unless this week is the one in progress.
    */
-  const live = useDuelLive(poolId, shown, shown !== null && shown === inPlay);
+  const live = useDuelLive(
+    poolId,
+    league.data?.pool.league_season_id,
+    shown,
+    shown !== null && shown === inPlay,
+  );
 
   if (league.isPending) {
     return (

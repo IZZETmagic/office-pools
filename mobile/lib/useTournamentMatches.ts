@@ -4,7 +4,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { apiFetch } from './api';
 import { useAuth } from './auth';
 import { CACHE_KEYS, readCache, writeCache } from './cache/persistentCache';
-import { applyFixturesUpdate, type FixturesUpdateMessage } from './fixturesBroadcast';
+import {
+  applyFixturesUpdate,
+  seasonFixturesTopic,
+  type FixturesUpdateMessage,
+} from './fixturesBroadcast';
 import { useHomeData } from './HomeDataProvider';
 import { leaseBroadcast } from './realtimeLease';
 import { supabase } from './supabase';
@@ -140,14 +144,10 @@ type LeagueFixturesResponse = {
     /** `league_seasons.external_league_id` — the api-football league id. */
     competition_id: number | null;
     /**
-     * One of the member's pools on this season — the `pool:{id}:leaderboard`
-     * topic to listen on for live score, status and minute.
-     *
-     * ⚠ OPTIONAL, and for the reason `standings` below is: react-query serves
-     * the previously cached response until the next fetch, so on the build
-     * where this ships the first render reads a season object with no
-     * `pool_id` key at all. A missing one means no subscription for that
-     * season, which is exactly the behaviour that shipped before it existed.
+     * One of the member's pools on this season. Builds before migration 203's
+     * app update listened on its `pool:{id}:leaderboard` topic; this build
+     * listens on `season:{season_id}:fixtures` and doesn't read it. Still sent
+     * by the route for those older builds.
      */
     pool_id?: string | null;
     /** Already in the World Cup match shape — the route does the mapping. */
@@ -407,12 +407,13 @@ export function useTournamentMatchesInternal() {
   // `matches` row and the `postgres_changes` channel above pushes it to every
   // open screen with no fetch. A league fixture is not in `matches`, so the
   // league needs its own ear — and the message it needs is already being sent,
-  // every sync tick, to `pool:{id}:leaderboard`.
+  // every sync tick that moves something.
   //
-  // ⚠ ONE CHANNEL PER SEASON, NOT PER POOL. Every pool playing a season gets
-  // the identical message, so a member with twelve league pools across five
-  // seasons needs five sockets, not twelve. The route picks the pool — see
-  // `poolBySeason` there for why it has to, and why a stable choice matters.
+  // ⚠ ONE CHANNEL PER SEASON, on the season's own topic (migration 203). Until
+  // 203 the message went to every pool's `pool:{id}:leaderboard` topic, so
+  // this listened on one of the member's pools per season, picked by the
+  // route (`poolBySeason`, still sent for older builds). A member with twelve
+  // league pools across five seasons holds five channels either way.
   const queryClient = useQueryClient();
   // ⚠ SAME ADOPT/REVOKE CONTRACT AS THE CACHES ABOVE. The fixtures were seeded
   // from disk before auth resolved — that is what makes the first frame instant
@@ -432,25 +433,18 @@ export function useTournamentMatchesInternal() {
   // depending on it directly would tear down and rebuild all five channels
   // each time a minute ticked — dropping whatever arrived mid-rebuild, and
   // producing a live card that flickered instead of one that updated.
-  const seasonTopicsKey = useMemo(
+  const seasonIdsKey = useMemo(
     () =>
       (leagueQuery.data?.seasons ?? [])
-        .filter((s) => s.pool_id)
-        .map((s) => `${s.season_id}:${s.pool_id}`)
+        .map((s) => s.season_id)
+        .filter(Boolean)
         .sort()
         .join(','),
     [leagueQuery.data],
   );
-  const seasonTopics = useMemo(
-    () =>
-      seasonTopicsKey
-        .split(',')
-        .filter(Boolean)
-        .map((pair) => {
-          const [seasonId, poolId] = pair.split(':');
-          return { seasonId, poolId };
-        }),
-    [seasonTopicsKey],
+  const seasonIds = useMemo(
+    () => seasonIdsKey.split(',').filter(Boolean),
+    [seasonIdsKey],
   );
 
   // ⚠ LEASED, NOT SUBSCRIBED DIRECTLY, AND THAT IS LOAD-BEARING. This feed
@@ -460,10 +454,10 @@ export function useTournamentMatchesInternal() {
   // have killed Home's live cards until the app was restarted. See
   // `realtimeLease.ts`, which is where that was measured.
   useEffect(() => {
-    if (!appUserId || seasonTopics.length === 0) return;
+    if (!appUserId || seasonIds.length === 0) return;
 
-    const releases = seasonTopics.map(({ seasonId, poolId }) =>
-      leaseBroadcast(`pool:${poolId}:leaderboard`, 'fixtures_update', (msg) => {
+    const releases = seasonIds.map((seasonId) =>
+      leaseBroadcast(seasonFixturesTopic(seasonId), 'fixtures_update', (msg) => {
         const payload = msg.payload as FixturesUpdateMessage | undefined;
         if (!payload || payload.season_id !== seasonId) return;
         // ⚠ APPLIED, NOT A DOORBELL. The payload carries every value the card
@@ -481,7 +475,7 @@ export function useTournamentMatchesInternal() {
     return () => {
       for (const release of releases) release();
     };
-  }, [appUserId, seasonTopics, queryClient, leagueQueryKey]);
+  }, [appUserId, seasonIds, queryClient, leagueQueryKey]);
 
   const leagueMatches = useMemo(() => {
     const out: ResultsMatch[] = [];

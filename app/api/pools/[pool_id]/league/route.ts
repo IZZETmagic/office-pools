@@ -293,6 +293,10 @@ export async function GET(
     pool: {
       pool_id: pool.pool_id,
       pool_name: pool.pool_name,
+      // ⚠ An ADDRESS, not decoration: the app listens for live fixture state
+      // on `season:{league_season_id}:fixtures` (migration 203), and this is
+      // the only payload the duel screens hold that names the season.
+      league_season_id: pool.league_season_id,
       league_mode: pool.league_mode,
       prices: {
         exact: settings?.group_exact_score ?? 100,
