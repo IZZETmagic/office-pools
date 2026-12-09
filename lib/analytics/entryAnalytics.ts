@@ -46,6 +46,15 @@ export type EntryAnalyticsRow = {
   contrarian_wins: number
   crowd_agreement_pct: number
   analytics_updated_at: string
+  /**
+   * Every badge the same calculation awards — the FULL set, Dark Horse included
+   * (it needs the pool's crowd split, which this function already has), with the
+   * match number each was earned in where the badge has one.
+   *
+   * ⚠ NOT A COLUMN. `writePoolEntryAnalytics` strips it before writing; the badge
+   * writer (lib/push/badges.ts) decides what to store from it.
+   */
+  earned_badges?: Array<{ id: string; earnedAt?: number }>
 }
 
 type Admin = ReturnType<typeof createAdminClient>
@@ -262,6 +271,7 @@ export async function computePoolEntryAnalytics(
       contrarian_wins: crowdData.filter((c: any) => c.userIsContrarian && c.userWasCorrect).length,
       crowd_agreement_pct: crowdTotal > 0 ? Math.round((agreements / crowdTotal) * 10000) / 100 : 0,
       analytics_updated_at: now,
+      earned_badges: xp.earnedBadges.map((b) => ({ id: b.id, ...(b.earnedAt !== undefined ? { earnedAt: b.earnedAt } : {}) })),
     })
   }
 
@@ -273,7 +283,8 @@ export async function computePoolEntryAnalytics(
  * entry_xp_state (onConflict entry_id). Returns the number of rows written.
  */
 export async function writePoolEntryAnalytics(admin: Admin, poolId: string): Promise<number> {
-  const rows = await computePoolEntryAnalytics(admin, poolId)
+  // `earned_badges` is not a column — see its note on EntryAnalyticsRow.
+  const rows = (await computePoolEntryAnalytics(admin, poolId)).map(({ earned_badges: _badges, ...row }) => row)
   let written = 0
   for (let i = 0; i < rows.length; i += 100) {
     const batch = rows.slice(i, i + 100)

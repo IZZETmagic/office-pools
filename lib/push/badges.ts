@@ -9,6 +9,12 @@
 // xpSystem.ts — avoids the heavy crowdData dependency that the full
 // computeEarnedBadges needs. Skips: dark_horse (needs crowd %).
 //
+// ⚠ SINCE 2026-12-09 THE SLIM SET IS A FALLBACK, NOT WHAT IS STORED. What goes
+// into earned_badge_ids is the FULL set the XP calculation awards (Dark Horse
+// included) plus Top Dog by the slim rule — see `storedBadgeIds`. A badge is
+// announced once per entry, ever — see `badgesToAnnounce`. Both live in
+// lib/badges/rules.ts, which the silent catch-up script uses too.
+//
 // Triggered from recalculatePool after match-results fan-out so badge pushes
 // arrive shortly after the match that earned them.
 //
@@ -33,6 +39,7 @@ import { createAdminClient } from '@/lib/supabase/server'
 import { BADGE_DEFINITIONS, LEVELS } from '@/app/pools/[pool_id]/analytics/xpSystem'
 import { computePoolEntryAnalytics, type EntryAnalyticsRow } from '@/lib/analytics/entryAnalytics'
 import { sendPushToUser } from './apns'
+import { badgesToAnnounce, storedBadgeIds } from '@/lib/badges/rules'
 import { isProdScoringEnabled } from '@/lib/scoring/prodScoringFlag'
 
 /**
@@ -199,6 +206,21 @@ async function detectAndPushBadgesForEntry(args: {
   const { adminClient, entryId, entryName, poolId, poolName, userId, tournamentId, matches, totalEntries, xp } = args
 
   const state = await computeBadgeState(adminClient, entryId, matches, totalEntries, xp)
+  const earnedBadgeIds = storedBadgeIds(
+    xp?.earned_badges ? xp.earned_badges.map((b) => b.id) : null,
+    state.earnedBadgeIds,
+  )
+
+  // Every badge this entry has EVER unlocked — read before the ledger upsert
+  // below adds this run's, so a badge unlocked for the first time is still new.
+  // ⚠ A failed read means no announcements this run: announcing without knowing
+  // what was already announced is how the same badge gets pushed twice.
+  const { data: unlockRows, error: unlockErr } = await adminClient
+    .from('badge_unlocks')
+    .select('badge_id')
+    .eq('entry_id', entryId)
+  if (unlockErr) console.warn('[badges] badge_unlocks read failed — no badge pushes this run', entryId, unlockErr.message)
+  const everUnlocked = new Set(((unlockRows ?? []) as Array<{ badge_id: string }>).map((r) => r.badge_id))
 
   // Load existing snapshot.
   const { data: snapshot } = (await adminClient
@@ -238,7 +260,7 @@ async function detectAndPushBadgesForEntry(args: {
           analytics_updated_at: xp.analytics_updated_at,
         }
       : {}),
-    earned_badge_ids: state.earnedBadgeIds,
+    earned_badge_ids: earnedBadgeIds,
     seeded: true,
     updated_at: new Date().toISOString(),
   })
@@ -256,11 +278,11 @@ async function detectAndPushBadgesForEntry(args: {
   // it's the durable "ever earned" source and the backing for cumulative counts.
   // Recorded for ALL currently-earned badges (even on the first seed);
   // idempotent via the (entry_id, badge_id) unique constraint.
-  if (state.earnedBadgeIds.length > 0) {
+  if (earnedBadgeIds.length > 0) {
     await adminClient
       .from('badge_unlocks')
       .upsert(
-        state.earnedBadgeIds.map((badgeId) => ({
+        earnedBadgeIds.map((badgeId) => ({
           entry_id: entryId,
           user_id: userId,
           pool_id: poolId,
@@ -278,8 +300,9 @@ async function detectAndPushBadgesForEntry(args: {
   // first snapshot — they may have had them for weeks.
   if (!snapshot?.seeded) return
 
-  const previousBadgeIds = snapshot.earned_badge_ids ?? []
-  const newBadgeIds = state.earnedBadgeIds.filter((id) => !previousBadgeIds.includes(id))
+  const newBadgeIds = unlockErr
+    ? []
+    : badgesToAnnounce({ earned: earnedBadgeIds, previous: snapshot.earned_badge_ids ?? [], everUnlocked })
   const previousLevel = snapshot.current_level ?? 1
   // No authoritative level this run ⇒ no level-up claim. Never infer a crossing
   // from a number we didn't compute.
