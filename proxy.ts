@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from 'next/server'
 import { isBlockedHarnessPath } from '@/lib/devHarnessGate'
+import { proxySkipsApiRoute } from '@/lib/proxyApiSkip'
 import { updateSession } from '@/lib/supabase/middleware'
 
 // =============================================================
@@ -65,6 +66,14 @@ export async function proxy(request: NextRequest) {
     // render the app shell and confirm the route exists to anyone reading the
     // response; this says nothing.
     return new NextResponse(null, { status: 404 })
+  }
+
+  // ⚠ After the harness check, deliberately: the 404 above never depends on this.
+  // In production an API route checks sign-in itself, so the proxy's own Auth
+  // lookup was a second, unused one. The condition, and why it is safe, is in
+  // `lib/proxyApiSkip.ts`. Static `process.env.X` reads, as in updateSession.
+  if (proxySkipsApiRoute(request.nextUrl.pathname, process.env.VERCEL_ENV, process.env.TESTER_ALLOWLIST)) {
+    return NextResponse.next()
   }
 
   return await updateSession(request)

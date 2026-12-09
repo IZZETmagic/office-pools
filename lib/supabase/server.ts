@@ -51,7 +51,10 @@ export async function createClient() {
           } catch {
             // setAll can be called from a Server Component where cookies
             // are read-only. This is safe to ignore since `proxy.ts` handles
-            // token refresh (it was `middleware.ts` before Next 16).
+            // token refresh for pages (it was `middleware.ts` before Next 16).
+            // ⚠ In a ROUTE HANDLER this does not throw, and it is now the only
+            // refresh an API call gets: since 2026-12-09 the proxy skips
+            // `/api/*` in production (`lib/proxyApiSkip.ts`).
           }
         },
       },
