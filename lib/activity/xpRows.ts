@@ -17,6 +17,11 @@
 // row has no `xp_events` yet (not yet backfilled or re-scored), `readXpItems`
 // returns null and the app builds the rows itself, as before — a feed with
 // some entries' XP missing would read as XP lost.
+// An entry whose stored total XP is 0 has no XP events by definition, so a
+// missing `xp_events` there means "none", not "not yet". The scoring path
+// never writes events for an entry without picks (computePoolEntryAnalytics
+// skips it), nor for bracket entries, so without this rule those entries
+// would hold their owners on the old path for ever.
 // =============================================================
 
 import type { SupabaseClient } from '@supabase/supabase-js'
@@ -144,14 +149,14 @@ export async function readXpItems(admin: SupabaseClient, memberships: XpMembersh
   if (anchors.length === 0) return []
   const ids = anchors.map((a) => a.e.entry_id)
 
-  const stored = new Map<string, { xp_events: XpEvents | null; earned_badge_ids: string[] | null }>()
+  const stored = new Map<string, { xp_events: XpEvents | null; earned_badge_ids: string[] | null; total_xp: number | null }>()
   const unlocked = new Map<string, Map<string, string>>()
   for (let i = 0; i < ids.length; i += 200) {
     const slice = ids.slice(i, i + 200)
     const { data: xs, error: xErr } = await admin
-      .from('entry_xp_state').select('entry_id, xp_events, earned_badge_ids').in('entry_id', slice)
+      .from('entry_xp_state').select('entry_id, xp_events, earned_badge_ids, total_xp').in('entry_id', slice)
     if (xErr) throw new Error(`entry_xp_state: ${xErr.message}`)
-    for (const x of (xs ?? []) as Array<{ entry_id: string; xp_events: XpEvents | null; earned_badge_ids: string[] | null }>) {
+    for (const x of (xs ?? []) as Array<{ entry_id: string; xp_events: XpEvents | null; earned_badge_ids: string[] | null; total_xp: number | null }>) {
       stored.set(x.entry_id, x)
     }
     for (let from = 0; ; from += 1000) {
@@ -167,10 +172,10 @@ export async function readXpItems(admin: SupabaseClient, memberships: XpMembersh
     }
   }
 
-  // All or nothing — see the header.
+  // All or nothing — see the header. Zero stored XP = no events.
   for (const id of ids) {
     const s = stored.get(id)
-    if (s && s.xp_events == null) return null
+    if (s && s.xp_events == null && (s.total_xp ?? 0) > 0) return null
   }
 
   const tournamentIds = [...new Set(anchors.map((a) => a.pool.tournament_id).filter((t): t is string => !!t))]

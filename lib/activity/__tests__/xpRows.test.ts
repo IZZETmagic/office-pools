@@ -83,7 +83,7 @@ describe('readXpItems — from the database', () => {
       pool_entries: [{ entry_id: 'l1', entry_name: 'Mia', predictions_submitted_at: null, created_at: '2026-08-01T00:00:00Z' }] },
   ]
   const db = (events: unknown) => fakeDb({
-    entry_xp_state: [{ entry_id: 'e1', xp_events: events, earned_badge_ids: ['dark_horse'] }],
+    entry_xp_state: [{ entry_id: 'e1', xp_events: events, earned_badge_ids: ['dark_horse'], total_xp: 420 }],
     badge_unlocks: [
       { entry_id: 'e1', badge_id: 'dark_horse', unlocked_at: '2026-06-15T21:00:00Z' },
       { entry_id: 'e1', badge_id: 'top_dog', unlocked_at: '2026-06-20T21:00:00Z' },
@@ -104,5 +104,34 @@ describe('readXpItems — from the database', () => {
 
   it('withholds everything while an entry\'s events are not stored, so the app builds them', async () => {
     expect(await readXpItems(db(null), memberships)).toBeNull()
+  })
+
+  it('counts a zero-XP entry without events (no picks, or a bracket) as having none, not as not-yet-stored', async () => {
+    const withZero = [
+      ...memberships,
+      { joined_at: '2026-06-01T00:00:00Z', pools: { pool_id: 'p2', pool_name: 'Brackets', tournament_id: 'wc', league_season_id: null },
+        pool_entries: [{ entry_id: 'e2', entry_name: 'Mia 2', predictions_submitted_at: null, created_at: '2026-06-01T00:00:00Z' }] },
+    ]
+    const client = fakeDb({
+      entry_xp_state: [
+        { entry_id: 'e1', xp_events: { match: [{ n: 7, xp: 120, tier: 'exact' }], bonus: [] }, earned_badge_ids: [], total_xp: 120 },
+        { entry_id: 'e2', xp_events: null, earned_badge_ids: [], total_xp: 0 },
+      ],
+      badge_unlocks: [],
+      matches: [{ tournament_id: 'wc', match_number: 7, match_date: '2026-06-15T19:00:00Z', completed_at: '2026-06-15T21:00:00Z', is_completed: true }],
+    }).client as never
+    const rows = await readXpItems(client, withZero)
+    expect(rows!.map((r) => r.activity_id)).toEqual(['xp_gain-e1-match-7'])
+
+    // …but an entry that HAS XP and no events still withholds the lot.
+    const stale = fakeDb({
+      entry_xp_state: [
+        { entry_id: 'e1', xp_events: { match: [], bonus: [] }, earned_badge_ids: [], total_xp: 0 },
+        { entry_id: 'e2', xp_events: null, earned_badge_ids: [], total_xp: 30 },
+      ],
+      badge_unlocks: [],
+      matches: [],
+    }).client as never
+    expect(await readXpItems(stale, withZero)).toBeNull()
   })
 })
