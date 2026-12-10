@@ -397,8 +397,20 @@ export default async function DashboardPage() {
       }),
   )
 
+  // ⚠ ONLY THE POOLS HOME SHOWS GO THROUGH THE PER-POOL READS (item 9, step 1).
+  // This loop makes about seven reads per pool (faces, entry count, matches
+  // twice, rounds, form, predictions), and everything it builds is filtered to
+  // open, unarchived pools below (`activePools`) before anything uses it. It
+  // used to run for EVERY pool first: on 2026-12-09, 621 of the 635 pools
+  // members could see were finished World Cup pools, read on every Home load
+  // and thrown away. Same filter as `activePools`, applied before the reads, so
+  // the output is identical by construction.
+  type ShownCheck = { pools?: { status?: string | null; archived_at?: string | null } | null }
+  const shownMemberships = ((userPools ?? []) as ShownCheck[]).filter(
+    (m) => m.pools?.status === 'open' && !m.pools?.archived_at,
+  )
   const pools = await Promise.all(
-    (userPools ?? []).map(async (m: any) => {
+    shownMemberships.map(async (m: any) => {
       const pool = m.pools
 
       // Member count AND the first three faces, in ONE query.

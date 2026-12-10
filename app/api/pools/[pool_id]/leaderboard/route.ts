@@ -1,15 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAuth } from '@/lib/auth'
 import { createAdminClient } from '@/lib/supabase/server'
-import { DEFAULT_POOL_SETTINGS } from '@/app/pools/[pool_id]/results/points'
-import type { PoolSettings } from '@/app/pools/[pool_id]/results/points'
 import type { MatchWithResult } from '@/lib/bonusCalculation'
-import type { Team, MatchConductData } from '@/lib/tournament'
 import { withPerfLogging } from '@/lib/api-perf'
 import { getScoringSource, readEntryScoring, readMatchScoresNarrow } from '@/lib/scoring/readSource'
 import { readEntryStats } from '@/lib/poolData'
 import { getLevelName } from '@/lib/levelNames'
-import { fetchMatchConductForTournament } from '@/lib/matchConduct'
 
 // =============================================================
 // GET /api/pools/:poolId/leaderboard
@@ -152,12 +148,15 @@ async function handleGET(
     })
   }
 
-  // 4. Fetch all needed data in parallel
+  // 4. Fetch all needed data in parallel.
+  //
+  // ⚠ THREE READS WENT HERE UNTIL 2026-12-10 (item 9, step 1): the tournament's
+  // teams, its match-conduct records and the pool's scoring settings. Each was
+  // fetched on every World Cup leaderboard call, turned into a variable, and
+  // never read: this route serves STORED scores (see the note below), so the
+  // inputs to recomputing them have no use here.
   const [
     { data: matches },
-    { data: teams },
-    conductData,
-    { data: settingsRow },
     { data: poolMembers },
   ] = await Promise.all([
     adminClient
@@ -165,16 +164,6 @@ async function handleGET(
       .select('*, home_team:teams!matches_home_team_id_fkey(country_name, flag_url), away_team:teams!matches_away_team_id_fkey(country_name, flag_url)')
       .eq('tournament_id', pool.tournament_id)
       .order('match_number', { ascending: true }),
-    adminClient
-      .from('teams')
-      .select('team_id, country_name, country_code, group_letter, fifa_ranking_points, flag_url')
-      .eq('tournament_id', pool.tournament_id),
-    fetchMatchConductForTournament(adminClient, pool.tournament_id),
-    adminClient
-      .from('pool_settings')
-      .select('*')
-      .eq('pool_id', pool_id)
-      .single(),
     adminClient
       .from('pool_members')
       // ⚠ `avatar_colour` was TYPED on the entry and never actually selected here, so every
@@ -185,7 +174,7 @@ async function handleGET(
       .eq('pool_id', pool_id),
   ])
 
-  if (!matches || !teams || !poolMembers) {
+  if (!matches || !poolMembers) {
     return NextResponse.json({ error: 'Failed to fetch pool data' }, { status: 500 })
   }
 
@@ -233,14 +222,6 @@ async function handleGET(
     ...m,
     home_team: Array.isArray(m.home_team) ? m.home_team[0] ?? null : m.home_team,
     away_team: Array.isArray(m.away_team) ? m.away_team[0] ?? null : m.away_team,
-  }))
-
-  const settings: PoolSettings = { ...DEFAULT_POOL_SETTINGS, ...(settingsRow || {}) }
-  const conduct: MatchConductData[] = conductData
-  const teamsData: Team[] = (teams as any[]).map(t => ({
-    ...t,
-    group_letter: t.group_letter?.trim() || '',
-    country_code: t.country_code?.trim() || '',
   }))
 
   // Build member lookup (member_id → user info)

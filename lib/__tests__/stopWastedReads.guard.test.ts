@@ -1,0 +1,38 @@
+// =============================================================
+// Item 9, step 1: stop the wasted reads (website; output identical).
+// =============================================================
+// Both changes remove reads whose results were never used, so the guard is on
+// the shape that makes "identical" true, not on an output snapshot.
+// =============================================================
+
+import { describe, expect, it } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+const ROOT = join(__dirname, '..', '..')
+const read = (...p: string[]) => readFileSync(join(ROOT, ...p), 'utf8')
+
+describe('Home reads only the pools it shows', () => {
+  const PAGE = read('app', 'dashboard', 'page.tsx')
+
+  it('filters before the per-pool loop, with the same rule as activePools', () => {
+    expect(PAGE).toMatch(/\(m\) => m\.pools\?\.status === 'open' && !m\.pools\?\.archived_at,/)
+    expect(PAGE).toMatch(/const pools = await Promise\.all\(\s+shownMemberships\.map\(async/)
+    // The later filter stays: identical rule, so it is a no-op and a safety net.
+    expect(PAGE).toMatch(/const activePools = pools\.filter\(\(p: any\) => p\.status === 'open' && !p\.archived_at\)/)
+  })
+})
+
+describe('the World Cup leaderboard route reads what it uses', () => {
+  const ROUTE = read('app', 'api', 'pools', '[pool_id]', 'leaderboard', 'route.ts')
+
+  it('no longer reads teams, match conduct or pool settings', () => {
+    expect(ROUTE).not.toMatch(/\.from\('teams'\)/)
+    expect(ROUTE).not.toMatch(/fetchMatchConductForTournament/)
+    expect(ROUTE).not.toMatch(/\.from\('pool_settings'\)/)
+  })
+
+  it('still reads matches and members together', () => {
+    expect(ROUTE).toMatch(/const \[\s+\{ data: matches \},\s+\{ data: poolMembers \},\s+\] = await Promise\.all/)
+  })
+})
