@@ -1,31 +1,16 @@
-import { useCallback, useEffect, useState } from 'react';
-
 import { fetchEntryAnalytics, type AnalyticsResponse } from './api';
+import { useScreenQuery } from './screenQuery';
 
+/** One entry's form stats, cached per entry (screenQuery.ts). */
 export function useEntryAnalytics(poolId: string | undefined, entryId: string | undefined) {
-  const [data, setData] = useState<AnalyticsResponse | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const load = useCallback(async () => {
-    if (!poolId || !entryId) return;
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await fetchEntryAnalytics(poolId, entryId);
-      setData(res);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load analytics');
-      console.warn('[useEntryAnalytics]', err);
-    } finally {
-      setLoading(false);
-    }
-  }, [poolId, entryId]);
-
-  useEffect(() => {
-    setData(null);
-    void load();
-  }, [load]);
-
-  return { data, loading, error, refresh: load };
+  return useScreenQuery<AnalyticsResponse>({
+    queryKey: ['entry-analytics', poolId, entryId],
+    enabled: !!poolId && !!entryId,
+    refetchOnMount: true,
+    // This hook always started at `false` while it waited for an entry.
+    loadingWhileIdle: false,
+    label: '[useEntryAnalytics]',
+    errorMessage: 'Failed to load analytics',
+    queryFn: () => fetchEntryAnalytics(poolId as string, entryId as string),
+  });
 }

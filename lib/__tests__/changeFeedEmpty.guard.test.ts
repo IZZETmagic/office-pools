@@ -68,8 +68,13 @@ describe('the app hears member changes on the pool channel', () => {
   const read = (...p: string[]) => readFileSync(join(ROOT, 'mobile', 'lib', ...p), 'utf8')
 
   it('pool screen and member list use leaseMemberChanges', () => {
-    expect(read('usePoolDetail.ts')).toMatch(/leaseMemberChanges\(poolId, \(\) => \{\s+void loadRef\.current\('refresh'\);/)
-    expect(read('useMemberRoster.ts')).toMatch(/leaseMemberChanges\(poolId, \(\) => \{\s+void loadRef\.current\(\);/)
+    // Since item 8 step 3 both re-read a shared cache entry, once per burst.
+    expect(read('usePoolDetail.ts')).toMatch(
+      /leaseMemberChanges\(poolId, \(heardAt\) => \{\s+refetchUnlessNewer\(queryClient, poolDetailQueryKey\(poolId, authUserId\), heardAt\);/,
+    )
+    expect(read('useMemberRoster.ts')).toMatch(
+      /leaseMemberChanges\(poolId, \(heardAt\) => \{\s+refetchUnlessNewer\(queryClient, rosterQueryKey\(poolId\), heardAt\);/,
+    )
   })
 
   it('Needs-you items refresh on a push and on returning to the foreground', () => {

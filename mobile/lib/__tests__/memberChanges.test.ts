@@ -56,6 +56,19 @@ describe('leaseMemberChanges', () => {
     release()
   })
 
+  it("hands over when the burst's first message arrived", () => {
+    vi.setSystemTime(new Date('2026-12-10T03:00:00Z'))
+    const onChange = vi.fn()
+    const release = leaseMemberChanges('p1', onChange, () => 0)
+    const first = Date.now()
+    leases[0].handler({})
+    vi.advanceTimersByTime(200)
+    leases[0].handler({})
+    vi.advanceTimersByTime(MEMBER_CHANGE_QUIET_MS)
+    expect(onChange).toHaveBeenCalledWith(first)
+    release()
+  })
+
   it('drops a reload still pending when released', () => {
     const onChange = vi.fn()
     const release = leaseMemberChanges('p1', onChange, () => 0)

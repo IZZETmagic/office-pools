@@ -26,20 +26,24 @@ export const MEMBER_CHANGE_QUIET_MS = 500;
 export const MEMBER_CHANGE_JITTER_MS = 1000;
 
 /**
- * Call `onChange` once a burst of member changes in this pool has settled.
+ * Call `onChange` once a burst of member changes in this pool has settled,
+ * with the time the burst's FIRST message arrived (so a shared cache can tell
+ * whether it already re-read since: `refetchUnlessNewer` in screenQuery.ts).
  * Returns the release; a reload still pending at release is dropped.
  */
 export function leaseMemberChanges(
   poolId: string,
-  onChange: () => void,
+  onChange: (heardAt: number) => void,
   random: () => number = Math.random,
 ): () => void {
   let timer: ReturnType<typeof setTimeout> | null = null;
+  let firstHeardAt = 0;
   const release = leaseBroadcast(`pool:${poolId}`, 'member_change', () => {
     if (timer) clearTimeout(timer);
+    else firstHeardAt = Date.now();
     timer = setTimeout(() => {
       timer = null;
-      onChange();
+      onChange(firstHeardAt);
     }, MEMBER_CHANGE_QUIET_MS + random() * MEMBER_CHANGE_JITTER_MS);
   });
   return () => {

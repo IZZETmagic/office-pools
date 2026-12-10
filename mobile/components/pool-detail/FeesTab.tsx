@@ -13,10 +13,11 @@
 // entry_id. After every mutation we re-fetch the list so the summary
 // counters and the row badges re-settle in one render pass.
 
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import { ActivityIndicator, Alert, Text as RNText, View } from 'react-native';
 
 import { Icon, Pressable } from '@/components/ui';
+import { useScreenQuery } from '@/lib/screenQuery';
 import { supabase } from '@/lib/supabase';
 import type { PoolDetailInfo } from '@/lib/usePoolDetail';
 import { fontFamilies, useTheme, withOpacity } from '@/theme';
@@ -63,16 +64,20 @@ type DbRow = {
 
 export function FeesTab({ pool }: Props) {
   const theme = useTheme();
-  const [members, setMembers] = useState<Member[]>([]);
-  const [loading, setLoading] = useState(true);
   const [mutating, setMutating] = useState(false);
   const [filter, setFilter] = useState<Filter>('all');
 
   const entryFee = pool.entryFee ?? 0;
   const currency = pool.entryFeeCurrency || 'USD';
 
-  const load = useCallback(async () => {
-    try {
+  // ⚠ CACHED PER POOL (item 8, step 3, screenQuery.ts): coming back to the
+  // Fees tab shows what it had at once. A toggle re-reads it.
+  const fees = useScreenQuery<Member[]>({
+    queryKey: ['pool-fees', pool.poolId],
+    enabled: true,
+    label: '[FeesTab.load]',
+    errorMessage: 'Failed to load fees',
+    queryFn: async () => {
       const { data, error } = await supabase
         .from('pool_members')
         .select(
@@ -105,17 +110,12 @@ export function FeesTab({ pool }: Props) {
           entries,
         };
       });
-      setMembers(list);
-    } catch (err) {
-      console.warn('[FeesTab.load]', err);
-    } finally {
-      setLoading(false);
-    }
-  }, [pool.poolId]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
+      return list;
+    },
+  });
+  const members = fees.data ?? NO_MEMBERS;
+  const loading = fees.loading;
+  const load = fees.refresh;
 
   async function handleToggleFee(entry: Entry) {
     if (mutating) return;
@@ -693,3 +693,5 @@ function formatDate(iso: string): string {
   if (Number.isNaN(d.getTime())) return iso;
   return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 }
+
+const NO_MEMBERS: Member[] = [];

@@ -53,6 +53,9 @@ export function usePoolEntries(poolId: string | undefined) {
   const query = useQuery({
     queryKey,
     enabled,
+    // Points move with matches: re-read on mount when older than the stale
+    // time (step 3; the app default is never, see lib/queryClient.ts).
+    refetchOnMount: true,
     queryFn: async (): Promise<PoolEntriesData> => {
       const me = await getAppUser(queryClient, authUserId as string);
       const username = me.username ?? 'Entry';

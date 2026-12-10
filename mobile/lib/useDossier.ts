@@ -1,6 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
-
 import { fetchDossier, type DossierResponse } from './api';
+import { useScreenQuery } from './screenQuery';
 
 // =============================================================
 // The opponent dossier, fetched
@@ -21,28 +20,13 @@ import { fetchDossier, type DossierResponse } from './api';
 // =============================================================
 
 export function useDossier(poolId: string | undefined, entryId: string | undefined) {
-  const [data, setData] = useState<DossierResponse | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const load = useCallback(async () => {
-    if (!poolId || !entryId) return;
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await fetchDossier(poolId, entryId);
-      setData(res);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load the scout report');
-      console.warn('[useDossier]', err);
-    } finally {
-      setLoading(false);
-    }
-  }, [poolId, entryId]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  return { data, loading, error, refresh: load };
+  // Cached per entry (screenQuery.ts): reopening the same scout report is free.
+  return useScreenQuery<DossierResponse>({
+    queryKey: ['dossier', poolId, entryId],
+    enabled: !!poolId && !!entryId,
+    refetchOnMount: true,
+    label: '[useDossier]',
+    errorMessage: 'Failed to load the scout report',
+    queryFn: () => fetchDossier(poolId as string, entryId as string),
+  });
 }

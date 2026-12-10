@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
 
+import { useScreenQuery } from './screenQuery';
 import { supabase } from './supabase';
 
 export type PoolSettings = {
@@ -160,34 +160,26 @@ function normalize(row: DbRow): PoolSettings {
   };
 }
 
+/**
+ * The pool's scoring rules. ⚠ One cache entry per pool (screenQuery.ts), shared
+ * by the Scoring tab, the scoring-config screen, the entry screen and the
+ * progressive wizard. A `refresh()` after a save updates all of them.
+ */
 export function usePoolSettings(poolId: string | undefined) {
-  const [settings, setSettings] = useState<PoolSettings | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const load = useCallback(async () => {
-    if (!poolId) return;
-    setLoading(true);
-    setError(null);
-    try {
+  const q = useScreenQuery<PoolSettings | null>({
+    queryKey: ['pool-settings', poolId],
+    enabled: !!poolId,
+    label: '[usePoolSettings]',
+    errorMessage: 'Failed to load scoring rules',
+    queryFn: async () => {
       const { data, error: err } = await supabase
         .from('pool_settings')
         .select(SELECT_COLUMNS)
-        .eq('pool_id', poolId)
+        .eq('pool_id', poolId as string)
         .maybeSingle();
       if (err) throw err;
-      setSettings(data ? normalize(data as DbRow) : null);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load scoring rules');
-      console.warn('[usePoolSettings]', err);
-    } finally {
-      setLoading(false);
-    }
-  }, [poolId]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  return { settings, loading, error, refresh: load };
+      return data ? normalize(data as DbRow) : null;
+    },
+  });
+  return { settings: q.data, loading: q.loading, error: q.error, refresh: q.refresh };
 }

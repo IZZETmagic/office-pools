@@ -1,9 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
-
 import {
   fetchBracketAnalytics,
   type BPAnalyticsResponse,
 } from './api';
+import { useScreenQuery } from './screenQuery';
 
 // ⚠ NOTHING is mirrored from web here any more.
 //
@@ -24,33 +23,13 @@ export function useEntryBracketAnalytics(
   poolId: string | undefined,
   entryId: string | undefined,
 ) {
-  const [data, setData] = useState<BPAnalyticsResponse | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const load = useCallback(async () => {
-    if (!poolId || !entryId) return;
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await fetchBracketAnalytics(poolId, entryId);
-      setData(res);
-    } catch (err) {
-      // Older deployments 404 with "No completed matches yet" pre-tournament.
-      // Synthesize a zero-state so the Form tab can still render its
-      // structure (hero card + badges) with placeholders.
-      setError(
-        err instanceof Error ? err.message : 'Failed to load bracket analytics',
-      );
-      console.warn('[useEntryBracketAnalytics]', err);
-    } finally {
-      setLoading(false);
-    }
-  }, [poolId, entryId]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  return { data, loading, error, refresh: load };
+  // Cached per entry (screenQuery.ts).
+  return useScreenQuery<BPAnalyticsResponse>({
+    queryKey: ['entry-bracket-analytics', poolId, entryId],
+    enabled: !!poolId && !!entryId,
+    refetchOnMount: true,
+    label: '[useEntryBracketAnalytics]',
+    errorMessage: 'Failed to load bracket analytics',
+    queryFn: () => fetchBracketAnalytics(poolId as string, entryId as string),
+  });
 }

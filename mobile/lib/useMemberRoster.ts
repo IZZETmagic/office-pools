@@ -1,7 +1,9 @@
 import { useFocusEffect } from '@react-navigation/native';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useCallback, useEffect, useRef } from 'react';
 
 import { leaseMemberChanges } from './memberChanges';
+import { refetchUnlessNewer, useScreenQuery } from './screenQuery';
 import { supabase } from './supabase';
 
 export type RosterEntry = {
@@ -53,22 +55,28 @@ type DbRow = {
   }[] | null;
 };
 
+/**
+ * Everyone in the pool, with their entries.
+ *
+ * ⚠ ONE CACHE ENTRY PER POOL (item 8, step 3). Predictions, Info and Members
+ * all show the roster, and each copy used to fetch it, then fetch it again on
+ * every focus and every member change. One read now serves all three.
+ */
 export function useMemberRoster(poolId: string | undefined) {
-  const [members, setMembers] = useState<RosterMember[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const load = useCallback(async () => {
-    if (!poolId) return;
-    setLoading(true);
-    setError(null);
-    try {
+  const queryClient = useQueryClient();
+  const queryKey = rosterQueryKey(poolId ?? '');
+  const q = useScreenQuery<RosterMember[]>({
+    queryKey,
+    enabled: !!poolId,
+    label: '[useMemberRoster]',
+    errorMessage: 'Failed to load members',
+    queryFn: async () => {
       const { data, error: err } = await supabase
         .from('pool_members')
         .select(
           'member_id, user_id, role, joined_at, users:user_id(full_name, username, avatar_colour, avatar_build), pool_entries(entry_id, entry_name, entry_number, scored_total_points, has_submitted_predictions)',
         )
-        .eq('pool_id', poolId);
+        .eq('pool_id', poolId as string);
       if (err) throw err;
       const rows = (data as DbRow[] | null) ?? [];
       const list: RosterMember[] = rows.map((r) => {
@@ -108,26 +116,15 @@ export function useMemberRoster(poolId: string | undefined) {
         if (a.bestPoints !== b.bestPoints) return b.bestPoints - a.bestPoints;
         return a.fullName.localeCompare(b.fullName);
       });
-      setMembers(list);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load members');
-      console.warn('[useMemberRoster]', err);
-    } finally {
-      setLoading(false);
-    }
-  }, [poolId]);
+      return list;
+    },
+  });
 
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  // Refresh the roster whenever the screen regains focus — so a member
-  // removed (or added) via the member-detail sub-route is reflected the
-  // moment we navigate back, instead of waiting for the user to leave the
-  // pool detail entirely. Skips the initial focus because the `load`
-  // useEffect above already fetched.
-  const loadRef = useRef(load);
-  loadRef.current = load;
+  // Re-read when the screen regains focus — so a member removed (or added) via
+  // the member-detail sub-route shows the moment we navigate back. Skips the
+  // first focus: the query has just loaded. ⚠ `cancelRefetch: false`, because
+  // up to three copies of this hook regain focus together and must share one
+  // read rather than each cancelling the last.
   const initialFocus = useRef(true);
   useFocusEffect(
     useCallback(() => {
@@ -135,20 +132,31 @@ export function useMemberRoster(poolId: string | undefined) {
         initialFocus.current = false;
         return;
       }
-      void loadRef.current();
-    }, []),
+      if (!poolId) return;
+      void queryClient.invalidateQueries(
+        { queryKey: rosterQueryKey(poolId), exact: true },
+        { cancelRefetch: false },
+      );
+    }, [poolId, queryClient]),
   );
 
   // Live updates: someone joined, left, or changed role while this list is
   // open. ⚠ ON THE POOL CHANNEL, NOT THE CHANGE FEED (item 7, migration 206):
   // the change-feed listener also fired on every read marker, so one member
-  // opening Banter reloaded this list on every co-member's app.
+  // opening Banter reloaded this list on every co-member's app. Every copy
+  // hears it; the first to fire re-reads and the rest stand down.
   useEffect(() => {
     if (!poolId) return;
-    return leaseMemberChanges(poolId, () => {
-      void loadRef.current();
+    return leaseMemberChanges(poolId, (heardAt) => {
+      refetchUnlessNewer(queryClient, rosterQueryKey(poolId), heardAt);
     });
-  }, [poolId]);
+  }, [poolId, queryClient]);
 
-  return { members, loading, error, refresh: load };
+  return { members: q.data ?? EMPTY, loading: q.loading, error: q.error, refresh: q.refresh };
 }
+
+export function rosterQueryKey(poolId: string) {
+  return ['member-roster', poolId] as const;
+}
+
+const EMPTY: RosterMember[] = [];
