@@ -142,6 +142,13 @@ const MemoSettingsTab = memo(SettingsTab);
  * panels inside are themselves memoised and bail out one level down.
  */
 const MemoTabPage = memo(CollapsibleTabPage);
+
+/**
+ * How long after a TAPPED tab is chosen its content mounts: the pager's
+ * animated `scrollTo` takes about 300 ms, and the mount must land after it (see
+ * `openedTabs`).
+ */
+const TAB_MOUNT_AFTER_SLIDE_MS = 350;
 /**
  * ⚠ THE SCOUT SHEET, FOR THE SAME REASON AS THE BAND. It is a gorhom
  * `BottomSheet`, so its open spring and its inner scroll both run on Reanimated,
@@ -179,6 +186,29 @@ export default function PoolDetailScreen() {
     }
     return 'leaderboard';
   });
+  /**
+   * ⚠ A TAB'S CONTENT MOUNTS THE FIRST TIME IT IS OPENED (item 8, step 2).
+   *
+   * Every tab used to mount with the screen, and with them their reads: the
+   * member list three times, the rounds three times, scoring settings, entry
+   * analytics. About thirteen requests to open a pool, for tabs most visits
+   * never look at. Now only the landing tab's content mounts; the rest mount
+   * when first opened and then STAY mounted, so coming back to one is instant.
+   *
+   * ⚠ ONLY THE CONTENT. Every page WRAPPER (`CollapsibleTabPage`) still mounts
+   * with the screen, so the pager, scrolling and the collapsing Showdown header
+   * are exactly as they were. The navigator is untouched: `enableScreens(false)`
+   * stays.
+   *
+   * ⚠ A TAPPED TAB MOUNTS AFTER ITS SLIDE, not on the tap. Mounting a tab is a
+   * heavy React commit, and on iOS (Reanimated 4.1) a commit pauses the running
+   * animation — the tab pill would freeze mid-slide. A swiped tab has already
+   * settled when it is chosen, so it mounts at once.
+   */
+  const [openedTabs, setOpenedTabs] = useState<ReadonlySet<PoolTabKey>>(() => new Set([tab]));
+  const openTab = useCallback((key: PoolTabKey) => {
+    setOpenedTabs((prev) => (prev.has(key) ? prev : new Set(prev).add(key)));
+  }, []);
   // Fractional page offset of the horizontal pager (0 = first tab,
   // 1 = second, etc). Was previously a useState updated by onScroll,
   // which forced a React re-render of the entire pool detail tree at
@@ -672,7 +702,12 @@ export default function PoolDetailScreen() {
     // A `?tab=` deep link is a choice; `useState` already honoured it.
     const deepLinked = tabParam && TAB_PARAM_VALUES.includes(tabParam as PoolTabKey);
     const landing = visibleTabs[0];
-    if (!deepLinked && landing && landing !== tab) setTab(landing);
+    if (!deepLinked && landing && landing !== tab) {
+      setTab(landing);
+      // The landing tab is the one on screen at once: mount it now, not after
+      // a slide that never happens.
+      if (!openedTabs.has(landing)) setOpenedTabs(new Set(openedTabs).add(landing));
+    }
   }
 
   /**
@@ -786,8 +821,19 @@ export default function PoolDetailScreen() {
   useEffect(() => {
     if (visibleTabs.length > 0 && !visibleTabs.includes(tab)) {
       setTab(visibleTabs[0]);
+      openTab(visibleTabs[0]);
     }
-  }, [visibleTabs, tab]);
+  }, [visibleTabs, tab, openTab]);
+
+  // A tab chosen by a TAP (or any other path) mounts once its slide has had
+  // time to finish. A swipe has already called `openTab` itself, so for it
+  // this does nothing. If the member moves on before it fires, that tab simply
+  // is not mounted yet.
+  useEffect(() => {
+    if (openedTabs.has(tab)) return;
+    const t = setTimeout(() => openTab(tab), TAB_MOUNT_AFTER_SLIDE_MS);
+    return () => clearTimeout(t);
+  }, [tab, openedTabs, openTab]);
 
 
   // Stable identity so the memoized Settings panel isn't re-rendered on every
@@ -880,6 +926,8 @@ export default function PoolDetailScreen() {
       // animated scrollTo the tabIndex effect would otherwise fire.
       skipPagerScrollRef.current = true;
       setTab(nextTab);
+      // Already settled on it: mount it now.
+      openTab(nextTab);
     }
   }
 
@@ -1165,7 +1213,14 @@ export default function PoolDetailScreen() {
             paddingBottom={theme.spacing.xxxl}
             refreshControl={refreshControl}
           >
-            {renderTab(key)}
+            {openedTabs.has(key) ? (
+              renderTab(key)
+            ) : key === tab ? (
+              // Opened, still sliding in: a spinner rather than an empty page.
+              <View style={{ paddingTop: theme.spacing.xxxl, alignItems: 'center' }}>
+                <ActivityIndicator color={theme.colors.primary} />
+              </View>
+            ) : null}
           </MemoTabPage>
         ))}
       </Animated.ScrollView>
