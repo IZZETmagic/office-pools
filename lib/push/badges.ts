@@ -98,13 +98,13 @@ export async function detectAndPushBadgesForPool(poolId: string): Promise<void> 
   const poolName = (pool as { pool_name: string }).pool_name
   if (!tournamentId) return
 
-  // 2. All entries with their user_id. pool_entries has NO pool_id column —
-  // entries link to pools through pool_members — so fetch members first, then
-  // entries by member_id (the same shape recalculatePool uses). The original
-  // version filtered pool_entries by pool_id directly: PostgREST rejected it
+  // 2. All entries with their user_id: members first, then entries by
+  // member_id (the same shape recalculatePool uses), which also drops detached
+  // entries. The original version filtered pool_entries by pool_id directly,
+  // before that column existed (migration 056 added it): PostgREST rejected it
   // on every call, and the swallowed error made this whole pipeline a silent
-  // no-op since it shipped (entry_xp_state never seeded, badge/level-up
-  // pushes never fired). Errors are checked loudly now for the same reason.
+  // no-op since it shipped (entry_xp_state never seeded, badge/level-up pushes
+  // never fired). Errors are checked loudly now for the same reason.
   const { data: members, error: membersErr } = await adminClient
     .from('pool_members')
     .select('member_id, user_id')

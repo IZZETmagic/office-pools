@@ -506,9 +506,10 @@ export function useHomeDataInternal() {
 
             for (const row of (data ?? []) as PoolRollupRow[]) {
               counts[row.pool_id] = countOf(row.member_count);
-              // pool_entries has no pool_id column — it hangs off pool_members
-              // (member_id FK) — so the denominator behind "Rank X of Y" is the
-              // sum of each member's entries.
+              // The denominator behind "Rank X of Y" is the sum of each
+              // member's entries. (pool_entries does carry pool_id since
+              // migration 056; the website counts by it, `pool_entry_facts`.
+              // The app moves to the shared card read in item 9, step 5.)
               entriesByPool[row.pool_id] = (row.entry_rollup ?? []).reduce(
                 (total, member) => total + countOf(member.pool_entries),
                 0,

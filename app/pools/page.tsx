@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation'
 import { resolveEntryLevel } from '@/lib/entryLevel'
 import { pickBestEntry } from '@/lib/bestEntry'
 import { readLeagueCardFacts } from '@/lib/league/poolCards'
+import { readPoolEntryFacts } from '@/lib/pools/entryFacts'
 import type { EntryScoring } from '@/lib/scoring/readSource'
 import { PoolsClient } from './PoolsClient'
 
@@ -111,17 +112,17 @@ export default async function PoolsPage() {
   // Hoisted above the scoring gate below, which needs it: that gate reads
   // `league_entry_totals`, which is RLS-protected.
   const scoringAdmin = createAdminClient()
+  // Entry counts and the World Cup arm of the scoring gate, for every pool in
+  // ONE read (item 9, step 2; migration 208). These were a count query per pool
+  // plus a row per scoring entry, which PostgREST would have cut off at 1,000
+  // with no error. Read with the signed-in user's client, so the same access
+  // rule decides what is counted.
+  const entryFacts = await readPoolEntryFacts(supabase, poolIdsForScoring, 'pools')
   const hasScoringByPool = new Map<string, boolean>()
+  for (const [poolId, facts] of entryFacts) {
+    if (facts.hasScoring) hasScoringByPool.set(poolId, true)
+  }
   if (poolIdsForScoring.length > 0) {
-    const { data: scoringRows } = await supabase
-      .from('pool_entries')
-      .select('pool_members!inner(pool_id)')
-      .in('pool_members.pool_id', poolIdsForScoring)
-      .gt('scored_total_points', 0)
-    for (const row of (scoringRows ?? []) as Array<{ pool_members: { pool_id: string } | { pool_id: string }[] }>) {
-      const pm = Array.isArray(row.pool_members) ? row.pool_members[0] : row.pool_members
-      if (pm?.pool_id) hasScoringByPool.set(pm.pool_id, true)
-    }
     // The same gate for a league, over the table a league is actually scored
     // into. Without this arm the gate is false for every league pool forever,
     // so the Rank tile rendered "—" even where league_entry_totals held a rank.
@@ -347,14 +348,11 @@ export default async function PoolsPage() {
         username: m.users?.username ?? null,
       }))
 
-      // Get total entries count — denominator for the "Rank X of Y" KPI on
-      // the card (pools can have multi-entry members, so entry count is
-      // the correct basis for a leaderboard position). pool_entries has
-      // no pool_id; join via pool_members to filter.
-      const { count: totalEntries } = await supabase
-        .from('pool_entries')
-        .select('entry_id, pool_members!inner(pool_id)', { count: 'exact', head: true })
-        .eq('pool_members.pool_id', pool.pool_id)
+      // Total entries — denominator for the "Rank X of Y" KPI on the card
+      // (pools can have multi-entry members, so entry count is the correct
+      // basis for a leaderboard position). Read once for every pool above, by
+      // `pool_entries.pool_id` (`readPoolEntryFacts`).
+      const totalEntries = entryFacts.get(pool.pool_id)?.entryCount ?? 0
 
       // Get entries for this member
       const entries = ((m as any).pool_entries || []) as any[]
@@ -463,7 +461,7 @@ export default async function PoolsPage() {
         joined_at: m.joined_at,
         memberCount: memberCount ?? 0,
         members,
-        totalEntries: totalEntries ?? 0,
+        totalEntries,
         hasScoringStarted: hasScoringByPool.get(pool.pool_id) ?? false,
         // ⚠ THE UNIT IS THE OPEN MATCHWEEK FOR A LEAGUE, not the season. These
         // feed the action pill's "6 of 10 picked". Over 380 fixtures "12 of

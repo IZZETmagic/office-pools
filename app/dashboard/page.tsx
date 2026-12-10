@@ -2,6 +2,7 @@ import { roundLabel } from '@/lib/competitionRounds'
 import { createClient, createAdminClient } from '@/lib/supabase/server'
 import { getShadowReadPools, readEntryScoring, readRecentForm } from '@/lib/scoring/readSource'
 import { readLeagueCardFacts } from '@/lib/league/poolCards'
+import { readPoolEntryFacts } from '@/lib/pools/entryFacts'
 import { readLeagueDashboardFixtures } from '@/lib/league/read'
 import type { EntryScoring } from '@/lib/scoring/readSource'
 import { redirect } from 'next/navigation'
@@ -265,27 +266,34 @@ export default async function DashboardPage() {
   // instant the leaderboard does — including the first live-scored match,
   // not only after full-time. Pre-tournament every entry is at 0 points
   // and stored current_rank is stale/sparse, so we hide rank entirely.
-  const poolIdsForScoring = Array.from(
-    new Set((userPools ?? []).map((m: any) => m.pools.pool_id))
+  //
+  // ⚠ ONLY THE POOLS HOME SHOWS (item 9, step 1). Home renders open,
+  // unarchived pools only, so the per-pool facts below are read for those and
+  // nothing else. Same filter as `activePools`, so the output is identical.
+  type ShownCheck = { pools?: { status?: string | null; archived_at?: string | null } | null }
+  const shownMemberships = ((userPools ?? []) as ShownCheck[]).filter(
+    (m) => m.pools?.status === 'open' && !m.pools?.archived_at,
+  )
+  const shownPoolIds = Array.from(
+    new Set((shownMemberships as Array<{ pools: { pool_id: string } }>).map((m) => m.pools.pool_id)),
   )
   // Hoisted above the scoring gate below, which needs it: that gate reads
   // `league_entry_totals`, which is RLS-protected.
   const scoringAdmin = createAdminClient()
+  // Entry counts and the World Cup arm of the scoring gate, for every shown
+  // pool in ONE read (item 9, step 2; migration 208). These were a count query
+  // per pool plus a row per scoring entry. Read with the signed-in user's
+  // client, so the same access rule decides what is counted.
+  const entryFacts = await readPoolEntryFacts(supabase, shownPoolIds, 'dashboard')
   const hasScoringByPool = new Map<string, boolean>()
-  if (poolIdsForScoring.length > 0) {
-    const { data: scoringRows } = await supabase
-      .from('pool_entries')
-      .select('pool_members!inner(pool_id)')
-      .in('pool_members.pool_id', poolIdsForScoring)
-      .gt('scored_total_points', 0)
-    for (const row of (scoringRows ?? []) as Array<{ pool_members: { pool_id: string } | { pool_id: string }[] }>) {
-      const pm = Array.isArray(row.pool_members) ? row.pool_members[0] : row.pool_members
-      if (pm?.pool_id) hasScoringByPool.set(pm.pool_id, true)
-    }
+  for (const [poolId, facts] of entryFacts) {
+    if (facts.hasScoring) hasScoringByPool.set(poolId, true)
+  }
+  if (shownPoolIds.length > 0) {
     // The league arm of the same gate — see the fuller note in app/pools/page.tsx.
     // Still a gate rather than `final_rank != null`: the league engine ranks
     // every entry from the moment the pool exists, all on zero.
-    const leaguePoolIds = ((userPools ?? []) as unknown as LeagueMembership[])
+    const leaguePoolIds = (shownMemberships as unknown as LeagueMembership[])
       .filter((m) => m.pools.prediction_mode === 'league_pickem')
       .map((m) => m.pools.pool_id)
     if (leaguePoolIds.length > 0) {
@@ -398,17 +406,13 @@ export default async function DashboardPage() {
   )
 
   // ⚠ ONLY THE POOLS HOME SHOWS GO THROUGH THE PER-POOL READS (item 9, step 1).
-  // This loop makes about seven reads per pool (faces, entry count, matches
-  // twice, rounds, form, predictions), and everything it builds is filtered to
-  // open, unarchived pools below (`activePools`) before anything uses it. It
-  // used to run for EVERY pool first: on 2026-12-09, 621 of the 635 pools
-  // members could see were finished World Cup pools, read on every Home load
-  // and thrown away. Same filter as `activePools`, applied before the reads, so
-  // the output is identical by construction.
-  type ShownCheck = { pools?: { status?: string | null; archived_at?: string | null } | null }
-  const shownMemberships = ((userPools ?? []) as ShownCheck[]).filter(
-    (m) => m.pools?.status === 'open' && !m.pools?.archived_at,
-  )
+  // This loop makes about six reads per pool (faces, matches twice, rounds,
+  // form, predictions), and everything it builds is filtered to open,
+  // unarchived pools below (`activePools`) before anything uses it. It used to
+  // run for EVERY pool first: on 2026-12-09, 621 of the 635 pools members could
+  // see were finished World Cup pools, read on every Home load and thrown away.
+  // `shownMemberships` (above) is the same filter as `activePools`, applied
+  // before the reads, so the output is identical by construction.
   const pools = await Promise.all(
     shownMemberships.map(async (m: any) => {
       const pool = m.pools
@@ -452,15 +456,11 @@ export default async function DashboardPage() {
         username: m.users?.username ?? null,
       }))
 
-      // Get total entries count (drives the "Rank X of Y" denominator —
-      // pools can have multi-entry members, so entry count is the correct
-      // basis for a leaderboard position, not member count). pool_entries
-      // has no pool_id column — it links via member_id → pool_members, so
-      // we filter on the joined pool_members.pool_id.
-      const { count: totalEntries } = await supabase
-        .from('pool_entries')
-        .select('entry_id, pool_members!inner(pool_id)', { count: 'exact', head: true })
-        .eq('pool_members.pool_id', pool.pool_id)
+      // Total entries (drives the "Rank X of Y" denominator — pools can have
+      // multi-entry members, so entry count is the correct basis for a
+      // leaderboard position, not member count). Read once for every shown
+      // pool above, by `pool_entries.pool_id` (`readPoolEntryFacts`).
+      const totalEntries = entryFacts.get(pool.pool_id)?.entryCount ?? 0
 
       // ⚠ SKIPPED FOR A LEAGUE. `matches` holds zero rows for every league
       // tournament_id — a league's fixtures are `league_fixtures` — so both of
@@ -618,7 +618,7 @@ export default async function DashboardPage() {
         joined_at: m.joined_at,
         memberCount: memberCount ?? 0,
         members,
-        totalEntries: totalEntries ?? 0,
+        totalEntries,
         hasScoringStarted: hasScoringByPool.get(pool.pool_id) ?? false,
         // ⚠ THE UNIT IS THE OPEN MATCHWEEK FOR A LEAGUE, not the season. These
         // three are not rendered as a bar — they are the dashboard's

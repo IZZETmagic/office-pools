@@ -135,10 +135,11 @@ async function fetchPoolDetail(
       .from('pool_members')
       .select('*', { count: 'exact', head: true })
       .eq('pool_id', poolId),
-    // pool_entries has no pool_id column — pool scoping lives on
-    // pool_members. Inner-join through pool_members so PostgREST
-    // applies the filter; head:true skips payload, count:exact
-    // still returns the row count.
+    // Inner-join through pool_members so PostgREST applies the filter
+    // and detached entries drop out; head:true skips payload, count:exact
+    // still returns the row count. (pool_entries does carry pool_id since
+    // migration 056; the website counts by it. The app moves to the shared
+    // card read in item 9, step 5.)
     supabase
       .from('pool_entries')
       .select('entry_id, pool_members!inner(pool_id)', {

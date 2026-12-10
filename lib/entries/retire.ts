@@ -12,12 +12,18 @@
  *
  * ## How a retired entry disappears without any read being changed
  *
- * `pool_entries` has no `pool_id` of its own, so every existing query reaches
- * an entry by joining *through* `pool_members` — including the league scoring
- * engine (migration 055 inner-joins `pool_entries → pool_members → pools`).
- * Migration 056 changes the `member_id` foreign key to `ON DELETE SET NULL`,
- * so deleting a membership leaves the entry behind with `member_id = NULL`,
- * and every one of those joins drops it automatically.
+ * When this was written, every query reached an entry by joining *through*
+ * `pool_members` — including the league scoring engine (migration 055
+ * inner-joins `pool_entries → pool_members → pools`). Migration 056 changes the
+ * `member_id` foreign key to `ON DELETE SET NULL`, so deleting a membership
+ * leaves the entry behind with `member_id = NULL`, and every one of those
+ * joins drops it automatically.
+ *
+ * ⚠ 056 ALSO ADDED `pool_entries.pool_id` and `user_id` (filled from the
+ * membership on insert), so a detached entry still knows its pool and owner.
+ * A read BY `pool_id` therefore does NOT drop a detached entry on its own:
+ * filter `member_id IS NOT NULL` (or `retired_at IS NULL`, as most such reads
+ * do) yourself. `pool_entry_facts` (migration 208) filters `member_id`.
  *
  * That is why leaving a pool still *deletes* the `pool_members` row: access is
  * genuinely revoked, and all 136 membership reads and 23 RLS policies keep

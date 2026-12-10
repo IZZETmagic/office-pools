@@ -5,6 +5,7 @@ import { withPerfLogging } from '@/lib/api-perf'
 import { getShadowReadPools, readEntryScoring } from '@/lib/scoring/readSource'
 import { readLeagueCardFacts, type LeagueCardPool } from '@/lib/league/poolCards'
 import { isSingleDecision } from '@/lib/pools/card'
+import { readPoolEntryFacts } from '@/lib/pools/entryFacts'
 import { getLevelName } from '@/lib/levelNames'
 
 // GET /api/users/:user_id/home-scoring
@@ -138,40 +139,50 @@ async function fetchSummaries(
  * because the league engine ranks every entry from the moment the pool exists,
  * all of them on zero — so a rank exists long before it means anything.
  *
- * ⚠ COUNTS, NOT ROWS, and that is deliberate. The web does this as one
- * unbounded `.select()` per source, which returns a row per scoring entry — 67
- * for the account this was measured on, but PostgREST truncates at 1,000 with
- * no error, and a member of several large pools would silently gate a scored
- * pool to "not started". `head: true` returns a number and cannot truncate.
- * The web version should follow.
+ * ⚠ COUNTS, NOT ROWS, and that is deliberate. A read returning a row per
+ * scoring entry is cut off by PostgREST at 1,000 with no error, and a member of
+ * several large pools would silently gate a scored pool to "not started".
+ *
+ * The World Cup arm is ONE grouped read for every pool (`pool_entry_facts`,
+ * migration 208; item 9, step 2), the same read the website's Home and Pools
+ * cards use. It returns one row per pool, so it cannot truncate either. It
+ * used to be one count per pool. The league arm stays a count per league pool:
+ * a member is in a handful of those.
  */
 async function readHasScoringByPool(
   admin: ReturnType<typeof createAdminClient>,
   poolIds: string[],
   leaguePools: Set<string>,
 ): Promise<Map<string, boolean>> {
-  const out = new Map<string, boolean>()
-  await Promise.all(
-    poolIds.map(async (poolId) => {
-      if (leaguePools.has(poolId)) {
+  const leagueScored = new Map<string, boolean>()
+  const [entryFacts] = await Promise.all([
+    readPoolEntryFacts(
+      admin,
+      poolIds.filter((poolId) => !leaguePools.has(poolId)),
+      'home-scoring',
+    ),
+    ...poolIds
+      .filter((poolId) => leaguePools.has(poolId))
+      .map(async (poolId) => {
         const { count, error } = await admin
           .from('league_entry_totals')
           .select('entry_id', { count: 'exact', head: true })
           .eq('pool_id', poolId)
           .gt('total_points', 0)
         if (error) console.error(`[home-scoring] league gate ${poolId}:`, error.message)
-        out.set(poolId, (count ?? 0) > 0)
-        return
-      }
-      const { count, error } = await admin
-        .from('pool_entries')
-        .select('entry_id, pool_members!inner(pool_id)', { count: 'exact', head: true })
-        .eq('pool_members.pool_id', poolId)
-        .gt('scored_total_points', 0)
-      if (error) console.error(`[home-scoring] gate ${poolId}:`, error.message)
-      out.set(poolId, (count ?? 0) > 0)
-    }),
-  )
+        leagueScored.set(poolId, (count ?? 0) > 0)
+      }),
+  ])
+  // In `poolIds` order, every pool once, as before.
+  const out = new Map<string, boolean>()
+  for (const poolId of poolIds) {
+    out.set(
+      poolId,
+      leaguePools.has(poolId)
+        ? (leagueScored.get(poolId) ?? false)
+        : (entryFacts.get(poolId)?.hasScoring ?? false),
+    )
+  }
   return out
 }
 
