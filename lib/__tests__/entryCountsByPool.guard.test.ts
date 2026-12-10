@@ -42,8 +42,9 @@ describe('migration 208', () => {
 })
 
 const CALLERS: Array<[string, string[], string]> = [
-  ['website Home', ['app', 'dashboard', 'page.tsx'], 'supabase'],
-  ['the Pools list', ['app', 'pools', 'page.tsx'], 'supabase'],
+  // Website Home and the Pools list both build their cards through this one
+  // read since item 9 step 4 — see lib/__tests__/oneCardRead.guard.test.ts.
+  ['the website card read', ['lib', 'pools', 'cardRead.ts'], 'supabase'],
   ['the app\'s Home route', ['app', 'api', 'users', '[user_id]', 'home-scoring', 'route.ts'], 'admin'],
 ]
 
@@ -63,10 +64,15 @@ describe.each(CALLERS)('%s', (_name, path, client) => {
 
 describe('Home reads the facts only for the pools it shows', () => {
   const PAGE = read('app', 'dashboard', 'page.tsx')
+  const CARDS = read('lib', 'pools', 'cardRead.ts')
 
   it('passes the shown pools, and the league arm reads only those too', () => {
-    expect(PAGE).toMatch(/readPoolEntryFacts\(supabase, shownPoolIds, 'dashboard'\)/)
-    expect(PAGE).toMatch(/const leaguePoolIds = \(shownMemberships as unknown as LeagueMembership\[\]\)/)
+    expect(PAGE).toMatch(/readPoolCards\(supabase, createAdminClient\(\), activeMemberships, 'dashboard'\)/)
+    // The card read takes its pool ids from the memberships it is handed, so
+    // both arms of the gate cover exactly the pools the page passed in.
+    expect(CARDS).toMatch(/const poolIds = Array\.from\(new Set\(memberships\.map\(\(m\) => m\.pools\.pool_id\)\)\)/)
+    expect(CARDS).toMatch(/readPoolEntryFacts\(supabase, poolIds, label\)/)
+    expect(CARDS).toMatch(/const leaguePoolIds = memberships\.filter\(/)
   })
 })
 

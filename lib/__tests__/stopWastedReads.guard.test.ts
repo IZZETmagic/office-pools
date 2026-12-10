@@ -15,9 +15,11 @@ const read = (...p: string[]) => readFileSync(join(ROOT, ...p), 'utf8')
 describe('Home reads only the pools it shows', () => {
   const PAGE = read('app', 'dashboard', 'page.tsx')
 
-  it('filters before the per-pool loop, with the same rule as activePools', () => {
-    expect(PAGE).toMatch(/\(m\) => m\.pools\?\.status === 'open' && !m\.pools\?\.archived_at,/)
-    expect(PAGE).toMatch(/const pools = await Promise\.all\(\s+shownMemberships\.map\(async/)
+  it('filters before the card read, with the same rule as activePools', () => {
+    expect(PAGE).toMatch(/\(m\) => m\.pools\.status === 'open' && !m\.pools\.archived_at,/)
+    // Since item 9 step 4 the per-pool reads live in lib/pools/cardRead.ts,
+    // which reads only the memberships it is handed.
+    expect(PAGE).toMatch(/const pools = await readPoolCards\(supabase, createAdminClient\(\), activeMemberships, 'dashboard'\)/)
     // The later filter stays: identical rule, so it is a no-op and a safety net.
     expect(PAGE).toMatch(/const activePools = pools\.filter\(\(p: any\) => p\.status === 'open' && !p\.archived_at\)/)
   })

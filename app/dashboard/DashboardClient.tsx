@@ -26,13 +26,6 @@ import type { NeedItem } from '@/lib/activity/needsYou'
 // =====================
 // TYPES
 // =====================
-type EntryProgress = {
-  entry_id: string
-  entry_name: string
-  predictedMatches: number
-  has_submitted: boolean
-}
-
 type PoolCardData = {
   pool_id: string
   pool_name: string
@@ -47,8 +40,7 @@ type PoolCardData = {
   league_mode: string | null
   tournament_id: string
   role: string
-  match_points: number
-  bonus_points: number
+  /** The pool leaderboard's total (lib/pools/cardRead.ts). */
   total_points: number
   current_rank: number | null
   /** NULL for a league pool: there is no league XP system. */
@@ -73,8 +65,6 @@ type PoolCardData = {
   has_submitted_predictions: boolean
   /** 185: false while a league pool's matchweek before is still being played. See lib/pools/card.ts. */
   picks_due: boolean
-  predictions_submitted_at: string | null
-  predictions_last_saved_at: string | null
   joined_at: string
   memberCount: number
   /** The first three members, for the card's avatar stack. */
@@ -82,9 +72,7 @@ type PoolCardData = {
   totalEntries: number
   hasScoringStarted: boolean
   totalMatches: number
-  completedMatches: number
   predictedMatches: number
-  entries: EntryProgress[]
   form: ('exact' | 'winner_gd' | 'winner' | 'miss')[]
   currentRoundLabel?: string | null
   brand_name?: string | null
