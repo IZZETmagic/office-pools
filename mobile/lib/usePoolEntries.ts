@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback, useEffect, useRef } from 'react';
 
 import { deleteEntry as deleteEntryAPI } from './api';
+import { getAppUser } from './appUser';
 import { useAuth } from './auth';
 import { leaseBroadcast } from './realtimeLease';
 import { supabase } from './supabase';
@@ -17,47 +19,53 @@ export type PoolEntry = {
   feePaid: boolean;
 };
 
+type PoolEntriesData = {
+  memberId: string | null;
+  entries: PoolEntry[];
+  username: string;
+};
+
+export function poolEntriesQueryKey(poolId: string, authUserId: string) {
+  return ['pool-entries', poolId, authUserId] as const;
+}
+
+/**
+ * My entries in one pool.
+ *
+ * ⚠ ONE READ, SHARED (item 8, step 1). Up to four tabs on the pool screen call
+ * this (Predictions, Form, Info, Settings), and each copy used to run its own
+ * three sequential reads (user id, membership, entries) on open and again after
+ * every leaderboard push: about twelve requests where two do. Now every copy
+ * reads one react-query entry keyed on the pool and the signed-in member, and
+ * the user id comes from the shared `appUser` cache.
+ *
+ * ⚠ KEYED ON THE AUTH USER'S ID, NOT THE `user` OBJECT. A token refresh hands
+ * out a new `user` object for the same person, and depending on the object
+ * reloaded every copy of this hook each time the token refreshed.
+ */
 export function usePoolEntries(poolId: string | undefined) {
   const { user } = useAuth();
-  const [entries, setEntries] = useState<PoolEntry[]>([]);
-  const [memberId, setMemberId] = useState<string | null>(null);
-  const [username, setUsername] = useState<string>('Entry');
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const authUserId = user?.id ?? null;
+  const queryClient = useQueryClient();
+  const enabled = !!poolId && !!authUserId;
+  const queryKey = poolEntriesQueryKey(poolId ?? '', authUserId ?? '');
 
-  const load = useCallback(async (mode: 'initial' | 'refresh' = 'initial') => {
-    if (!poolId || !user) return;
-    // Only flash the full-screen spinner on the first fetch.
-    // Realtime-triggered and add-entry follow-up reloads keep the
-    // existing UI mounted so the tab doesn't blink to a loader on
-    // every INSERT/DELETE — same pattern usePoolDetail uses.
-    if (mode === 'initial') setLoading(true);
-    setError(null);
-    try {
-      const { data: userData, error: userErr } = await supabase
-        .from('users')
-        .select('user_id, username')
-        .eq('auth_user_id', user.id)
-        .maybeSingle();
-      if (userErr || !userData) throw userErr ?? new Error('User not found');
-      const userId = (userData as { user_id: string; username: string }).user_id;
-      setUsername((userData as { user_id: string; username: string }).username ?? 'Entry');
+  const query = useQuery({
+    queryKey,
+    enabled,
+    queryFn: async (): Promise<PoolEntriesData> => {
+      const me = await getAppUser(queryClient, authUserId as string);
+      const username = me.username ?? 'Entry';
 
       const { data: memberRow, error: memberErr } = await supabase
         .from('pool_members')
         .select('member_id')
-        .eq('pool_id', poolId)
-        .eq('user_id', userId)
+        .eq('pool_id', poolId as string)
+        .eq('user_id', me.userId)
         .maybeSingle();
       if (memberErr) throw memberErr;
-      if (!memberRow) {
-        setMemberId(null);
-        setEntries([]);
-        setLoading(false);
-        return;
-      }
+      if (!memberRow) return { memberId: null, entries: [], username };
       const mId = (memberRow as { member_id: string }).member_id;
-      setMemberId(mId);
 
       const { data: entryRows, error: entryErr } = await supabase
         .from('pool_entries')
@@ -68,8 +76,10 @@ export function usePoolEntries(poolId: string | undefined) {
         .order('entry_number', { ascending: true });
       if (entryErr) throw entryErr;
 
-      setEntries(
-        ((entryRows ?? []) as Array<{
+      return {
+        memberId: mId,
+        username,
+        entries: ((entryRows ?? []) as Array<{
           entry_id: string;
           entry_name: string;
           entry_number: number;
@@ -86,18 +96,26 @@ export function usePoolEntries(poolId: string | undefined) {
           predictionsSubmittedAt: r.predictions_submitted_at,
           feePaid: !!r.fee_paid,
         })),
-      );
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load entries');
-      console.warn('[usePoolEntries]', err);
-    } finally {
-      setLoading(false);
-    }
-  }, [poolId, user]);
+      };
+    },
+  });
 
+  const entries = query.data?.entries ?? EMPTY_ENTRIES;
+  const memberId = query.data?.memberId ?? null;
+  const username = query.data?.username ?? 'Entry';
+  const loading = enabled && query.isPending;
+  const error =
+    query.error instanceof Error ? query.error.message : query.error ? 'Failed to load entries' : null;
   useEffect(() => {
-    void load('initial');
-  }, [load]);
+    if (query.error) console.warn('[usePoolEntries]', query.error);
+  }, [query.error]);
+
+  // Re-read after this member's own change. Every copy sees the result.
+  const refetchRef = useRef(query.refetch);
+  refetchRef.current = query.refetch;
+  const load = useCallback(async () => {
+    await refetchRef.current();
+  }, []);
 
   // ⚠ BROADCAST, NOT `postgres_changes` — changed 2026-09-02, and the reason is
   // measured rather than stylistic.
@@ -130,8 +148,8 @@ export function usePoolEntries(poolId: string | undefined) {
   //
   // ⚠ THAT IS A REAL BEHAVIOUR CHANGE and it is the whole trade: a second-device
   // entry rename is no longer instant. It buys a third of the realtime bill.
-  const loadRef = useRef(load);
-  loadRef.current = load;
+  const keyRef = useRef(queryKey);
+  keyRef.current = queryKey;
   useEffect(() => {
     if (!poolId) return;
     let active = true;
@@ -154,9 +172,21 @@ export function usePoolEntries(poolId: string | undefined) {
         // Debounced with jitter: one goal must not make every connected client
         // refetch in the same second. The payload carries the leaderboard, not
         // this hook's shape, so a refetch is still the honest way to get it.
+        //
+        // ⚠ ONE REFETCH FOR ALL COPIES. Each copy hears the push and starts its
+        // own timer; whichever fires first refetches, and the rest see data
+        // newer than the push and stand down. `cancelRefetch: false` stops a
+        // copy firing mid-fetch from starting a second one.
+        const heardAt = Date.now();
         if (timer) clearTimeout(timer);
         timer = setTimeout(() => {
-          if (active) void loadRef.current('refresh');
+          if (!active) return;
+          const state = queryClient.getQueryState(keyRef.current);
+          if (state && state.dataUpdatedAt >= heardAt) return;
+          void queryClient.invalidateQueries(
+            { queryKey: keyRef.current, exact: true },
+            { cancelRefetch: false },
+          );
         }, 1500 + Math.random() * 4000);
       },
     );
@@ -166,7 +196,7 @@ export function usePoolEntries(poolId: string | undefined) {
       if (timer) clearTimeout(timer);
       release();
     };
-  }, [poolId]);
+  }, [poolId, queryClient]);
 
   async function addEntry(name: string) {
     if (!memberId) return { error: 'No membership' };
@@ -177,11 +207,8 @@ export function usePoolEntries(poolId: string | undefined) {
         .from('pool_entries')
         .insert({ member_id: memberId, entry_name: trimmed, entry_number: nextNumber });
       if (insertErr) throw insertErr;
-      // Eager refresh so the new entry shows immediately if realtime
-      // is slow. The realtime sub will also fire on this INSERT and
-      // re-load, but both calls use 'refresh' mode so neither flashes
-      // a spinner. Cost is one duplicate fetch on the happy path.
-      await load('refresh');
+      // Re-read so the new entry shows straight away, in every tab.
+      await load();
       return {};
     } catch (err) {
       return { error: err instanceof Error ? err.message : 'Failed to add entry' };
@@ -190,8 +217,7 @@ export function usePoolEntries(poolId: string | undefined) {
 
   // Client-side rename. The RLS policy `Users can update own entries`
   // (member_id IN get_user_member_ids()) lets owners write here without
-  // a server endpoint. The realtime sub fires on the UPDATE and the
-  // list re-renders with the new name within ~hundreds of ms.
+  // a server endpoint; the re-read after it updates every tab.
   async function renameEntry(entryId: string, name: string) {
     const trimmed = name.trim();
     if (!trimmed) return { error: 'Name cannot be empty' };
@@ -201,7 +227,7 @@ export function usePoolEntries(poolId: string | undefined) {
         .update({ entry_name: trimmed })
         .eq('entry_id', entryId);
       if (updateErr) throw updateErr;
-      await load('refresh');
+      await load();
       return {};
     } catch (err) {
       return { error: err instanceof Error ? err.message : 'Failed to rename entry' };
@@ -217,7 +243,7 @@ export function usePoolEntries(poolId: string | undefined) {
     if (!poolId) return { error: 'No pool' };
     try {
       await deleteEntryAPI(poolId, entryId);
-      await load('refresh');
+      await load();
       return {};
     } catch (err) {
       const message =
@@ -233,3 +259,5 @@ export function usePoolEntries(poolId: string | undefined) {
 
   return { entries, loading, error, refresh: load, addEntry, renameEntry, removeEntry, username };
 }
+
+const EMPTY_ENTRIES: PoolEntry[] = [];

@@ -66,9 +66,9 @@ export function PredictionsTab({ poolId, maxEntriesPerUser, predictionMode, pred
         initialFocus.current = false;
         return;
       }
-      // 'refresh' so re-entering the screen doesn't blank the tab
-      // to a full-screen spinner while the entries re-fetch.
-      void refreshRef.current('refresh');
+      // A re-read keeps the entries on screen while it runs (react-query), so
+      // re-entering the screen does not blank the tab to a spinner.
+      void refreshRef.current();
     }, []),
   );
 

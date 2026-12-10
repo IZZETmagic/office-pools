@@ -1,5 +1,7 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { getAppUser } from './appUser';
 import { useAuth } from './auth';
 import {
   fetchLeaderboard,
@@ -103,6 +105,11 @@ function byRankThenPoints(
 
 export function usePoolDetail(poolId: string | undefined) {
   const { user } = useAuth();
+  // ⚠ The id, not the `user` object: a token refresh hands out a new object for
+  // the same person, and depending on it reloaded this whole screen each time
+  // (item 8, step 1).
+  const authUserId = user?.id ?? null;
+  const queryClient = useQueryClient();
   const [data, setData] = useState<PoolDetailData | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -110,14 +117,16 @@ export function usePoolDetail(poolId: string | undefined) {
 
   const load = useCallback(
     async (mode: 'initial' | 'refresh') => {
-      if (!poolId || !user) return;
+      if (!poolId || !authUserId) return;
       if (mode === 'refresh') setRefreshing(true);
       else setLoading(true);
       setError(null);
       try {
-        const [{ data: userData, error: userErr }, { data: pool, error: poolErr }, lb] =
+        // Who I am comes from the shared cache (lib/appUser.ts): no request
+        // once anything on the app has asked.
+        const [me, { data: pool, error: poolErr }, lb] =
           await Promise.all([
-            supabase.from('users').select('user_id').eq('auth_user_id', user.id).maybeSingle(),
+            getAppUser(queryClient, authUserId),
             supabase
               .from('pools')
               .select(
@@ -127,7 +136,6 @@ export function usePoolDetail(poolId: string | undefined) {
               .maybeSingle(),
             fetchLeaderboard(poolId),
           ]);
-        if (userErr) throw userErr;
         if (poolErr) throw poolErr;
         if (!pool) throw new Error('Pool not found.');
 
@@ -200,7 +208,7 @@ export function usePoolDetail(poolId: string | undefined) {
           entry_fee: number | null;
           entry_fee_currency: string | null;
         };
-        const currentUserId = (userData as { user_id: string } | null)?.user_id ?? null;
+        const currentUserId: string | null = me.userId;
 
         setData({
           pool: {
@@ -269,12 +277,12 @@ export function usePoolDetail(poolId: string | undefined) {
         setRefreshing(false);
       }
     },
-    [poolId, user],
+    [poolId, authUserId, queryClient],
   );
 
   useEffect(() => {
-    if (poolId && user) load('initial');
-  }, [poolId, user, load]);
+    if (poolId && authUserId) load('initial');
+  }, [poolId, authUserId, load]);
 
   // Live updates: when membership changes (someone joins, an admin removes a
   // player, a role flips), re-fetch the pool detail so the leaderboard and the
