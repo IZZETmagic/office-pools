@@ -11,6 +11,7 @@ import {
   unblockMember,
   type ReportReason,
 } from './moderation';
+import { leaseBroadcast } from './realtimeLease';
 import { supabase } from './supabase';
 
 // Reference to the message a reply is targeting. Carries enough
@@ -169,7 +170,23 @@ function broadcastRecord<T>(msg: unknown): T | undefined {
   return m?.payload?.record ?? m?.record;
 }
 
-export function usePoolBanter(poolId: string | undefined) {
+/**
+ * The chat for one pool: messages, reactions, members, my unread count, and the
+ * live `pool:{id}` channel that keeps them current.
+ *
+ * ⚠ `enabled: false` MEANS NOTHING AT ALL — no request and no channel. The
+ * Banter sheet is mounted (hidden) with every pool screen, and it used to load
+ * the whole chat up front: about eleven requests on every pool open, for a sheet
+ * most visits never open. It now passes `enabled` only once it has first
+ * finished opening, and keeps it on after that so a reopen shows the chat it
+ * already has. Every effect below already does nothing without a pool id, so
+ * disabling is done by withholding the id.
+ */
+export function usePoolBanter(
+  poolIdArg: string | undefined,
+  { enabled = true }: { enabled?: boolean } = {},
+) {
+  const poolId = enabled ? poolIdArg : undefined;
   const { user: authUser } = useAuth();
   const [appUserId, setAppUserId] = useState<string | null>(null);
   const [messages, setMessages] = useState<BanterMessage[]>([]);
@@ -206,7 +223,8 @@ export function usePoolBanter(poolId: string | undefined) {
   const messagesRef = useRef<BanterMessage[]>([]);
 
   const fetchAppUserId = useCallback(async () => {
-    if (!authUser) {
+    // No pool yet (or not enabled): no reason to look myself up.
+    if (!authUser || !poolId) {
       setAppUserId(null);
       return null;
     }
@@ -218,7 +236,7 @@ export function usePoolBanter(poolId: string | undefined) {
     const id = (data as { user_id: string } | null)?.user_id ?? null;
     setAppUserId(id);
     return id;
-  }, [authUser]);
+  }, [authUser, poolId]);
 
   const hydrateSenders = useCallback(async (rows: DbMessageRow[]) => {
     const missing = new Set<string>();
@@ -866,7 +884,6 @@ export function usePoolBanter(poolId: string | undefined) {
 
   useEffect(() => {
     if (!poolId) return;
-    let active = true;
     // Realtime via Broadcast-from-database (see
     // lib/migrations/022_banter_realtime_broadcast.sql). The old
     // `postgres_changes` CDC subscription was timing out under load
@@ -874,9 +891,16 @@ export function usePoolBanter(poolId: string | undefined) {
     // — you had to re-enter the pool to re-fetch. The DB now broadcasts each
     // message/reaction change to the private `pool:{id}` topic; no
     // per-subscriber CDC subscription, so it sidesteps that bottleneck.
-    const channel = supabase
-      .channel(`pool:${poolId}`, { config: { private: true } })
-      .on('broadcast', { event: 'message_insert' }, async (msg) => {
+    //
+    // ⚠ THROUGH THE LEASE, NEVER `supabase.channel()` + `unsubscribe()`. The
+    // client hands every caller of one topic the SAME channel object, so the
+    // old cleanup's `unsubscribe()` ended `pool:{id}` for every holder: closing
+    // the full-screen Banter page (reachable only by a link now) silently
+    // stopped live chat on a pool screen underneath it. The lease counts
+    // holders and only the last one out closes the topic.
+    const topic = `pool:${poolId}`;
+    const releases = [
+      leaseBroadcast(topic, 'message_insert', async (msg) => {
         const row = broadcastRecord<DbMessageRow>(msg);
         if (!row) return;
         await hydrateSenders([row]);
@@ -896,13 +920,13 @@ export function usePoolBanter(poolId: string | undefined) {
             : null;
           return [...withoutOptimistic, decorate(row, replyTo)];
         });
-      })
-      .on('broadcast', { event: 'message_delete' }, (msg) => {
+      }),
+      leaseBroadcast(topic, 'message_delete', (msg) => {
         const row = broadcastRecord<DbMessageRow>(msg);
         if (!row?.message_id) return;
         applyDeletion(row);
-      })
-      .on('broadcast', { event: 'reaction_insert' }, (msg) => {
+      }),
+      leaseBroadcast(topic, 'reaction_insert', (msg) => {
         const row = broadcastRecord<DbReactionRow>(msg);
         if (!row || !messageIdsRef.current.has(row.message_id)) return;
         setReactions((prev) => {
@@ -922,8 +946,8 @@ export function usePoolBanter(poolId: string | undefined) {
           next.set(row.message_id, arr);
           return next;
         });
-      })
-      .on('broadcast', { event: 'reaction_delete' }, (msg) => {
+      }),
+      leaseBroadcast(topic, 'reaction_delete', (msg) => {
         const row = broadcastRecord<DbReactionRow>(msg);
         if (!row || !messageIdsRef.current.has(row.message_id)) return;
         setReactions((prev) => {
@@ -941,28 +965,20 @@ export function usePoolBanter(poolId: string | undefined) {
           else next.set(row.message_id, arr);
           return next;
         });
-      });
-    // Private channels require the realtime socket to carry the user's JWT;
-    // setAuth() is async, so subscribe only after it resolves (and only if the
-    // effect is still mounted).
-    void Promise.resolve(supabase.realtime.setAuth()).then(() => {
-      if (active) channel.subscribe();
-    });
+      }),
+    ];
+    // setAuth() before subscribe() is the lease's job (see realtimeLease.ts).
     return () => {
-      active = false;
-      void channel.unsubscribe();
+      for (const release of releases) release();
     };
   }, [poolId, hydrateSenders, decorate, replyRefFromMessage, applyDeletion]);
 
-  // Realtime sync of unread count across separate hook instances. The
-  // BanterSheet and the pool detail screen each call usePoolBanter
-  // independently, so their `unreadCount` states aren't shared. When the
-  // sheet's markAsRead updates pool_members.last_read_at, the pool
-  // detail's BanterFab would otherwise keep showing the stale count
-  // until next render. Subscribing here means any UPDATE to my own
-  // pool_members row (from any sheet, any device) triggers a re-fetch
-  // in every mounted instance of this hook, including the one driving
-  // the FAB.
+  // Realtime sync of unread count across separate hook instances: any
+  // UPDATE to my own pool_members row (from any sheet, any device) re-fetches
+  // the count in every mounted instance. ⚠ The pool screen's Banter button no
+  // longer mounts this hook — it reads Home's per-pool count — so today the
+  // only instances are the Banter sheet (once opened) and the full-screen
+  // Banter page. Leaving the change feed is a separate step.
   useEffect(() => {
     if (!poolId || !appUserId) return;
     const channel = supabase

@@ -20,6 +20,8 @@
 // leaderboard rather than protect it.
 // =============================================================
 
+import { record as recordRequest } from './devRequestLog';
+
 /**
  * ⚠ FIFTEEN SECONDS, AND DELIBERATELY GENEROUS. The number is not a UX budget —
  * the splash ceiling in `app/_layout.tsx` owns how long a person ever waits, and
@@ -50,6 +52,8 @@ export function fetchWithTimeout(
   init?: RequestInit,
   timeoutMs: number = DEFAULT_TIMEOUT_MS,
 ): Promise<Response> {
+  // Development builds count requests for the Metro console (lib/devRequestLog.ts).
+  recordRequest(input, init?.method);
   const controller = new AbortController();
   let timedOut = false;
 

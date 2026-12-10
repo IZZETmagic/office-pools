@@ -289,7 +289,17 @@ export const BanterSheet = memo(forwardRef<BanterSheetHandle, Props>(function Ba
   const sheetChrome = useSheetChrome('snow');
   const insets = useSafeAreaInsets();
   const sheetRef = useRef<BottomSheet | null>(null);
-  const banter = usePoolBanter(poolId);
+  // ⚠ THE CHAT LOADS WHEN THE SHEET FIRST FINISHES OPENING, not with the pool
+  // screen and not on the tap. This sheet is mounted (hidden) with every pool
+  // screen, and loading up front cost about eleven requests on every pool open,
+  // for a sheet most visits never open. Starting on the tap would land the
+  // load's re-render inside the open animation, which stalls it on iOS
+  // (Reanimated 4.1 pauses a running animation for a React commit). So it waits
+  // for gorhom's onChange — the END of the snap — and stays on after, so a
+  // reopen shows the chat it already has. The first open shows a spinner for
+  // the moment the load takes.
+  const [chatStarted, setChatStarted] = useState(false);
+  const banter = usePoolBanter(poolId, { enabled: chatStarted });
   // ⚠ A gifted-chat message row carries only a user id, so the picked colour has to be looked
   // up. Built once here rather than inside renderAvatar, which runs per message.
   const colourByUserId = useMemo(
@@ -308,8 +318,12 @@ export const BanterSheet = memo(forwardRef<BanterSheetHandle, Props>(function Ba
   // different endpoint so loadFlexBadges() needs to know which one
   // to hit — without this, BP users see an empty picker even when
   // they have bp_* badges earned.
-  const predictionMode =
-    homeData?.pools.find((p) => p.poolId === poolId)?.predictionMode ?? null;
+  const homePool = homeData?.pools.find((p) => p.poolId === poolId);
+  const predictionMode = homePool?.predictionMode ?? null;
+  // The count the Banter button shows (Home's, kept live there). Read here so
+  // opening the sheet clears it even when this sheet's own count says 0 — they
+  // can differ: this one leaves out members I have blocked, Home's does not.
+  const homeUnread = homePool?.unreadBanterCount ?? 0;
   const [sheetOpen, setSheetOpen] = useState(false);
 
   // Keyboard-aware bottom padding. `progress` animates 0 → 1 as the
@@ -767,11 +781,11 @@ export const BanterSheet = memo(forwardRef<BanterSheetHandle, Props>(function Ba
   // the old screen route did on mount.
   useLayoutEffect(() => {
     if (!sheetOpen) return;
-    if (banter.appUserId && banter.unreadCount > 0) {
+    if (banter.appUserId && (banter.unreadCount > 0 || homeUnread > 0)) {
       void banter.markAsRead();
       if (poolId) clearPoolUnread(poolId);
     }
-  }, [sheetOpen, banter, poolId, clearPoolUnread]);
+  }, [sheetOpen, banter, poolId, clearPoolUnread, homeUnread]);
 
   // Refetch on every sheet open. The realtime postgres_changes
   // subscription in usePoolBanter is the live path, but it can drop
@@ -791,9 +805,19 @@ export const BanterSheet = memo(forwardRef<BanterSheetHandle, Props>(function Ba
   // short chat can't get stuck with no way to page back.
   const sheetOpenRef = useRef(false);
   const pendingLoadOlderRef = useRef(false);
+  // The FIRST open is the chat's first load (see `chatStarted`): the hook runs
+  // that itself, so refreshing here too would fetch the same page twice.
+  const firstOpenRef = useRef(true);
   useEffect(() => {
     sheetOpenRef.current = sheetOpen;
     if (!sheetOpen) return;
+    if (firstOpenRef.current) {
+      firstOpenRef.current = false;
+      // Nothing was on screen while closed, so nothing can have asked for an
+      // older page.
+      pendingLoadOlderRef.current = false;
+      return;
+    }
     void banterRefresh().then(() => {
       if (!pendingLoadOlderRef.current || !sheetOpenRef.current) return;
       pendingLoadOlderRef.current = false;
@@ -1311,6 +1335,8 @@ export const BanterSheet = memo(forwardRef<BanterSheetHandle, Props>(function Ba
         {...sheetChrome}
         onChange={(idx) => {
           setSheetOpen(idx >= 0);
+          // Snap END, so the chat's first load renders after the animation.
+          if (idx >= 0) setChatStarted(true);
           // Unfreeze padding AFTER the close animation completes
           // (onChange fires on snap-end). Doing this in onAnimate
           // on the next OPEN would cause a one-frame jump because
@@ -1736,6 +1762,26 @@ export const BanterSheet = memo(forwardRef<BanterSheetHandle, Props>(function Ba
           />
         </Animated.View>
         </KeyboardLift>
+        {/* The chat's first load (see `chatStarted`): a spinner instead of an
+            empty chat, which would read as "no messages". After the tree, so it
+            paints over the list; it takes no touches. Never shown on a reopen —
+            the messages are already there. */}
+        {chatStarted && banter.loading && banter.messages.length === 0 ? (
+          <View
+            pointerEvents="none"
+            style={{
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <ActivityIndicator color={theme.colors.primary} />
+          </View>
+        ) : null}
         {/* Full Unicode emoji keyboard. Renders as a portaled modal
             (rn-emoji-keyboard handles its own portal), so it
             appears on top of the banter sheet without needing

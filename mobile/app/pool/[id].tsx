@@ -53,13 +53,13 @@ import { ShowdownRecapSheet } from '@/components/pool-detail/ShowdownRecapSheet'
 import { ShowdownWalkout } from '@/components/pool-detail/ShowdownWalkout';
 import { predictionSurfaceFor } from '@/lib/leagueSurface';
 import { duelPhase } from '@/lib/duelPhase';
+import { useHomeData } from '@/lib/HomeDataProvider';
 import { MISSING, useCeremonyMarkers } from '@/lib/useCeremonyMarkers';
 import { useDuel } from '@/lib/useDuel';
 import { useLeaguePool } from '@/lib/useLeaguePool';
 import { useReportActivePool } from '@/lib/PresenceProvider';
 import { useManualRefresh } from '@/lib/useManualRefresh';
 import { usePendingActions } from '@/lib/usePendingActions';
-import { usePoolBanter } from '@/lib/usePoolBanter';
 import { usePoolDetail } from '@/lib/usePoolDetail';
 import { useScreenStatusBar } from '@/lib/useScreenStatusBar';
 import { useTheme } from '@/theme';
@@ -270,7 +270,15 @@ export default function PoolDetailScreen() {
     }, []),
   );
 
-  const banter = usePoolBanter(id);
+  // ⚠ THE BUTTON'S COUNT IS HOME'S, NOT A SECOND COPY OF THE CHAT. This screen
+  // used to mount the whole Banter hook just to read its unread number — about
+  // eleven requests and a live channel on every pool open. Home keeps a count
+  // per pool already (live from new messages, cleared when the sheet marks the
+  // chat read), and it is the number on the pool's card, so the button and the
+  // card can no longer disagree. A pool Home does not list (archived) shows 0.
+  const { data: homeData } = useHomeData();
+  const banterUnread =
+    homeData?.pools.find((p) => p.poolId === id)?.unreadBanterCount ?? 0;
 
   // Auto-acknowledge pending actions when the user navigates to the relevant
   // tab. The `acknowledged_at` flip on user_pending_actions clears the tab
@@ -1196,7 +1204,7 @@ export default function PoolDetailScreen() {
       ) : null}
 
       <BanterFab
-        unreadCount={banter.unreadCount}
+        unreadCount={banterUnread}
         onPress={() => banterSheetRef.current?.open()}
       />
 
