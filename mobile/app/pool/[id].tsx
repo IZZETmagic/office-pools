@@ -1345,6 +1345,7 @@ export default function PoolDetailScreen() {
         poolId={pool.poolId}
         poolName={pool.poolName}
         isAdmin={pool.isAdmin}
+        leagueMode={pool.leagueMode}
       />
     </SafeAreaView>
   );

@@ -332,7 +332,16 @@ export async function getPoolDataUncached(poolId: string, throwOnFetchError = fa
   // (migration 050). A user-scoped read here returns zero rows and NO ERROR,
   // which would leave every rank null again and look exactly like this bug.
   // `denyAllTables.guard.test.ts` covers the call site.
-  if (pool.league_season_id) {
+  //
+  // ⚠ NOT FOR LAST MAN STANDING (item 9, step 3). That mode has no rank: the
+  // engine still writes `final_rank` for every entry, but it orders survivors by
+  // entry id, and a pool card or Banter showing "#1" would announce a winner the
+  // game hasn't named. `readEntryScoring` already nulls it for LMS ("null in
+  // that mode, in every caller"); this block then copied it straight back from
+  // the same table, so the admin member list, the Banter sidebar's leaderboard,
+  // member levels and "Drop Standings" all ranked LMS players. Leaving it null
+  // here keeps every one of them rankless.
+  if (pool.league_season_id && pool.league_mode !== 'last_man_standing') {
     const leagueRanks = await safeRead(
       fetchAllPages<{ entry_id: string; final_rank: number | null; previous_final_rank: number | null }>(
         'league_entry_totals',

@@ -36,6 +36,7 @@ import { StandingsDropCard } from './StandingsDropCard'
 import { SharePredictionModal } from './SharePredictionModal'
 import { TypingIndicator } from './TypingIndicator'
 import { DesktopSidebar } from './DesktopSidebar'
+import { hasStandings } from '@/lib/leagueModeInfo'
 import { OnlineMembersStrip } from './OnlineMembersStrip'
 import { usePoolPresence } from '@/components/presence/PresenceProvider'
 import { formatDayHeader, generateSystemEvents } from './helpers'
@@ -86,7 +87,12 @@ export function CommunityTab({
   poolCreatedAt = '',
   initialLastReadAt,
   isLeaguePool = false,
+  leagueMode = null,
 }: CommunityTabProps) {
+  // ⚠ NO STANDINGS IN LAST MAN STANDING (item 9, step 3). "Drop Standings" and
+  // the sidebar's leaderboard rank players, and that game has no rank: survival
+  // is binary. Both are left out there, not shown empty.
+  const showsStandings = hasStandings(leagueMode)
   // =====================
   // STATE
   // =====================
@@ -966,6 +972,7 @@ export function CommunityTab({
   }, [memberLevels, currentUserId, poolId])
 
   const handleDropStandings = useCallback(async () => {
+    if (!showsStandings) return
     const ranked = members
       .flatMap(m => (m.entries ?? []).map(e => ({
         user_id: m.user_id,
@@ -1012,7 +1019,7 @@ export function CommunityTab({
         keepalive: true,
       }).catch(err => console.error('[MessagePush] standings_drop push failed:', err))
     }
-  }, [members, poolName, poolId, currentUserId, computedScoreMap])
+  }, [showsStandings, members, poolName, poolId, currentUserId, computedScoreMap])
 
   // A GIF is sent like a card: its own message_type, a fallback sentence as
   // content, and KLIPY's details in metadata (150 checks every URL is KLIPY's).
@@ -1216,12 +1223,14 @@ export function CommunityTab({
         >
           🏆 Flex Badges
         </button>
-        <button
-          onClick={handleDropStandings}
-          className="flex items-center justify-center gap-2 text-sm font-medium px-4 py-2.5 rounded-control bg-snow text-muted border border-border-default hover:bg-mist active:scale-[0.97] transition-all"
-        >
-          📊 Drop Standings
-        </button>
+        {showsStandings && (
+          <button
+            onClick={handleDropStandings}
+            className="flex items-center justify-center gap-2 text-sm font-medium px-4 py-2.5 rounded-control bg-snow text-muted border border-border-default hover:bg-mist active:scale-[0.97] transition-all"
+          >
+            📊 Drop Standings
+          </button>
+        )}
       </div>
     </div>
   )
@@ -1468,7 +1477,7 @@ export function CommunityTab({
            so the + is a peer of the send button on the other end. */
         leftAction={
           <QuickActions
-            onDropStandings={handleDropStandings}
+            onDropStandings={showsStandings ? handleDropStandings : undefined}
             onGif={KLIPY_WEB_KEY ? () => setShowGifPicker(true) : undefined}
             onPhoto={photoSending ? undefined : () => photoInputRef.current?.click()}
           />
@@ -1544,6 +1553,7 @@ export function CommunityTab({
               poolId={poolId}
               systemEvents={systemEvents}
               computedScoreMap={computedScoreMap}
+              showStandings={showsStandings}
             />
           </div>
         </div>

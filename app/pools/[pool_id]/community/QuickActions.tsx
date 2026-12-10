@@ -5,7 +5,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Icon } from '@/components/ui/Icon'
 
 type QuickActionsProps = {
-  onDropStandings: () => void
+  /** Absent in a game with no standings (Last Man Standing) — the row is then not offered. */
+  onDropStandings?: () => void
   /** Absent when no KLIPY key is configured — the row is then not offered at all. */
   onGif?: () => void
   /** Opens the file chooser. Called synchronously from the click — browsers only open a file picker from a user gesture. */
@@ -33,7 +34,8 @@ export function QuickActions({
   onGif,
   onPhoto,
 }: QuickActionsProps) {
-  const actions = QUICK_ACTIONS.filter(a => (a.key !== 'gif' || onGif) && (a.key !== 'photo' || onPhoto))
+  const actions = QUICK_ACTIONS.filter(a =>
+    (a.key !== 'gif' || onGif) && (a.key !== 'photo' || onPhoto) && (a.key !== 'standings' || onDropStandings))
   const [open, setOpen] = useState(false)
   const wrapRef = useRef<HTMLDivElement>(null)
 
@@ -55,7 +57,7 @@ export function QuickActions({
     setOpen(false)
     if (key === 'photo') onPhoto?.()
     else if (key === 'gif') onGif?.()
-    else if (key === 'standings') onDropStandings()
+    else if (key === 'standings') onDropStandings?.()
   }
 
   return (

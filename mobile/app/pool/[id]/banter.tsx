@@ -63,6 +63,7 @@ import {
   type PoolMember,
 } from '@/lib/usePoolBanter';
 import { useScreenStatusBar } from '@/lib/useScreenStatusBar';
+import { hasStandings } from '@/lib/leagueStandings';
 import { fontFamilies, useTheme, withOpacity } from '@/theme';
 
 type Row =
@@ -349,14 +350,22 @@ export default function BanterScreen() {
     if (badge) void sendBadgeFlex(buildFlexBadgePayload(badge));
   }
 
-  const quickActions: QuickAction[] = [
-    {
-      key: 'standings',
-      icon: 'chart.bar.fill',
-      label: 'Share standings',
-      description: "Drop the current leaderboard's top 5",
-    },
-  ];
+  // ⚠ NO STANDINGS IN LAST MAN STANDING (item 9, step 3): that game has no
+  // rank, so a ranked top 5 would name a winner the football hasn't. The mode
+  // comes from Home's pools; a pool Home doesn't hold keeps the action, as before.
+  const showsStandings = hasStandings(
+    homeData?.pools.find((p) => p.poolId === id)?.leagueMode ?? null,
+  );
+  const quickActions: QuickAction[] = showsStandings
+    ? [
+        {
+          key: 'standings',
+          icon: 'chart.bar.fill',
+          label: 'Share standings',
+          description: "Drop the current leaderboard's top 5",
+        },
+      ]
+    : [];
 
   function toggleQuickActions() {
     setQuickActionsOpen((v) => !v);
@@ -364,7 +373,7 @@ export default function BanterScreen() {
 
   function handleQuickActionPick(key: string) {
     setQuickActionsOpen(false);
-    if (key === 'standings') void shareStandings();
+    if (key === 'standings' && showsStandings) void shareStandings();
     else if (key === 'flex') void flexBadges();
     else if (key === 'prediction') void sharePrediction();
   }
@@ -655,7 +664,7 @@ export default function BanterScreen() {
         value={text}
         onChange={handleChangeText}
         onSend={handleSend}
-        onQuickActions={toggleQuickActions}
+        onQuickActions={quickActions.length > 0 ? toggleQuickActions : undefined}
         quickActionsOpen={quickActionsOpen}
         quickActionsMenu={
           <QuickActionsMenu
@@ -1200,7 +1209,8 @@ function Composer({
   value: string;
   onChange: (s: string) => void;
   onSend: () => void;
-  onQuickActions: () => void;
+  /** Absent when there is nothing in the + menu (Last Man Standing): no + button then. */
+  onQuickActions?: () => void;
   quickActionsOpen: boolean;
   quickActionsMenu: React.ReactNode;
   disabled: boolean;
@@ -1245,23 +1255,25 @@ function Composer({
         }}
       >
         {quickActionsMenu}
-        <Pressable
-          onPress={onQuickActions}
-          hitSlop={6}
-          style={({ pressed }) => ({
-            width: 32,
-            height: 32,
-            borderRadius: 16,
-            backgroundColor: quickActionsOpen
-              ? withOpacity(theme.colors.ink, 0.14)
-              : withOpacity(theme.colors.ink, 0.06),
-            alignItems: 'center',
-            justifyContent: 'center',
-            opacity: pressed ? 0.7 : 1,
-          })}
-        >
-          <PlusXIcon open={quickActionsOpen} theme={theme} />
-        </Pressable>
+        {onQuickActions ? (
+          <Pressable
+            onPress={onQuickActions}
+            hitSlop={6}
+            style={({ pressed }) => ({
+              width: 32,
+              height: 32,
+              borderRadius: 16,
+              backgroundColor: quickActionsOpen
+                ? withOpacity(theme.colors.ink, 0.14)
+                : withOpacity(theme.colors.ink, 0.06),
+              alignItems: 'center',
+              justifyContent: 'center',
+              opacity: pressed ? 0.7 : 1,
+            })}
+          >
+            <PlusXIcon open={quickActionsOpen} theme={theme} />
+          </Pressable>
+        ) : null}
       </View>
       <View
         style={{

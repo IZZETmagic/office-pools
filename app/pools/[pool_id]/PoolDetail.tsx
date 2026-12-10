@@ -3379,6 +3379,7 @@ export function PoolDetail({
                 poolCreatedAt={pool.created_at}
                 initialLastReadAt={banterInitialLastReadAt}
                 isLeaguePool={pool.league_season_id !== null}
+                leagueMode={pool.league_mode}
               />
             )}
 

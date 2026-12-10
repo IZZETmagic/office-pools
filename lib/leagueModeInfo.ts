@@ -79,6 +79,22 @@
 export type LeagueMode = 'pickem' | 'showdown' | 'last_man_standing' | 'table'
 export type LeagueDepth = 'results' | 'scores' | null
 
+/**
+ * Does this game have STANDINGS — an order of players that means something?
+ *
+ * Every game but Last Man Standing. Survival there is binary: three survivors
+ * are equally alive, and numbering them would invent a hierarchy the football
+ * hasn't produced (see `LmsLeaderboard.tsx`, "No rank numbers"). So surfaces
+ * that rank players ("Share standings", the Banter sidebar's leaderboard) are
+ * not offered in it.
+ *
+ * Takes the raw column: `null` is a World Cup pool, which has standings.
+ * Item 9, step 3. The app keeps the same rule in `mobile/lib/leagueStandings.ts`.
+ */
+export function hasStandings(leagueMode: string | null | undefined): boolean {
+  return leagueMode !== 'last_man_standing'
+}
+
 export type LeagueModeInfo = {
   label: string
   /** One sentence: what the player is being asked to do. */

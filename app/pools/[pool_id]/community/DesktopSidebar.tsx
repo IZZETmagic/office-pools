@@ -41,6 +41,8 @@ type DesktopSidebarProps = {
   poolId: string
   systemEvents: SystemEvent[]
   computedScoreMap: Map<string, number>
+  /** False in a game with no standings (Last Man Standing): the leaderboard snapshot is left out. */
+  showStandings?: boolean
 }
 
 // =====================
@@ -490,6 +492,7 @@ export function DesktopSidebar({
   poolId,
   systemEvents,
   computedScoreMap,
+  showStandings = true,
 }: DesktopSidebarProps) {
   return (
     <div
@@ -511,11 +514,13 @@ export function DesktopSidebar({
         matches={matches}
         matchAccuracy={matchAccuracy}
       />
-      <LeaderboardSnapshotSection
-        members={members}
-        currentUserId={currentUserId}
-        computedScoreMap={computedScoreMap}
-      />
+      {showStandings && (
+        <LeaderboardSnapshotSection
+          members={members}
+          currentUserId={currentUserId}
+          computedScoreMap={computedScoreMap}
+        />
+      )}
       <RecentActivitySection events={systemEvents} />
     </div>
   )

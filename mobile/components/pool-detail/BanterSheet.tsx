@@ -157,6 +157,7 @@ import {
 // Reactions support — for type-only imports to keep BanterBubble's
 // signature precise without pulling the whole hook surface.
 import type { ReactionAggregate } from '@/lib/usePoolBanter';
+import { hasStandings } from '@/lib/leagueStandings';
 
 export type BanterSheetHandle = {
   open: () => void;
@@ -191,6 +192,12 @@ type Props = {
   poolName: string | undefined;
   /** Pool admins may delete anyone's message; everyone may delete their own. */
   isAdmin?: boolean;
+  /**
+   * The pool's `league_mode` (null for a World Cup pool). "Share standings" is
+   * left out of the + menu in Last Man Standing, which has no rank
+   * (`hasStandings`, item 9 step 3).
+   */
+  leagueMode?: string | null;
 };
 
 // memo wrap — the pool detail screen's horizontal-pager onScroll fires
@@ -282,9 +289,14 @@ function formatMessageTime(createdAt: string | number | Date): string {
 }
 
 export const BanterSheet = memo(forwardRef<BanterSheetHandle, Props>(function BanterSheet(
-  { poolId, poolName, isAdmin = false },
+  { poolId, poolName, isAdmin = false, leagueMode = null },
   ref,
 ) {
+  const showsStandings = hasStandings(leagueMode);
+  const quickActions = useMemo(
+    () => (showsStandings ? VISIBLE_QUICK_ACTIONS : VISIBLE_QUICK_ACTIONS.filter((a) => a.key !== 'standings')),
+    [showsStandings],
+  );
   const theme = useTheme();
   const sheetChrome = useSheetChrome('snow');
   const insets = useSafeAreaInsets();
@@ -716,6 +728,7 @@ export const BanterSheet = memo(forwardRef<BanterSheetHandle, Props>(function Ba
         // picker can open straight from the tap.
         void handleSendPhoto(key);
       } else if (key === 'standings') {
+        if (!showsStandings) return;
         await sendStandings(poolId, banter.sendMessage);
       } else if (key === 'flex') {
         await openFlexBadges(poolId, banter.appUserId, predictionMode, (opts) => {
@@ -737,7 +750,7 @@ export const BanterSheet = memo(forwardRef<BanterSheetHandle, Props>(function Ba
       }
     },
     // handleSendPhoto is rebuilt each render (it reads the reply target), so it is a dep.
-    [poolId, banter.appUserId, banter.sendMessage, predictionMode, handleSendPhoto],
+    [poolId, banter.appUserId, banter.sendMessage, predictionMode, handleSendPhoto, showsStandings],
   );
 
   // Fired from inside FlexBadgesSheet when a badge is picked. We need
@@ -1756,7 +1769,7 @@ export const BanterSheet = memo(forwardRef<BanterSheetHandle, Props>(function Ba
         >
           <QuickActionsMenu
             open={quickActionsOpen}
-            actions={VISIBLE_QUICK_ACTIONS}
+            actions={quickActions}
             onPick={(key) => void handlePickQuickAction(key)}
             onDismiss={() => setQuickActionsOpen(false)}
           />

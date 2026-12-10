@@ -187,6 +187,11 @@ export type CommunityTabProps = {
    * (no XP is stored for league entries); every other pool reads stored levels.
    */
   isLeaguePool?: boolean
+  /**
+   * The pool's `league_mode` (null for a World Cup pool). Decides whether the
+   * game has standings to share — not in Last Man Standing (`hasStandings`).
+   */
+  leagueMode?: string | null
   matchScores: MatchScoreNarrow[]
   onShowHowToPlay: () => void
   // Bracket picker data (for BP badge computation)
