@@ -33,6 +33,7 @@ import {
 } from 'react';
 
 import { useAuth } from './auth';
+import { onChatMessage, onChatRead } from './chatEvents';
 import { supabase } from './supabase';
 
 type PendingCell = { id: string; reference_id: string | null };
@@ -219,56 +220,22 @@ export function PendingActionsProvider({ children }: { children: ReactNode }) {
     };
   }, [user, appUserId, scheduleRefetch]);
 
-  // Realtime subscription on pool_messages for pools the user is in. We can't
-  // filter the channel directly by membership, so we listen to all inserts
-  // and let the server-side RPC re-aggregate. Cheap — the summary RPC is
-  // indexed and runs in single-digit ms for typical user pool counts.
+  // Chat news: a message from someone else in one of my Home pools, or my own
+  // read marker. Both change the banter part of the summary.
+  //
+  // ⚠ NOT THE CHANGE FEED ANY MORE (item 6). These were two change-feed
+  // listeners: every insert into pool_messages, and every update to my own
+  // pool_members rows (for `last_read_at`). Now HomeDataProvider hears messages
+  // once on each pool's chat channel, and the Banter hook announces a read
+  // marker when it writes one (lib/chatEvents.ts). Marking a chat read on the
+  // WEBSITE no longer refreshes this while the app is open.
   useEffect(() => {
     if (!user || !appUserId) return;
-    const channel = supabase
-      .channel(`pending-actions-banter-${appUserId}`)
-      .on(
-        'postgres_changes',
-        { event: 'INSERT', schema: 'public', table: 'pool_messages' },
-        (payload) => {
-          const row = payload.new as { user_id?: string } | null;
-          // Skip self-authored messages — they don't increment your own unread.
-          if (row?.user_id === appUserId) return;
-          scheduleRefetch();
-        },
-      )
-      .subscribe();
+    const stopMessages = onChatMessage(() => scheduleRefetch());
+    const stopReads = onChatRead(() => scheduleRefetch());
     return () => {
-      void channel.unsubscribe();
-    };
-  }, [user, appUserId, scheduleRefetch]);
-
-  // Realtime subscription on the user's own pool_members rows. We need this
-  // because `markAsRead` (called from BanterSheet/banter.tsx) updates
-  // last_read_at without inserting any new rows — so the pool_messages
-  // INSERT channel above never fires. Without this, banter dots inside the
-  // app wouldn't clear until the next push arrived or the next app
-  // foreground refresh. Filter pushdown keeps the channel scoped to this
-  // user's rows only.
-  useEffect(() => {
-    if (!user || !appUserId) return;
-    const channel = supabase
-      .channel(`pending-actions-member-${appUserId}`)
-      .on(
-        'postgres_changes',
-        {
-          event: 'UPDATE',
-          schema: 'public',
-          table: 'pool_members',
-          filter: `user_id=eq.${appUserId}`,
-        },
-        () => {
-          scheduleRefetch();
-        },
-      )
-      .subscribe();
-    return () => {
-      void channel.unsubscribe();
+      stopMessages();
+      stopReads();
     };
   }, [user, appUserId, scheduleRefetch]);
 

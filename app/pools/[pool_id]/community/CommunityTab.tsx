@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import { Icon } from '@/components/ui/Icon'
 import { createClient } from '@/lib/supabase/client'
+import { leaseBroadcast } from '@/lib/realtime/broadcastLease'
 import { Card } from '@/components/ui/Card'
 import { Modal } from '@/components/ui/Modal'
 import { Button } from '@/components/ui/Button'
@@ -579,18 +580,18 @@ export function CommunityTab({
   // current message ids from a ref so the channel subscribes once per pool
   // rather than tearing down on every new message.
   useEffect(() => {
-    const supabase = supabaseRef.current
-    let active = true
-
     const refetchReactions = () => {
       if (messageIdsRef.current.length > 0) {
         loadReactionsForMessages(messageIdsRef.current)
       }
     }
 
-    const channel = supabase
-      .channel(`pool:${poolId}`, { config: { private: true } })
-      .on('broadcast', { event: 'message_insert' }, (msg) => {
+    // ⚠ THROUGH THE LEASE: the unread counter and the pinned card hold this
+    // same topic on the pool page, and the client hands every holder one shared
+    // channel, so removing it here would silently stop theirs (item 6).
+    const topic = `pool:${poolId}`
+    const releases = [
+      leaseBroadcast(topic, 'message_insert', (msg) => {
         const record = broadcastRecord<Message>(msg)
         if (!record?.message_id) return
 
@@ -617,25 +618,19 @@ export function CommunityTab({
         // Resolve the quote-pill preview for a live-arriving reply (parent is
         // usually already on screen; falls back to a one-row fetch if not).
         if (newMsg.reply_to_message_id) void ensureReplyPreviews([newMsg])
-      })
-      .on('broadcast', { event: 'message_delete' }, (msg) => {
+      }),
+      leaseBroadcast(topic, 'message_delete', (msg) => {
         const record = broadcastRecord<Message>(msg)
         if (!record?.message_id) return
         applyDeletion(record)
-      })
-      .on('broadcast', { event: 'reaction_insert' }, refetchReactions)
-      .on('broadcast', { event: 'reaction_delete' }, refetchReactions)
-
-    // setAuth() is async, so subscribe only after it resolves (and only if the
-    // effect is still mounted). Without the JWT the private-channel RLS policy
-    // on realtime.messages won't authorize the topic and no events arrive.
-    void Promise.resolve(supabase.realtime.setAuth()).then(() => {
-      if (active) channel.subscribe()
-    })
+      }),
+      leaseBroadcast(topic, 'reaction_insert', refetchReactions),
+      leaseBroadcast(topic, 'reaction_delete', refetchReactions),
+    ]
+    // setAuth() before subscribe() is the lease's job (lib/realtime/broadcastLease.ts).
 
     return () => {
-      active = false
-      supabase.removeChannel(channel)
+      for (const release of releases) release()
     }
   }, [poolId, isNearBottom, currentUserId, loadReactionsForMessages, ensureReplyPreviews, applyDeletion])
 

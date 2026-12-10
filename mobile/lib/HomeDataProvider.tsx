@@ -1,10 +1,11 @@
 import * as Notifications from 'expo-notifications';
 import { usePathname, useRouter } from 'expo-router';
-import { createContext, useContext, useEffect, useRef, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { Alert } from 'react-native';
 
 import { useAuth } from './auth';
-import { supabase } from './supabase';
+import { announceChatMessage } from './chatEvents';
+import { leaseBroadcast } from './realtimeLease';
 import { useHomeDataInternal, type HomeData } from './useHomeData';
 
 type HomeDataValue = {
@@ -38,31 +39,37 @@ export function HomeDataProvider({ children }: { children: ReactNode }) {
   const poolsRef = useRef(value.data?.pools ?? []);
   poolsRef.current = value.data?.pools ?? [];
 
+  // New chat messages, for Home's unread badges and the pending-actions summary.
+  //
+  // ⚠ ON EACH POOL'S OWN CHAT CHANNEL, NOT THE CHANGE FEED (item 6). This used
+  // to be one change-feed listener on every insert into pool_messages, which
+  // makes the database decode each message and check it against every
+  // listener's access rules. `pool:{id}` already carries every message
+  // (migration 022) and only members can join it. One channel per pool on Home
+  // (13 at most today, against a limit of 100); held through the lease, so the
+  // Banter sheet shares it rather than opening a second one. Pools Home does
+  // not list (archived) are not heard live; they were not shown anyway.
+  const poolIdsKey = useMemo(
+    () => (value.data?.pools ?? []).map((p) => p.poolId).sort().join(','),
+    [value.data?.pools],
+  );
   useEffect(() => {
-    if (!user) return;
-    const channel = supabase
-      .channel('home-data-banter')
-      .on(
-        'postgres_changes',
-        { event: 'INSERT', schema: 'public', table: 'pool_messages' },
-        (payload) => {
-          // Surgical update: bump only the affected pool's unread badge.
-          // Avoids the full-dashboard refetch (and the loading flicker the
-          // user was seeing on every message) that the previous handler did.
-          // Live updates still arrive instantly via this channel.
-          const row = payload.new as { pool_id?: string; user_id?: string } | null;
-          if (!row?.pool_id) return;
-          // Don't bump for messages the current user just sent themselves.
-          if (row.user_id && row.user_id === appUserIdRef.current) return;
-          bumpRef.current(row.pool_id);
-        },
-      )
-      .subscribe();
-
+    if (!user || !poolIdsKey) return;
+    const releases = poolIdsKey.split(',').map((poolId) =>
+      leaseBroadcast(`pool:${poolId}`, 'message_insert', (msg) => {
+        const payload = msg.payload as { record?: { pool_id?: string; user_id?: string } } | undefined;
+        const row = payload?.record;
+        if (!row?.pool_id || !row.user_id) return;
+        // My own message is not unread, and changes nothing pending for me.
+        if (row.user_id === appUserIdRef.current) return;
+        bumpRef.current(row.pool_id);
+        announceChatMessage({ poolId: row.pool_id, userId: row.user_id });
+      }),
+    );
     return () => {
-      void channel.unsubscribe();
+      for (const release of releases) release();
     };
-  }, [user]);
+  }, [user, poolIdsKey]);
 
   // Global "I was removed from a pool" handler. We can't use a realtime
   // DELETE subscription on pool_members here because the SELECT policies

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { apiFetch, notifyMention, notifyMessage } from './api';
 import { useAuth } from './auth';
 import { refreshIconBadge } from './badgeSync';
+import { announceChatRead, onChatRead } from './chatEvents';
 import { mergeReactionAggregates, type ReactionAggregate } from './banterStable';
 import {
   blockMember,
@@ -686,14 +687,16 @@ export function usePoolBanter(
         .eq('pool_id', poolId)
         .eq('user_id', appUserId);
       setUnreadCount(0);
+      // Tell the rest of the app (the pending-actions dots, another open copy
+      // of this hook). They used to hear it from the change feed (item 6).
+      announceChatRead(poolId);
       // Re-sync the OS app icon badge from server truth. Banter unread count
       // just dropped for this pool, but the OS badge value is independent —
       // it sits at whatever the last push set it to. Without this refresh
       // the icon shows a stale count until the next push (or app foreground)
-      // arrives. The PendingActionsProvider's realtime subscription on
-      // pool_members UPDATE will also catch this and re-sync the in-app
-      // dots, but the OS badge update needs an explicit setBadgeCountAsync
-      // call which only `refreshIconBadge` makes.
+      // arrives. The announcement above re-syncs the in-app dots (the
+      // pending-actions summary refetches), but the OS badge needs an
+      // explicit setBadgeCountAsync call, which only `refreshIconBadge` makes.
       void refreshIconBadge(supabase, appUserId);
     } catch (err) {
       console.warn('[usePoolBanter.markAsRead]', err);
@@ -973,34 +976,15 @@ export function usePoolBanter(
     };
   }, [poolId, hydrateSenders, decorate, replyRefFromMessage, applyDeletion]);
 
-  // Realtime sync of unread count across separate hook instances: any
-  // UPDATE to my own pool_members row (from any sheet, any device) re-fetches
-  // the count in every mounted instance. ⚠ The pool screen's Banter button no
-  // longer mounts this hook — it reads Home's per-pool count — so today the
-  // only instances are the Banter sheet (once opened) and the full-screen
-  // Banter page. Leaving the change feed is a separate step.
+  // Another copy of this hook (the full-screen Banter page and the sheet) marked
+  // this pool read: re-count. ⚠ Announced inside the app (lib/chatEvents.ts),
+  // not heard from the change feed any more (item 6), so a read on the WEBSITE
+  // no longer reaches an open app until its next load.
   useEffect(() => {
     if (!poolId || !appUserId) return;
-    const channel = supabase
-      .channel(`pool-banter-read-${poolId}-${appUserId}-${Math.random().toString(36).slice(2, 8)}`)
-      .on(
-        'postgres_changes',
-        {
-          event: 'UPDATE',
-          schema: 'public',
-          table: 'pool_members',
-          filter: `pool_id=eq.${poolId}`,
-        },
-        (payload) => {
-          const row = payload.new as { user_id?: string } | null;
-          if (row?.user_id !== appUserId) return;
-          void fetchUnread();
-        },
-      )
-      .subscribe();
-    return () => {
-      void channel.unsubscribe();
-    };
+    return onChatRead((readPoolId) => {
+      if (readPoolId === poolId) void fetchUnread();
+    });
   }, [poolId, appUserId, fetchUnread]);
 
   return {

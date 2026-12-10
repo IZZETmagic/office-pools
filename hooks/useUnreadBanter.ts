@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { leaseBroadcast } from '@/lib/realtime/broadcastLease'
 
 declare global {
   interface Navigator {
@@ -80,43 +81,31 @@ export function useUnreadBanter({ userId, poolIds }: UseUnreadBanterOptions): Us
     fetchInitial()
   }, [userId, poolIdsKey]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Subscribe to real-time inserts
+  // Live: a new message in any of these pools bumps its count.
+  //
+  // ⚠ ON THE POOL'S OWN CHAT CHANNEL, NOT THE CHANGE FEED. This used to be one
+  // change-feed (postgres_changes) listener per pool, which makes the database
+  // decode every new message and check it against every listener's access
+  // rules. The `pool:{id}` channel already carries every message (022), and
+  // only members may join it. Held through the lease because the Banter tab
+  // and the pinned card hold the same topic on a pool page (item 6).
   useEffect(() => {
     if (!poolIds.length || !userId) return
-    const supabase = supabaseRef.current
-    const channels: ReturnType<typeof supabase.channel>[] = []
-
-    for (const poolId of poolIds) {
-      const channel = supabase
-        .channel(`unread-banter-${poolId}`)
-        .on(
-          'postgres_changes',
-          {
-            event: 'INSERT',
-            schema: 'public',
-            table: 'pool_messages',
-            filter: `pool_id=eq.${poolId}`,
-          },
-          (payload) => {
-            const newMsg = payload.new as { user_id: string; pool_id: string }
-            if (newMsg.user_id !== userId) {
-              setUnreadCounts((prev) => {
-                const next = new Map(prev)
-                next.set(newMsg.pool_id, (prev.get(newMsg.pool_id) ?? 0) + 1)
-                return next
-              })
-            }
-          }
-        )
-        .subscribe()
-
-      channels.push(channel)
-    }
-
+    const releases = poolIds.map((poolId) =>
+      leaseBroadcast(`pool:${poolId}`, 'message_insert', (msg) => {
+        const payload = msg.payload as { record?: { user_id?: string; pool_id?: string } } | undefined
+        const newMsg = payload?.record
+        if (!newMsg?.pool_id || newMsg.user_id === userId) return
+        const pid = newMsg.pool_id
+        setUnreadCounts((prev) => {
+          const next = new Map(prev)
+          next.set(pid, (prev.get(pid) ?? 0) + 1)
+          return next
+        })
+      })
+    )
     return () => {
-      for (const ch of channels) {
-        supabase.removeChannel(ch)
-      }
+      for (const release of releases) release()
     }
   }, [userId, poolIdsKey]) // eslint-disable-line react-hooks/exhaustive-deps
 

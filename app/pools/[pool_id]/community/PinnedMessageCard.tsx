@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { Icon } from '@/components/ui/Icon'
 import { createClient } from '@/lib/supabase/client'
+import { leaseBroadcast } from '@/lib/realtime/broadcastLease'
 import type { PinnedMessage } from './types'
 
 type PinnedMessageCardProps = {
@@ -40,37 +41,22 @@ export function PinnedMessageCard({
     load()
   }, [poolId])
 
-  // Realtime subscription for pinned changes
+  // Live: a pin, edit or unpin arrives on the pool's chat channel as
+  // `pin_change` {op, record} (migration 204). It used to come through the
+  // change feed; held through the lease because the Banter tab and the unread
+  // counter hold the same topic (item 6).
   useEffect(() => {
-    const supabase = supabaseRef.current
-    const channel = supabase
-      .channel(`pool-pinned-${poolId}`)
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'pool_pinned_messages',
-          filter: `pool_id=eq.${poolId}`,
-        },
-        (payload) => {
-          if (payload.eventType === 'DELETE') {
-            setPinned(null)
-          } else {
-            const updated = payload.new as PinnedMessage
-            if (updated.is_active) {
-              setPinned(updated)
-            } else {
-              setPinned(null)
-            }
-          }
-        }
-      )
-      .subscribe()
-
-    return () => {
-      supabase.removeChannel(channel)
-    }
+    return leaseBroadcast(`pool:${poolId}`, 'pin_change', (msg) => {
+      const payload = msg.payload as { op?: string; record?: PinnedMessage } | undefined
+      const record = payload?.record
+      if (!record) return
+      if (payload.op === 'DELETE' || !record.is_active) {
+        // Only clear the pin on screen if it is the one that changed.
+        setPinned((prev) => (prev && prev.pinned_id !== record.pinned_id ? prev : null))
+      } else {
+        setPinned(record)
+      }
+    })
   }, [poolId])
 
   if (loading || !pinned) return null
