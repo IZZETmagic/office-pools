@@ -1,6 +1,7 @@
 import { useFocusEffect } from '@react-navigation/native';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { leaseMemberChanges } from './memberChanges';
 import { supabase } from './supabase';
 
 export type RosterEntry = {
@@ -138,26 +139,15 @@ export function useMemberRoster(poolId: string | undefined) {
     }, []),
   );
 
-  // Live updates: subscribe to INSERT/DELETE/UPDATE on pool_members for
-  // this pool. Covers the "someone else just joined while I'm sitting on
-  // the Members tab" case and keeps multiple admins consistent without a
-  // pull-to-refresh.
+  // Live updates: someone joined, left, or changed role while this list is
+  // open. ⚠ ON THE POOL CHANNEL, NOT THE CHANGE FEED (item 7, migration 206):
+  // the change-feed listener also fired on every read marker, so one member
+  // opening Banter reloaded this list on every co-member's app.
   useEffect(() => {
     if (!poolId) return;
-    const channelName = `pool-members-${poolId}-${Math.random().toString(36).slice(2, 10)}`;
-    const channel = supabase
-      .channel(channelName)
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'pool_members', filter: `pool_id=eq.${poolId}` },
-        () => {
-          void loadRef.current();
-        },
-      )
-      .subscribe();
-    return () => {
-      void channel.unsubscribe();
-    };
+    return leaseMemberChanges(poolId, () => {
+      void loadRef.current();
+    });
   }, [poolId]);
 
   return { members, loading, error, refresh: load };

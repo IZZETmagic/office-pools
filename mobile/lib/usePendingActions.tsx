@@ -8,17 +8,19 @@
 //     and Predictions match rows)
 //
 // Data source: get_user_pending_summary RPC (migration 019) which returns one
-// JSON blob with every count the UI needs. We subscribe to two realtime
-// channels so dots update instantly without polling:
-//   1. user_pending_actions INSERT/UPDATE — when a new push lands or the
-//      user (or another device of theirs) marks something complete
-//   2. pool_messages INSERT — when a new banter message arrives
-//      (existing watermark model; we re-fetch the summary to refresh
-//      banter_by_pool counts since the RPC computes them server-side)
+// JSON blob with every count the UI needs. It is refetched (debounced) when:
+//   1. a push arrives while the app is open — every server writer of a
+//      user_pending_actions row sends its push right after inserting it
+//      (lib/push/badges.ts, lib/push/deadline-warnings.ts);
+//   2. the app comes back to the foreground (a push tapped from the lock
+//      screen, or a change made on another device);
+//   3. this app marks something done itself (the mutations below);
+//   4. chat news: a message from someone else, or my own read marker
+//      (lib/chatEvents.ts).
 //
-// Both channels just trigger a debounced refetch of the summary RPC rather
-// than maintaining client-side delta state. Keeps the data model simple at
-// the cost of one extra round-trip per realtime event — fine at alpha scale.
+// ⚠ NO CHANGE-FEED LISTENER (items 6 and 7). There used to be three: on
+// user_pending_actions, pool_messages and my pool_members rows. A change made
+// on another device now shows when this app next comes to the foreground.
 
 import * as Notifications from 'expo-notifications';
 import {
@@ -31,6 +33,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { AppState, type AppStateStatus } from 'react-native';
 
 import { useAuth } from './auth';
 import { onChatMessage, onChatRead } from './chatEvents';
@@ -197,26 +200,24 @@ export function PendingActionsProvider({ children }: { children: ReactNode }) {
     void refresh();
   }, [appUserId, refresh]);
 
-  // Realtime subscription on user_pending_actions for this user.
+  // A push while the app is open, or the app coming back to the foreground:
+  // either can mean a new Needs-you item. ⚠ Replaces the change-feed listener
+  // on user_pending_actions (item 7). The push is how the server announces a
+  // new item, so this is as live as the old listener for anyone with push on;
+  // with push off, items appear on the next foreground or pull-to-refresh.
   useEffect(() => {
     if (!user || !appUserId) return;
-    const channel = supabase
-      .channel(`pending-actions-${appUserId}`)
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'user_pending_actions',
-          filter: `user_id=eq.${appUserId}`,
-        },
-        () => {
-          scheduleRefetch();
-        },
-      )
-      .subscribe();
+    const pushSub = Notifications.addNotificationReceivedListener(() => {
+      scheduleRefetch();
+    });
+    let lastState: AppStateStatus = AppState.currentState;
+    const appStateSub = AppState.addEventListener('change', (next) => {
+      if (next === 'active' && lastState !== 'active') scheduleRefetch();
+      lastState = next;
+    });
     return () => {
-      void channel.unsubscribe();
+      pushSub.remove();
+      appStateSub.remove();
     };
   }, [user, appUserId, scheduleRefetch]);
 

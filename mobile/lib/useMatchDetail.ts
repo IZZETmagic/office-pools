@@ -634,54 +634,11 @@ export function useMatchDetail(matchId: string | undefined) {
     void load();
   }, [load]);
 
-  // Realtime: subscribe to UPDATEs on this match only. Surgical patch.
-  useEffect(() => {
-    if (!matchId) return;
-    // ⚠ Not for a league fixture: this channel watches `matches`, and a league
-    // fixture has no row there to update. Opening it would be a subscription
-    // that can never fire — and mobile is already carrying more replicated-table
-    // consumers than it wants (Gate M3). Its live score arrives with the merged
-    // list instead.
-    if (leagueMatch) return;
-    const channel = supabase
-      .channel(`match-detail-${matchId}`)
-      .on(
-        'postgres_changes',
-        {
-          event: 'UPDATE',
-          schema: 'public',
-          table: 'matches',
-          filter: `match_id=eq.${matchId}`,
-        },
-        (payload) => {
-          const row = payload.new as Record<string, unknown> | null;
-          if (!row) return;
-          const updated = normalizeMatch(row);
-          // ⚠ A REALTIME PAYLOAD IS THE ROW, NOT THE SELECT. It carries no
-          // embedded resources at all, so everything `MATCH_SELECT` joins comes
-          // back null here and has to be carried over from the previous state.
-          //
-          // The teams were always preserved. `competitionId` joins
-          // `tournaments` and so has exactly the same problem — without it the
-          // band would be correctly coloured until the first goal and neutral
-          // grey from then on, which is both wrong and only reproducible
-          // during a live match.
-          setMatch((prev) => {
-            if (!prev) return updated;
-            return {
-              ...updated,
-              homeTeam: prev.homeTeam,
-              awayTeam: prev.awayTeam,
-              competitionId: prev.competitionId,
-            };
-          });
-        },
-      )
-      .subscribe();
-    return () => {
-      void channel.unsubscribe();
-    };
-  }, [matchId, leagueMatch]);
+  // ⚠ NO LIVE `matches` LISTENER ANY MORE (item 7). This was a change-feed
+  // listener on this match's `matches` row, which only World Cup fixtures have
+  // (nothing has written there since 27 July 2026); a league fixture's live
+  // score arrives with the merged list. Before the next tournament, or any
+  // World Cup correction, build a `tournament:{id}` channel; see the programme.
 
   /**
    * The league context around this fixture — table slice, both clubs' form, and

@@ -11,6 +11,7 @@ import {
   type PoolAward,
   type Superlative,
 } from './api';
+import { leaseMemberChanges } from './memberChanges';
 import { leaseBroadcast } from './realtimeLease';
 import { supabase } from './supabase';
 
@@ -275,31 +276,22 @@ export function usePoolDetail(poolId: string | undefined) {
     if (poolId && user) load('initial');
   }, [poolId, user, load]);
 
-  // Live updates: when membership changes (someone joins, an admin
-  // removes a player, a role flips), re-fetch the whole pool detail so
-  // the LeaderboardTab and the header's member-count chip reflect the
-  // new state without a manual pull-to-refresh. The same realtime
-  // channel that powers useMemberRoster's MembersTab updates fires here
-  // — different subscribers, one publication. We use the 'refresh' mode
-  // so the existing UI stays mounted (no full-screen loader flicker).
+  // Live updates: when membership changes (someone joins, an admin removes a
+  // player, a role flips), re-fetch the pool detail so the leaderboard and the
+  // member-count chip catch up without a pull-to-refresh. 'refresh' keeps the UI
+  // mounted.
+  //
+  // ⚠ ON THE POOL CHANNEL, NOT THE CHANGE FEED (item 7, migration 206). The
+  // change-feed listener fired on every `pool_members` write, and nearly all
+  // of those are read markers: one member opening Banter reloaded this whole
+  // screen on every co-member's app.
   const loadRef = useRef(load);
   loadRef.current = load;
   useEffect(() => {
     if (!poolId) return;
-    const channelName = `pool-detail-members-${poolId}-${Math.random().toString(36).slice(2, 10)}`;
-    const channel = supabase
-      .channel(channelName)
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'pool_members', filter: `pool_id=eq.${poolId}` },
-        () => {
-          void loadRef.current('refresh');
-        },
-      )
-      .subscribe();
-    return () => {
-      void channel.unsubscribe();
-    };
+    return leaseMemberChanges(poolId, () => {
+      void loadRef.current('refresh');
+    });
   }, [poolId]);
 
   // ---------------------------------------------------------------------------

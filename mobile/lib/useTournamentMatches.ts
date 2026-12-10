@@ -315,40 +315,12 @@ export function useTournamentMatchesInternal() {
     void load('initial');
   }, [load]);
 
-  // Realtime subscription — surgical UPDATE only, no full refetch.
-  useEffect(() => {
-    if (tournamentIds.length === 0) return;
-    const channel = supabase
-      .channel('results-match-updates')
-      .on(
-        'postgres_changes',
-        { event: 'UPDATE', schema: 'public', table: 'matches' },
-        (payload) => {
-          const newRow = payload.new as Record<string, unknown> | null;
-          if (!newRow?.match_id) return;
-          const updated = normalizeMatch(newRow);
-          setMatches((prev) => {
-            const idx = prev.findIndex((m) => m.matchId === updated.matchId);
-            if (idx === -1) return prev;
-            // Preserve joined team info — realtime payload doesn't include
-            // the foreign-key join data.
-            const existing = prev[idx];
-            const merged: ResultsMatch = {
-              ...updated,
-              homeTeam: existing.homeTeam,
-              awayTeam: existing.awayTeam,
-            };
-            const next = prev.slice();
-            next[idx] = merged;
-            return next;
-          });
-        },
-      )
-      .subscribe();
-    return () => {
-      void channel.unsubscribe();
-    };
-  }, [tournamentIds]);
+  // ⚠ NO LIVE `matches` LISTENER ANY MORE (item 7). It was a change-feed
+  // listener on every UPDATE to `matches`, which only World Cup fixtures use
+  // (nothing has written there since 27 July 2026). League fixtures arrive live
+  // on the season channel (the lease further down this file, migration 203).
+  // Before the next tournament, or any World Cup correction, build a
+  // `tournament:{id}` channel; see the programme.
 
   // =============================================================
   // THE LEAGUE HALF — the same list, a second source
@@ -403,9 +375,9 @@ export function useTournamentMatchesInternal() {
   // =============================================================
   // THE LIVE HALF — migration 125's `fixtures_update`, at last heard
   // =============================================================
-  // The World Cup has had this since it shipped: a match going live writes a
-  // `matches` row and the `postgres_changes` channel above pushes it to every
-  // open screen with no fetch. A league fixture is not in `matches`, so the
+  // The World Cup had this from launch until item 7: a match going live wrote
+  // a `matches` row and a `postgres_changes` channel pushed it to every open
+  // screen with no fetch (removed; see above). A league fixture is not in `matches`, so the
   // league needs its own ear — and the message it needs is already being sent,
   // every sync tick that moves something.
   //
