@@ -64,9 +64,8 @@ export default async function PoolPage({
     matchAccuracy,
   } = shared
   // Reassignable: a league pool replaces both with its own competition's rows.
-  // getPoolData scopes these to `pool.tournament_id`, which for a league is the
-  // placeholder row carrying 0 matches and 0 teams — so they arrive empty and
-  // correct, rather than wrong, and the league branch below fills them.
+  // getPoolData doesn't read either for a league pool (item 9, step 6) — they
+  // arrive empty, and the league branch below fills them from the season.
   let matches = shared.matches
   let teams = shared.teams
 
