@@ -36,12 +36,21 @@ vi.mock('@/lib/league/poolCards', () => ({
 vi.mock('@/lib/pools/entryFacts', () => ({
   readPoolEntryFacts: vi.fn(async () => entryFacts),
 }))
+const summaries = new Map<string, Record<string, unknown>>()
+let summariesFail = false
+vi.mock('@/lib/scoring/scoreSummary', () => ({
+  readScoreSummaries: vi.fn(async (_a: unknown, ids: string[]) => {
+    if (summariesFail) throw new Error('rpc down')
+    return ids.filter((id) => summaries.has(id)).map((id) => ({ entry_id: id, ...summaries.get(id) }))
+  }),
+}))
 
 import { cardTotalPoints, readPoolCards, type CardMembership } from '../cardRead'
+import { readScoreSummaries } from '@/lib/scoring/scoreSummary'
 
 // ---- a fake client: records every read, answers per table -------------------
 
-type Call = { table: string; filters: Array<[string, string, unknown]>; head: boolean }
+type Call = { table: string; filters: Array<[string, string, unknown]>; head: boolean; columns?: string }
 
 function fakeClient(tables: Record<string, (c: Call) => { data?: unknown; count?: number | null }>) {
   const calls: Call[] = []
@@ -50,7 +59,10 @@ function fakeClient(tables: Record<string, (c: Call) => { data?: unknown; count?
     calls.push(call)
     const builder: Record<string, unknown> = {}
     const chain = (name: string) => (...args: unknown[]) => {
-      if (name === 'select') call.head = Boolean((args[1] as { head?: boolean } | undefined)?.head)
+      if (name === 'select') {
+        call.head = Boolean((args[1] as { head?: boolean } | undefined)?.head)
+        call.columns = args[0] as string
+      }
       if (['eq', 'in', 'gt'].includes(name)) call.filters.push([name, args[0] as string, args[1]])
       return builder
     }
@@ -112,6 +124,9 @@ beforeEach(() => {
   leagueFacts.clear()
   entryFacts.clear()
   shadowPools.clear()
+  summaries.clear()
+  summariesFail = false
+  vi.mocked(readScoreSummaries).mockClear()
 })
 
 describe('cardTotalPoints — the leaderboard total', () => {
@@ -245,5 +260,177 @@ describe('readPoolCards', () => {
     const [card] = await readPoolCards(client, client as never, [membership(pool('wc1', { status: 'completed' }), [entry('e1')])], 'test')
     expect(card.totalEntries).toBe(12)
     expect(card.hasScoringStarted).toBe(true)
+  })
+})
+
+// ---- item 9, step 5: the app reads this too ---------------------------------
+
+describe('readPoolCards — the rules agreed for the app (item 9, step 5)', () => {
+  const BRACKET_TABLES = [
+    'bracket_picker_group_rankings',
+    'bracket_picker_third_place_rankings',
+    'bracket_picker_knockout_picks',
+  ]
+
+  it("a bracket picker's progress is its bracket picks out of 92, not predictions out of 104", async () => {
+    const perTable: Record<string, number> = {
+      bracket_picker_group_rankings: 48,
+      bracket_picker_third_place_rankings: 12,
+      bracket_picker_knockout_picks: 20,
+    }
+    const tables: Record<string, (c: Call) => { data?: unknown; count?: number | null }> = {
+      matches: () => ({ count: 104 }),
+      predictions: () => ({ count: 0 }),
+    }
+    for (const t of BRACKET_TABLES) tables[t] = () => ({ count: perTable[t] })
+    const { client, calls } = fakeClient(tables)
+    const [card] = await readPoolCards(
+      client,
+      client as never,
+      [membership(pool('bp', { prediction_mode: 'bracket_picker' }), [entry('b1', { current_rank: 1 })])],
+      'test',
+    )
+    expect(card.predictedMatches).toBe(80)
+    expect(card.totalMatches).toBe(92)
+    // Head counts, one per table, for the card's entry.
+    const bracketCalls = calls.filter((c) => BRACKET_TABLES.includes(c.table))
+    expect(bracketCalls.map((c) => c.table).sort()).toEqual([...BRACKET_TABLES].sort())
+    expect(bracketCalls.every((c) => c.head)).toBe(true)
+    // Its level still counts predictions (0 → Level 1), as its Form tab does —
+    // without a read, since a bracket entry has none.
+    expect(calls.filter((c) => c.table === 'predictions')).toHaveLength(0)
+    expect(card.highest_level).toBe(1)
+  })
+
+  it('counts a finished pool\'s picks only when the surface asks (the app\'s ring)', async () => {
+    const tables = {
+      entry_xp_state: () => ({ data: [{ entry_id: 'done', current_level: 5 }] }),
+      predictions: () => ({ count: 98 }),
+      matches: () => ({ count: 104 }),
+    }
+    const finished = [membership(pool('finished', { status: 'completed' }), [entry('done', { current_rank: 1 })])]
+
+    const web = fakeClient(tables)
+    const [webCard] = await readPoolCards(web.client, web.client as never, finished, 'test')
+    expect(web.calls.filter((c) => c.table === 'predictions')).toHaveLength(0)
+    expect(webCard.predictedMatches).toBe(0)
+
+    const app = fakeClient(tables)
+    const [appCard] = await readPoolCards(app.client, app.client as never, finished, 'test', { countFinishedPicks: true })
+    expect(appCard.predictedMatches).toBe(98)
+    expect(appCard.totalMatches).toBe(104)
+  })
+
+  it('reads avatar configs for the faces only when asked', async () => {
+    const faces = () => ({
+      data: [{ user_id: 'u1', users: { full_name: 'Ana B', username: 'ana', avatar_build: { hair: 3 }, avatar_colour: '#123' } }],
+      count: 9,
+    })
+    const web = fakeClient({ pool_members: faces })
+    const [webCard] = await readPoolCards(web.client, web.client as never, [membership(pool('p'), [entry('e')])], 'test')
+    expect(web.calls.find((c) => c.table === 'pool_members')!.columns).not.toContain('avatar_build')
+    expect(webCard.members[0]).toEqual({ user_id: 'u1', full_name: 'Ana B', username: 'ana' })
+    expect(webCard.memberCount).toBe(9)
+
+    const app = fakeClient({ pool_members: faces })
+    const [appCard] = await readPoolCards(app.client, app.client as never, [membership(pool('p'), [entry('e')])], 'test', {
+      faceAvatars: true,
+    })
+    expect(app.calls.find((c) => c.table === 'pool_members')!.columns).toContain('avatar_build, avatar_colour')
+    expect(appCard.members[0]).toMatchObject({ avatar_build: { hair: 3 }, avatar_colour: '#123' })
+  })
+
+  it("names the card's entry and whether it has submitted", async () => {
+    const { client } = fakeClient({})
+    const [card] = await readPoolCards(
+      client,
+      client as never,
+      [
+        membership(pool('wc', { status: 'completed' }), [
+          entry('other', { current_rank: 7, has_submitted_predictions: true }),
+          entry('best', { current_rank: 2, has_submitted_predictions: false }),
+        ]),
+      ],
+      'test',
+    )
+    expect(card.best_entry_id).toBe('best')
+    expect(card.best_entry_submitted).toBe(false)
+    // The website's own answer is still "any entry".
+    expect(card.has_submitted_predictions).toBe(true)
+    expect(card.open_round_unsubmitted).toBe(false)
+  })
+
+  it("flags a progressive pool's open round the card's entry has not submitted", async () => {
+    const { client } = fakeClient({
+      pool_round_states: () => ({ data: [{ round_key: 'group', state: 'completed' }, { round_key: 'round_32', state: 'open' }] }),
+      entry_round_submissions: () => ({ data: [{ round_key: 'group', has_submitted: true }] }),
+    })
+    const [card] = await readPoolCards(
+      client,
+      client as never,
+      [membership(pool('prog', { prediction_mode: 'progressive' }), [entry('p1', { current_rank: 1 })])],
+      'test',
+    )
+    expect(card.open_round_unsubmitted).toBe(true)
+    expect(card.has_submitted_predictions).toBe(false)
+  })
+
+  it('adds accuracy and streak only when asked', async () => {
+    summaries.set('best', { total_completed: 60, exact_count: 9, correct_count: 31, streak: 2, form: [] })
+    summaries.set('other', { total_completed: 60, exact_count: 4, correct_count: 20, streak: 5, form: [] })
+    const memberships = [
+      membership(pool('wc', { status: 'completed' }), [
+        entry('best', { current_rank: 1 }),
+        entry('other', { current_rank: 4 }),
+      ]),
+      membership(pool('fresh', { status: 'completed' }), [entry('unscored', { current_rank: 1 })]),
+    ]
+
+    const web = fakeClient({})
+    const [webCard] = await readPoolCards(web.client, web.client as never, memberships, 'test')
+    expect(webCard).not.toHaveProperty('accuracy')
+    expect(webCard).not.toHaveProperty('streak')
+    expect(readScoreSummaries).not.toHaveBeenCalled()
+
+    const app = fakeClient({})
+    const [card, fresh] = await readPoolCards(app.client, app.client as never, memberships, 'test', { accuracy: true })
+    // The card's entry's counts; the longest run across every entry.
+    expect(card.accuracy).toEqual({ totalCompleted: 60, exactCount: 9, correctCount: 31 })
+    expect(card.streak).toBe(5)
+    // Nothing scored: zeros, as the home-scoring route answered.
+    expect(fresh.accuracy).toEqual({ totalCompleted: 0, exactCount: 0, correctCount: 0 })
+    expect(fresh.streak).toBe(0)
+  })
+
+  it('a failed accuracy read leaves the cards standing', async () => {
+    summariesFail = true
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { client } = fakeClient({})
+    const [card] = await readPoolCards(
+      client,
+      client as never,
+      [membership(pool('wc', { status: 'completed' }), [entry('e1', { scored_total_points: 50, current_rank: 1 })])],
+      'test',
+      { accuracy: true },
+    )
+    expect(card.total_points).toBe(50)
+    expect(card.accuracy).toEqual({ totalCompleted: 0, exactCount: 0, correctCount: 0 })
+    expect(spy).toHaveBeenCalled()
+    spy.mockRestore()
+  })
+
+  it('never reads score summaries for a league entry', async () => {
+    leagueFacts.set('pl', LEAGUE_FACTS)
+    const { client } = fakeClient({})
+    await readPoolCards(
+      client,
+      client as never,
+      [membership(pool('pl', { prediction_mode: 'league_pickem', league_mode: 'pickem', league_season_id: 's' }), [entry('l1')])],
+      'test',
+      { accuracy: true },
+    )
+    for (const [, ids] of vi.mocked(readScoreSummaries).mock.calls.map((c) => [c[2], c[1]] as const)) {
+      expect(ids).not.toContain('l1')
+    }
   })
 })

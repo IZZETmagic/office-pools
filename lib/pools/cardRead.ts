@@ -26,6 +26,19 @@
 // What a card SHOWS still differs by game (lib/pools/card.ts, `kpiTiles`):
 // Showdown leads with duel points and a W/T/L record, Last Man Standing has no
 // points or rank at all, Table shows the table score. Only the number is one.
+//
+// ⭐ THE APP READS THIS TOO (item 9, step 5), through `GET /api/me/pool-cards`
+// (lib/pools/appCards.ts). Ryan's rules where the two cards had differed
+// (2026-12-10, "Use recommended rules"):
+//   - A bracket picker entry's progress is its bracket picks out of the fixed
+//     92 (the app's rule). Counting `predictions` rows out of 104 matches read
+//     0 for every bracket entry.
+//   - Before an entry's first scored match its level is worked out from its
+//     picks, as the pool's Form tab shows it (the website's rule).
+//   - League form dots and the matchweek being played come from here (the
+//     website's), so the app gains both.
+// The app's extras are behind `CardReadOptions`, so the website does not pay
+// for what it does not draw.
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { roundLabel } from '@/lib/competitionRounds'
@@ -46,7 +59,12 @@ import {
 import { readPoolEntryFacts } from '@/lib/pools/entryFacts'
 import { resolveEntryLevel } from '@/lib/entryLevel'
 import { pickBestEntry } from '@/lib/bestEntry'
-import { countWorldCupPicks } from '@/lib/predictions/pickCounts'
+import {
+  BRACKET_PICKER_PICK_TOTAL,
+  countBracketPicks,
+  countWorldCupPicks,
+} from '@/lib/predictions/pickCounts'
+import { readScoreSummaries, type ScoreSummaryRow } from '@/lib/scoring/scoreSummary'
 import { countWorldCupMatches } from '@/lib/fixtures/matchCounts'
 import { readRoundProgress } from '@/lib/rounds/roundProgress'
 import type { PoolCardMember } from '@/lib/pools/card'
@@ -88,6 +106,33 @@ export type CardMembership<P extends CardPoolRow = CardPoolRow> = {
 
 type ScoreType = 'exact' | 'winner_gd' | 'winner' | 'miss'
 
+/** What a surface needs beyond the website's card. All off by default. */
+export type CardReadOptions = {
+  /**
+   * Each face's avatar config and colour. The app's card composes avatars on
+   * the phone; the website's draws initials, so it does not fetch them.
+   */
+  faceAvatars?: boolean
+  /**
+   * Count picks on finished pools too. The app's Pools tab keeps a picks ring
+   * on a finished pool ("98 of 104"); the website's pill says "Results" there
+   * whatever the count, so it skips the reads.
+   */
+  countFinishedPicks?: boolean
+  /**
+   * Accuracy counts for the card's entry and the longest current streak across
+   * the member's entries (`entry_match_score_summary`). The app's Profile tab
+   * shows both.
+   */
+  accuracy?: boolean
+}
+
+export type CardAccuracy = {
+  totalCompleted: number
+  exactCount: number
+  correctCount: number
+}
+
 /** What this read adds to (or replaces on) each pool row. */
 export type PoolCardFields = {
   role: string
@@ -119,6 +164,20 @@ export type PoolCardFields = {
   showdown: ShowdownCardFacts | null
   lms: LmsCardFacts | null
   table: TableCardFacts | null
+  /** The entry this card describes: lowest leaderboard rank, then points. */
+  best_entry_id: string | null
+  /** `pool_entries.has_submitted_predictions` on that entry. */
+  best_entry_submitted: boolean
+  /** A progressive pool has an open round that entry has not submitted. */
+  open_round_unsubmitted: boolean
+  /**
+   * Only with `accuracy`. NULL when the member has no entry here; zeros when the
+   * entry has nothing scored (a league entry, a bracket entry, before kickoff) —
+   * the same answer the app's Profile tab got from the older home-scoring route.
+   */
+  accuracy?: CardAccuracy | null
+  /** Only with `accuracy`. The longest current scoring run across this member's entries. */
+  streak?: number
 }
 
 /**
@@ -147,12 +206,14 @@ export function cardTotalPoints(
  *                  only for entry and pool ids that came out of the user's own
  *                  membership read — so it never widens what they can see.
  * @param label     names the caller in error logs.
+ * @param options   what this surface needs beyond the website's card.
  */
 export async function readPoolCards<P extends CardPoolRow>(
   supabase: SupabaseClient,
   scoringAdmin: AdminClient,
   memberships: CardMembership<P>[],
   label: string,
+  options: CardReadOptions = {},
 ): Promise<Array<P & PoolCardFields>> {
   if (memberships.length === 0) return []
 
@@ -261,17 +322,53 @@ export async function readPoolCards<P extends CardPoolRow>(
   // Picks are counted only where something shows the count:
   //   - an entry with no XP snapshot, whose level is worked out from its picks;
   //   - the card's own entry in an OPEN pool, for the "6 of 10 picked" pill.
-  //     A completed pool's pill says "Results" whatever the count is.
+  //     A completed pool's pill says "Results" whatever the count is — unless
+  //     the surface asked (`countFinishedPicks`: the app's ring stays).
+  //
+  // ⚠ A BRACKET PICKER ENTRY'S PICKS ARE NOT IN `predictions`. Its pill counts
+  // the three bracket tables, out of the fixed 92. Its LEVEL still counts
+  // `predictions` (0, so Level 1 before scoring), which is what its Form tab
+  // shows — so it is left out of the level counting, which would read 0 anyway.
+  const isBracket = (p: CardPoolRow) => p.prediction_mode === 'bracket_picker'
+  const bracketEntryIds = new Set(
+    worldCup.filter((m) => isBracket(m.pools)).flatMap((m) => (m.pool_entries ?? []).map((e) => e.entry_id)),
+  )
   const toCount = new Set<string>()
-  for (const id of wcEntryIds) if (!levelByEntry.has(id)) toCount.add(id)
+  const bracketToCount = new Set<string>()
+  for (const id of wcEntryIds) if (!levelByEntry.has(id) && !bracketEntryIds.has(id)) toCount.add(id)
   for (const m of worldCup) {
     const best = bestByPool.get(m.pools.pool_id)
-    if (m.pools.status === 'open' && best) toCount.add(best.entry_id)
+    if (!best || (m.pools.status !== 'open' && !options.countFinishedPicks)) continue
+    ;(isBracket(m.pools) ? bracketToCount : toCount).add(best.entry_id)
   }
-  const [predCountByEntry, matchCountByTournament] = await Promise.all([
+  const [predCountByEntry, bracketCountByEntry, matchCountByTournament] = await Promise.all([
     countWorldCupPicks(supabase, Array.from(toCount), label),
+    countBracketPicks(supabase, Array.from(bracketToCount), label),
     countWorldCupMatches(supabase, worldCup.map((m) => m.pools.tournament_id), label),
   ])
+
+  // --- the app's Profile numbers (`accuracy`) ----------------------------------
+  // Every World Cup entry, because the streak is the longest across all of a
+  // member's entries. A failure leaves them out rather than failing the cards:
+  // they are a Profile statistic, and the card is the thing being looked at.
+  const summaryByEntry = new Map<string, ScoreSummaryRow>()
+  if (options.accuracy) {
+    const ids = { shadow: [] as string[], prod: [] as string[] }
+    for (const m of worldCup) {
+      const source = sourceFor(m.pools)
+      if (source === 'league') continue
+      for (const e of m.pool_entries ?? []) ids[source].push(e.entry_id)
+    }
+    try {
+      const [shadowRows, prodRows] = await Promise.all([
+        readScoreSummaries(scoringAdmin, ids.shadow, 'shadow'),
+        readScoreSummaries(scoringAdmin, ids.prod, 'prod'),
+      ])
+      for (const row of [...shadowRows, ...prodRows]) summaryByEntry.set(row.entry_id, row)
+    } catch (err) {
+      console.error(`[${label}] score summaries — ${err instanceof Error ? err.message : String(err)}`)
+    }
+  }
 
   // The competition's colour key for the card stripe — `external_league_id`,
   // the same key CreatePoolModal builds a crest URL from, so the two cannot
@@ -303,7 +400,12 @@ export async function readPoolCards<P extends CardPoolRow>(
       // rides along on the count's round trip. Do not split it into two.
       const { data: memberFaces, count: memberCount, error: membersErr } = await supabase
         .from('pool_members')
-        .select('user_id, users!inner(full_name, username)', { count: 'exact' })
+        .select(
+          options.faceAvatars
+            ? 'user_id, users!inner(full_name, username, avatar_build, avatar_colour)'
+            : 'user_id, users!inner(full_name, username)',
+          { count: 'exact' },
+        )
         .eq('pool_id', pool.pool_id)
         .order('joined_at', { ascending: true })
         .limit(3)
@@ -315,22 +417,32 @@ export async function readPoolCards<P extends CardPoolRow>(
             `${membersErr.message} | details=${membersErr.details ?? '-'} | hint=${membersErr.hint ?? '-'}`,
         )
       }
-      const members = ((memberFaces ?? []) as unknown as Array<{
+      const members: PoolCardMember[] = ((memberFaces ?? []) as unknown as Array<{
         user_id: string
-        users: { full_name: string | null; username: string | null }
+        users: {
+          full_name: string | null
+          username: string | null
+          avatar_build?: unknown
+          avatar_colour?: string | null
+        }
       }>).map((f) => ({
         user_id: f.user_id,
         full_name: f.users?.full_name ?? null,
         username: f.users?.username ?? null,
+        ...(options.faceAvatars
+          ? { avatar_build: f.users?.avatar_build ?? null, avatar_colour: f.users?.avatar_colour ?? null }
+          : {}),
       }))
 
       // A progressive pool's "submitted" comes from its round submissions:
       // the round flow never sets `pool_entries.has_submitted_predictions`.
       let anySubmitted = entries.some((e) => e.has_submitted_predictions)
       let currentRoundLabel: string | null = null
+      let openRoundUnsubmitted = false
       if (pool.prediction_mode === 'progressive' && bestId) {
         const rounds = await readRoundProgress(supabase, pool.pool_id, bestId)
         if (rounds.openUnsubmitted.length > 0) {
+          openRoundUnsubmitted = true
           anySubmitted = false
           currentRoundLabel = roundLabel(rounds.openUnsubmitted[0])
         } else if (rounds.submittedCount > 0) {
@@ -345,6 +457,8 @@ export async function readPoolCards<P extends CardPoolRow>(
 
       const league = leagueFacts.get(pool.pool_id)
       const totalMatches = matchCountByTournament.get(pool.tournament_id) ?? 0
+      const bracket = isBracket(pool)
+      const bestSummary = bestId ? summaryByEntry.get(bestId) : undefined
 
       const fields: PoolCardFields = {
         role: m.role,
@@ -375,8 +489,14 @@ export async function readPoolCards<P extends CardPoolRow>(
         hasScoringStarted: hasScoringByPool.get(pool.pool_id) ?? false,
         // ⚠ THE UNIT IS THE OPEN MATCHWEEK FOR A LEAGUE, not the season: "12 of
         // 380 picked" would be true and useless.
-        totalMatches: league ? league.totalPicks : totalMatches,
-        predictedMatches: league ? league.madePicks : bestId ? (predCountByEntry.get(bestId) ?? 0) : 0,
+        totalMatches: league ? league.totalPicks : bracket ? BRACKET_PICKER_PICK_TOTAL : totalMatches,
+        predictedMatches: league
+          ? league.madePicks
+          : !bestId
+            ? 0
+            : bracket
+              ? (bracketCountByEntry.get(bestId) ?? 0)
+              : (predCountByEntry.get(bestId) ?? 0),
         form,
         currentRoundLabel,
         prediction_deadline: league ? league.deadlineAt : pool.prediction_deadline,
@@ -387,6 +507,21 @@ export async function readPoolCards<P extends CardPoolRow>(
         showdown: league?.showdown ?? null,
         lms: league?.lms ?? null,
         table: league?.table ?? null,
+        best_entry_id: bestId,
+        best_entry_submitted: best?.has_submitted_predictions === true,
+        open_round_unsubmitted: openRoundUnsubmitted,
+        ...(options.accuracy
+          ? {
+              accuracy: bestId
+                ? {
+                    totalCompleted: bestSummary?.total_completed ?? 0,
+                    exactCount: bestSummary?.exact_count ?? 0,
+                    correctCount: bestSummary?.correct_count ?? 0,
+                  }
+                : null,
+              streak: Math.max(0, ...entries.map((e) => summaryByEntry.get(e.entry_id)?.streak ?? 0)),
+            }
+          : {}),
       }
       return { ...pool, ...fields }
     }),

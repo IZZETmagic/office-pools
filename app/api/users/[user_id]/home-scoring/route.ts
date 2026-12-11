@@ -6,9 +6,15 @@ import { getShadowReadPools, readEntryScoring } from '@/lib/scoring/readSource'
 import { readLeagueCardFacts, type LeagueCardPool } from '@/lib/league/poolCards'
 import { isSingleDecision } from '@/lib/pools/card'
 import { readPoolEntryFacts } from '@/lib/pools/entryFacts'
+import { readScoreSummaries } from '@/lib/scoring/scoreSummary'
 import { getLevelName } from '@/lib/levelNames'
 
 // GET /api/users/:user_id/home-scoring
+//
+// ⚠ KEPT FOR APP BUILDS FROM BEFORE ITEM 9, STEP 5. From that update the app
+// reads its cards from `GET /api/me/pool-cards`, the website's card read. This
+// route stays until no app build in use calls it (`eas update:insights` per
+// runtime says which update each device runs). Do not add to it.
 //
 // Per-entry scoring aggregates for the RN home screen: recent form, accuracy
 // counts and the current scoring streak.
@@ -29,15 +35,6 @@ import { getLevelName } from '@/lib/levelNames'
 // rows across all users collapses to 4,982, one per entry.
 
 type FormResult = 'exact' | 'winner_gd' | 'winner' | 'miss'
-
-type SummaryRow = {
-  entry_id: string
-  total_completed: number
-  exact_count: number
-  correct_count: number
-  streak: number
-  form: FormResult[] | null
-}
 
 export type EntryScoringSummary = {
   entry_id: string
@@ -95,29 +92,6 @@ function emptySummary(entryId: string): EntryScoringSummary {
     current_level: null,
     level_name: null,
   }
-}
-
-/**
- * Aggregates come back already computed — see migration 037 for the counting,
- * the streak rule and the ordering guarantee (form is newest-LAST).
- *
- * The RPC returns at most one row per requested entry, so unlike a raw
- * match_scores read this can never approach PostgREST's 1,000-row response cap.
- */
-async function fetchSummaries(
-  admin: ReturnType<typeof createAdminClient>,
-  entryIds: string[],
-  source: 'shadow' | 'prod',
-): Promise<SummaryRow[]> {
-  if (entryIds.length === 0) return []
-  const { data, error } = await admin.rpc('entry_match_score_summary', {
-    p_entry_ids: entryIds,
-    p_source: source,
-  })
-  // Surfaced, not swallowed: a discarded error here is exactly how this screen's
-  // form and accuracy silently rendered empty for everyone before this route.
-  if (error) throw new Error(`entry_match_score_summary(${source}): ${error.message}`)
-  return (data ?? []) as SummaryRow[]
 }
 
 /**
@@ -311,15 +285,15 @@ async function handleGET(
 
   const [shadowSummaries, prodSummaries, shadowTotals, prodTotals, leagueTotals, scoringPools, cardFacts, levelRows] =
     await Promise.all([
-      fetchSummaries(admin, shadowIds, 'shadow'),
-      fetchSummaries(admin, prodIds, 'prod'),
+      readScoreSummaries(admin, shadowIds, 'shadow'),
+      readScoreSummaries(admin, prodIds, 'prod'),
       readEntryScoring(admin, shadowIds, 'shadow'),
       readEntryScoring(admin, prodIds, 'prod'),
       // ⚠ `league_entry_totals` is one of migration 050's deny-all tables, so
       // this MUST be the admin client. A user-scoped read returns [] with
       // error: null, which is how a rank that exists renders as a dash.
       //
-      // No `fetchSummaries` counterpart: `entry_match_score_summary` takes
+      // No `readScoreSummaries` counterpart: `entry_match_score_summary` takes
       // 'shadow' | 'prod' and counts `match_scores`. A league's form lives in
       // `league_match_scores` and needs `readLeagueFormByEntry`, which is a
       // separate piece of work — so a league entry's form stays empty here, as

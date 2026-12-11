@@ -69,7 +69,7 @@ export async function apiFetch<T>(path: string, opts: Options = {}): Promise<T> 
 
   // Same bound as the Supabase client. This path is not covered by that
   // client's `global.fetch` — it is a plain call to our own API, and it
-  // carries `fetchHomeScoring` and `fetchUserActivity`, both of which sit on
+  // carries `fetchPoolCards` and `fetchUserActivity`, both of which sit on
   // the cold-start path.
   const res = await fetchWithTimeout(`${BASE_URL}${path}`, {
     method,
@@ -1544,97 +1544,32 @@ export function fetchBracketAnalytics(poolId: string, entryId: string) {
   );
 }
 
-// --- home screen scoring -----------------------------------------------------
-// Per-entry form / accuracy / streak, derived server-side.
+// --- the pool cards (item 9, step 5) ----------------------------------------
+// Every card on Home and the Pools tab, from `GET /api/me/pool-cards` — the
+// website's own card read (lib/pools/cardRead.ts), so the same pool shows the
+// same numbers on the phone and on the website.
 //
-// This cannot be read from PostgREST directly: the shadow scoring tables are
-// RLS deny-all, so a user-scoped client sees nothing in them, and the
-// shadow-vs-prod resolution lives in server-side TypeScript the app never runs.
-// Asking the API for the answer keeps one source of truth instead of a second
-// copy of the rules in the client.
-export type EntryScoringSummary = {
-  entry_id: string;
-  /** Newest-last, at most 5 — the form indicator dots. */
-  form: Array<'exact' | 'winner_gd' | 'winner' | 'miss'>;
-  total_completed: number;
-  exact_count: number;
-  correct_count: number;
-  /** Consecutive point-scoring matches counting back from the most recent. */
-  streak: number;
-  /** Same source as the pool's own leaderboard. */
-  match_points: number;
-  bonus_points: number;
-  point_adjustment: number;
-  /** ⚠ The PICKING half in Showdown — add `duel_points` for the season total. */
-  scored_total_points: number;
-  /**
-   * Showdown's second currency (migration 121), 0 in every other mode.
-   *
-   * ⚠ OPTIONAL FOR A STALE API, not because it can be missing in principle. An
-   * app running against an API deployed before this field existed gets
-   * undefined, and `?? 0` then reproduces the old picks-only number rather than
-   * crashing. Once the API is deployed it is always present.
-   */
-  duel_points?: number;
-  current_rank: number | null;
-  /**
-   * STORED XP level from `entry_xp_state` — resolved server-side, never here.
-   * NULL for a league entry: XP is World Cup machinery, so a league pool has no
-   * row and the web card deliberately shows the matchweek instead of a level.
-   */
-  current_level: number | null;
-  level_name: string | null;
-};
+// It replaces a dozen or more reads this app made itself, each a round trip to
+// us-east-1, and the older `/api/users/:id/home-scoring` (which stays on the
+// server for app builds from before this one).
+//
+// ⚠ THE SHAPE MIRRORS `AppPoolCard` IN lib/pools/appCards.ts. The app cannot
+// import the website's lib/, so it is written out twice;
+// lib/__tests__/appPoolCards.guard.test.ts fails if the field lists drift.
 
-/**
- * The per-pool facts the home card cannot work out for itself.
- *
- * ⚠ `null` FOR THE WHOLE MAP MEANS THE SERVER DID NOT SAY, which is not the
- * same as "nothing has scored" or "no picks". An API deployed before this
- * existed returns no `pools` key, and treating that as zeros would blank a rank
- * and a ring that both work today. The caller falls back to its own local
- * counts when this is null.
- */
-export type HomePoolFacts = {
-  /** Has ANYONE in this pool scored — the gate the rank sits behind. */
-  hasScoringStarted: boolean;
-  /**
-   * Picks in the CURRENT decision, not the season: the open matchweek for
-   * Pick'em and Showdown, and 1 for Table and Last Man Standing.
-   *
-   * ⚠ NULL on a World Cup pool, and null is not zero. Those are still counted
-   * on the phone from `predictions` against `matches`, which is correct — so a
-   * null here means "use your own numbers", not "there is nothing to pick".
-   */
-  totalPicks: number | null;
-  madePicks: number | null;
-  hasSubmitted: boolean | null;
-  /**
-   * League pools: whether it is time to ask for the open matchweek's picks —
-   * false while the matchweek before it is still being played (migration 185).
-   * NULL on a World Cup pool, and on an API older than the field.
-   */
-  picksDue: boolean | null;
-  /** Table and Last Man Standing: one decision, so the ring is a state. */
-  isSingleDecision: boolean | null;
-  /**
-   * The mode's own numbers, for the card's stat strip.
-   *
-   * ⚠ NULL ON A WORLD CUP POOL, which is what keeps its five blocks — Rank,
-   * Points, Level, Form, Picks — exactly as they were. A league pool gets the
-   * blocks its engine actually writes instead; see `poolCardBlocks`.
-   *
-   * ⚠ NULL IS ALSO "the API is older than this field". The card falls back to
-   * the World Cup shape rather than blanking, which is the same rule the
-   * pick counts above already follow.
-   */
-  league: HomeLeagueFacts | null;
-};
-
-/** Only what a stat block prints. See the note on `league` in the route. */
+/** Only what a stat block prints. See `AppLeagueFacts` in lib/pools/appCards.ts. */
 export type HomeLeagueFacts = {
   leagueMode: string | null;
   openMatchweek: number | null;
+  /**
+   * The matchweek being PLAYED; null between rounds. The Matchweek block prefers
+   * it (`matchweekBlock`), as the website's tile does.
+   *
+   * ⚠ OPTIONAL because a Home payload cached by an app build from before item 9
+   * step 5 does not carry it. Missing reads as null: the open matchweek shows,
+   * as it always did, until the first refresh.
+   */
+  inPlayMatchweek?: number | null;
   matchweekCount: number | null;
   showdown: {
     duelPoints: number;
@@ -1662,91 +1597,70 @@ export type HomeLeagueFacts = {
   } | null;
 };
 
-export type HomeScoringPools = Record<string, HomePoolFacts> | null;
-
-export type HomeScoring = {
-  entries: EntryScoringSummary[];
-  pools: HomeScoringPools;
+/** One card as the route sends it. See `toPoolSummary` for what the phone adds. */
+export type PoolCardWire = {
+  poolId: string;
+  poolName: string;
+  poolCode: string;
+  predictionMode: string | null;
+  leagueMode: string | null;
+  brandName: string | null;
+  brandEmoji: string | null;
+  brandColor: string | null;
+  brandLogoUrl: string | null;
+  status: string;
+  /** A league pool's is the open matchweek's lock, not the season end. */
+  predictionDeadline: string | null;
+  tournamentId: string;
+  externalLeagueId: number | null;
+  isPrivate: boolean;
+  role: string;
+  joinedAt: string;
+  memberCount: number;
+  /** The first three members by join date. */
+  members: Array<{ userId: string; fullName: string | null; avatarBuild: unknown; avatarColour: string | null }>;
+  currentRank: number | null;
+  /** The pool leaderboard's total, Showdown duel points included. */
+  totalPoints: number;
+  /** NULL for a league pool. Before an entry's first scored match, worked out from its picks. */
+  level: { number: number; name: string } | null;
+  totalEntries: number;
+  hasScoringStarted: boolean;
+  /** The card's own answer: used to sort. */
+  hasSubmittedPredictions: boolean;
+  /** The inputs to `poolNeedsPredictions` — the app's rule, applied on the phone. */
+  entryCount: number;
+  bestEntrySubmitted: boolean;
+  openRoundUnsubmitted: boolean;
+  /** A league pool's answer for the open matchweek; null for a World Cup pool. */
+  leagueHasSubmitted: boolean | null;
+  picksDue: boolean;
+  predictionsCompleted: number;
+  predictionsTotal: number;
+  isSingleDecision: boolean;
+  league: HomeLeagueFacts | null;
+  /** Newest FIRST, at most 5. */
+  formResults: Array<'exact' | 'winner_gd' | 'winner' | 'miss'>;
+  accuracyStats: { totalCompleted: number; exactCount: number; correctCount: number } | null;
+  unreadBanterCount: number;
 };
 
-export async function fetchHomeScoring(userId: string): Promise<HomeScoring> {
-  const res = await apiFetch<{
-    entries: EntryScoringSummary[];
-    pools?: {
-      pool_id: string;
-      has_scoring_started: boolean;
-      total_picks: number | null;
-      made_picks: number | null;
-      has_submitted: boolean | null;
-      picks_due?: boolean | null;
-      is_single_decision: boolean | null;
-      league?: {
-        league_mode: string | null;
-        open_matchweek: number | null;
-        matchweek_count: number | null;
-        showdown: { duel_points: number; won: number; tied: number; lost: number; recent_duels: string[] } | null;
-        lms: {
-          rounds_won: number; round_number: number | null; clubs_used: number; club_pool: number;
-          survivors_left: number; round_entrants: number; is_eliminated: boolean;
-        } | null;
-        table: { spot_on: number; club_count: number; average_off: number | null; has_table: boolean; is_final: boolean } | null;
-      } | null;
-    }[];
-  }>(`/api/users/${userId}/home-scoring`);
+export type PoolCardsResponse = {
+  profile: {
+    appUserId: string;
+    fullName: string | null;
+    username: string | null;
+    email: string | null;
+    memberSince: string | null;
+  };
+  /** Every pool not archived, newest membership first. */
+  cards: PoolCardWire[];
+  /** The longest current scoring run across every entry. */
+  bestStreak: number;
+};
 
-  const pools: HomeScoringPools = res.pools
-    ? Object.fromEntries(
-        res.pools.map((p) => [
-          p.pool_id,
-          {
-            hasScoringStarted: p.has_scoring_started,
-            totalPicks: p.total_picks ?? null,
-            madePicks: p.made_picks ?? null,
-            hasSubmitted: p.has_submitted ?? null,
-            picksDue: p.picks_due ?? null,
-            isSingleDecision: p.is_single_decision ?? null,
-            league: p.league
-              ? {
-                  leagueMode: p.league.league_mode,
-                  openMatchweek: p.league.open_matchweek,
-                  matchweekCount: p.league.matchweek_count,
-                  showdown: p.league.showdown
-                    ? {
-                        duelPoints: p.league.showdown.duel_points,
-                        won: p.league.showdown.won,
-                        tied: p.league.showdown.tied,
-                        lost: p.league.showdown.lost,
-                        recentDuels: p.league.showdown.recent_duels ?? [],
-                      }
-                    : null,
-                  lms: p.league.lms
-                    ? {
-                        roundsWon: p.league.lms.rounds_won,
-                        roundNumber: p.league.lms.round_number,
-                        clubsUsed: p.league.lms.clubs_used,
-                        clubPool: p.league.lms.club_pool,
-                        survivorsLeft: p.league.lms.survivors_left,
-                        roundEntrants: p.league.lms.round_entrants,
-                        isEliminated: p.league.lms.is_eliminated,
-                      }
-                    : null,
-                  table: p.league.table
-                    ? {
-                        spotOn: p.league.table.spot_on,
-                        clubCount: p.league.table.club_count,
-                        averageOff: p.league.table.average_off,
-                        hasTable: p.league.table.has_table,
-                        isFinal: p.league.table.is_final,
-                      }
-                    : null,
-                }
-              : null,
-          },
-        ]),
-      )
-    : null;
-
-  return { entries: res.entries ?? [], pools };
+export function fetchPoolCards(): Promise<PoolCardsResponse> {
+  return apiFetch<PoolCardsResponse>('/api/me/pool-cards');
 }
 
 // ---------------------------------------------------------------------------

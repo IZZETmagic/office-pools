@@ -48,6 +48,13 @@ export type PoolCardMember = {
   user_id: string
   full_name: string | null
   username: string | null
+  /**
+   * Only when the read was asked for them (`faceAvatars`): the app's card draws
+   * each face from its avatar config, the website's draws initials. Whatever
+   * JSONB the row holds — the app checks it against its own asset bundle.
+   */
+  avatar_build?: unknown
+  avatar_colour?: string | null
 }
 
 /**

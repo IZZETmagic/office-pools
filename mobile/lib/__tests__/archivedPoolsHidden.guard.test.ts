@@ -46,10 +46,20 @@ describe('archived pools stay out of the mobile pool lists', () => {
     // both derived from this one read, so this is the only place the filter
     // has to be — and the only place it can be removed from to break all of
     // them at once.
-    const src = code(join(LIB, 'useHomeData.ts'));
+    //
+    // Since item 9 step 5 that read is `GET /api/me/pool-cards`, so the filter
+    // lives in the route's membership read (lib/pools/appCards.ts) and the
+    // hook must still be reading through it.
+    const hook = code(join(LIB, 'useHomeData.ts'));
     expect(
-      /\.is\(\s*['"]pools\.archived_at['"]\s*,\s*null\s*\)/.test(src),
-      'useHomeData lost its archived filter. Without it an archived pool is ' +
+      /\bfetchPoolCards\(\)/.test(hook),
+      'useHomeData no longer reads its pools from fetchPoolCards — check the ' +
+        'archived filter wherever the pools now come from.',
+    ).toBe(true);
+    const route = code(join(LIB, '..', '..', 'lib', 'pools', 'appCards.ts'));
+    expect(
+      /\.is\(\s*['"]pools\.archived_at['"]\s*,\s*null\s*\)/.test(route),
+      'The app card route lost its archived filter. Without it an archived pool is ' +
         "still status='open' and renders on the home dashboard and the Pools " +
         'tab, and counts toward totalPoints / bestRank.',
     ).toBe(true);

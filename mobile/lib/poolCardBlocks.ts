@@ -201,18 +201,35 @@ function spotOnBlock(t: NonNullable<HomeLeagueFacts['table']>): PoolCardBlock {
 }
 
 /**
+ * Which matchweek the block shows, and what it says under it.
+ *
+ * ⚠ THE WEBSITE'S RULE, WRITTEN OUT AGAIN (`matchweekTile` in
+ * lib/league/matchweekTile.ts — this app cannot import the website's lib/).
+ * lib/__tests__/appMatchweekBlock.parity.test.ts fails if the two disagree.
+ *
+ * IN PLAY WINS. From Friday's first kickoff to Monday night the open matchweek
+ * — what you can still pick — is the week AFTER the one being played, so a card
+ * showing it says the season is a week further on than the football. Ryan,
+ * 2026-08-29: "Why is the premier league in Match week 3?? when teams are only
+ * just playing for the second time right now?"
+ *
  * ⚠ "3 of 38" IS READ, NEVER WRITTEN AS 38. Twenty clubs play 38 rounds; the
  * Bundesliga and Ligue 1 are eighteen clubs and 34.
  */
-function matchweekBlock(L: HomeLeagueFacts): PoolCardBlock {
+export function matchweekBlock(L: HomeLeagueFacts): PoolCardBlock {
+  const inPlay = L.inPlayMatchweek ?? null;
+  if (inPlay !== null) {
+    return { kind: 'stat', label: 'Matchweek', value: String(inPlay), sub: 'in play' };
+  }
+  // Neither in play nor open: every matchweek has been played.
   if (L.openMatchweek == null) {
-    return { kind: 'stat', label: 'Matchweek', value: '—', muted: true };
+    return { kind: 'stat', label: 'Matchweek', value: '—', sub: 'Season over', muted: true };
   }
   return {
     kind: 'stat',
     label: 'Matchweek',
     value: String(L.openMatchweek),
-    sub: L.matchweekCount ? `of ${L.matchweekCount}` : undefined,
+    sub: L.matchweekCount ? `of ${L.matchweekCount}` : 'this week',
   };
 }
 
