@@ -59,7 +59,7 @@ export default async function PoolPage({
   if (!pool) redirect('/dashboard')
 
   const {
-    members, settings, conductData,
+    members: sharedMembers, settings, conductData,
     bonusScores, bpProvisionalScoring, tournamentAwards, entryStats, matchdayMVP,
     matchAccuracy,
   } = shared
@@ -70,6 +70,39 @@ export default async function PoolPage({
   let teams = shared.teams
 
   // ---- PER-USER derivations on top of shared data ------------------------
+  const sharedCurrentMember = membership
+    ? sharedMembers.find((m) => m.member_id === membership.member_id)
+    : undefined
+  const sharedUserEntryIds = (sharedCurrentMember?.entries || []).map((e) => e.entry_id)
+
+  // ⚠ "SAVED 3M AGO" IS READ FRESH, NOT FROM THE SHARED READ (item 9, step 6).
+  // The shared read is cached until the pool CHANGES (migration 209), and a
+  // picks save writes only `predictions_last_saved_at` — which deliberately
+  // doesn't count as a change, or a busy pool at kickoff would be re-read on
+  // nearly every view. It shows in one place, the viewer's own entry, so the
+  // viewer's own save times are read here: one small read by entry id, and new
+  // objects, never a write into the cached ones.
+  const { data: ownSaveRows } = sharedUserEntryIds.length
+    ? await supabase
+        .from('pool_entries')
+        .select('entry_id, predictions_last_saved_at')
+        .in('entry_id', sharedUserEntryIds)
+    : { data: [] as Array<{ entry_id: string; predictions_last_saved_at: string | null }> }
+  const savedAtByEntry = new Map((ownSaveRows ?? []).map((r) => [r.entry_id, r.predictions_last_saved_at]))
+  const members = sharedCurrentMember && savedAtByEntry.size > 0
+    ? sharedMembers.map((m) =>
+        m.member_id !== sharedCurrentMember.member_id
+          ? m
+          : {
+              ...m,
+              entries: (m.entries || []).map((e) =>
+                savedAtByEntry.has(e.entry_id)
+                  ? { ...e, predictions_last_saved_at: savedAtByEntry.get(e.entry_id) ?? null }
+                  : e,
+              ),
+            },
+      )
+    : sharedMembers
   const currentMember = membership
     ? members.find((m) => m.member_id === membership.member_id)
     : undefined

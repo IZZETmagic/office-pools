@@ -40,6 +40,11 @@ import type {
 
 export const POOL_CACHE_TTL_SECONDS = 45
 
+// With a version key (migration 209) the cache refreshes when the pool changes,
+// so the timer is only a backstop for what no trigger sees: the `teams` table,
+// `sync_settings` flags, a pick an admin unlocks after its match. All rare.
+export const POOL_VERSIONED_TTL_SECONDS = 900
+
 // The exact columns behind `PredictionData` — nothing more. `predictions` has 11
 // columns; only these 8 are ever read. Shared so every bulk prediction fetch
 // stays narrow and can't drift back to `select('*')`.
@@ -474,18 +479,40 @@ export async function readEntryStats(
   return out
 }
 
+// The pool's read key (migration 209): "<pool version>.<tournament version>".
+// Triggers raise the pool's version in the same transaction as any write that
+// changes what `getPoolDataUncached` returns, so a new key means new data and
+// an unchanged key means nothing the page shows has changed.
+//
+// ⚠ NULL MEANS "NO KEY", NOT "VERSION 0". If the read fails (or 209 isn't
+// applied), the caller falls back to today's 45-second timer rather than
+// caching under a key that never moves.
+export async function readPoolReadKey(poolId: string): Promise<string | null> {
+  const admin = createAdminClient()
+  const { data, error } = await admin.rpc('pool_read_key', { p_pool_id: poolId })
+  if (error || typeof data !== 'string') {
+    console.warn(`[poolData] pool_read_key unavailable for ${poolId}, using the ${POOL_CACHE_TTL_SECONDS}s timer:`, error?.message)
+    return null
+  }
+  return data
+}
+
 // Per-pool cached wrapper. Built per-call so the cache key AND the invalidation
 // tag are scoped to this poolId (unstable_cache's options.tags is static, so we
-// bake poolId into both keyParts and the tag here). Phase 1b: the scoring sweep
-// calls revalidateTag(`pool-data-${poolId}`) to refresh on score change.
-export function getPoolDataCached(poolId: string): Promise<PoolSharedData> {
+// bake poolId into both keyParts and the tag here). The scoring sweep still
+// calls revalidateTag(`pool-data-${poolId}`); with a read key that is belt and
+// braces, without one it is what refreshes a score change before the timer.
+export function getPoolDataCached(poolId: string, readKey: string | null = null): Promise<PoolSharedData> {
   return unstable_cache(
     // throwOnFetchError=true: never cache a partial/errored result (a thrown
     // error isn't cached — the request just retries). The uncached fallback
     // path keeps the prior swallow-partial behaviour (default false).
     () => getPoolDataUncached(poolId, true),
-    ['pool-shared-data', poolId],
-    { tags: [poolCacheTag(poolId)], revalidate: POOL_CACHE_TTL_SECONDS },
+    readKey ? ['pool-shared-data', poolId, readKey] : ['pool-shared-data', poolId],
+    {
+      tags: [poolCacheTag(poolId)],
+      revalidate: readKey ? POOL_VERSIONED_TTL_SECONDS : POOL_CACHE_TTL_SECONDS,
+    },
   )()
 }
 
@@ -502,7 +529,9 @@ export async function isPoolCacheEnabled(): Promise<boolean> {
 }
 
 export async function getPoolData(poolId: string): Promise<PoolSharedData> {
-  return (await isPoolCacheEnabled()) ? getPoolDataCached(poolId) : getPoolDataUncached(poolId)
+  // Both are tiny indexed reads; side by side so the key costs no extra wait.
+  const [enabled, readKey] = await Promise.all([isPoolCacheEnabled(), readPoolReadKey(poolId)])
+  return enabled ? getPoolDataCached(poolId, readKey) : getPoolDataUncached(poolId)
 }
 
 // ============================================================================
