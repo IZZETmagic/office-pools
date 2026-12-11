@@ -176,8 +176,9 @@ export async function fetchAllPages<T>(
 export async function getPoolDataUncached(poolId: string, throwOnFetchError = false): Promise<PoolSharedData> {
   const admin = createAdminClient()
 
-  // Pool, members(+users+entries), settings, teams — small, pool-wide.
-  const [poolRes, membersRes, settingsRes, teamsRes] = await Promise.all([
+  // Pool, members(+users+entries), settings — small, pool-wide. Teams wait for
+  // the pool row, because a league pool doesn't need them (see `isLeague` below).
+  const [poolRes, membersRes, settingsRes] = await Promise.all([
     admin.from('pools').select('*').eq('pool_id', poolId).single(),
     admin
       .from('pool_members')
@@ -208,11 +209,6 @@ export async function getPoolDataUncached(poolId: string, throwOnFetchError = fa
       // still exist and come back in full on restore — see lib/entries/retire.ts.
       .is('pool_entries.retired_at', null),
     admin.from('pool_settings').select('*').eq('pool_id', poolId).single(),
-    admin
-      .from('teams')
-      .select('team_id, country_name, country_code, group_letter, fifa_ranking_points, flag_url')
-      .order('group_letter', { ascending: true })
-      .order('fifa_ranking_points', { ascending: false }),
   ])
 
   const pool = poolRes.data as PoolData | null
@@ -234,13 +230,34 @@ export async function getPoolDataUncached(poolId: string, throwOnFetchError = fa
   // rendered zero fixtures at HTTP 200 — cached for 45s on top. A pool with no
   // fixtures is never a legitimate result of this query, so it must not be
   // reachable by silence.
-  const { data: matchesRaw, error: matchesErr } = await admin
-    .from('matches')
-    .select(
-      `${MATCH_COLUMNS}, home_team:teams!matches_home_team_id_fkey(country_name, country_code, flag_url), away_team:teams!matches_away_team_id_fkey(country_name, country_code, flag_url)`,
-    )
-    .eq('tournament_id', pool.tournament_id)
-    .order('match_number', { ascending: true })
+  //
+  // ⚠ A LEAGUE POOL SKIPS THE WORLD CUP READS (item 9, step 6). Its fixtures,
+  // teams and table come from the league season (`page.tsx` replaces `matches`
+  // and `teams` with the season view), and its tournament row has no matches,
+  // no conduct, no podium and no per-match accuracy. Until this, every league
+  // pool open still read the whole `teams` table, an empty fixture list, the
+  // accuracy RPC, the bracket flag and the podium, then threw all of it away.
+  // Same test as `page.tsx` and `PoolDetail`: a league pool carries
+  // `league_season_id` (all 21 do, and only they do, checked 2026-12-11).
+  const isLeague = pool.league_season_id != null
+  const [teamsRes, matchesRes] = isLeague
+    ? [null, null]
+    : await Promise.all([
+        admin
+          .from('teams')
+          .select('team_id, country_name, country_code, group_letter, fifa_ranking_points, flag_url')
+          .order('group_letter', { ascending: true })
+          .order('fifa_ranking_points', { ascending: false }),
+        admin
+          .from('matches')
+          .select(
+            `${MATCH_COLUMNS}, home_team:teams!matches_home_team_id_fkey(country_name, country_code, flag_url), away_team:teams!matches_away_team_id_fkey(country_name, country_code, flag_url)`,
+          )
+          .eq('tournament_id', pool.tournament_id)
+          .order('match_number', { ascending: true }),
+      ])
+  const matchesRaw = matchesRes?.data ?? null
+  const matchesErr = matchesRes?.error ?? null
   if (matchesErr) {
     if (throwOnFetchError) throw new Error(`getPoolData matches select failed: ${matchesErr.message}`)
     console.error('[poolData] matches select failed — the pool will render no fixtures:', matchesErr.message)
@@ -268,7 +285,7 @@ export async function getPoolDataUncached(poolId: string, throwOnFetchError = fa
   })
 
   const settings = settingsRes.data as SettingsData | null
-  const teams = (teamsRes.data || []) as TeamData[]
+  const teams = (teamsRes?.data || []) as TeamData[]
   const allEntryIds = members.flatMap((m) => m.entries || []).map((e) => e.entry_id)
 
   // Scoring read source (prod columns by default, or the shadow engine for pools
@@ -304,66 +321,13 @@ export async function getPoolDataUncached(poolId: string, throwOnFetchError = fa
     }
   }
 
-  // ⚠ A LEAGUE POOL RANKS ITSELF, and until now nothing carried that rank to
-  // the leaderboard.
-  //
-  // `readEntryScoring` above reads the World-Cup scoring columns, and a league
-  // entry has none of them — `pool_entries.current_rank` is NULL for every one.
-  // `LeaderboardTab` sorts on `current_rank` and falls back to `total_points`
-  // when it is missing, so a league pool was ordered by raw points while the
-  // correct rank sat unread in `league_entry_totals`.
-  //
-  // For three of the four modes the fallback happened to agree, which is why it
-  // survived: those modes leave `duel_points` at 0, so ordering by points alone
-  // matches the engine. SHOWDOWN is where they part — the first time a duel
-  // settles, the Leaderboard tab and the Duel tab name different people as
-  // winning the same pool, with nothing on screen saying which is right. Found
-  // 2026-08-31, hours before MW2 settled.
-  //
-  // ⚠ THE CASCADE DESCRIBED HERE CHANGED IN MIGRATION 121. This comment used to
-  // say `league_finalize_ranks` "leads on duel_points" — that was the 084/087
-  // cascade. 121 replaced it with `(t.total_points + t.duel_points) DESC,
-  // t.total_points DESC`: the two currencies are ADDED, not ranked one before
-  // the other. `duelPoints.guard.test.ts` pins that ORDER BY.
-  //
-  // It also restores the RANK ARROWS, which need `previous_rank` and had none.
-  //
-  // ⚠ ADMIN, and it must stay admin: `league_entry_totals` is deny-all
-  // (migration 050). A user-scoped read here returns zero rows and NO ERROR,
-  // which would leave every rank null again and look exactly like this bug.
-  // `denyAllTables.guard.test.ts` covers the call site.
-  //
-  // ⚠ NOT FOR LAST MAN STANDING (item 9, step 3). That mode has no rank: the
-  // engine still writes `final_rank` for every entry, but it orders survivors by
-  // entry id, and a pool card or Banter showing "#1" would announce a winner the
-  // game hasn't named. `readEntryScoring` already nulls it for LMS ("null in
-  // that mode, in every caller"); this block then copied it straight back from
-  // the same table, so the admin member list, the Banter sidebar's leaderboard,
-  // member levels and "Drop Standings" all ranked LMS players. Leaving it null
-  // here keeps every one of them rankless.
-  if (pool.league_season_id && pool.league_mode !== 'last_man_standing') {
-    const leagueRanks = await safeRead(
-      fetchAllPages<{ entry_id: string; final_rank: number | null; previous_final_rank: number | null }>(
-        'league_entry_totals',
-        (from, to) =>
-          admin
-            .from('league_entry_totals')
-            .select('entry_id, final_rank, previous_final_rank')
-            .eq('pool_id', poolId)
-            .range(from, to),
-      ),
-      [],
-    )
-    const rankByEntry = new Map(leagueRanks.map((r) => [r.entry_id, r]))
-    for (const m of members) {
-      for (const e of (m.entries || [])) {
-        const r = rankByEntry.get(e.entry_id)
-        if (!r) continue
-        e.current_rank = r.final_rank
-        e.previous_rank = r.previous_final_rank
-      }
-    }
-  }
+  // ⚠ A LEAGUE POOL'S RANK COMES FROM `readEntryScoring` ABOVE, and only from
+  // there (item 9, step 6). Its league arm reads `final_rank` and
+  // `previous_final_rank` off `league_entry_totals` (admin: that table is
+  // deny-all, migration 050) and leaves both null in Last Man Standing, which
+  // has no rank. This file used to read the same table a SECOND time to put the
+  // ranks back, which is how a Last Man Standing rank leaked (item 9, step 3).
+  // `lmsHasNoStandings.guard.test.ts` holds that the second read stays gone.
 
   // match_conduct — scoped to this tournament's matches (was an UNFILTERED
   // whole-table pull in page.tsx; SCALE_PLAN §3 0.4). Derive match ids locally.
@@ -431,31 +395,35 @@ export async function getPoolDataUncached(poolId: string, throwOnFetchError = fa
 
   // Per-match pool accuracy — counted in the database (migration 038). ~104 tiny
   // rows; the alternative was every prediction in the pool, in the browser.
-  const { data: accuracyRows } = await admin.rpc('pool_match_prediction_accuracy', {
-    p_pool_id: poolId,
-  })
+  const { data: accuracyRows } = isLeague
+    ? { data: null }
+    : await admin.rpc('pool_match_prediction_accuracy', { p_pool_id: poolId })
   const matchAccuracy = (accuracyRows ?? []) as MatchAccuracyData[]
 
   // (Bracket all-entries data is fetched per-viewer in page.tsx — see note on
   // PoolSharedData above. It is per-VIEWER, not shared, so it is not cached.)
 
   // Provisional bracket scoring kill-switch (pool-wide flag).
-  const { data: bpProvisionalRow } = await admin
-    .from('sync_settings')
-    .select('setting_value')
-    .eq('setting_key', 'bp_provisional_scoring')
-    .maybeSingle()
+  const { data: bpProvisionalRow } = isLeague
+    ? { data: null }
+    : await admin
+        .from('sync_settings')
+        .select('setting_value')
+        .eq('setting_key', 'bp_provisional_scoring')
+        .maybeSingle()
   const bpProvisionalScoring =
     bpProvisionalRow?.setting_value === true || bpProvisionalRow?.setting_value === 'true'
 
   // Final podium (champion/runner-up/third). Populated manually at tournament end;
   // null until then. Names/flags resolved from the already-loaded teams list so we
   // avoid extra joins and FK-hint coupling.
-  const { data: awardsRow } = await admin
-    .from('tournament_awards')
-    .select('champion_team_id, runner_up_team_id, third_place_team_id')
-    .eq('tournament_id', pool.tournament_id)
-    .maybeSingle()
+  const { data: awardsRow } = isLeague
+    ? { data: null }
+    : await admin
+        .from('tournament_awards')
+        .select('champion_team_id, runner_up_team_id, third_place_team_id')
+        .eq('tournament_id', pool.tournament_id)
+        .maybeSingle()
   const teamById = new Map(teams.map((t) => [t.team_id, t]))
   const toPodiumTeam = (id: string | null | undefined) => {
     if (!id) return null

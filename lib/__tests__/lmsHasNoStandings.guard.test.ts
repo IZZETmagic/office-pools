@@ -36,10 +36,12 @@ describe('hasStandings', () => {
 describe('the website pool read leaves an LMS rank null', () => {
   const POOL_DATA = read('lib', 'poolData.ts')
 
-  it('skips the league rank restore for Last Man Standing', () => {
-    expect(POOL_DATA).toMatch(
-      /if \(pool\.league_season_id && pool\.league_mode !== 'last_man_standing'\) \{\s+const leagueRanks = await safeRead\(/,
-    )
+  // Step 3 skipped the restore for LMS; step 6 removed it. `readEntryScoring`'s
+  // league arm is the one place a league rank is read, so a second read of
+  // `league_entry_totals` here could only ever put an LMS rank back.
+  it('has no second league rank read to put an LMS rank back', () => {
+    expect(POOL_DATA).not.toMatch(/from\(\s*'league_entry_totals'\s*\)/)
+    expect(POOL_DATA).not.toMatch(/leagueRanks/)
   })
 
   it('and the scoring read still nulls it too', () => {
