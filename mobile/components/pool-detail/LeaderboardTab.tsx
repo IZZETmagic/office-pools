@@ -87,9 +87,10 @@ export function LeaderboardTab({
   // rather than storing zeros), so for a league pool every one of them rendered
   // a confident zero over the top of scores it never read.
   //
-  // ⚠ Showdown still falls through on purpose: it is wrong for it too, but it is
-  // the wrongness that is already shipped, and guessing at what a duel row should
-  // say is worse than its own pass. Pick'em no longer does — see below.
+  // Showdown never reaches this component: `app/pool/[id].tsx` gives it its own
+  // board (`ShowdownLeaderboard`), which splits picks from duels. A Showdown pool
+  // that did arrive here would get the empty state, not awards: the route sends
+  // none for any league pool (lib/pools/awards.ts, item 9 step 7).
   //
   // Last Man Standing needed its own list for a reason the other modes do not
   // share — it has no points at all, so a score column is a column of zeros by

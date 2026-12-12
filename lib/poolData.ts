@@ -216,6 +216,22 @@ export async function getPoolDataUncached(poolId: string, throwOnFetchError = fa
     admin.from('pool_settings').select('*').eq('pool_id', poolId).single(),
   ])
 
+  // ⚠ A FAILED READ IS NOT AN EMPTY POOL (item 9, step 7). These two errors were
+  // discarded, so a failed members read came back as a pool with nobody in it,
+  // and a failed pool read as "no such pool". On the cached path that answer is
+  // now kept until the pool next changes (migration 209), not for 45 s, and the
+  // app's leaderboard reads it too. So the cached path throws, which caches
+  // nothing and lets the next request retry. PGRST116 is `.single()` finding no
+  // row: a pool that really is gone, which stays an empty shell.
+  if (poolRes.error && poolRes.error.code !== 'PGRST116') {
+    if (throwOnFetchError) throw new Error(`getPoolData pool select failed: ${poolRes.error.message}`)
+    console.error('[poolData] pool select failed:', poolRes.error.message)
+  }
+  if (membersRes.error) {
+    if (throwOnFetchError) throw new Error(`getPoolData members select failed: ${membersRes.error.message}`)
+    console.error('[poolData] members select failed — the pool will render with no members:', membersRes.error.message)
+  }
+
   const pool = poolRes.data as PoolData | null
   if (!pool) {
     // Caller (page.tsx) handles the redirect; return an empty shell.

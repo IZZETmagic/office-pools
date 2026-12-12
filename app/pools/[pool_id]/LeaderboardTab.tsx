@@ -16,6 +16,7 @@ import type { PredictionMap, MatchConductData, Team, GroupStanding, ScoreEntry }
 import type { PoolSettings } from './results/points'
 import { formatNumber } from '@/lib/format'
 import { getLevelName } from '@/lib/levelNames'
+import { computePoolAwards, poolHasAwards, type PoolSuperlativeType } from '@/lib/pools/awards'
 
 type LeaderboardTabProps = {
   members: MemberData[]
@@ -755,45 +756,46 @@ export function LeaderboardTab({
   // the spotlight card cannot disagree about what an award looks like.
   type PoolAward = { type: string; label: string; entryId: string }
 
-  const poolAwards = useMemo(() => {
-    const awards: PoolAward[] = []
-    if (isBracketPicker || sorted.length === 0) return awards
-
-    // MVP — 1st place
-    awards.push({ type: 'mvp', label: 'MVP', entryId: sorted[0].entry_id })
-
-    // Contrarian King — most contrarian wins
-    let bestContrarian: { entryId: string; count: number } | null = null
-    let bestCrowdFollower: { entryId: string; pct: number } | null = null
-    let bestHotStreak: { entryId: string; length: number } | null = null
-    let bestColdStreak: { entryId: string; length: number } | null = null
-
-    for (const [entryId, stats] of entryStatsMap) {
-      if (stats.contrarianWins > 0 && (!bestContrarian || stats.contrarianWins > bestContrarian.count)) {
-        bestContrarian = { entryId, count: stats.contrarianWins }
-      }
-      if (stats.crowdAgreementPct > 0 && (!bestCrowdFollower || stats.crowdAgreementPct > bestCrowdFollower.pct)) {
-        bestCrowdFollower = { entryId, pct: stats.crowdAgreementPct }
-      }
-      if (stats.currentStreak.type === 'hot' && stats.currentStreak.length >= 3) {
-        if (!bestHotStreak || stats.currentStreak.length > bestHotStreak.length) {
-          bestHotStreak = { entryId, length: stats.currentStreak.length }
+  /**
+   * Awards and superlatives, by the ONE set of rules the app's leaderboard
+   * route also runs (lib/pools/awards.ts, item 9 step 7, Ryan's choice of
+   * 2026-12-12). Until then this file had its own copy: ties went to whatever
+   * order the stats rows arrived in, Crowd Follower's chip had no minimum,
+   * Sharpshooter had no chip, and two card captions said things that were not
+   * true. The phone and this page could name different winners.
+   *
+   * ⚠ Worked out HERE, in the browser, on purpose: `sorted` and `entryStats`
+   * take live ranks and stats mid-match (PoolDetail merges `/live` and the
+   * leaderboard broadcast), and awards computed once on the server would lag
+   * behind the rows they sit on.
+   */
+  const awardResults = useMemo(() => {
+    if (!poolHasAwards({ predictionMode, isLeague })) return { awards: [], superlatives: [] }
+    return computePoolAwards(
+      sorted.map((e) => {
+        const s = entryStatsMap.get(e.entry_id)
+        return {
+          entry_id: e.entry_id,
+          current_rank: e.current_rank ?? null,
+          previous_rank: e.previous_rank ?? null,
+          stats: s
+            ? {
+                contrarian_wins: s.contrarianWins,
+                crowd_agreement_pct: s.crowdAgreementPct,
+                total_completed: s.totalCompleted,
+                exact_count: s.exactCount,
+                current_streak: s.currentStreak,
+              }
+            : null,
         }
-      }
-      if (stats.currentStreak.type === 'cold' && stats.currentStreak.length >= 3) {
-        if (!bestColdStreak || stats.currentStreak.length > bestColdStreak.length) {
-          bestColdStreak = { entryId, length: stats.currentStreak.length }
-        }
-      }
-    }
+      }),
+    )
+  }, [sorted, entryStatsMap, predictionMode, isLeague])
 
-    if (bestContrarian) awards.push({ type: 'contrarian', label: 'Contrarian King', entryId: bestContrarian.entryId })
-    if (bestCrowdFollower) awards.push({ type: 'crowd', label: 'Crowd Follower', entryId: bestCrowdFollower.entryId })
-    if (bestHotStreak) awards.push({ type: 'hot', label: `On Fire (${bestHotStreak.length})`, entryId: bestHotStreak.entryId })
-    if (bestColdStreak) awards.push({ type: 'cold', label: `Ice Cold (${bestColdStreak.length})`, entryId: bestColdStreak.entryId })
-
-    return awards
-  }, [sorted, entryStatsMap, isBracketPicker])
+  const poolAwards: PoolAward[] = useMemo(
+    () => awardResults.awards.map((a) => ({ type: a.type, label: a.label, entryId: a.entry_id })),
+    [awardResults],
+  )
 
   // Build a quick lookup: entryId → awards for that entry
   const awardsByEntry = useMemo(() => {
@@ -859,168 +861,37 @@ export function LeaderboardTab({
     titleColorClass: string
   }
 
-  const poolSuperlatives = useMemo(() => {
-    const superlatives: Superlative[] = []
-    if (isBracketPicker || sorted.length === 0 || entryStatsMap.size === 0) return superlatives
+  // The card colours, by type. What each card SAYS comes from the shared rules.
+  const SUPERLATIVE_STYLE: Record<PoolSuperlativeType, { bgClass: string; titleColorClass: string }> = {
+    hot: { bgClass: 'bg-warning-50 dark:bg-warning-500/10', titleColorClass: 'text-warning-800' },
+    cold: { bgClass: 'bg-primary-50 dark:bg-primary-500/10', titleColorClass: 'text-primary-800' },
+    contrarian: { bgClass: 'bg-primary-600/8', titleColorClass: 'text-primary-700' },
+    crowd: { bgClass: 'bg-primary-50 dark:bg-primary-500/10', titleColorClass: 'text-primary-800' },
+    sharpshooter: { bgClass: 'bg-danger-50 dark:bg-danger-500/10', titleColorClass: 'text-danger-800' },
+    climber: { bgClass: 'bg-success-50 dark:bg-success-500/10', titleColorClass: 'text-success-900' },
+    faller: { bgClass: 'bg-danger-50 dark:bg-danger-500/10', titleColorClass: 'text-danger-800' },
+  }
 
+  const poolSuperlatives = useMemo(() => {
+    const byId = new Map(sorted.map((e) => [e.entry_id, e]))
+    // This page's own naming rule, the one its rows use.
     const getName = (entry: LeaderboardEntry) =>
       isMultiEntry ? (entry.entry_name || `Entry ${entry.entry_number}`) : (entry.users?.full_name || entry.users?.username || 'Unknown')
 
-    // Hottest Right Now — longest current hot streak
-    let hottestEntry: LeaderboardEntry | null = null
-    let hottestLength = 0
-    for (const entry of sorted) {
-      const stats = entryStatsMap.get(entry.entry_id)
-      if (stats && stats.currentStreak.type === 'hot' && stats.currentStreak.length > hottestLength) {
-        hottestLength = stats.currentStreak.length
-        hottestEntry = entry
-      }
-    }
-    if (hottestEntry && hottestLength >= 2) {
+    const superlatives: Superlative[] = []
+    for (const s of awardResults.superlatives) {
+      const entry = byId.get(s.entry_id)
+      if (!entry) continue
       superlatives.push({
-        type: 'hot', title: 'Hottest Right Now',
-        name: getName(hottestEntry),
-        detail: `${hottestLength}-match win streak`,
-        bgClass: 'bg-warning-50 dark:bg-warning-500/10',
-        titleColorClass: 'text-warning-800',
+        type: s.type,
+        title: s.title,
+        name: getName(entry),
+        detail: s.detail,
+        ...SUPERLATIVE_STYLE[s.type],
       })
     }
-
-    // Ice Cold — longest current cold streak
-    let coldestEntry: LeaderboardEntry | null = null
-    let coldestLength = 0
-    for (const entry of sorted) {
-      const stats = entryStatsMap.get(entry.entry_id)
-      if (stats && stats.currentStreak.type === 'cold' && stats.currentStreak.length > coldestLength) {
-        coldestLength = stats.currentStreak.length
-        coldestEntry = entry
-      }
-    }
-    if (coldestEntry && coldestLength >= 2) {
-      superlatives.push({
-        type: 'cold', title: 'Ice Cold',
-        name: getName(coldestEntry),
-        detail: `${coldestLength} misses in last ${Math.min(5, coldestLength + 2)}`,
-        bgClass: 'bg-primary-50 dark:bg-primary-500/10',
-        titleColorClass: 'text-primary-800',
-      })
-    }
-
-    // Contrarian King — most contrarian wins
-    let bestContrarianEntry: LeaderboardEntry | null = null
-    let bestContrarianCount = 0
-    let bestContrarianTotal = 0
-    for (const entry of sorted) {
-      const stats = entryStatsMap.get(entry.entry_id)
-      if (stats && stats.contrarianWins > bestContrarianCount) {
-        bestContrarianCount = stats.contrarianWins
-        bestContrarianEntry = entry
-        bestContrarianTotal = stats.totalCompleted
-      }
-    }
-    if (bestContrarianEntry && bestContrarianCount > 0) {
-      const pct = bestContrarianTotal > 0 ? Math.round((bestContrarianCount / bestContrarianTotal) * 100) : 0
-      superlatives.push({
-        type: 'contrarian', title: 'Contrarian King',
-        name: getName(bestContrarianEntry),
-        detail: `${pct}% picks against consensus`,
-        bgClass: 'bg-primary-600/8',
-        titleColorClass: 'text-primary-700',
-      })
-    }
-
-    // Crowd Follower — highest crowd agreement %
-    let bestCrowdEntry: LeaderboardEntry | null = null
-    let bestCrowdPct = 0
-    for (const entry of sorted) {
-      const stats = entryStatsMap.get(entry.entry_id)
-      if (stats && stats.crowdAgreementPct > bestCrowdPct && stats.totalCompleted >= 3) {
-        bestCrowdPct = stats.crowdAgreementPct
-        bestCrowdEntry = entry
-      }
-    }
-    if (bestCrowdEntry && bestCrowdPct > 0) {
-      superlatives.push({
-        type: 'crowd', title: 'Crowd Follower',
-        name: getName(bestCrowdEntry),
-        detail: `${Math.round(bestCrowdPct)}% consensus picks`,
-        bgClass: 'bg-primary-50 dark:bg-primary-500/10',
-        titleColorClass: 'text-primary-800',
-      })
-    }
-
-    // Sharpshooter — most exact scores
-    let bestExactEntry: LeaderboardEntry | null = null
-    let bestExactCount = 0
-    for (const entry of sorted) {
-      const stats = entryStatsMap.get(entry.entry_id)
-      if (stats && stats.exactCount > bestExactCount) {
-        bestExactCount = stats.exactCount
-        bestExactEntry = entry
-      }
-    }
-    if (bestExactEntry && bestExactCount > 0) {
-      superlatives.push({
-        type: 'sharpshooter', title: 'Sharpshooter',
-        name: getName(bestExactEntry),
-        detail: `${bestExactCount} exact scores (pool best)`,
-        bgClass: 'bg-danger-50 dark:bg-danger-500/10',
-        titleColorClass: 'text-danger-800',
-      })
-    }
-
-    // Biggest Climber — largest positive rank delta (using server-computed ranks for ties)
-    let climberEntry: LeaderboardEntry | null = null
-    let climberDelta = 0
-    for (let i = 0; i < sorted.length; i++) {
-      const entry = sorted[i]
-      const curr = entry.current_rank
-      const prev = entry.previous_rank
-      if (prev !== null && prev !== undefined && curr !== null && curr !== undefined) {
-        const delta = prev - curr
-        if (delta > climberDelta) {
-          climberDelta = delta
-          climberEntry = entry
-        }
-      }
-    }
-    if (climberEntry && climberDelta > 0) {
-      superlatives.push({
-        type: 'climber', title: 'Biggest Climber',
-        name: getName(climberEntry),
-        detail: `Up ${climberDelta} places this matchday`,
-        bgClass: 'bg-success-50 dark:bg-success-500/10',
-        titleColorClass: 'text-success-900',
-      })
-    }
-
-    // Biggest Faller — largest negative rank delta (using server-computed ranks for ties)
-    let fallerEntry: LeaderboardEntry | null = null
-    let fallerDelta = 0
-    for (let i = 0; i < sorted.length; i++) {
-      const entry = sorted[i]
-      const curr = entry.current_rank
-      const prev = entry.previous_rank
-      if (prev !== null && prev !== undefined && curr !== null && curr !== undefined) {
-        const delta = prev - curr // negative means fell
-        if (delta < fallerDelta) {
-          fallerDelta = delta
-          fallerEntry = entry
-        }
-      }
-    }
-    if (fallerEntry && fallerDelta < 0) {
-      superlatives.push({
-        type: 'faller', title: 'Biggest Faller',
-        name: getName(fallerEntry),
-        detail: `Down ${Math.abs(fallerDelta)} places this matchday`,
-        bgClass: 'bg-danger-50 dark:bg-danger-500/10',
-        titleColorClass: 'text-danger-800',
-      })
-    }
-
     return superlatives
-  }, [sorted, entryStatsMap, isBracketPicker, isMultiEntry])
+  }, [awardResults, sorted, isMultiEntry])
 
   // =============================================
   // STATE
@@ -1591,6 +1462,7 @@ export function LeaderboardTab({
               { type: 'cold', label: 'Cold Streak', tint: 'text-primary-500' },
               { type: 'contrarian', label: 'Contrarian King', tint: 'text-primary-700' },
               { type: 'crowd', label: 'Crowd Follower', tint: 'text-primary-500' },
+              { type: 'sharpshooter', label: 'Sharpshooter', tint: 'text-muted' },
             ] as const).map(k => (
               <span key={k.type} className="inline-flex items-center gap-1 text-[10px] sm:text-xs text-muted">
                 <span className={k.tint}>

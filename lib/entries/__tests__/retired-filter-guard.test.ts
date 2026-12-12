@@ -106,10 +106,6 @@ describe('a retired entry is not scored, ranked, counted or billed', () => {
   const read = (p: string) => readFileSync(resolve(process.cwd(), p), 'utf8')
 
   const sites: Array<[string, string]> = [
-    // RANKED + awarded. This is the phone's leaderboard; poolData.ts covers the
-    // web page only. MVP is `leaderboard[0]`, so the filter also decides the
-    // trophy — a member who led when they retired was winning the pool's MVP.
-    ['app/api/pools/[pool_id]/leaderboard/route.ts', 'the mobile leaderboard and its trophies'],
     // SCORED + RANKED. Migration 057 gave the league engine this predicate;
     // this is the World Cup half, which wrote current_rank to retirees and left
     // a permanent 1, 2, 4, 5 gap on a board that hides them.
@@ -132,6 +128,16 @@ describe('a retired entry is not scored, ranked, counted or billed', () => {
 
   it.each(sites)('%s still filters retired entries (%s)', (path) => {
     expect(read(path)).toMatch(/retired_at/)
+  })
+
+  it("the phone's leaderboard takes its entries from the filtered pool read, not its own", () => {
+    // RANKED + awarded. MVP is the first row, so the filter also decides the
+    // trophy: a member who led when they retired was winning the pool's MVP.
+    // Since item 9 step 7 this route reads `getPoolData` (poolData.ts, filtered
+    // above) for a World Cup pool. A read of its own would need its own filter.
+    const route = read('app/api/pools/[pool_id]/leaderboard/route.ts')
+    expect(route).toMatch(/getPoolData\(pool_id\)/)
+    expect(route).not.toMatch(/\.from\('pool_entries'\)/)
   })
 
   it('auto-submit filters every entry READ, and its write inherits that', () => {

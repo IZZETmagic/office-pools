@@ -34,7 +34,13 @@ describe('the World Cup leaderboard route reads what it uses', () => {
     expect(ROUTE).not.toMatch(/\.from\('pool_settings'\)/)
   })
 
-  it('still reads matches and members together', () => {
-    expect(ROUTE).toMatch(/const \[\s+\{ data: matches \},\s+\{ data: poolMembers \},\s+\] = await Promise\.all/)
+  // Item 9, step 7: the route's own fixture, member, entry, scoring and stats
+  // reads are gone. A World Cup pool reads the website's cached pool read
+  // instead, which only touches the database when the pool has changed.
+  it('reads the shared pool read rather than its own tables', () => {
+    expect(ROUTE).toMatch(/shared = await getPoolData\(pool_id\)/)
+    expect(ROUTE).not.toMatch(/\.from\('matches'\)/)
+    expect(ROUTE).not.toMatch(/\.from\('pool_entries'\)/)
+    expect(ROUTE).not.toMatch(/readEntryScoring|readEntryStats|readMatchScoresNarrow/)
   })
 })
