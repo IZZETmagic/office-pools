@@ -62,8 +62,10 @@ export default function ProfileScreen() {
   const theme = useTheme();
   const { data, refresh } = useHomeData();
   const trophies = useTrophies();
-  const podium = usePodium();
   const { rows: archived, loading: archivedLoading } = useArchivedPools();
+  // Given this screen's archived list rather than reading its own: the hub
+  // used to read the archived pools twice.
+  const podium = usePodium(archived);
   const { data: myCrews } = useMyCrews();
   // Non-null while this phone has notifications off (lib/pushAsk.ts).
   const { mode: pushOffMode } = usePushAsk();
@@ -77,7 +79,12 @@ export default function ProfileScreen() {
   const createJoinSheetRef = useRef<PoolCreateJoinSheetHandle | null>(null);
   const joinPoolSheetRef = useRef<JoinPoolSheetHandle | null>(null);
 
-  const pools = useMemo(() => data?.pools ?? [], [data?.pools]);
+  // ⚠ NON-ARCHIVED POOLS, FINISHED ONES INCLUDED (Ryan, 2026-12-13: "All
+  // non-archived"), the same set the website Profile counts. `data.pools` is
+  // the active-only view, which left out every finished World Cup pool, so the
+  // two Profiles disagreed. `allPools` never holds an archived pool: the card
+  // route (`/api/me/pool-cards`) drops them on the server.
+  const pools = useMemo(() => data?.allPools ?? [], [data?.allPools]);
   const totalPredictions = useMemo(
     () => pools.reduce((s, p) => s + (p.accuracyStats?.totalCompleted ?? p.predictionsCompleted), 0),
     [pools],

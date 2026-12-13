@@ -30,6 +30,7 @@ import { useHomeData } from '@/lib/HomeDataProvider';
 import { ordinal } from '@/lib/ordinal';
 import { badgeSource, formatBadgeName, type BadgeTally, type Podium } from '@/lib/profileHub';
 import { useManualRefresh } from '@/lib/useManualRefresh';
+import { useArchivedPools } from '@/lib/useArchivedPools';
 import { usePodium } from '@/lib/usePodium';
 import { useTrophies } from '@/lib/useTrophies';
 import { Pressable } from '@/components/ui';
@@ -40,7 +41,8 @@ export default function TrophyRoomScreen() {
   const insets = useSafeAreaInsets();
   const { refresh: refreshHome } = useHomeData();
   const { badges, total, error, refresh } = useTrophies();
-  const podium = usePodium();
+  const { rows: archived } = useArchivedPools();
+  const podium = usePodium(archived);
   const [openId, setOpenId] = useState<string | null>(null);
   const { refreshing, onRefresh } = useManualRefresh(() => Promise.all([refresh(), refreshHome()]));
 

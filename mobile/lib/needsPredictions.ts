@@ -129,7 +129,7 @@ export function isWaitingForPicks(p: PicksAsked): boolean {
 export type ProgressiveRoundsInput = {
   /** The pools to answer for. A pool absent from the result was never asked. */
   progressivePoolIds: readonly string[];
-  /** Pool id → the entry the card speaks for. See lib/bestEntry.ts. */
+  /** Pool id → the entry the card speaks for, chosen on the server (lib/bestEntry.ts at the repo root). */
   bestEntryByPool: Readonly<Record<string, string>>;
   /** `pool_round_states` rows already filtered to `state = 'open'`. */
   openRounds: readonly { pool_id: string; round_key: string }[];
