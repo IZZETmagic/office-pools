@@ -23,6 +23,7 @@ import { getFormDotClass } from '@/lib/design/formDots'
 import { formatNumber } from '@/lib/format'
 import { MyCrewsTab } from '@/components/crews/MyCrewsTab'
 import type { MemberNotice } from '@/lib/notifications/registry'
+import type { ProfilePool as ProfilePoolData, ProfilePrediction } from '@/lib/profile/profileRead'
 
 // =====================
 // TYPES
@@ -42,60 +43,17 @@ type Profile = {
   avatar_build?: unknown
 }
 
-type PoolMembership = {
-  member_id: string
-  pool_id: string
-  pool_name: string
-  prediction_mode: string
-  role: string
-  total_points: number
-  current_rank: number | null
-  has_submitted_predictions: boolean
-  joined_at: string
-  prediction_count: number
-  entry_id: string | null
-}
-
-type Prediction = {
-  prediction_id: string
-  entry_id: string
-  match_id: string
-  predicted_home_score: number
-  predicted_away_score: number
-  predicted_home_team_name?: string | null
-  predicted_away_team_name?: string | null
-  matches: {
-    match_id: string
-    match_number: number
-    stage: string
-    group_letter: string | null
-    match_date: string
-    status: string
-    home_score_ft: number | null
-    away_score_ft: number | null
-    home_team_placeholder: string | null
-    away_team_placeholder: string | null
-    home_team: { country_name: string } | null
-    away_team: { country_name: string } | null
-  }
-}
+// The pool rows and history come from lib/profile/profileRead.ts (item 9,
+// step 8): each pool as its card describes it, history from stored scores.
+type ProfilePool = ProfilePoolData
+type Prediction = ProfilePrediction
 
 type Tab = 'statistics' | 'achievements' | 'crews' | 'predictions' | 'archived' | 'account'
 
-type PlayerScoreEntry = {
-  match_points: number
-  bonus_points: number
-  total_points: number
-}
-
 type ProfilePageProps = {
   profile: Profile
-  poolMemberships: PoolMembership[]
-  memberCounts: Record<string, number>
+  pools: ProfilePool[]
   predictions: Prediction[]
-  totalMatchCount: number
-  poolSettingsMap: Record<string, any>
-  playerScoresMap: Record<string, PlayerScoreEntry>
   matchScoresMap: Record<string, { score_type: string; total_points: number }>
 }
 
@@ -140,12 +98,6 @@ function formatStage(stage: string): string {
     finals: 'Final',
   }
   return map[stage] ?? stage
-}
-
-function getMatchWinner(homeScore: number, awayScore: number): 'home' | 'away' | 'draw' {
-  if (homeScore > awayScore) return 'home'
-  if (awayScore > homeScore) return 'away'
-  return 'draw'
 }
 
 // =====================
@@ -213,12 +165,8 @@ const TAB_CONFIG: { key: Tab; label: string; mobileLabel: string; icon: React.Re
 
 export default function ProfilePage({
   profile,
-  poolMemberships,
-  memberCounts,
+  pools,
   predictions,
-  totalMatchCount,
-  poolSettingsMap,
-  playerScoresMap,
   matchScoresMap,
 }: ProfilePageProps) {
   const searchParams = useSearchParams()
@@ -253,18 +201,12 @@ export default function ProfilePage({
   // (a mobile copy and a desktop copy, each recomputing both reduces) and the two could drift
   // the moment one of them was edited.
   const heroStats = [
-    { label: 'Pools', value: poolMemberships.length },
-    {
-      label: 'Total Points',
-      value: poolMemberships.reduce((sum, p) => {
-        const ps = playerScoresMap[p.entry_id || p.member_id]
-        return sum + (ps ? ps.total_points : p.total_points)
-      }, 0),
-    },
-    {
-      label: 'Predictions',
-      value: poolMemberships.reduce((sum, p) => sum + p.prediction_count, 0),
-    },
+    // Non-archived pools, finished ones included (Ryan, 2026-12-13).
+    { label: 'Pools', value: pools.length },
+    // Each pool's leaderboard total, as its card shows it.
+    { label: 'Total Points', value: pools.reduce((sum, p) => sum + p.total_points, 0) },
+    // Scored predictions, the app Profile's number: stored World Cup scores.
+    { label: 'Predictions', value: pools.reduce((sum, p) => sum + (p.accuracy?.completed ?? 0), 0) },
   ]
 
   return (
@@ -326,13 +268,7 @@ export default function ProfilePage({
           {/* Main content area */}
           <div className="flex-1 min-w-0">
             {activeTab === 'statistics' && (
-              <StatisticsTab
-                poolMemberships={poolMemberships}
-                memberCounts={memberCounts}
-                predictions={predictions}
-                totalMatchCount={totalMatchCount}
-                playerScoresMap={playerScoresMap}
-              />
+              <StatisticsTab pools={pools} />
             )}
             {activeTab === 'achievements' && (
               <AchievementsSection userId={profile.user_id} />
@@ -346,14 +282,13 @@ export default function ProfilePage({
             {activeTab === 'predictions' && (
               <PredictionHistoryTab
                 predictions={predictions}
-                poolMemberships={poolMemberships}
+                pools={pools}
                 matchScoresMap={matchScoresMap}
               />
             )}
             {activeTab === 'account' && (
               <AccountSettingsTab
                 profile={profile}
-                poolMemberships={poolMemberships}
                 supabase={supabase}
                 router={router}
               />
@@ -747,104 +682,44 @@ function AchievementsSection({ userId }: { userId: string }) {
   )
 }
 
-function StatisticsTab({
-  poolMemberships,
-  memberCounts,
-  predictions,
-  totalMatchCount,
-  playerScoresMap,
-}: {
-  poolMemberships: PoolMembership[]
-  memberCounts: Record<string, number>
-  predictions: Prediction[]
-  totalMatchCount: number
-  playerScoresMap: Record<string, PlayerScoreEntry>
-}) {
-  const totalPools = poolMemberships.length
-  const totalPoints = poolMemberships.reduce((sum, p) => {
-    const ps = playerScoresMap[p.entry_id || p.member_id]
-    return sum + (ps ? ps.total_points : p.total_points)
-  }, 0)
-  const totalPredictions = poolMemberships.reduce((sum, p) => sum + p.prediction_count, 0)
+function StatisticsTab({ pools }: { pools: ProfilePool[] }) {
+  // Every number here is the pool card's (lib/pools/cardRead.ts) or a count of
+  // the STORED per-match scores. Nothing is re-scored in the browser: the old
+  // tab compared raw scorelines itself, which ignored knockout and penalty
+  // rules, and divided by every fixture of every tournament.
+  const totalPredicted = pools.reduce((sum, p) => sum + p.predicted, 0)
+  const totalPredictable = pools.reduce((sum, p) => sum + p.predictable, 0)
 
-  const bestPool = poolMemberships.reduce<PoolMembership | null>((best, p) => {
-    if (p.current_rank === null) return best
-    if (!best || best.current_rank === null) return p
-    return p.current_rank < best.current_rank ? p : best
-  }, null)
-
-  const poolStats = useMemo(() => {
-    return poolMemberships.map(pool => {
-      const poolPredictions = predictions.filter(p => p.entry_id === pool.entry_id)
-      const completedPredictions = poolPredictions.filter(
-        p => p.matches?.status === 'completed'
-      )
-
-      let correctCount = 0
-      let exactCount = 0
-      let winnerGdCount = 0
-      let winnerOnlyCount = 0
-      let incorrectCount = 0
-
-      for (const pred of completedPredictions) {
-        const m = pred.matches
-        if (m.home_score_ft === null || m.away_score_ft === null) continue
-
-        const predictedWinner = getMatchWinner(pred.predicted_home_score, pred.predicted_away_score)
-        const actualWinner = getMatchWinner(m.home_score_ft, m.away_score_ft)
-
-        if (pred.predicted_home_score === m.home_score_ft && pred.predicted_away_score === m.away_score_ft) {
-          exactCount++
-          correctCount++
-        } else if (
-          predictedWinner === actualWinner &&
-          (pred.predicted_home_score - pred.predicted_away_score) === (m.home_score_ft - m.away_score_ft)
-        ) {
-          winnerGdCount++
-          correctCount++
-        } else if (predictedWinner === actualWinner) {
-          winnerOnlyCount++
-          correctCount++
-        } else {
-          incorrectCount++
+  const poolStats = useMemo(
+    () =>
+      pools.map((pool) => {
+        const a = pool.accuracy
+        const correct = a ? a.exact + a.winnerGd + a.winnerOnly : 0
+        return {
+          ...pool,
+          accuracy: a && a.completed > 0 ? Math.round((correct / a.completed) * 100) : null,
         }
-      }
-
-      const completedCount = completedPredictions.filter(
-        p => p.matches?.home_score_ft !== null
-      ).length
-      const accuracy = completedCount > 0
-        ? Math.round((correctCount / completedCount) * 100)
-        : null
-
-      // Use server-provided prediction_count as primary source,
-      // fall back to client-side filtered count
-      return {
-        ...pool,
-        totalPredictions: pool.prediction_count || poolPredictions.length,
-        accuracy,
-        exactCount,
-        winnerGdCount,
-        winnerOnlyCount,
-        incorrectCount,
-        completedCount,
-      }
-    })
-  }, [poolMemberships, predictions])
+      }),
+    [pools],
+  )
 
   const totals = useMemo(() => {
     let exact = 0, winnerGd = 0, winnerOnly = 0, incorrect = 0, completed = 0
-    for (const ps of poolStats) {
-      exact += ps.exactCount
-      winnerGd += ps.winnerGdCount
-      winnerOnly += ps.winnerOnlyCount
-      incorrect += ps.incorrectCount
-      completed += ps.completedCount
+    for (const p of pools) {
+      if (!p.accuracy) continue
+      exact += p.accuracy.exact
+      winnerGd += p.accuracy.winnerGd
+      winnerOnly += p.accuracy.winnerOnly
+      incorrect += p.accuracy.incorrect
+      completed += p.accuracy.completed
     }
     const correct = exact + winnerGd + winnerOnly
     const accuracy = completed > 0 ? Math.round((correct / completed) * 100) : null
     return { exact, winnerGd, winnerOnly, incorrect, completed, accuracy }
-  }, [poolStats])
+  }, [pools])
+
+  // Last Man Standing has no points and no rank (it asks who is still in).
+  const pointsPools = pools.filter((p) => !p.is_last_man_standing)
 
   return (
     <div className="space-y-6" style={{ animation: 'fadeUp 0.3s ease both' }}>
@@ -886,33 +761,26 @@ function StatisticsTab({
         <Card>
           <div className="flex flex-col items-center text-center py-1">
             <PerformanceRing
-              percentage={totalMatchCount > 0 ? Math.round((totalPredictions / (totalMatchCount * totalPools)) * 100) : 0}
+              percentage={totalPredictable > 0 ? Math.round((totalPredicted / totalPredictable) * 100) : 0}
               color="stroke-primary-500"
               trackColor="stroke-primary-100"
             />
             <p className="text-xs sm:text-sm font-semibold text-ink mt-2">Completion</p>
-            <p className="text-[10px] sm:text-xs text-muted">{totalPredictions}/{totalMatchCount * totalPools} submitted</p>
+            <p className="text-[10px] sm:text-xs text-muted">{totalPredicted}/{totalPredictable} submitted</p>
           </div>
         </Card>
       </div>
 
       {/* Points by Pool — horizontal bar chart */}
-      {poolMemberships.length > 0 && (() => {
-        const maxPoints = Math.max(
-          ...poolMemberships.map(p => playerScoresMap[p.entry_id || p.member_id]?.total_points ?? p.total_points),
-          1
-        )
-        const sorted = [...poolMemberships].sort((a, b) => {
-          const aPoints = playerScoresMap[a.entry_id || a.member_id]?.total_points ?? a.total_points
-          const bPoints = playerScoresMap[b.entry_id || b.member_id]?.total_points ?? b.total_points
-          return bPoints - aPoints
-        })
+      {pointsPools.length > 0 && (() => {
+        const maxPoints = Math.max(...pointsPools.map(p => p.total_points), 1)
+        const sorted = [...pointsPools].sort((a, b) => b.total_points - a.total_points)
         return (
           <Card>
             <h4 className="text-base font-semibold text-ink mb-4">Points by Pool</h4>
             <div className="space-y-3">
               {sorted.map(pool => {
-                const points = playerScoresMap[pool.entry_id || pool.member_id]?.total_points ?? pool.total_points
+                const points = pool.total_points
                 const pct = Math.round((points / maxPoints) * 100)
                 return (
                   <div key={pool.pool_id} className="flex items-center gap-3">
@@ -959,15 +827,15 @@ function StatisticsTab({
                           <span className="text-sm">{pool.current_rank === 1 ? '🥇' : pool.current_rank === 2 ? '🥈' : '🥉'}</span>
                         )}
                         <span className="text-ink font-bold text-sm">#{pool.current_rank}</span>
-                        <span className="text-muted text-xs">/{memberCounts[pool.pool_id] ?? '?'}</span>
+                        <span className="text-muted text-xs">/{pool.field_size || '?'}</span>
                       </span>
                     ) : (
                       <span className="text-muted text-sm">--</span>
                     )}
                   </div>
                   <div className="flex items-center justify-between text-xs text-muted">
-                    <span><span className="font-semibold text-ink">{formatNumber(playerScoresMap[pool.entry_id || pool.member_id]?.total_points ?? pool.total_points)}</span> pts</span>
-                    <span>{pool.totalPredictions}/{totalMatchCount} predictions</span>
+                    <span><span className="font-semibold text-ink">{pool.is_last_man_standing ? '--' : formatNumber(pool.total_points)}</span> pts</span>
+                    <span>{pool.predicted}/{pool.predictable} predictions</span>
                     {pool.accuracy !== null ? (
                       <span className={`font-semibold ${
                         pool.accuracy >= 70 ? 'text-success-600' :
@@ -1015,17 +883,17 @@ function StatisticsTab({
                               <span className="text-sm">{pool.current_rank === 1 ? '🥇' : pool.current_rank === 2 ? '🥈' : '🥉'}</span>
                             )}
                             <span className="text-ink font-medium">#{pool.current_rank}</span>
-                            <span className="text-muted text-xs">/{memberCounts[pool.pool_id] ?? '?'}</span>
+                            <span className="text-muted text-xs">/{pool.field_size || '?'}</span>
                           </span>
                         ) : (
                           <span className="text-muted">--</span>
                         )}
                       </td>
                       <td className="text-center py-3 px-3 font-semibold text-ink">
-                        {formatNumber(playerScoresMap[pool.entry_id || pool.member_id]?.total_points ?? pool.total_points)}
+                        {pool.is_last_man_standing ? '--' : formatNumber(pool.total_points)}
                       </td>
                       <td className="text-center py-3 px-3 text-ink">
-                        {pool.totalPredictions}/{totalMatchCount}
+                        {pool.predicted}/{pool.predictable}
                       </td>
                       <td className="text-center py-3 px-6">
                         {pool.accuracy !== null ? (
@@ -1187,11 +1055,11 @@ function AccuracyRow({ label, color, count, total }: { label: string; color: str
 
 function PredictionHistoryTab({
   predictions,
-  poolMemberships,
+  pools,
   matchScoresMap,
 }: {
   predictions: Prediction[]
-  poolMemberships: PoolMembership[]
+  pools: ProfilePool[]
   matchScoresMap: Record<string, { score_type: string; total_points: number }>
 }) {
   const [poolFilter, setPoolFilter] = useState<string>('all')
@@ -1201,12 +1069,12 @@ function PredictionHistoryTab({
   const perPage = 20
 
   const entryToPool = useMemo(() => {
-    const map: Record<string, PoolMembership> = {}
-    for (const pm of poolMemberships) {
+    const map: Record<string, ProfilePool> = {}
+    for (const pm of pools) {
       if (pm.entry_id) map[pm.entry_id] = pm
     }
     return map
-  }, [poolMemberships])
+  }, [pools])
 
   const stages = useMemo(() => {
     const set = new Set<string>()
@@ -1254,7 +1122,7 @@ function PredictionHistoryTab({
     let result = classified
 
     if (poolFilter !== 'all') {
-      const poolEntryIds = poolMemberships
+      const poolEntryIds = pools
         .filter(pm => pm.pool_id === poolFilter)
         .map(pm => pm.entry_id)
         .filter(Boolean) as string[]
@@ -1276,7 +1144,7 @@ function PredictionHistoryTab({
     }
 
     return result
-  }, [classified, poolFilter, statusFilter, stageFilter, poolMemberships])
+  }, [classified, poolFilter, statusFilter, stageFilter, pools])
 
   const totalPages = Math.ceil(filtered.length / perPage)
   const paginated = filtered.slice((currentPage - 1) * perPage, currentPage * perPage)
@@ -1340,7 +1208,7 @@ function PredictionHistoryTab({
               className="border border-border-default rounded-control px-3 py-2 text-sm text-ink bg-surface focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition"
             >
               <option value="all">All Pools</option>
-              {poolMemberships.map(pm => (
+              {pools.map(pm => (
                 <option key={pm.pool_id} value={pm.pool_id}>{pm.pool_name}</option>
               ))}
             </select>
@@ -1618,12 +1486,10 @@ function BlockedMembersCard({ supabase }: { supabase: ReturnType<typeof createCl
 
 function AccountSettingsTab({
   profile,
-  poolMemberships,
   supabase,
   router,
 }: {
   profile: Profile
-  poolMemberships: PoolMembership[]
   supabase: any
   router: any
 }) {
