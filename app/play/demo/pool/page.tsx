@@ -21,7 +21,11 @@ export default function PoolDemoPage() {
   const [activeTab, setActiveTab] = useState<Tab>('leaderboard')
 
   return (
-    <div className="min-h-screen bg-neutral-50">
+    /* light-scope, like the demo landing page it is reached from (../page.tsx):
+       the sponsor's colours are set inline and were chosen against white, and
+       the page's white surfaces (bg-white) never invert. Without it, a visitor
+       in dark mode saw white rows with near-white names and points. */
+    <div className="light-scope min-h-screen bg-neutral-50">
 
       {/* ═══════ ACCENT BAR ═══════ */}
       <div className="h-1" style={{ backgroundColor: POOL_INFO.accentColor }} />

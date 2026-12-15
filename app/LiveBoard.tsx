@@ -132,7 +132,11 @@ export function LiveBoard() {
       <div
         className={`mb-3 flex items-center gap-2.5 rounded-chip px-3.5 py-2.5 transition-colors duration-300 motion-reduce:transition-none ${
           showGoal
-            ? 'bg-accent-400 text-ink shadow-card'
+            // ⚠ MIDNIGHT, NOT INK. This board sits in the landing hero's
+            // `dark-scope`, where `ink` turns pale (#E8EAF0) while gold stays
+            // gold: ink on gold read 1.36:1 there, in both themes. Midnight does
+            // not flip, so the goal reads 11.7:1 everywhere.
+            ? 'bg-accent-400 text-midnight shadow-card'
             : 'bg-surface/70 text-muted border border-border-subtle'
         }`}
       >

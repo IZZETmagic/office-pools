@@ -29,8 +29,11 @@ export default function JoinDemoPage() {
   }
 
   return (
+    /* light-scope, like the demo landing page (../page.tsx): the join card is
+       bg-white with the sponsor's colours chosen against it. The inline
+       gradient still wins over the scope's own background. */
     <div
-      className="min-h-screen flex items-center justify-center px-4 py-12"
+      className="light-scope min-h-screen flex items-center justify-center px-4 py-12"
       style={{ background: POOL_INFO.primaryGradient }}
     >
       {/* Decorative circles */}
