@@ -110,6 +110,10 @@ export default function HomeScreen() {
 
   const pools = data?.pools ?? [];
   const hasPools = pools.length > 0;
+  // In pools, but none open (e.g. World Cup only) — the empty Home says their
+  // pools finished rather than that they have none. `allPools` is every
+  // membership regardless of status.
+  const hasFinishedPools = !hasPools && (data?.allPools ?? []).length > 0;
   // ⚠ ASKED, not merely owed: a league pool whose matchweek before is still
   // being played owes next week's picks and is not chased for them yet — the
   // banner's half of migration 185. See lib/needsPredictions.ts.
@@ -208,7 +212,12 @@ export default function HomeScreen() {
           <YourPoolsSection pools={pools} />
         ) : (
           <View style={{ minHeight: 500 }}>
-            <EmptyHome />
+            <EmptyHome
+              hasFinishedPools={hasFinishedPools}
+              // Same two paths as the header's "+" menu (PoolCreateJoinSheet).
+              onCreatePress={() => router.navigate('/create-pool')}
+              onJoinPress={() => joinPoolSheetRef.current?.open()}
+            />
           </View>
         )}
 

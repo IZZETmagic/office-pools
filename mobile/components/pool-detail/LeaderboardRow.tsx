@@ -9,19 +9,21 @@ import { fontFamilies, useTheme, withOpacity } from '@/theme';
 type RowProps = {
   entry: LeaderboardEntry;
   rank: number;
+  /** Nobody on the board has scored: show "—", not a position won by nothing. */
+  unranked?: boolean;
   isCurrentUser: boolean;
   awards: PoolAward[];
   onPress?: () => void;
 };
 
-export function LeaderboardRow({ entry, rank, isCurrentUser, awards, onPress }: RowProps) {
+export function LeaderboardRow({ entry, rank, unranked = false, isCurrentUser, awards, onPress }: RowProps) {
   const theme = useTheme();
   const name = entry.entry_name?.trim() ? entry.entry_name : entry.full_name;
   const rankDelta =
     entry.previous_rank !== null && entry.current_rank !== null
       ? entry.previous_rank - entry.current_rank
       : 0;
-  const rankFg = rankColor(rank, theme);
+  const rankFg = unranked ? theme.colors.slate : rankColor(rank, theme);
 
   return (
     <Pressable
@@ -92,7 +94,7 @@ export function LeaderboardRow({ entry, rank, isCurrentUser, awards, onPress }: 
             color: rankFg,
           }}
         >
-          #{rank}
+          {unranked ? '—' : `#${rank}`}
         </RNText>
         {rankDelta !== 0 ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 1, marginTop: 2 }}>

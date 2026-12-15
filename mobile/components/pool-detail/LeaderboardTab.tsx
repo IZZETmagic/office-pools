@@ -22,6 +22,7 @@ import type {
   PoolAward,
   Superlative,
 } from '@/lib/api';
+import { anyoneHasScored as boardHasScores, showsPodium } from '@/lib/leaderboardPodium';
 import { useTheme, withOpacity } from '@/theme';
 
 type LeaderboardTabProps = {
@@ -188,10 +189,10 @@ export function LeaderboardTab({
    * In a league that state lasts from pool creation until the first matchweek
    * is scored. Ranking people by nothing is exactly the "bad feelings" the
    * product sets out not to create. Web already refuses to do this; this is
-   * the same guard.
+   * the same guard, now shared with the league boards (lib/leaderboardPodium.ts).
    */
-  const anyoneHasScored = entries.some((e) => e.total_points !== 0);
-  const hasPodium = entries.length >= 3 && anyoneHasScored;
+  const anyoneHasScored = boardHasScores(entries);
+  const hasPodium = showsPodium(entries);
   const restStart = hasPodium ? 3 : 0;
   const rest = entries.slice(restStart);
 
@@ -227,6 +228,7 @@ export function LeaderboardTab({
           // two entries showed joint-4th there and 4th/5th here. Position is
           // only a fallback for a pool the server has not ranked yet.
           rank={entry.current_rank ?? restStart + i + 1}
+          unranked={!anyoneHasScored}
           isCurrentUser={entry.user_id === currentUserId}
           awards={awardsByEntry[entry.entry_id] ?? []}
           onPress={() => openBreakdown(entry.entry_id)}

@@ -5,6 +5,7 @@ import { LeaderboardAvatar } from './LeaderboardAvatar';
 import { FormDots, MovementPill, rankColor } from './leaderboard-shared';
 import { Icon, Text, Pressable } from '@/components/ui';
 import type { LeagueLeaderboardEntry, LeagueLeaderboardMeta } from '@/lib/api';
+import { anyoneHasScored, showsPodium } from '@/lib/leaderboardPodium';
 import { fontFamilies, useTheme, withOpacity } from '@/theme';
 
 // =============================================================
@@ -76,7 +77,11 @@ export function LeaguePickemLeaderboard({ entries, league, currentUserId, onEntr
     );
   }
 
-  const hasPodium = entries.length >= 3;
+  // ⚠ No podium, and no position numbers, until somebody has scored — see
+  // lib/leaderboardPodium.ts. `entries.length >= 3` alone crowned three members
+  // of a brand-new pool on 0 points.
+  const ranked = anyoneHasScored(entries);
+  const hasPodium = showsPodium(entries);
   const rest = hasPodium ? entries.slice(3) : entries;
 
   return (
@@ -129,6 +134,7 @@ export function LeaguePickemLeaderboard({ entries, league, currentUserId, onEntr
           key={entry.entry_id}
           entry={entry}
           rank={entry.current_rank ?? (hasPodium ? 4 : 1) + i}
+          unranked={!ranked}
           isCurrentUser={entry.user_id === currentUserId}
           onPress={onEntryPress ? () => onEntryPress(entry) : undefined}
         />
@@ -286,17 +292,20 @@ function PodiumColumn({
 function PickemRow({
   entry,
   rank,
+  unranked = false,
   isCurrentUser,
   onPress,
 }: {
   entry: LeagueLeaderboardEntry;
   rank: number;
+  /** Nobody on the board has scored: show "—", not a position won by nothing. */
+  unranked?: boolean;
   isCurrentUser: boolean;
   onPress?: () => void;
 }) {
   const theme = useTheme();
   const name = entry.entry_name?.trim() ? entry.entry_name : entry.full_name;
-  const rankFg = rankColor(rank, theme);
+  const rankFg = unranked ? theme.colors.slate : rankColor(rank, theme);
 
   return (
     <Pressable
@@ -351,7 +360,7 @@ function PickemRow({
             color: rankFg,
           }}
         >
-          #{rank}
+          {unranked ? '—' : `#${rank}`}
         </RNText>
         <MovementPill entry={entry} />
       </View>

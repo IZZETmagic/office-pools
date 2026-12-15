@@ -1,8 +1,10 @@
-import { Fragment } from 'react';
-import { ActionSheetIOS, Alert, Image, Platform, Share, Text as RNText, View } from 'react-native';
+import { router } from 'expo-router';
+import { Fragment, useState } from 'react';
+import { Image, Platform, Share, Text as RNText, View } from 'react-native';
 
 import { CompetitionRail } from '@/components/CompetitionRail';
 import { Icon, ProgressRing, Text, Pressable } from '@/components/ui';
+import { ActionSheet, type ActionSheetOption } from '@/components/ui/ActionSheet';
 import { getCompetitionColor } from '@/lib/design/competition';
 import { getModeChip, getModeName } from '@/lib/design/poolMode';
 import { isAskingForPicks, isWaitingForPicks } from '@/lib/needsPredictions';
@@ -123,44 +125,48 @@ export function PoolListItem({ pool, onPress }: PoolListItemProps) {
   // code already isn't a secret since the pool is discoverable).
   const canShareInvite = !pool.isPrivate || pool.role === 'admin';
 
-  function showContextMenu() {
-    if (Platform.OS !== 'ios') return;
-    // Dynamic action list: drop "Share Invite" when the current user
-    // doesn't have permission so the index handler downshifts the other
-    // actions to compensate.
-    const actions = canShareInvite
-      ? ['Share Invite', 'View Leaderboard', 'Make Predictions', 'Cancel']
-      : ['View Leaderboard', 'Make Predictions', 'Cancel'];
-    const indices = canShareInvite
-      ? { share: 0, leaderboard: 1, predictions: 2 }
-      : { share: -1, leaderboard: 0, predictions: 1 };
-    ActionSheetIOS.showActionSheetWithOptions(
-      {
-        title: pool.poolName,
-        options: actions,
-        cancelButtonIndex: actions.length - 1,
-      },
-      (i) => {
-        if (i === indices.share) {
-          shareInvite();
-          return;
-        }
-        switch (i) {
-          case indices.leaderboard:
-            Alert.alert('Coming soon', 'Pool leaderboard ships in a future update.');
-            break;
-          case indices.predictions:
-            Alert.alert('Coming soon', 'Make predictions ships in a future update.');
-            break;
-        }
-      },
-    );
+  // ── Long-press menu ────────────────────────────────────────────────────
+  // ⚠ IT USED TO BE IPHONE-ONLY AND HALF FAKE. `ActionSheetIOS` showed nothing
+  // on Android (`if (Platform.OS !== 'ios') return`), and on iPhone "View
+  // Leaderboard" and "Make Predictions" answered "Coming soon", though both
+  // screens existed (design review 2026-12-13, P-02). The kit's `ActionSheet`
+  // looks the same on both platforms, and both actions now open the pool on
+  // the right tab — the pool screen already reads `tab`.
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuOptions: ActionSheetOption<MenuAction>[] = [
+    // Dropped when this member may not share the invite (rule above).
+    ...(canShareInvite
+      ? [{ label: 'Share Invite', value: 'share' as const, icon: 'square.and.arrow.up' }]
+      : []),
+    { label: 'View Leaderboard', value: 'leaderboard', icon: 'trophy.fill' },
+    // Nothing to pick in a finished pool.
+    ...(isFinished
+      ? []
+      : [{ label: 'Make Predictions', value: 'predictions' as const, icon: 'pencil.line' }]),
+  ];
+
+  function onMenuSelect(action: MenuAction) {
+    setMenuOpen(false);
+    // ⚠ AFTER THE SHEET HAS GONE. It closes over 200ms (ActionSheet.tsx); a
+    // share sheet or a screen presented while it is still dismissing can be
+    // refused on iOS ("already presenting").
+    setTimeout(() => {
+      if (action === 'share') {
+        void shareInvite();
+        return;
+      }
+      router.push({
+        pathname: '/pool/[id]',
+        params: { id: pool.poolId, tab: action === 'leaderboard' ? 'leaderboard' : picksTabFor(pool) },
+      });
+    }, 220);
   }
 
   return (
+    <>
     <Pressable
       onPress={onPress}
-      onLongPress={showContextMenu}
+      onLongPress={() => setMenuOpen(true)}
       delayLongPress={350}
       style={({ pressed }) => ({
         backgroundColor: isBranded && brandColor ? withOpacity(brandColor, 0.05) : theme.colors.surface,
@@ -353,7 +359,28 @@ export function PoolListItem({ pool, onPress }: PoolListItemProps) {
         </View>
       </View>
     </Pressable>
+    <ActionSheet<MenuAction>
+      visible={menuOpen}
+      title={pool.poolName}
+      options={menuOptions}
+      onClose={() => setMenuOpen(false)}
+      onSelect={onMenuSelect}
+    />
+    </>
   );
+}
+
+type MenuAction = 'share' | 'leaderboard' | 'predictions';
+
+/**
+ * Where "Make Predictions" lands: the tab this game is picked on.
+ *
+ * ⚠ SHOWDOWN HAS NO PREDICTIONS TAB IN THE APP — its picks are made on the Duel
+ * tab's sheet (`lib/poolTabs.ts`, "SHOWDOWN LOSES `predictions`"). Every other
+ * game picks on Predictions.
+ */
+function picksTabFor(pool: PoolSummary): 'duel' | 'predictions' {
+  return pool.leagueMode === 'showdown' ? 'duel' : 'predictions';
 }
 
 /**
