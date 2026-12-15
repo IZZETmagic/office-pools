@@ -279,7 +279,7 @@ function Row({
       </span>
 
       {entry.person
-        ? <PersonFace person={entry.person} size={32} />
+        ? <PersonFace person={{ ...entry.person, full_name: entry.name }} size={32} />
         : <span className="w-8 h-8 rounded-full bg-mist shrink-0" aria-hidden="true" />}
 
       <span className="min-w-0 flex-1">

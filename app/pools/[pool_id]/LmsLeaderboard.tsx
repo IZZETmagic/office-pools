@@ -172,7 +172,8 @@ function SurvivorRow({ row, isMe, face }: { row: LeagueLeaderboardRow; isMe: boo
 
       {/* face · name — and still no rank: this mode never shows one (Decision 21) */}
       <PersonFace
-        person={face ?? { user_id: row.user_id, full_name: row.full_name, username: row.username, avatar_colour: row.avatar_colour, avatar_build: row.avatar_build }}
+        // Initials from the name the row shows, as the app does.
+        person={{ ...(face ?? { user_id: row.user_id, username: row.username, avatar_colour: row.avatar_colour, avatar_build: row.avatar_build }), full_name: name }}
         size={36}
       />
 

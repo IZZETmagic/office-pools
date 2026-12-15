@@ -1158,6 +1158,12 @@ export function LeaderboardTab({
     return entry.users?.full_name || entry.users?.username || 'Unknown'
   }
 
+  /**
+   * A row's face: the member, with the initials taken from the name the row SHOWS (an entry's own
+   * name where it has one), as the app's board does — "DA" beside DaSilveira, not the account's.
+   */
+  const faceOf = (entry: LeaderboardEntry) => ({ ...entry.users, full_name: getDisplayName(entry) })
+
   const getUsername = (entry: LeaderboardEntry) => {
     return entry.users?.username || ''
   }
@@ -1361,7 +1367,7 @@ export function LeaderboardTab({
                           {/* The member's face, not a medal emoji (design review Decision 21). The
                               ring keeps the gold / silver / bronze; the number badge says the place. */}
                           <span className={`block w-full h-full ${isFirst ? 'text-lg sm:text-2xl' : 'text-sm sm:text-xl'}`}>
-                            <PersonFace person={entry.users} size="100%" fontSize="inherit" />
+                            <PersonFace person={faceOf(entry)} size="100%" fontSize="inherit" />
                           </span>
                         </div>
                         <div className={`absolute -bottom-1 -right-1 w-5 h-5 sm:w-6 sm:h-6 rounded-pill flex items-center justify-center t-num text-[10px] sm:text-xs text-white ${
@@ -1564,7 +1570,7 @@ export function LeaderboardTab({
 
               {/* Player — rank · face · name, the order Ryan chose for the app (Decision 21) */}
               <div className="min-w-0 flex items-center gap-2.5">
-                <PersonFace person={entry.users} size={36} />
+                <PersonFace person={faceOf(entry)} size={36} />
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-bold text-ink truncate">
@@ -1711,6 +1717,10 @@ export function LeaderboardTab({
                   </div>
                 </div>
 
+                {/* rank · face · name (Decision 21). 32px, the rank chip's size: at 36 the name
+                    column lost enough to wrap the level pill on a 375px phone. */}
+                <PersonFace person={faceOf(entry)} size={32} />
+
                 {/* Center info */}
                 <div className="flex-1 min-w-0">
                   {/* Name row */}
@@ -1729,7 +1739,7 @@ export function LeaderboardTab({
                   <div className="flex items-center gap-1.5">
                     <span className="text-[11px] text-muted truncate">@{getUsername(entry)}</span>
                     {showLevels && (
-                      <span className={`text-[9px] font-semibold px-1.5 py-0.5 rounded-pill ${getLevelPillClasses(stats?.level ?? 1)}`}>
+                      <span className={`shrink-0 whitespace-nowrap text-[9px] font-semibold px-1.5 py-0.5 rounded-pill ${getLevelPillClasses(stats?.level ?? 1)}`}>
                         Lv.{stats?.level ?? 1} {stats?.levelName ?? 'Rookie'}
                       </span>
                     )}
