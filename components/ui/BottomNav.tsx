@@ -1,97 +1,107 @@
 'use client'
 
-// The website's phone tab bar — the app's tab bar, on the web (design review Decision 20,
-// 2026-12-14). Home · Pools · Activity · Profile; Results joins once the website has a Results page.
-//
-// ⚠ HISTORY: built 2026-03-12 (bfb6e04e) for home-screen users only, dropped from app/layout.tsx two
-// days later by accident (46c7c4f5), and given Activity in October (eb4733f9) without anyone noticing
-// it never rendered. Now it shows for every phone-width visitor, on the four pages named in
-// lib/navigation/tabBar.ts and nowhere else.
-//
-// Matches the app (mobile/app/(tabs)/_layout.tsx): the same Hugeicons — outline at stroke 2.5,
-// solid on the current tab — the same primary / slate colours (`primary-600` and `muted` are the
-// app's exact values in both modes), labels under the icons, and a short primary line over the
-// current tab. The Activity dot is Decision 19's.
-
 import Link from 'next/link'
+import { Icon } from '@/components/ui/Icon'
 import { usePathname } from 'next/navigation'
-import { HugeiconsIcon } from '@hugeicons/react'
-import { ChampionIcon, Home03Icon, Notification01Icon, UserCircleIcon } from '@hugeicons/core-free-icons'
-import {
-  ChampionIcon as ChampionSolidIcon,
-  Home03Icon as Home03SolidIcon,
-  Notification01Icon as Notification01SolidIcon,
-  UserCircleIcon as UserCircleSolidIcon,
-} from '@hugeicons-pro/core-solid-rounded'
-import { TAB_BAR, tabForPath, type TabKey } from '@/lib/navigation/tabBar'
-import { useActivityDot } from '@/lib/activity/useActivityDot'
-import { ACTIVITY_DOT_LABEL } from '@/lib/activity/dotRule'
-import { ActivityDot } from './ActivityDot'
+import { useStandaloneMode } from '@/hooks/useStandaloneMode'
 
-const ICONS: Record<TabKey, { outline: typeof Home03Icon; solid: typeof Home03Icon }> = {
-  home: { outline: Home03Icon, solid: Home03SolidIcon },
-  pools: { outline: ChampionIcon, solid: ChampionSolidIcon },
-  activity: { outline: Notification01Icon, solid: Notification01SolidIcon },
-  profile: { outline: UserCircleIcon, solid: UserCircleSolidIcon },
-}
+const NAV_ITEMS = [
+  { href: '/dashboard', label: 'Home' },
+  { href: '/pools', label: 'Pools' },
+  // The web Activity page (2026-10-07), after Home and Pools as in the app's tab bar.
+  { href: '/activity', label: 'Activity' },
+  { href: '/profile', label: 'Profile' },
+] as const
 
-/** The bar's height above the iPhone home indicator — the pages' bottom space matches it. */
-const BAR_HEIGHT = 'h-14'
+const HIDDEN_PATHS = ['/login', '/signup', '/forgot-password', '/reset-password']
 
 export function BottomNav() {
-  const current = tabForPath(usePathname())
-  if (!current) return null
-  return <TabBar current={current} />
+  const pathname = usePathname()
+  const isStandalone = useStandaloneMode()
+
+  // Only render in PWA standalone mode
+  if (!isStandalone) return null
+
+  // Hide on auth and onboarding pages
+  if (HIDDEN_PATHS.some(p => pathname.startsWith(p))) return null
+
+  const isActive = (href: string) => {
+    if (href === '/dashboard') return pathname === '/dashboard'
+    if (href === '/pools') return pathname.startsWith('/pools')
+    if (href === '/profile') return pathname.startsWith('/profile')
+    return pathname.startsWith(href)
+  }
+
+  return (
+    <nav className="fixed bottom-0 left-0 right-0 z-50 bg-surface border-t border-border-default pb-[env(safe-area-inset-bottom)] sm:hidden [transform:translateZ(0)]">
+      <div className="flex items-center justify-around h-14">
+        {NAV_ITEMS.map((item) => {
+          const active = isActive(item.href)
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={`flex flex-col items-center justify-center gap-0.5 w-full h-full transition-colors ${
+                active
+                  ? 'text-primary-800'
+                  : 'text-muted'
+              }`}
+            >
+              <NavIcon href={item.href} active={active} />
+              <span className={`text-[10px] ${active ? 'font-semibold' : 'font-medium'}`}>
+                {item.label}
+              </span>
+            </Link>
+          )
+        })}
+      </div>
+    </nav>
+  )
 }
 
-// Split out so the dot's read only runs on pages that show the bar.
-function TabBar({ current }: { current: TabKey }) {
-  const activityDot = useActivityDot()
-  return (
-    <>
-      {/* The pages' last row scrolls clear of the bar: the same height, in the page's own flow. */}
-      <div aria-hidden="true" className={`sm:hidden ${BAR_HEIGHT} mb-[env(safe-area-inset-bottom)]`} />
-      <nav
-        aria-label="Main"
-        className="sm:hidden fixed bottom-0 inset-x-0 z-50 bg-surface border-t border-border-subtle pb-[env(safe-area-inset-bottom)] [transform:translateZ(0)]"
-      >
-        <ul className={`flex ${BAR_HEIGHT}`}>
-          {TAB_BAR.map((tab) => {
-            const active = tab.key === current
-            const icons = ICONS[tab.key]
-            const dot = tab.key === 'activity' && activityDot
-            return (
-              <li key={tab.key} className="relative flex-1">
-                {active && (
-                  <span aria-hidden="true" className="absolute top-0 left-1/2 -translate-x-1/2 w-11 h-0.5 bg-primary-600" />
-                )}
-                <Link
-                  href={tab.href}
-                  aria-current={active ? 'page' : undefined}
-                  title={tab.key === 'activity' ? ACTIVITY_DOT_LABEL : undefined}
-                  className={`flex flex-col items-center justify-center gap-0.5 w-full h-full transition-colors ${
-                    active ? 'text-primary-600' : 'text-muted hover:text-ink'
-                  }`}
-                >
-                  <span className="relative inline-flex">
-                    {/* As components/ui/Icon.tsx: colour from currentColor, no stroke on a solid glyph. */}
-                    <HugeiconsIcon
-                      icon={active ? icons.solid : icons.outline}
-                      size={24}
-                      strokeWidth={active ? undefined : 2.5}
-                      aria-hidden
-                      focusable={false}
-                    />
-                    {dot && <ActivityDot className="absolute -top-0.5 -right-0.5" />}
-                  </span>
-                  <span className="text-[11px] font-semibold leading-none">{tab.label}</span>
-                  {dot && <span className="sr-only">{ACTIVITY_DOT_LABEL}</span>}
-                </Link>
-              </li>
-            )
-          })}
-        </ul>
-      </nav>
-    </>
-  )
+function NavIcon({ href, active }: { href: string; active: boolean }) {
+  const cls = "w-6 h-6"
+
+  if (href === '/dashboard') {
+    return active ? (
+      // Filled home
+      <svg className={cls} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M11.47 3.84a.75.75 0 011.06 0l8.69 8.69a.75.75 0 11-1.06 1.06l-.97-.97V19.5a1.5 1.5 0 01-1.5 1.5h-3a.75.75 0 01-.75-.75v-4.5a.75.75 0 00-.75-.75h-1.5a.75.75 0 00-.75.75v4.5a.75.75 0 01-.75.75h-3a1.5 1.5 0 01-1.5-1.5v-6.88l-.97.97a.75.75 0 01-1.06-1.06l8.69-8.69z" />
+      </svg>
+    ) : (
+      // Outline home
+      <Icon name="house.fill" />
+    )
+  }
+
+  if (href === '/pools') {
+    return active ? (
+      // Filled grid
+      <svg className={cls} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path fillRule="evenodd" d="M3 6a3 3 0 013-3h2.25a3 3 0 013 3v2.25a3 3 0 01-3 3H6a3 3 0 01-3-3V6zm9.75 0a3 3 0 013-3H18a3 3 0 013 3v2.25a3 3 0 01-3 3h-2.25a3 3 0 01-3-3V6zM3 15.75a3 3 0 013-3h2.25a3 3 0 013 3V18a3 3 0 01-3 3H6a3 3 0 01-3-3v-2.25zm9.75 0a3 3 0 013-3H18a3 3 0 013 3V18a3 3 0 01-3 3h-2.25a3 3 0 01-3-3v-2.25z" clipRule="evenodd" />
+      </svg>
+    ) : (
+      // Outline grid
+      <Icon name="square.grid.2x2" />
+    )
+  }
+
+  if (href === '/activity') {
+    // The app's Activity tab is a bell too (Hugeicons Notification01); filled when active.
+    return <Icon name="bell.fill" solid={active} />
+  }
+
+  if (href === '/profile') {
+    return active ? (
+      // Filled user
+      <svg className={cls} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path fillRule="evenodd" d="M7.5 6a4.5 4.5 0 119 0 4.5 4.5 0 01-9 0zM3.751 20.105a8.25 8.25 0 0116.498 0 .75.75 0 01-.437.695A18.683 18.683 0 0112 22.5c-2.786 0-5.433-.608-7.812-1.7a.75.75 0 01-.437-.695z" clipRule="evenodd" />
+      </svg>
+    ) : (
+      // Outline user
+      <Icon name="person.crop.circle" />
+    )
+  }
+
+  return null
 }
