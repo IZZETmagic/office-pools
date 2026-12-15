@@ -18,7 +18,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { Linking, Platform, View } from 'react-native';
+import { Linking, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, Text, useSheetChrome, Pressable } from '@/components/ui';
@@ -241,7 +241,7 @@ export const JoinPoolSheet = forwardRef<JoinPoolSheetHandle>(function JoinPoolSh
                 borderRadius: theme.radii.md,
                 paddingHorizontal: theme.spacing.md,
                 paddingVertical: theme.spacing.md,
-                fontFamily: Platform.OS === 'ios' ? 'Menlo-Bold' : 'RobotoMono_700Bold',
+                fontFamily: fontFamilies.num,
                 fontSize: 22,
                 letterSpacing: 4,
                 textAlign: 'center',

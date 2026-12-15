@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Animated, Easing, Platform, Text as RNText, View } from 'react-native';
+import { Animated, Easing, Text as RNText, View } from 'react-native';
 
 import { hapticSelection, hapticWarning } from '@/lib/haptics';
 import { Pressable } from '@/components/ui';
@@ -98,7 +98,7 @@ export function TapScoreField({ value, onChange, disabled, width = 48 }: Props) 
       {filled ? (
         <RNText
           style={{
-            fontFamily: Platform.OS === 'ios' ? 'Menlo-Bold' : 'monospace',
+            fontFamily: fontFamilies.num,
             fontSize: 18,
             fontWeight: '800',
             color: theme.colors.ink,

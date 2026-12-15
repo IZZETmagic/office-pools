@@ -1,10 +1,10 @@
 import { router } from 'expo-router';
-import { Platform, Text as RNText, View } from 'react-native';
+import { Text as RNText, View } from 'react-native';
 
 import { Icon, Text, Pressable } from '@/components/ui';
 import { LeaderboardAvatar } from './LeaderboardAvatar';
 import type { LeagueLeaderboardEntry } from '@/lib/api';
-import { useTheme } from '@/theme';
+import { fontFamilies, useTheme } from '@/theme';
 
 // =============================================================
 // THE PREDICTIONS TAB FOR A TABLE POOL — entries, not a picker
@@ -189,7 +189,7 @@ function EntryCard({
       {isLocked && entry.has_filed ? (
         <RNText
           style={{
-            fontFamily: Platform.OS === 'ios' ? 'Menlo-Bold' : 'monospace',
+            fontFamily: fontFamilies.num,
             fontSize: 16,
             fontWeight: '900',
             color: theme.colors.primary,

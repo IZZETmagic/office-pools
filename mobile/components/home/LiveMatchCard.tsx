@@ -1,11 +1,11 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { Image, Platform, Text as RNText, View } from 'react-native';
+import { Image, Text as RNText, View } from 'react-native';
 
 import { getLiveClock } from '@/lib/matchStatus';
 import { formatStageLabel } from '@/lib/stage';
 import type { ResultsMatch } from '@/lib/useTournamentMatches';
 import { Pressable } from '@/components/ui';
-import { useTheme, withOpacity } from '@/theme';
+import { fontFamilies, useTheme, withOpacity } from '@/theme';
 
 type LiveMatchCardProps = {
   match: ResultsMatch;
@@ -72,7 +72,7 @@ export function LiveMatchCard({ match, onPress }: LiveMatchCardProps) {
             {clock ? (
               <RNText
                 style={{
-                  fontFamily: Platform.OS === 'ios' ? 'Menlo-Bold' : 'monospace',
+                  fontFamily: fontFamilies.num,
                   fontSize: 11,
                   color: 'rgba(255,255,255,0.6)',
                   letterSpacing: 0.5,
@@ -112,7 +112,7 @@ export function LiveMatchCard({ match, onPress }: LiveMatchCardProps) {
             <ScoreNumber value={match.homeScoreFt} />
             <RNText
               style={{
-                fontFamily: Platform.OS === 'ios' ? 'Menlo-Bold' : 'monospace',
+                fontFamily: fontFamilies.num,
                 fontSize: 24,
                 color: 'rgba(255,255,255,0.4)',
               }}
@@ -185,7 +185,7 @@ function ScoreNumber({ value }: { value: number | null }) {
   return (
     <RNText
       style={{
-        fontFamily: Platform.OS === 'ios' ? 'Menlo-Bold' : 'monospace',
+        fontFamily: fontFamilies.num,
         fontSize: 32,
         fontWeight: '900',
         color: '#FFFFFF',

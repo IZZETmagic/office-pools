@@ -162,7 +162,7 @@ function ProgressRing({
     >
       <RNText
         style={{
-          fontFamily: Platform.OS === 'ios' ? 'Menlo-Bold' : 'monospace',
+          fontFamily: fontFamilies.num,
           fontSize: 10,
           fontWeight: '800',
           color,

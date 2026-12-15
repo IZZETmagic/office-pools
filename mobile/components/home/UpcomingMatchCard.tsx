@@ -1,4 +1,4 @@
-import { Image, Platform, Text as RNText, View } from 'react-native';
+import { Image, Text as RNText, View } from 'react-native';
 
 import { ClubBar, Text, Pressable } from '@/components/ui';
 import {
@@ -147,7 +147,7 @@ function TeamLine({
       {score !== null ? (
         <RNText
           style={{
-            fontFamily: Platform.OS === 'ios' ? 'Menlo-Bold' : 'monospace',
+            fontFamily: fontFamilies.num,
             fontSize: 14,
             color: theme.colors.ink,
           }}

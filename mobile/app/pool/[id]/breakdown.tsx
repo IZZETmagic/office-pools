@@ -1,7 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import {
   ActivityIndicator,
-  Platform,
   ScrollView,
   Text as RNText,
   View,
@@ -97,8 +96,8 @@ function formatAdjustmentDate(iso: string): string {
   });
 }
 
-const MONO_BOLD = Platform.OS === 'ios' ? 'Menlo-Bold' : 'monospace';
-const MONO = Platform.OS === 'ios' ? 'Menlo' : 'monospace';
+const MONO_BOLD = fontFamilies.num;
+const MONO = fontFamilies.numRegular;
 
 export default function BreakdownScreen() {
   const theme = useTheme();

@@ -1,4 +1,4 @@
-import { Platform, Text as RNText, View } from 'react-native';
+import { Text as RNText, View } from 'react-native';
 
 import { ClubBar, Text } from '@/components/ui';
 import type { LeagueStandingRow } from '@/lib/useTournamentMatches';
@@ -53,7 +53,7 @@ export const ROW_PAD_LEFT = 8;
 export const ROW_PAD_RIGHT = 12;
 
 /** The table's numerals. Android has no bold `monospace`, hence the fork. */
-const TABLE_MONO = Platform.OS === 'ios' ? 'Menlo-Bold' : 'monospace';
+const TABLE_MONO = fontFamilies.num;
 
 export function HeaderRow() {
   const theme = useTheme();

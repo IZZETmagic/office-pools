@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { Fragment, useState } from 'react';
-import { Image, Platform, Share, Text as RNText, View } from 'react-native';
+import { Image, Share, Text as RNText, View } from 'react-native';
 
 import { CompetitionRail } from '@/components/CompetitionRail';
 import { Icon, ProgressRing, Text, Pressable } from '@/components/ui';
@@ -479,7 +479,7 @@ export function BlockShell({
       <RNText
         numberOfLines={1}
         style={{
-          fontFamily: Platform.OS === 'ios' ? 'Menlo-Bold' : 'monospace',
+          fontFamily: fontFamilies.num,
           fontSize: 13,
           fontWeight: '700',
           color: valueColor,

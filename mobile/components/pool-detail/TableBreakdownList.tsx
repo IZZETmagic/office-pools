@@ -1,4 +1,4 @@
-import { Platform, Text as RNText, View } from 'react-native';
+import { Text as RNText, View } from 'react-native';
 
 import { ClubBar, Text } from '@/components/ui';
 import type { TableBreakdownRow, TableSettings, TableSummary } from '@/lib/api';
@@ -104,7 +104,7 @@ function ClubRow({
         />
         <RNText
           style={{
-            fontFamily: Platform.OS === 'ios' ? 'Menlo-Bold' : 'monospace',
+            fontFamily: fontFamilies.num,
             fontSize: 13,
             fontWeight: '900',
             color: theme.colors.ink,
@@ -140,7 +140,7 @@ function ClubRow({
       <View style={{ width: 40, alignItems: 'flex-end' }}>
         <RNText
           style={{
-            fontFamily: Platform.OS === 'ios' ? 'Menlo-Bold' : 'monospace',
+            fontFamily: fontFamilies.num,
             fontSize: 13,
             fontWeight: '900',
             color: theme.colors.ink,

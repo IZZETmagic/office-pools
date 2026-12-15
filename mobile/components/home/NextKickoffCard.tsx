@@ -1,13 +1,13 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useState, useMemo } from 'react';
-import { Platform, Text as RNText, View } from 'react-native';
+import { Text as RNText, View } from 'react-native';
 
 import { MatchStatusBadge } from '@/components/MatchStatusBadge';
 import { getMatchStatusBadge } from '@/lib/matchStatus';
 import { formatStageLabel } from '@/lib/stage';
 import type { ResultsMatch } from '@/lib/useTournamentMatches';
 import { Pressable } from '@/components/ui';
-import { useTheme, withOpacity } from '@/theme';
+import { fontFamilies, useTheme, withOpacity } from '@/theme';
 import { clubOnSurface, fixturePalette } from '@/lib/design/clubColors';
 import { awayDisplayName, homeDisplayName } from '@/components/match/matchDisplay';
 
@@ -278,7 +278,7 @@ function Countdown({ parts }: { parts: Array<{ value: number; label: string }> }
         <View key={part.label} style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
           <RNText
             style={{
-              fontFamily: Platform.OS === 'ios' ? 'Menlo-Bold' : 'monospace',
+              fontFamily: fontFamilies.num,
               fontSize: 22,
               fontWeight: '900',
               color: '#FFFFFF',
@@ -301,7 +301,7 @@ function Countdown({ parts }: { parts: Array<{ value: number; label: string }> }
           {i < parts.length - 1 ? (
             <RNText
               style={{
-                fontFamily: Platform.OS === 'ios' ? 'Menlo-Bold' : 'monospace',
+                fontFamily: fontFamilies.num,
                 fontSize: 20,
                 color: 'rgba(255,255,255,0.3)',
                 marginHorizontal: 2,

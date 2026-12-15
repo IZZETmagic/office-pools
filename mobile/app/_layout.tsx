@@ -6,7 +6,10 @@ import {
   Nunito_900Black,
   useFonts,
 } from '@expo-google-fonts/nunito';
-import { RobotoMono_400Regular, RobotoMono_700Bold } from '@expo-google-fonts/roboto-mono';
+// ⚠ Per-weight paths, not the package root: the root `require`s all 18 Geist
+// Mono files, and every one would ride in each over-the-air update.
+import { GeistMono_400Regular } from '@expo-google-fonts/geist-mono/400Regular';
+import { GeistMono_700Bold } from '@expo-google-fonts/geist-mono/700Bold';
 import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -90,12 +93,9 @@ function RootLayout() {
     Nunito_600SemiBold,
     Nunito_700Bold,
     Nunito_900Black,
-    // Roboto Mono for numeric displays on Android. iOS uses the
-    // system-available Menlo / Menlo-Bold faces; Android's `'monospace'`
-    // family has no Bold face, so we load Roboto Mono Bold so numbers
-    // render with the same visual weight as on iOS.
-    RobotoMono_400Regular,
-    RobotoMono_700Bold,
+    // Geist Mono, the number face on both platforms (`fontFamilies.num`).
+    GeistMono_400Regular,
+    GeistMono_700Bold,
   });
 
   // ⚠⚠ NOTHING THAT DRAWS TEXT MAY MOUNT BEFORE THE FONTS LAND, and this was

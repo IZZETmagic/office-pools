@@ -469,7 +469,7 @@ function PointsRow({ label, points }: { label: string; points: number }) {
       <RNText style={{ flex: 1, fontFamily: fontFamilies.bold, fontSize: 15, color: theme.colors.ink }}>{label}</RNText>
       <RNText
         style={{
-          fontFamily: Platform.OS === 'ios' ? 'Menlo-Bold' : 'monospace',
+          fontFamily: fontFamilies.num,
           fontSize: 15,
           fontWeight: '700',
           color: theme.colors.primary,

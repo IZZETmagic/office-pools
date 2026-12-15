@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { ActivityIndicator, Platform, Text as RNText, View } from 'react-native';
+import { ActivityIndicator, Text as RNText, View } from 'react-native';
 
 import { Text } from '@/components/ui';
 import { fetchTablePrediction, type TableSettings } from '@/lib/api';
@@ -158,7 +158,7 @@ function PointsRow({ label, value }: { label: string; value: number }) {
       </Text>
       <RNText
         style={{
-          fontFamily: Platform.OS === 'ios' ? 'Menlo-Bold' : 'monospace',
+          fontFamily: fontFamilies.num,
           fontSize: 14,
           fontWeight: '900',
           color: theme.colors.primary,

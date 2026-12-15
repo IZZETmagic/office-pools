@@ -1,4 +1,4 @@
-import { Platform, Text as RNText, View } from 'react-native';
+import { Text as RNText, View } from 'react-native';
 
 import { LeaderboardAvatar } from './LeaderboardAvatar';
 import { AwardBadge, FormDots, LevelPill } from './leaderboard-shared';
@@ -191,7 +191,7 @@ function PodiumColumn({
       >
         <RNText
           style={{
-            fontFamily: Platform.OS === 'ios' ? 'Menlo-Bold' : 'monospace',
+            fontFamily: fontFamilies.num,
             fontSize: 22,
             fontWeight: '900',
             color: theme.colors.primary,

@@ -4,7 +4,6 @@ import {
   Easing,
   Image,
   Modal,
-  Platform,
   StyleSheet,
   Text as RNText,
   useWindowDimensions,
@@ -281,7 +280,7 @@ export const BadgeDetailSheet = forwardRef<BadgeDetailSheetHandle>(
               </RNText>
               <RNText
                 style={{
-                  fontFamily: Platform.OS === 'ios' ? 'Menlo-Bold' : 'monospace',
+                  fontFamily: fontFamilies.num,
                   fontSize: 14,
                   fontWeight: '800',
                   color: theme.colors.accent,

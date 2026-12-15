@@ -1,4 +1,4 @@
-import { Image, Platform, Text as RNText, View } from 'react-native';
+import { Image, Text as RNText, View } from 'react-native';
 
 import { MemberAvatar } from '@/components/avatar/MemberAvatar';
 import { CompetitionRail } from '@/components/CompetitionRail';
@@ -141,7 +141,7 @@ export function PoolCard({ pool, onPress }: PoolCardProps) {
               <>
                 <RNText
                   style={{
-                    fontFamily: Platform.OS === 'ios' ? 'Menlo-Bold' : 'monospace',
+                    fontFamily: fontFamilies.num,
                     fontSize: 32,
                     fontWeight: '900',
                     color: theme.colors.ink,
@@ -157,7 +157,7 @@ export function PoolCard({ pool, onPress }: PoolCardProps) {
             ) : (
               <RNText
                 style={{
-                  fontFamily: Platform.OS === 'ios' ? 'Menlo-Bold' : 'monospace',
+                  fontFamily: fontFamilies.num,
                   fontSize: 32,
                   fontWeight: '900',
                   color: theme.colors.slate,

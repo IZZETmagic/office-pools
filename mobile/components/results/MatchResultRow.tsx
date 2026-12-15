@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 
 import { ClubBar, Pressable } from '@/components/ui';
 import { clubColorFromCrestUrl, clubIdFromCrestUrl, fixturePalette } from '@/lib/design/clubColors';
-import { Platform, Text as RNText, View } from 'react-native';
+import { Text as RNText, View } from 'react-native';
 
 import { getLiveClock, getMatchStatusBadge } from '@/lib/matchStatus';
 import { displayTeamName } from '@/lib/teamNames';
@@ -14,7 +14,7 @@ type Props = {
   onPress: () => void;
 };
 
-const MONO_BOLD = Platform.OS === 'ios' ? 'Menlo-Bold' : 'monospace';
+const MONO_BOLD = fontFamilies.num;
 
 function parsedDate(iso: string): Date | null {
   if (!iso) return null;

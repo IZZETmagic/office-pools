@@ -5,7 +5,6 @@ import {
   Animated,
   Easing,
   Modal,
-  Platform,
   ScrollView,
   Text as RNText,
   useWindowDimensions,
@@ -246,7 +245,7 @@ function Body({
         <View style={{ flexShrink: 1 }}>
           <RNText
             style={{
-              fontFamily: Platform.OS === 'ios' ? 'Menlo-Bold' : 'monospace',
+              fontFamily: fontFamilies.num,
               fontSize: 24,
               fontWeight: '900',
               color: theme.colors.primary,
@@ -327,7 +326,7 @@ function Line({ label, points }: { label: string; points: number }) {
       <Text variant="body" color="slate" style={{ flexShrink: 1 }}>{label}</Text>
       <RNText
         style={{
-          fontFamily: Platform.OS === 'ios' ? 'Menlo-Bold' : 'monospace',
+          fontFamily: fontFamilies.num,
           fontSize: 13,
           fontWeight: '700',
           color: theme.colors.ink,

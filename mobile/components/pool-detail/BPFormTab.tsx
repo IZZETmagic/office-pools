@@ -3,7 +3,6 @@ import { useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
-  Platform,
   ScrollView,
   Text as RNText,
   View,
@@ -301,7 +300,7 @@ function ProgressRing({
       <RNText
         style={{
           position: 'absolute',
-          fontFamily: Platform.OS === 'ios' ? 'Menlo-Bold' : 'monospace',
+          fontFamily: fontFamilies.num,
           fontSize: 20,
           fontWeight: '900',
           color,
@@ -349,7 +348,7 @@ function XPStatColumn({
     <View style={{ flex: 1, alignItems: 'center', gap: theme.spacing.xxs }}>
       <RNText
         style={{
-          fontFamily: Platform.OS === 'ios' ? 'Menlo-Bold' : 'monospace',
+          fontFamily: fontFamilies.num,
           fontSize: 16,
           fontWeight: '800',
           color,
@@ -709,7 +708,7 @@ function VSFaceoff({
           </RNText>
           <RNText
             style={{
-              fontFamily: Platform.OS === 'ios' ? 'Menlo-Bold' : 'monospace',
+              fontFamily: fontFamilies.num,
               fontSize: 32,
               fontWeight: '900',
               color: theme.colors.primary,
@@ -756,7 +755,7 @@ function VSFaceoff({
           </RNText>
           <RNText
             style={{
-              fontFamily: Platform.OS === 'ios' ? 'Menlo-Bold' : 'monospace',
+              fontFamily: fontFamilies.num,
               fontSize: 32,
               fontWeight: '900',
               color: theme.colors.slate,
@@ -794,7 +793,7 @@ function BattleBar({
         </RNText>
         <RNText
           style={{
-            fontFamily: Platform.OS === 'ios' ? 'Menlo-Bold' : 'monospace',
+            fontFamily: fontFamilies.num,
             fontSize: 10,
             color: theme.colors.silver,
             fontVariant: ['tabular-nums'],

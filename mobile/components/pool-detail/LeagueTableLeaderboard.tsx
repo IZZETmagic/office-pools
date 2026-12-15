@@ -208,7 +208,7 @@ function PodiumColumn({
       >
         <RNText
           style={{
-            fontFamily: Platform.OS === 'ios' ? 'Menlo-Bold' : 'monospace',
+            fontFamily: fontFamilies.num,
             fontSize: 22,
             fontWeight: '900',
             color: theme.colors.primary,
@@ -279,7 +279,7 @@ function TableRow({
         margin only shortens the space the column consumes after itself, pulling the face, the
         name and the rest leftwards.
 
-        ⚠ 8 is measured, not guessed. Menlo-Bold at 14 advances ~8.4pt a character, so "#1" is
+        ⚠ 8 is measured, not guessed. Geist Mono Bold at 14 advances 8.4pt a character (0.600em; Menlo, before 2026-12, was 0.602em, so the sum held), so "#1" is
         ~17pt inside a 36pt box and leaves ~9.6pt to its right; "#12" leaves ~5.4. Ranks past #99
         are rare — p95 across every pool is 35 entries — so 8 recovers the common case and the
         remainder is under a point either way.
@@ -287,7 +287,7 @@ function TableRow({
       <View style={{ width: 36, alignItems: 'center', marginRight: -theme.spacing.sm }}>
         <RNText
           style={{
-            fontFamily: Platform.OS === 'ios' ? 'Menlo-Bold' : 'monospace',
+            fontFamily: fontFamilies.num,
             fontSize: 14,
             fontWeight: '900',
             color: rankFg,
@@ -345,7 +345,7 @@ function TableRow({
 
       <RNText
         style={{
-          fontFamily: Platform.OS === 'ios' ? 'Menlo-Bold' : 'monospace',
+          fontFamily: fontFamilies.num,
           fontSize: 17,
           fontWeight: '900',
           color: theme.colors.primary,

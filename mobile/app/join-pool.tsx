@@ -105,7 +105,7 @@ export default function JoinPoolModal() {
                 autoCorrect={false}
                 maxLength={12}
                 style={{
-                  fontFamily: Platform.OS === 'ios' ? 'Menlo-Bold' : 'monospace',
+                  fontFamily: fontFamilies.num,
                   fontSize: 22,
                   letterSpacing: 4,
                   textAlign: 'center',

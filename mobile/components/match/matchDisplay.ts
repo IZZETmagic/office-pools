@@ -10,21 +10,15 @@
 // scoreline — live with the header, because only the header draws them.
 // =============================================================
 
-import { Platform } from 'react-native';
-
 import { formatStageLabel } from '@/lib/stage';
+import { fontFamilies } from '@/theme/typography';
 import type { ResultsMatch } from '@/lib/useTournamentMatches';
 
-// The scoreline's face. iOS uses the system-available Menlo / Menlo-Bold;
-// Android falls back to the Google-fonts Roboto Mono faces loaded in
-// `_layout.tsx` — the native `'monospace'` family on Android has no Bold
-// variant, so without this the numbers render visibly thinner than on iOS.
-//
-// ⚠ Exported rather than declared twice. The band and the cards below it both
-// set scorelines, and two copies of a Platform check is how one surface ends up
-// a weight lighter than the other on one OS only.
-export const MONO_BOLD = Platform.OS === 'ios' ? 'Menlo-Bold' : 'RobotoMono_700Bold';
-export const MONO = Platform.OS === 'ios' ? 'Menlo' : 'RobotoMono_400Regular';
+// The scoreline's face: the app's one number family (Geist Mono), named here
+// for the match screens that already import these two. They are aliases of
+// the theme, never a second choice.
+export const MONO_BOLD = fontFamilies.num;
+export const MONO = fontFamilies.numRegular;
 
 export function parsedDate(iso: string): Date | null {
   if (!iso) return null;

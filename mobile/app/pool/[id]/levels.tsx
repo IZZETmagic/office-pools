@@ -1,7 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import {
   ActivityIndicator,
-  Platform,
   ScrollView,
   Text as RNText,
   View,
@@ -338,7 +337,7 @@ function LevelRow({
         ) : (
           <RNText
             style={{
-              fontFamily: Platform.OS === 'ios' ? 'Menlo-Bold' : 'monospace',
+              fontFamily: fontFamilies.num,
               fontSize: 13,
               fontWeight: '800',
               color: theme.colors.slate,
@@ -376,7 +375,7 @@ function LevelRow({
 
       <RNText
         style={{
-          fontFamily: Platform.OS === 'ios' ? 'Menlo-Bold' : 'monospace',
+          fontFamily: fontFamilies.num,
           fontSize: 12,
           fontWeight: '600',
           color: xpColor,
@@ -395,7 +394,7 @@ function Summary({ xp, lvlColor }: { xp: NormalizedXP; lvlColor: string }) {
     <View style={{ alignItems: 'center', gap: theme.spacing.sm, paddingVertical: theme.spacing.lg }}>
       <RNText
         style={{
-          fontFamily: Platform.OS === 'ios' ? 'Menlo-Bold' : 'monospace',
+          fontFamily: fontFamilies.num,
           fontSize: 28,
           fontWeight: '900',
           color: lvlColor,
@@ -445,7 +444,7 @@ function SummaryPill({ label, value, color }: { label: string; value: number; co
       </RNText>
       <RNText
         style={{
-          fontFamily: Platform.OS === 'ios' ? 'Menlo-Bold' : 'monospace',
+          fontFamily: fontFamilies.num,
           fontSize: 11,
           fontWeight: '800',
           color,
@@ -509,7 +508,7 @@ function CircleProgress({
       <RNText
         style={{
           position: 'absolute',
-          fontFamily: Platform.OS === 'ios' ? 'Menlo-Bold' : 'monospace',
+          fontFamily: fontFamilies.num,
           fontSize: 18,
           fontWeight: '900',
           color,

@@ -7,7 +7,7 @@
 // ⚠ Titles and places, never points (lib/crews.ts). The footer's words come from `crewFooter`.
 
 import { router } from 'expo-router';
-import { FlatList, Platform, Text as RNText, useWindowDimensions, View } from 'react-native';
+import { FlatList, Text as RNText, useWindowDimensions, View } from 'react-native';
 
 import { CrewStatusChip } from '@/components/crews/bits';
 import { CrewFace, CrewFaceStack } from '@/components/crews/CrewFace';
@@ -115,7 +115,7 @@ function Footer({ footer }: { footer: CrewFooter }) {
         <Column label="You" divider>
           <RNText
             style={{
-              fontFamily: Platform.OS === 'ios' ? 'Menlo-Bold' : 'monospace',
+              fontFamily: fontFamilies.num,
               fontSize: 18,
               fontWeight: '800',
               color: theme.colors.ink,

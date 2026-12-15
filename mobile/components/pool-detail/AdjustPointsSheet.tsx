@@ -314,7 +314,7 @@ export const AdjustPointsSheet = forwardRef<AdjustPointsSheetHandle, Props>(
                 placeholder="e.g. -50 or 25"
                 placeholderTextColor={theme.colors.silver}
                 style={{
-                  fontFamily: Platform.OS === 'ios' ? 'Menlo-Bold' : 'monospace',
+                  fontFamily: fontFamilies.num,
                   fontSize: 24,
                   fontWeight: '800',
                   color: positive

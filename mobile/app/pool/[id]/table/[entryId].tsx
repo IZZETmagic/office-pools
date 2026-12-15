@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
-import { ActivityIndicator, Platform, ScrollView, Text as RNText, View } from 'react-native';
+import { ActivityIndicator, ScrollView, Text as RNText, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TableBreakdownList, TablePicker } from '@/components/pool-detail';
@@ -199,7 +199,7 @@ function Content({
         <View style={{ flexShrink: 1 }}>
           <RNText
             style={{
-              fontFamily: Platform.OS === 'ios' ? 'Menlo-Bold' : 'monospace',
+              fontFamily: fontFamilies.num,
               fontSize: 26,
               fontWeight: '900',
               color: theme.colors.primary,
@@ -289,7 +289,7 @@ function Line({ label, points }: { label: string; points: number }) {
       <Text variant="body" color="slate" style={{ flexShrink: 1 }}>{label}</Text>
       <RNText
         style={{
-          fontFamily: Platform.OS === 'ios' ? 'Menlo-Bold' : 'monospace',
+          fontFamily: fontFamilies.num,
           fontSize: 13,
           fontWeight: '700',
           color: theme.colors.ink,

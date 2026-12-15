@@ -1,7 +1,7 @@
-import { Platform, Text as RNText, View } from 'react-native';
+import { Text as RNText, View } from 'react-native';
 
 import { Icon, Text } from '@/components/ui';
-import { useTheme } from '@/theme';
+import { fontFamilies, useTheme } from '@/theme';
 
 type QuickStatsProps = {
   bestStreak: number;
@@ -58,7 +58,7 @@ function StatCard({
       <Icon name={icon} size={16} tint={tint} weight="light" solid />
       <RNText
         style={{
-          fontFamily: Platform.OS === 'ios' ? 'Menlo-Bold' : 'monospace',
+          fontFamily: fontFamilies.num,
           fontSize: 20,
           fontWeight: '800',
           color: theme.colors.ink,

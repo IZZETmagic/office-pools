@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Platform, Text as RNText, View } from 'react-native';
+import { Text as RNText, View } from 'react-native';
 import { runOnJS } from 'react-native-reanimated';
 import {
   NestedReorderableList,
@@ -348,7 +348,7 @@ function PickerRow({
       <View style={{ width: 24, alignItems: 'center' }}>
         <RNText
           style={{
-            fontFamily: Platform.OS === 'ios' ? 'Menlo-Bold' : 'monospace',
+            fontFamily: fontFamilies.num,
             fontSize: 13,
             fontWeight: '900',
             color: theme.colors.slate,
