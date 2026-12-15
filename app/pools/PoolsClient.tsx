@@ -185,10 +185,6 @@ export function PoolsClient({ user, pools, stats }: PoolsClientProps) {
   const [joinInitialCode, setJoinInitialCode] = useState('')
   const [joinPoolName, setJoinPoolName] = useState('')
 
-  // Card interaction state
-  const [copiedPoolId, setCopiedPoolId] = useState<string | null>(null)
-  const [linkCopiedPoolId, setLinkCopiedPoolId] = useState<string | null>(null)
-
   // Client-side filtering for My Pools
   const filteredPools = useMemo(() => {
     let result = [...pools]
@@ -296,22 +292,6 @@ export function PoolsClient({ user, pools, stats }: PoolsClientProps) {
     if (activeTab === 'discover') {
       searchPublicPools(discoverQuery)
     }
-  }
-
-  const handleCopyCode = (e: React.MouseEvent, poolId: string, code: string) => {
-    e.preventDefault()
-    e.stopPropagation()
-    navigator.clipboard.writeText(code)
-    setCopiedPoolId(poolId)
-    setTimeout(() => setCopiedPoolId(null), 1500)
-  }
-
-  const handleCopyInviteLink = (e: React.MouseEvent, poolId: string, code: string) => {
-    e.preventDefault()
-    e.stopPropagation()
-    navigator.clipboard.writeText(`${window.location.origin}/join/${code}`)
-    setLinkCopiedPoolId(poolId)
-    setTimeout(() => setLinkCopiedPoolId(null), 1500)
   }
 
   // Unique statuses for filter dropdown

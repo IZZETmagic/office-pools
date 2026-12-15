@@ -67,7 +67,8 @@ describe('Home reads the facts only for the pools it shows', () => {
   const CARDS = read('lib', 'pools', 'cardRead.ts')
 
   it('passes the shown pools, and the league arm reads only those too', () => {
-    expect(PAGE).toMatch(/readPoolCards\(supabase, createAdminClient\(\), activeMemberships, 'dashboard'\)/)
+    // `, {` since design review step 4: the app card's read options (`countFinishedPicks`).
+    expect(PAGE).toMatch(/readPoolCards\(supabase, createAdminClient\(\), activeMemberships, 'dashboard'(\)|, \{)/)
     // The card read takes its pool ids from the memberships it is handed, so
     // both arms of the gate cover exactly the pools the page passed in.
     expect(CARDS).toMatch(/const poolIds = Array\.from\(new Set\(memberships\.map\(\(m\) => m\.pools\.pool_id\)\)\)/)

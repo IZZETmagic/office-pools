@@ -22,7 +22,8 @@ describe.each(PAGES)('%s', (_name, path, label) => {
   const PAGE = read(...path)
 
   it('builds its cards through the shared read', () => {
-    expect(PAGE).toMatch(new RegExp(`await readPoolCards\\(supabase, createAdminClient\\(\\), \\w+, '${label}'\\)`))
+    // `, {` since design review step 4: the app card's read options (`countFinishedPicks`).
+    expect(PAGE).toMatch(new RegExp(`await readPoolCards\\(supabase, createAdminClient\\(\\), \\w+, '${label}'(\\)|, \\{)`))
   })
 
   it('does not build a card itself', () => {

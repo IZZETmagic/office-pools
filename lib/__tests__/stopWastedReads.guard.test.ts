@@ -19,7 +19,9 @@ describe('Home reads only the pools it shows', () => {
     expect(PAGE).toMatch(/\(m\) => m\.pools\.status === 'open' && !m\.pools\.archived_at,/)
     // Since item 9 step 4 the per-pool reads live in lib/pools/cardRead.ts,
     // which reads only the memberships it is handed.
-    expect(PAGE).toMatch(/const pools = await readPoolCards\(supabase, createAdminClient\(\), activeMemberships, 'dashboard'\)/)
+    // Since design review step 4 the read is `cardRows`, and `pools` is it with the app card added.
+    expect(PAGE).toMatch(/const cardRows = await readPoolCards\(supabase, createAdminClient\(\), activeMemberships, 'dashboard', \{/)
+    expect(PAGE).toMatch(/const pools = cardRows\.map\(/)
     // The later filter stays: identical rule, so it is a no-op and a safety net.
     expect(PAGE).toMatch(/const activePools = pools\.filter\(\(p: any\) => p\.status === 'open' && !p\.archived_at\)/)
   })
