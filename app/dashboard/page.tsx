@@ -1,5 +1,6 @@
 import { createClient, createAdminClient } from '@/lib/supabase/server'
 import { readPoolCards, type CardMembership, type CardPoolRow } from '@/lib/pools/cardRead'
+import { toWebPoolCards } from '@/lib/pools/webCardRead'
 import { readLeagueDashboardFixtures } from '@/lib/league/read'
 import { redirect } from 'next/navigation'
 import { DashboardClient } from './DashboardClient'
@@ -9,6 +10,7 @@ type HomePoolRow = CardPoolRow & {
   pool_name: string
   pool_code: string
   description: string | null
+  is_private: boolean | null
   brand_name: string | null
   brand_emoji: string | null
   brand_color: string | null
@@ -48,6 +50,7 @@ export default async function DashboardPage() {
         pool_name,
         pool_code,
         description,
+        is_private,
         status,
         archived_at,
         prediction_deadline,
@@ -203,7 +206,14 @@ export default async function DashboardPage() {
   // This page used to build the cards with its own copy of that code, which
   // also downloaded every team, every conduct row and every match of each shown
   // World Cup competition for a bonus calculation the cards no longer do.
-  const pools = await readPoolCards(supabase, createAdminClient(), activeMemberships, 'dashboard')
+  //
+  // ⭐ Each card carries `appCard`: the app's Pools-tab card, built here from the same data the app
+  // is sent (design review Decision 22, "Match exactly"). `countFinishedPicks` is the app's read.
+  const cardRows = await readPoolCards(supabase, createAdminClient(), activeMemberships, 'dashboard', {
+    countFinishedPicks: true,
+  })
+  const appCards = toWebPoolCards(cardRows, activeMemberships.map((m) => m.pool_entries))
+  const pools = cardRows.map((card, i) => ({ ...card, appCard: appCards[i] }))
 
   // Filter to only active pools for dashboard display.
   //

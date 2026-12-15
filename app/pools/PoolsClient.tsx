@@ -19,7 +19,8 @@ import { getModeName, getModeChip } from '@/lib/design/poolMode'
 import type { PredictionMode } from '@/lib/predictionMode'
 import type { ShowdownCardFacts, LmsCardFacts, TableCardFacts } from '@/lib/league/poolCards'
 import { LocalTime } from '@/components/LocalTime'
-import { PoolCard } from '@/components/pools/PoolCard'
+import { AppPoolCard } from '@/components/pools/AppPoolCard'
+import type { WebPoolCard } from '@/lib/pools/webCard'
 import { deadlineChip } from '@/lib/pools/card'
 import type { PoolCardMember } from '@/lib/pools/card'
 
@@ -27,6 +28,8 @@ import type { PoolCardMember } from '@/lib/pools/card'
 // TYPES
 // =====================
 type PoolData = {
+  /** The app's Pools-tab card, built on the server (lib/pools/webCard.ts) — what this list draws. */
+  appCard: WebPoolCard
   pool_id: string
   pool_name: string
   pool_code: string
@@ -515,16 +518,13 @@ export function PoolsClient({ user, pools, stats }: PoolsClientProps) {
                     ? 'max-w-[540px] space-y-2.5'
                     : 'space-y-2.5 md:grid md:grid-cols-2 md:gap-4 md:space-y-0'
                 }>
+                  {/* The app's Pools-tab card (design review Decision 22, "Match exactly"). */}
                   {filteredPools.map((pool, i) => (
-                    <PoolCard
+                    <AppPoolCard
                       key={pool.pool_id}
-                      pool={pool}
+                      card={pool.appCard}
                       index={i}
                       unreadCount={unreadCounts.get(pool.pool_id) ?? 0}
-                      onCopyLink={handleCopyInviteLink}
-                      onCopyCode={handleCopyCode}
-                      linkCopied={linkCopiedPoolId === pool.pool_id}
-                      codeCopied={copiedPoolId === pool.pool_id}
                     />
                   ))}
                 </div>

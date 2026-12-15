@@ -17,7 +17,8 @@ import { useUnreadBanter } from '@/hooks/useUnreadBanter'
 import type { PredictionMode } from '@/lib/predictionMode'
 import type { ShowdownCardFacts, LmsCardFacts, TableCardFacts } from '@/lib/league/poolCards'
 import { shortClubName } from '@/lib/league/clubName'
-import { PoolCard, PoolStripCard } from '@/components/pools/PoolCard'
+import { AppPoolCard } from '@/components/pools/AppPoolCard'
+import type { WebPoolCard } from '@/lib/pools/webCard'
 import { byAttention } from '@/lib/pools/card'
 import type { PoolCardMember } from '@/lib/pools/card'
 
@@ -25,6 +26,8 @@ import type { PoolCardMember } from '@/lib/pools/card'
 // TYPES
 // =====================
 type PoolCardData = {
+  /** The app's Pools-tab card, built on the server (lib/pools/webCard.ts) — what Home draws. */
+  appCard: WebPoolCard
   pool_id: string
   pool_name: string
   pool_code: string
@@ -609,48 +612,22 @@ export function DashboardClient({
             </Card>
           ) : (
             <>
-              {/* Mobile: compact horizontal scroll strip — full-bleed, first card aligns with header */}
-              <div className="md:hidden relative -mx-4 sm:-mx-6">
-                <div className="flex items-stretch gap-3 overflow-x-auto scrollbar-hide pb-2 pl-4 sm:pl-6 pr-0" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
-                  {[...pools].sort(byAttention(unreadCounts)).map((pool, i) => (
-                    <div key={pool.pool_id} className="shrink-0 flex animate-slide-in-right" style={{ animationDelay: `${i * 0.08}s` }}>
-                      <PoolStripCard pool={pool} unreadCount={unreadCounts.get(pool.pool_id) ?? 0} />
-                    </div>
-                  ))}
-                  {/* View All. Matches PoolStripCard beside it — same radius,
-                      same border, same hover. It was on rounded-control with a
-                      neutral-200 edge, so it read as a slightly different shape
-                      sitting at the end of the strip. */}
-                  <Link
-                    href="/pools"
-                    className="shrink-0 w-16 self-stretch rounded-card border border-border-subtle bg-surface flex flex-col items-center justify-center gap-1.5 hover:shadow-md active:scale-[0.98] transition-all duration-200"
-                  >
-                    <Icon name="chevron.right" size={18} weight="semibold" className="text-muted" />
-                    <span className="t-detail text-muted">All</span>
-                  </Link>
-                </div>
-              </div>
-
-              {/* Desktop: full card grid */}
-              <div className="hidden md:grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {/* ⚠ ONE CARD, THE APP'S POOLS-TAB CARD, AT EVERY WIDTH (design review Decision 22,
+                  Ryan 2026-12-14: Home "should just look like what the pool card looks like on the
+                  Pools page… we don't need the smaller version"). The phone's sideways strip of small
+                  cards and the desktop's three narrow columns are gone; this is the Pools page's own
+                  layout, so the card is the same width on both pages. */}
+              <div className={
+                pools.length <= 3
+                  ? 'max-w-[540px] space-y-2.5'
+                  : 'space-y-2.5 md:grid md:grid-cols-2 md:gap-4 md:space-y-0'
+              }>
                 {[...pools].sort(byAttention(unreadCounts)).map((pool, i) => (
-                  <PoolCard
+                  <AppPoolCard
                     key={pool.pool_id}
-                    pool={pool}
+                    card={pool.appCard}
                     index={i}
                     unreadCount={unreadCounts.get(pool.pool_id) ?? 0}
-                    // ⚠ `grid`, not `list`: this card is 357px in a lg:grid-cols-3
-                    // inside max-w-6xl, not the pools list's 544px. That buys a
-                    // narrower rail and three KPI tiles instead of four — see
-                    // SHAPE in components/pools/PoolCard.tsx for the measurements
-                    // behind both.
-                    variant="grid"
-                    // No onCopyLink/onCopyCode, so no invite nudge — DELIBERATE,
-                    // and now a single visible line rather than two card copies
-                    // that happened to differ. The dashboard answers "what needs
-                    // me today"; growing every under-ten-player card by a row of
-                    // admin chrome is the pools list's job, and that list is
-                    // 544px wide with room for it.
                   />
                 ))}
               </div>

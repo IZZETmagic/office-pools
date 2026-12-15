@@ -15,7 +15,7 @@ import { isPublicProduction } from '@/lib/devHarnessGate'
 // there is no request shape that reaches the harness and misses this.
 //
 // ⚠ NINE OF THE ELEVEN HARNESSES CHECK NOTHING THEMSELVES. Only `avatar-motion`
-// and `showdown-card` have any gate of their own. Putting it in the layout covers
+// and `showdown-card` (deleted 2026-12-14 with the old pool card) had any gate of their own. Putting it in the layout covers
 // every one of them, and covers the next one somebody adds without their having to
 // remember — which is the actual failure mode, since these get written in a hurry.
 //

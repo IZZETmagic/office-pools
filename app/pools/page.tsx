@@ -1,6 +1,7 @@
 import { createClient, createAdminClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import { readPoolCards, type CardMembership, type CardPoolRow } from '@/lib/pools/cardRead'
+import { toWebPoolCards } from '@/lib/pools/webCardRead'
 import { PoolsClient } from './PoolsClient'
 
 /** The pool columns this page selects below, beyond what the card read needs. */
@@ -86,7 +87,14 @@ export default async function PoolsPage() {
   const shownMemberships = ((userPools ?? []) as unknown as CardMembership<PoolsPoolRow>[]).filter(
     (m) => !m.pools.archived_at,
   )
-  const visiblePools = await readPoolCards(supabase, createAdminClient(), shownMemberships, 'pools')
+  // ⭐ Each card carries `appCard`: the app's Pools-tab card, built from the same data the app is
+  // sent (design review Decision 22). `countFinishedPicks` is the app's read — a finished pool's
+  // picks ring keeps its tick, as in the app.
+  const cardRows = await readPoolCards(supabase, createAdminClient(), shownMemberships, 'pools', {
+    countFinishedPicks: true,
+  })
+  const appCards = toWebPoolCards(cardRows, shownMemberships.map((m) => m.pool_entries))
+  const visiblePools = cardRows.map((card, i) => ({ ...card, appCard: appCards[i] }))
 
   // Stats for hero. The points are the cards' points — each the pool
   // leaderboard's total, Showdown duel points included.
