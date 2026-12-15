@@ -1983,6 +1983,10 @@ export function PoolDetail({
                 user_id: m.users.user_id,
                 full_name: m.users.full_name ?? null,
                 username: m.users.username ?? null,
+                // The colour they chose and their built avatar — the ladder draws their face
+                // (design review Decision 21). Without the colour their initials took the hashed one.
+                avatar_colour: m.users.avatar_colour ?? null,
+                avatar_build: m.users.avatar_build ?? null,
               }
             : null,
           name: e.entry_name?.trim()

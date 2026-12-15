@@ -56,15 +56,21 @@
 
 import { Card } from '@/components/ui/Card'
 import { Icon } from '@/components/ui/Icon'
+import { PersonFace, type FacePerson } from '@/components/avatar/PersonFace'
 import type { LeagueLeaderboard, LeagueLeaderboardRow } from '@/lib/league/leaderboard'
 
 type Props = {
   board: LeagueLeaderboard
   /** The viewer's own entries — what the YOU pill and the row tint key on. */
   myEntryIds: Set<string>
+  /**
+   * Each member's face data by user id (design review Decision 21). From the pool's members, which
+   * carry the stored avatar; this board's own rows send it for Showdown only. Missing → initials.
+   */
+  faces?: ReadonlyMap<string, FacePerson>
 }
 
-export default function LmsLeaderboard({ board, myEntryIds }: Props) {
+export default function LmsLeaderboard({ board, myEntryIds, faces }: Props) {
   const rows = board.rows
 
   if (rows.length === 0) {
@@ -84,7 +90,7 @@ export default function LmsLeaderboard({ board, myEntryIds }: Props) {
     <div className="space-y-2">
       <RoundStrip round={board.lms} />
       {rows.map((row) => (
-        <SurvivorRow key={row.entry_id} row={row} isMe={myEntryIds.has(row.entry_id)} />
+        <SurvivorRow key={row.entry_id} row={row} isMe={myEntryIds.has(row.entry_id)} face={faces?.get(row.user_id)} />
       ))}
     </div>
   )
@@ -144,7 +150,7 @@ function PickWeekNote({ round }: { round: NonNullable<LeagueLeaderboard['lms']> 
   )
 }
 
-function SurvivorRow({ row, isMe }: { row: LeagueLeaderboardRow; isMe: boolean }) {
+function SurvivorRow({ row, isMe, face }: { row: LeagueLeaderboardRow; isMe: boolean; face?: FacePerson }) {
   const name = row.entry_name?.trim() ? row.entry_name : row.full_name
   const lms = row.lms
   const isStanding = !!lms?.in_round && lms.eliminated_matchweek === null
@@ -163,6 +169,12 @@ function SurvivorRow({ row, isMe }: { row: LeagueLeaderboardRow; isMe: boolean }
       }`}
     >
       <StateDot lms={lms} />
+
+      {/* face · name — and still no rank: this mode never shows one (Decision 21) */}
+      <PersonFace
+        person={face ?? { user_id: row.user_id, full_name: row.full_name, username: row.username, avatar_colour: row.avatar_colour, avatar_build: row.avatar_build }}
+        size={36}
+      />
 
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1.5">

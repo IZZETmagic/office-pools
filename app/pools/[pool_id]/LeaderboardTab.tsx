@@ -1,6 +1,7 @@
 'use client'
 
 import { Icon } from '@/components/ui/Icon'
+import { PersonFace } from '@/components/avatar/PersonFace'
 import LmsLeaderboard from './LmsLeaderboard'
 
 import { useState, useMemo, useRef, useEffect, useLayoutEffect, useCallback } from 'react'
@@ -200,6 +201,9 @@ export function LeaderboardTab({
     }
     return entries
   }, [members])
+
+  /** Each member's face data by user — for boards whose own rows don't carry the stored avatar. */
+  const facesByUser = useMemo(() => new Map(members.map((m) => [m.user_id, m.users])), [members])
 
   const tournamentTeams = useMemo(() => toTournamentTeams(teams), [teams])
 
@@ -1200,12 +1204,6 @@ export function LeaderboardTab({
   // SUB-COMPONENTS
   // =============================================
 
-  function getMedalEmoji(rank: number): string {
-    if (rank === 1) return '🏆'
-    if (rank === 2) return '🥈'
-    return '🥉'
-  }
-
   // =============================================
   // RENDER
   // =============================================
@@ -1259,7 +1257,9 @@ export function LeaderboardTab({
    * reason; the web kept rendering the zeros. See `LmsLeaderboard`.
    */
   if (isLeague && leagueMode === 'last_man_standing' && lmsBoard) {
-    return <LmsLeaderboard board={lmsBoard} myEntryIds={myEntryIds ?? new Set()} />
+    // Faces come from the pool's members, which carry everyone's stored avatar (lib/poolData.ts):
+    // the league board's rows send it for Showdown only, to stay under the cache cap.
+    return <LmsLeaderboard board={lmsBoard} myEntryIds={myEntryIds ?? new Set()} faces={facesByUser} />
   }
 
   return (
@@ -1355,10 +1355,14 @@ export function LeaderboardTab({
                     <div className="flex flex-col items-center mb-1 sm:mb-2">
                       <div className="relative mb-1 sm:mb-2">
                         <div
-                          className={`${isFirst ? 'w-14 h-14 sm:w-20 sm:h-20' : 'w-11 h-11 sm:w-16 sm:h-16'} rounded-pill flex items-center justify-center border-2 ${getMedalRingClasses(actualRank)} bg-surface`}
+                          className={`${isFirst ? 'w-14 h-14 sm:w-20 sm:h-20' : 'w-11 h-11 sm:w-16 sm:h-16'} rounded-pill flex items-center justify-center overflow-hidden border-2 ${getMedalRingClasses(actualRank)} bg-surface`}
                           style={isFirst ? { animation: 'crownFloat 2s ease-in-out infinite' } : undefined}
                         >
-                          <span className={`${isFirst ? 'text-2xl sm:text-3xl' : 'text-lg sm:text-2xl'}`}>{getMedalEmoji(actualRank)}</span>
+                          {/* The member's face, not a medal emoji (design review Decision 21). The
+                              ring keeps the gold / silver / bronze; the number badge says the place. */}
+                          <span className={`block w-full h-full ${isFirst ? 'text-lg sm:text-2xl' : 'text-sm sm:text-xl'}`}>
+                            <PersonFace person={entry.users} size="100%" fontSize="inherit" />
+                          </span>
                         </div>
                         <div className={`absolute -bottom-1 -right-1 w-5 h-5 sm:w-6 sm:h-6 rounded-pill flex items-center justify-center t-num text-[10px] sm:text-xs text-white ${
                           actualRank === 1 ? 'bg-accent-400' : actualRank === 2 ? 'bg-muted' : 'bg-bronze'
@@ -1558,25 +1562,28 @@ export function LeaderboardTab({
                 )}
               </div>
 
-              {/* Player */}
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-bold text-ink truncate">
-                    {getDisplayName(entry)}
-                  </span>
-                  {isCurrentUser && (
-                    <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-primary-100 text-primary-600 dark:bg-primary-500/20 dark:text-primary-800">
-                      YOU
+              {/* Player — rank · face · name, the order Ryan chose for the app (Decision 21) */}
+              <div className="min-w-0 flex items-center gap-2.5">
+                <PersonFace person={entry.users} size={36} />
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-bold text-ink truncate">
+                      {getDisplayName(entry)}
                     </span>
-                  )}
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <span className="text-xs text-muted">@{getUsername(entry)}</span>
-                  {showLevels && (
-                    <span className={`text-[9px] font-semibold px-1.5 py-0.5 rounded-pill ${getLevelPillClasses(stats?.level ?? 1)}`}>
-                      Lv.{stats?.level ?? 1} {stats?.levelName ?? 'Rookie'}
-                    </span>
-                  )}
+                    {isCurrentUser && (
+                      <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-primary-100 text-primary-600 dark:bg-primary-500/20 dark:text-primary-800">
+                        YOU
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-xs text-muted">@{getUsername(entry)}</span>
+                    {showLevels && (
+                      <span className={`text-[9px] font-semibold px-1.5 py-0.5 rounded-pill ${getLevelPillClasses(stats?.level ?? 1)}`}>
+                        Lv.{stats?.level ?? 1} {stats?.levelName ?? 'Rookie'}
+                      </span>
+                    )}
+                  </div>
                 </div>
               </div>
 

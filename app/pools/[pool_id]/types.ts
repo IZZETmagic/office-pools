@@ -176,11 +176,12 @@ export type EntryData = {
 
 // Flattened entry with user info for leaderboard display
 export type LeaderboardEntry = EntryData & {
-  users: {
-    user_id: string
-    username: string
-    full_name: string
-  }
+  /**
+   * The member, as `MemberData` carries them — colour and stored avatar included, so a row can
+   * draw their face (design review Decision 21). The two are optional there; null/absent means
+   * initials.
+   */
+  users: MemberData['users']
   role: string
 }
 

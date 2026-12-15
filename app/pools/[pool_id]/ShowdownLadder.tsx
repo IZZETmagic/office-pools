@@ -41,7 +41,7 @@
 
 import { useMemo, useState } from 'react'
 
-import { Avatar, type AvatarPerson } from '@/components/ui/Avatar'
+import { PersonFace, type FacePerson } from '@/components/avatar/PersonFace'
 import { Icon } from '@/components/ui/Icon'
 import { buildDuelRecords, duelMovement, type DuelFormResult, type DuelRecord } from '@/lib/league/duelRecord'
 import { ladderGap, ladderGapLabel, ladderNumberChars, type LadderGap } from '@/lib/league/ladderGap'
@@ -59,7 +59,8 @@ export type LadderEntry = {
   bonus_points: number | null
   point_adjustment: number | null
   duel_points: number | null
-  person: AvatarPerson | null
+  /** Who it is — their built avatar is drawn when they have one (Decision 21), else initials. */
+  person: FacePerson | null
   /** Their name, as they would recognise it. */
   name: string
 }
@@ -278,7 +279,7 @@ function Row({
       </span>
 
       {entry.person
-        ? <span className="shrink-0"><Avatar person={entry.person} size={32} /></span>
+        ? <PersonFace person={entry.person} size={32} />
         : <span className="w-8 h-8 rounded-full bg-mist shrink-0" aria-hidden="true" />}
 
       <span className="min-w-0 flex-1">
