@@ -2,8 +2,7 @@
 
 import { useEffect } from 'react'
 
-import { avatarGradient } from '@/lib/design/avatarGradient'
-import { getInitials } from './helpers'
+import { PersonFace } from '@/components/avatar/PersonFace'
 import type { MemberData } from '../types'
 import type { ReactionCount } from './types'
 
@@ -83,12 +82,19 @@ export function ReactorsModal({
                   const name = member?.users.full_name || member?.users.username || 'Unknown'
                   return (
                     <div key={`${group.emoji}-${userId}`} className="flex items-center gap-2.5">
-                      <div
-                        className="w-8 h-8 rounded-pill flex items-center justify-center text-[11px] font-bold text-white shrink-0"
-                        style={{ backgroundImage: avatarGradient(userId) }}
-                      >
-                        {getInitials(member?.users.full_name, member?.users.username)}
-                      </div>
+                      {/* The shared face (Decision 21) — and the colour they PICKED, which this
+                          list used to drop, hashing them into another colour. */}
+                      <PersonFace
+                        person={{
+                          user_id: userId,
+                          full_name: member?.users.full_name ?? null,
+                          username: member?.users.username ?? null,
+                          avatar_colour: member?.users.avatar_colour ?? null,
+                          avatar_build: member?.users.avatar_build ?? null,
+                        }}
+                        size={32}
+                        fontSize={11}
+                      />
                       <span className="t-body text-ink truncate">
                         {userId === currentUserId ? 'You' : name}
                       </span>

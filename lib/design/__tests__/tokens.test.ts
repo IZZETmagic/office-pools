@@ -149,3 +149,13 @@ describe('helpers', () => {
     expect(poolModeGradient.full_tournament[1]).toBe(palette.primary.light)
   })
 })
+
+// Design review Decision 22 (2026-12-14): "Predictions needed" is small TEXT, and `amber` is a fill
+// (2.15:1 on white). Both cards print it in `amberText`; the website's classes are
+// `text-warning-700 dark:text-warning-500`, so those must be the same two colours.
+describe('amberText — the readable amber', () => {
+  it('is warning-700 in light and warning-500 in dark, as the website card paints it', () => {
+    expect(globalsCss).toContain(`--warning-700: ${palette.amberText.light};`)
+    expect(globalsCss).toContain(`--warning-500: ${palette.amberText.dark};`)
+  })
+})

@@ -57,7 +57,6 @@ import { Avatar, type AvatarPerson } from '@/components/ui/Avatar'
 import { Card } from '@/components/ui/Card'
 import { Icon } from '@/components/ui/Icon'
 import {
-  AVATAR_GRADIENTS,
   avatarInk,
   duelColourIndices,
   inkFromIndex,
@@ -480,7 +479,6 @@ function DuelCard({
           { entryId: duel.entry_b, userId: personB.user_id, chosen: personB.avatar_colour },
         )
       : null
-  const gradientOf = (i: number) => `linear-gradient(135deg, ${AVATAR_GRADIENTS[i][0]}, ${AVATAR_GRADIENTS[i][1]})`
   const aInk = pair ? inkFromIndex(pair.a) : inkFor(duel.entry_a)
   const bInk = pair ? inkFromIndex(pair.b) : inkFor(duel.entry_b)
 
@@ -503,7 +501,7 @@ function DuelCard({
         */}
         <div className="grid grid-cols-[1fr_auto_1fr] items-start gap-3 sm:gap-5">
           <Corner name={name(duel.entry_a)} person={personA}
-                  gradient={pair ? gradientOf(pair.a) : undefined}
+                  colourIndex={pair ? pair.a : undefined}
                   leading={lead === 'a'} dimmed={lead === 'b'} />
           {/* Centred on the FACES, not on the column — the band sets its clock
               level with the avatars the same way. */}
@@ -518,7 +516,7 @@ function DuelCard({
             )}
           </div>
           <Corner name={name(duel.entry_b)} person={personB}
-                  gradient={pair ? gradientOf(pair.b) : undefined}
+                  colourIndex={pair ? pair.b : undefined}
                   leading={lead === 'b'} dimmed={lead === 'a'}
                   empty={duel.entry_b === null} />
         </div>
@@ -542,12 +540,12 @@ function DuelCard({
  * app's does. Not a lock: nothing is being withheld.
  */
 function Corner({
-  name, person, gradient, leading, dimmed, empty = false,
+  name, person, colourIndex, leading, dimmed, empty = false,
 }: {
   name: string
   person: AvatarPerson | null
   /** This side's colour after `duelColourIndices`, or undefined for their own. */
-  gradient?: string
+  colourIndex?: number
   leading: boolean
   dimmed: boolean
   empty?: boolean
@@ -555,7 +553,7 @@ function Corner({
   return (
     <span className={`flex flex-col items-center gap-2 min-w-0 ${dimmed ? 'opacity-55' : ''}`}>
       {person
-        ? <Avatar person={person} size={FACE} gradient={gradient} />
+        ? <Avatar person={person} size={FACE} colourIndex={colourIndex} />
         : <span className="rounded-pill bg-mist shrink-0" style={{ width: FACE, height: FACE }} aria-hidden="true" />}
       {/* Two lines, not one: "Quantum Quark" wraps rather than losing its tail. */}
       <span className={`t-body text-center line-clamp-2 break-words max-w-full ${

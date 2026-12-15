@@ -15,7 +15,7 @@
 // who is teal in the chat and purple on the card reads as two people.
 // =============================================================
 
-import { avatarGradient } from '@/lib/design/avatarGradient'
+import { avatarBackgroundFor, avatarIndexFor, groundInkFor } from '@/lib/design/avatarGradient'
 import { getInitials } from '@/lib/design/initials'
 
 /** The least a row needs to be drawn as a face. */
@@ -39,6 +39,19 @@ export function personName(p: AvatarPerson): string {
 }
 
 /**
+ * The initials circle's colours — the APP'S recipe, on both platforms (design review Decision 21,
+ * 2026-12-14): the member's flat ground with letters in `groundInkFor`, which is the dark ink on
+ * all twenty-two grounds. The website drew white letters on a gradient, and white fails 4.5:1 on
+ * every one of them (1.51–2.61:1). `avatarGradient.test.ts` pins every ground against this ink.
+ *
+ * `colourIndex` is a duel's resolved colour (`duelColourIndices`) — the only override.
+ */
+export function initialsCircleColours(person: AvatarPerson, colourIndex?: number): { background: string; color: string } {
+  const index = colourIndex ?? avatarIndexFor(person.user_id, person.avatar_colour)
+  return { background: avatarBackgroundFor(index), color: groundInkFor(index) }
+}
+
+/**
  * ⚠ `size` is inline rather than a Tailwind class on purpose — the three
  * existing avatars are 36px, 32px and 24px, and the font and the ring both key
  * off it. A `size` union would need a class map per dimension to say the same
@@ -49,7 +62,7 @@ export function Avatar({
   size = 24,
   fontSize,
   ring = false,
-  gradient,
+  colourIndex,
   className = '',
 }: {
   person: AvatarPerson
@@ -77,26 +90,28 @@ export function Avatar({
    */
   ring?: boolean
   /**
-   * A CSS gradient to paint instead of the member's own.
+   * A palette colour (by index) to paint instead of the member's own.
    *
    * ⚠ FOR A DUEL, AND ONLY THERE. Two members who are the same colour must not
    * meet as one colour facing itself, so the pair is resolved TOGETHER
    * (`duelColourIndices`) and one side may be moved. Everywhere else a member is
    * their own colour — leave this unset.
    */
-  gradient?: string
+  colourIndex?: number
   className?: string
 }) {
+  const { background, color } = initialsCircleColours(person, colourIndex)
   return (
     <div
-      className={`rounded-pill shrink-0 flex items-center justify-center font-bold text-white leading-none ${
+      className={`rounded-pill shrink-0 flex items-center justify-center font-bold leading-none ${
         ring ? 'ring-[1.5px] ring-surface' : ''
       } ${className}`}
       style={{
         width: size,
         height: size,
         fontSize: fontSize ?? (typeof size === 'number' ? Math.round(size * 0.38) : undefined),
-        backgroundImage: gradient ?? avatarGradient(person.user_id, person.avatar_colour),
+        background,
+        color,
       }}
     >
       {getInitials(person.full_name, person.username)}

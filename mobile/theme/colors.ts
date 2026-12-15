@@ -23,6 +23,11 @@ export const palette = {
   redLight: { light: '#FEF2F2', dark: '#2A1010' },
   amber: { light: '#F59E0B', dark: '#FBBF24' },
   amberLight: { light: '#FFFBEB', dark: '#2A2210' },
+  // Amber as TEXT (design review Decision 22, 2026-12-14). `amber` is a fill: as small text on
+  // white it measures 2.15:1. This is the website's warning-700 in light (#B45309, 5.0:1) and the
+  // same amber in dark. Used by the Pools-tab card's "Predictions needed" — the website's card says
+  // it in the same colours.
+  amberText: { light: '#B45309', dark: '#FBBF24' },
 
   tierExact: { light: '#E2B830', dark: '#E2B830' },
   tierWinnerGd: { light: '#52D660', dark: '#52D660' },

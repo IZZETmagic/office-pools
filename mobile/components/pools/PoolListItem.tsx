@@ -329,7 +329,9 @@ export function PoolListItem({ pool, onPress }: PoolListItemProps) {
                     backgroundColor: theme.colors.amber,
                   }}
                 />
-                <Text variant="caption" color="amber">
+                {/* `amberText`, not `amber`: a fill colour as small text is 2.15:1 on white. The
+                    website's card makes the same change (design review Decision 22). */}
+                <Text variant="caption" color="amberText">
                   Predictions needed
                 </Text>
               </>

@@ -8,9 +8,8 @@ import { ReactorsModal } from './ReactorsModal'
 import { Icon } from '@/components/ui/Icon'
 import type { MemberData } from '../types'
 import type { MemberWithLevel, ReactionCount } from './types'
-import { getInitials, getLevelPillClasses, getRankTitle } from './helpers'
-import { avatarGradient } from '@/lib/design/avatarGradient'
-import { MemberFace } from '@/components/avatar/MemberFace'
+import { getLevelPillClasses, getRankTitle } from './helpers'
+import { PersonFace } from '@/components/avatar/PersonFace'
 
 function LevelPill({ level }: { level: number }) {
   return (
@@ -130,22 +129,18 @@ export function MessageRow({
         {!isOwn && (
           <div className="shrink-0 w-9 h-9" aria-hidden={!isLastInCluster}>
             {isLastInCluster && (
-              <MemberFace
-                userId={userId}
-                avatarColour={author?.users.avatar_colour ?? null}
-                avatarBuild={author?.users.avatar_build ?? null}
-                className="w-9 h-9 rounded-pill"
-                fallback={
-                  <div
-                    className="w-9 h-9 rounded-pill flex items-center justify-center text-[13px] font-bold text-white"
-                    // ⚠ The PICKED colour, as on the app and in every Showdown corner. This used to
-                    // pass the id alone, so a member who chose teal was hashed into some other
-                    // colour in the web chat only.
-                    style={{ backgroundImage: avatarGradient(userId, author?.users.avatar_colour) }}
-                  >
-                    {getInitials(author?.users.full_name, author?.users.username)}
-                  </div>
-                }
+              // The shared face (design review Decision 21): their built avatar, else the app's
+              // initials circle — the PICKED colour with dark letters, not white on a gradient.
+              <PersonFace
+                person={{
+                  user_id: userId,
+                  full_name: author?.users.full_name ?? null,
+                  username: author?.users.username ?? null,
+                  avatar_colour: author?.users.avatar_colour ?? null,
+                  avatar_build: author?.users.avatar_build ?? null,
+                }}
+                size={36}
+                fontSize={13}
               />
             )}
           </div>

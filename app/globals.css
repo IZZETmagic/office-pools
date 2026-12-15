@@ -152,6 +152,7 @@
   --sp-red-light:     #FEF2F2;
   --sp-amber:         #F59E0B;
   --sp-amber-light:   #FFFBEB;
+  --sp-amber-text:    #B45309;
 
   /* Two values from the Form tab's ladders that are not palette entries — the
      L4–5 level band and the Very Rare badge rarity. Both are declared inline in
@@ -290,6 +291,7 @@ html.dark {
   --sp-red-light:     #2A1010;
   --sp-amber:         #FBBF24;
   --sp-amber-light:   #2A2210;
+  --sp-amber-text:    #FBBF24;
   /* tier / streak / bronze are mode-invariant — inherited from :root */
 }
 
@@ -852,6 +854,7 @@ html.dark .light-scope {
   --sp-red-light: #FEF2F2;
   --sp-amber: #F59E0B;
   --sp-amber-light: #FFFBEB;
+  --sp-amber-text: #B45309;
 
   color-scheme: light;
 
@@ -964,6 +967,7 @@ html.dark .light-scope {
   --sp-red-light:     #2A1010;
   --sp-amber:         #FBBF24;
   --sp-amber-light:   #2A2210;
+  --sp-amber-text:    #FBBF24;
 
   color-scheme: dark;
   /* Re-applied for the same reason .light-scope does: `color` was already
