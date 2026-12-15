@@ -149,7 +149,7 @@ export function AppHeader({ breadcrumbs, badges, isSuperAdmin, sticky = true, ov
               {link.label}
               {link.href === '/activity' && activityDot && (
                 <>
-                  <ActivityDot className="absolute -top-1 -right-2.5" />
+                  <ActivityDot className="absolute -top-1 -right-2" />
                   <span className="sr-only"> — {ACTIVITY_DOT_LABEL}</span>
                 </>
               )}
