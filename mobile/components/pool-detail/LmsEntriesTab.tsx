@@ -512,11 +512,13 @@ function WallCell({ cell }: { cell: CellState }) {
 
   return (
     <View style={base}>
-      {/* ⚠⚠ A SHIRT, NOT A BADGE OR A BAR (Ryan, 2026-09-20). The crest used to
-          fill this cell and carried the club on its own; a colour bar does not,
-          and this grid is the one screen where every cell is a different club.
-          The jersey is the shape the pitch already uses, and with the club's
-          three letters on the chest it says WHICH club without a caption.
+      {/* ⚠⚠ THE CREST AGAIN (2026-12, design review step 5). Before September
+          the crest filled this cell and carried the club on its own. When the
+          crests came out a colour bar could not, and this grid is the one
+          screen where every cell is a different club, so it became a SHIRT
+          with the three-letter code on the chest (Ryan, 2026-09-20). With the
+          crests back the stand-in goes; the shirt stays only for a club with
+          no crest URL, and the bare code for one with no colour either.
 
           ⚠ AND THE OUTCOME SHRANK TO A PIP. It was a tinted disc behind the
           mark — the loudest thing in the cell — for a fact the row already
@@ -524,7 +526,14 @@ function WallCell({ cell }: { cell: CellState }) {
           stop at. The club is what this wall is for, so the club gets the
           space and survived/out gets the corner. */}
       <View accessible accessibilityLabel={`${pick.club_name}, ${outcomeWord(pick.result)}`}>
-        {colour ? (
+        {pick.crest_url ? (
+          // ⚠ 36 IN A 40 BOX, so the pip below lands on the crest's corner
+          // rather than in the air the 46pt shirt needed. Silent: the cell
+          // itself carries the club's name and the outcome.
+          <View style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
+            <ClubMark url={pick.crest_url} size={36} />
+          </View>
+        ) : colour ? (
           <Jersey
             colour={colour}
             number={null}
@@ -567,7 +576,7 @@ function WallCell({ cell }: { cell: CellState }) {
         )}
 
         {/* ⚠ RINGED IN THE CARD'S OWN WHITE so it reads as a pip sitting ON the
-            shirt rather than a dot that happens to overlap it. */}
+            mark rather than a dot that happens to overlap it. */}
         {stroke ? (
           <View
             style={{
