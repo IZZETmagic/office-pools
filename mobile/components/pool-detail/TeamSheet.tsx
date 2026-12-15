@@ -1,7 +1,7 @@
 import { View, type TextStyle } from 'react-native';
 
 
-import { ClubBar, Text } from '@/components/ui';
+import { ClubMark, Text } from '@/components/ui';
 import { pickMissed, type FixtureOutcome, type SheetRow } from '@/lib/duelSheet';
 import { fontFamilies, useTheme } from '@/theme';
 
@@ -107,30 +107,27 @@ export function TeamSheetRows({
  * narrowest this product runs on: each club side landed at 53pt, which held a
  * 26pt crest and a three-letter code with room to spare.
  *
- * ⚠ AND IT HAS 16pt MORE SINCE 2026-09-19, because the crest became a 6pt bar
- * in a 14pt slot. Nothing was re-tuned to spend it — the row is Ryan's by eye
- * and the slack sits where it is harmless, out by the chips.
+ * ⚠ THE CODE WENT TO 16pt in September while the crest was a thin bar, and
+ * kept it when the crest came back in December; the crest narrows on a small
+ * phone instead (see CREST). The chips were not touched for either.
  */
 export const CHIP_W = 44;
 
 /**
- * The club's colour bar, where the crest used to be.
+ * The club's crest, beside its code.
  *
- * ⚠ IT WAS A 30pt CREST UNTIL 2026-09-19 — the provider's artwork, see
- * drafts/2026-09-13_ip_exposure_audit.md §5. The slot keeps a fixed width so
- * the column stays straight, but a 6pt bar needs far less of it than a badge
- * did, and the 16pt that frees goes back to the row rather than to the code:
- * the code was never the thing under pressure here, the crest was.
+ * ⚠ IT SHRINKS, THE CODE DOES NOT (`ClubMark`'s `shrink`, the same rule this
+ * row had before September). The budget is a 360pt phone, where a club side is
+ * about 57pt: a 24pt crest, the 4pt gap and the widest code at 16pt ("COM",
+ * 39.1pt) do not all fit, and three letters that ellipsize to two are worse
+ * than a crest a few points smaller. On a 375pt phone only the widest codes
+ * pull it in; from 390pt up every crest draws at full size.
  *
- * 6×30 is the bar every other surface draws — Results rows, both Pick'em
- * depths — so a club looks the same wherever it appears.
- *
- * ⚠ 10, NOT 14 — the slot was trimmed again on 2026-09-19 to pay for a 16pt
- * club code. A 6pt bar needs 2pt of air either side and no more; a crest needed
- * a box. This and CENTRE_AIR are where the code's three extra points came from,
- * deliberately NOT the chips — see CHIP_W.
+ * History: a 30pt crest until 2026-09-19; a 6pt colour bar in a 10pt slot
+ * until 2026-12, which is what paid for the code going 13 → 16pt. The code
+ * keeps its 16.
  */
-const BAR_SLOT = 10;
+const CREST = 24;
 
 /**
  * The middle column: a scoreline, or the day over the kickoff.
@@ -319,16 +316,9 @@ function Club({
   // letters taken off the front of its own name.
   const code = abbr ?? (name ? name.slice(0, 3).toUpperCase() : 'TBD');
 
-  // ⚠ THE CREST URL IS STILL THE KEY, even though nothing draws it now:
-  // `clubColorFromCrestUrl` reads the club's provider id out of the last path
-  // segment. See lib/design/clubColors.ts.
-  const badge = (
-    // The slot survives a club with no colour, so the column does not step in
-    // and out down the card — `ClubBar` renders the neutral bar for it.
-    <View style={{ width: BAR_SLOT, alignItems: 'center', flexShrink: 0 }}>
-      <ClubBar url={crest} />
-    </View>
-  );
+  // The slot survives a club with no crest (`ClubMark`'s pale circle), so the
+  // column does not step in and out down the card.
+  const badge = <ClubMark url={crest} size={CREST} shrink />;
   const label = (
     <Text
       numberOfLines={1}
@@ -347,9 +337,9 @@ function Club({
         color: theme.colors.ink,
         // ⚠ THE CODE NEVER SHRINKS. It is three letters carrying the whole
         // club now that the name is gone, and flex would happily ellipsize it
-        // to two before touching the bar beside it. Which is also why the
-        // size above is measured rather than chosen: nothing here will save a
-        // code that does not fit, it will just overflow.
+        // to two before touching the crest beside it. Which is also why the
+        // size above is measured rather than chosen. The crest is what gives
+        // on a narrow phone; see CREST.
         flexShrink: 0,
       }}
     >

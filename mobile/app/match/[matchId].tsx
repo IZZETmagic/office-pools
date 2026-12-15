@@ -54,7 +54,7 @@ const MemoPlayerStatSheet = memo(PlayerStatSheet);
 import { MatchTabBar } from '@/components/match/MatchTabBar';
 import { StatsTab } from '@/components/match/StatsTab';
 import { SubstitutionIcon } from '@/components/match/SubstitutionIcon';
-import { TeamMark, Icon, Text, Pressable } from '@/components/ui';
+import { ClubMark, Icon, Pressable, Text } from '@/components/ui';
 import type { BracketStatsResponse, MatchStatsResponse } from '@/lib/api';
 import { getCompetitionBand } from '@/lib/design/competitionBand';
 import { displayPlayerName } from '@/lib/playerName';
@@ -1095,7 +1095,7 @@ function GroupStandingsCard({
                 </RNText>
                 {s.flagUrl ? (
                   <View style={{ marginRight: 8 }}>
-                    <TeamMark url={s.flagUrl} height={16} />
+                    <ClubMark url={s.flagUrl} size={16} />
                   </View>
                 ) : (
                   <View
@@ -1539,7 +1539,7 @@ function PositionBar({
     <View style={{ gap: theme.spacing.sm }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>
         {team.flag_url ? (
-          <TeamMark url={team.flag_url} height={16} />
+          <ClubMark url={team.flag_url} size={16} />
         ) : (
           <View
             style={{ width: 22, height: 15, borderRadius: 2, backgroundColor: theme.colors.mist }}

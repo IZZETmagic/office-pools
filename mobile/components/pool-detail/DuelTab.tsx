@@ -2,7 +2,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { ActivityIndicator, View } from 'react-native';
 
-import { Button, Card, ClubBar, Icon, Text, Pressable } from '@/components/ui';
+import { Button, Card, ClubMark, Icon, Pressable, Text } from '@/components/ui';
 import { clubColorFromCrestUrl, fixturePalette } from '@/lib/design/clubColors';
 import { MemberAvatar } from '@/components/avatar/MemberAvatar';
 import { getInitials, gradientForUser } from '@/lib/avatarGradient';
@@ -478,11 +478,10 @@ function Side({
       {name ?? 'TBD'}
     </Text>
   );
-  // ⚠ IT WAS THE PROVIDER'S CREST UNTIL 2026-09-20 — one of the last two places
-  // still drawing one, missed when the rest came out on 2026-09-19
-  // (drafts/2026-09-13_ip_exposure_audit.md §5). The bar is decorative in the
-  // same way the badge was: the club's name is the label right beside it.
-  const badge = crest ? <ClubBar url={crest} colour={colour} height={theme.spacing.lg} /> : null;
+  // Decorative: the club's name is the label right beside it. The provider's
+  // crest until 2026-09-20, a colour bar until 2026-12, the crest again since
+  // (design review step 5) — at the size it had before.
+  const badge = crest ? <ClubMark url={crest} colour={colour} size={theme.spacing.lg} /> : null;
 
   return (
     <View

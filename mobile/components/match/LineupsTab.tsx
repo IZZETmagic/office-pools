@@ -12,7 +12,7 @@ import {
   VIEW_L,
   VIEW_W,
 } from '@/components/match/PitchMarkings';
-import { ClubBar, Icon, Text, Pressable } from '@/components/ui';
+import { ClubMark, Icon, Pressable, Text } from '@/components/ui';
 import { fixturePalette } from '@/lib/design/clubColors';
 import { CHIP, groupByRow, rowDepths, surnameOf } from '@/lib/lineupLayout';
 import {
@@ -408,7 +408,7 @@ function TeamBar({
 
       {crestUrl ? (
         // Decorative: the club's name is the very next thing read out.
-        <ClubBar url={crestUrl} height={22} />
+        <ClubMark url={crestUrl} size={22} />
       ) : (
         <View style={{ width: 8, height: 8, borderRadius: 2, backgroundColor: tint }} />
       )}

@@ -21,8 +21,7 @@ import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
 import { MatchStatusBadge } from '@/components/MatchStatusBadge';
 import { useAnimatedProps } from 'react-native-reanimated';
 
-import { AnimatedTextBox, Icon, Pressable } from '@/components/ui';
-import { clubOnSurface, fixturePalette } from '@/lib/design/clubColors';
+import { AnimatedTextBox, ClubMark, Icon, Pressable } from '@/components/ui';
 import { getCompetitionBand, getCompetitionGlow, GLOW_HEIGHT } from '@/lib/design/competitionBand';
 import { hasScorers, matchScorers, type ScorerLine } from '@/lib/matchScorers';
 import { pad2, useMatchClock } from '@/lib/useMatchClock';
@@ -76,27 +75,35 @@ import {
 /** Height of the fixed chrome row — the back button and the competition line. */
 const CHROME_ROW = 34;
 
-/** The crest at rest, and what it shrinks to. */
 /**
- * The team's mark, expanded and collapsed.
+ * The club's crest, at rest and folded.
  *
- * ⚠⚠ IT WAS THE CREST UNTIL 2026-09-20 — 64pt, the biggest piece of the
- * provider's artwork in the app, and the last one (see
- * drafts/2026-09-13_ip_exposure_audit.md §5). What replaces it is not another
- * mark: per drafts/2026-09-14_chosen_design.html §3 the club is carried by the
- * NAME and by a rule in its colour, and the band itself is the competition.
+ * ⚠⚠ BACK SINCE 2026-12 (design review step 5, programme Decision 18). It was
+ * 64pt until 2026-09-20 — the biggest crest in the app — then came out with
+ * the rest (drafts/2026-09-13_ip_exposure_audit.md §5), and for three months
+ * the club was carried by its name and a rule in its colour. The crest returns
+ * at its old size, ABOVE the name box, and folds down beside the code: the
+ * place the rule used to turn into a bar.
  *
- * ⚠ SO `MARK_H` IS A NAME BOX, NOT A BADGE. 44 is two lines of 19pt at 1.12 —
+ * ⚠ 26 FOLDED, under the code's 28pt line box, so the collapsed strip is still
+ * driven by the code (see COLLAPSED_ROW).
+ */
+const CREST = 64;
+const COLLAPSED_CREST = 26;
+
+/**
+ * The name box, under the crest.
+ *
+ * ⚠ `MARK_H` IS A NAME BOX, NOT A BADGE. 44 is two lines of 19pt at 1.12 —
  * "Manchester United" is the case that needs both, and nothing in the league
  * needs three. It is fixed rather than measured because the morph arithmetic
  * aims at its CENTRE, and a box whose height depends on whether a name wrapped
  * would land the collapse in a different place for Arsenal than for Brighton.
  *
- * ⚠ AND THE COLLAPSED MARK IS THE THREE-LETTER CODE at 13pt — Ryan's choice of
- * the two candidates. The full name does not fit a pinned strip: at 13pt
- * "Manchester United" is about 118pt on one line and the strip has to hold two
- * of them plus the score. The code is what the Results list and the form card
- * already use.
+ * ⚠ AND THE COLLAPSED MARK IS THE THREE-LETTER CODE — Ryan's choice of the two
+ * candidates (2026-09-21), kept when the crest came back. The full name does
+ * not fit a pinned strip: at 13pt "Manchester United" is about 118pt on one
+ * line and the strip has to hold two of them plus the score.
  */
 const MARK_H = 44;
 
@@ -111,36 +118,11 @@ const MARK_H = 44;
 const COLLAPSED_MARK = 28;
 
 /**
- * The club's rule: under its name expanded, beside its code collapsed.
- *
- * ⚠⚠ IT ROTATES ON THE WAY (Ryan, 2026-09-21). Expanded it is the approved
- * design's 34×4 underline; collapsed it is the 3×18 vertical bar the rest of
- * the app uses for a club — the Results row, Pick'em, the team sheet, the
- * scout report. So the same object ends the scroll as the mark every other
- * screen already draws, rather than as a shrunken underline that appears
- * nowhere else.
- *
- * ⚠ THE NUMBERS ARE PRE-ROTATION, which is the only way they make sense. A
- * quarter turn swaps the axes: to finish 22 TALL the 34-wide has to scale by
- * 22/34. Writing the collapsed size as a width and a height would be wrong
- * by 90°.
- */
-const RULE_W = 34;
-const RULE_H = 4;
-const COLLAPSED_RULE_LENGTH = 22;
-/**
- * ⚠ THE SAME AS `RULE_H`, so the bar does not thin as it turns — beside 23pt
- * type a 3pt bar is a hairline. The Y scale is therefore exactly 1; the term
- * stays in the transform so the day the two differ again it is already there.
- */
-const COLLAPSED_RULE_THICK = 4;
-
-/**
  * The slot the three-letter code sits in.
  *
- * ⚠⚠ FIXED, BECAUSE THE BAR AIMS AT ITS EDGE. Measured at 23pt Nunito Black
+ * ⚠⚠ FIXED, BECAUSE THE FOLDED CREST AIMS AT ITS EDGE. Measured at 23pt Nunito Black
  * with 0.8 tracking, the codes run from `LIL` at 38.2 to `WHU` at 57.3 —
- * nineteen points. If the bar's landing offset were computed from the text it
+ * nineteen points. If the crest's landing offset were computed from the text it
  * would sit further out for West Ham than for Liverpool, and the two sides of
  * one fixture would not mirror.
  *
@@ -151,25 +133,25 @@ const COLLAPSED_RULE_THICK = 4;
  */
 const CODE_W = 58;
 
-/** Air between the code and the bar once it has turned. */
-const CODE_BAR_GAP = 5;
+/** Air between the code's slot and the folded crest beside it. */
+const CODE_CREST_GAP = 6;
 
 /**
- * The column's own gap, between the name box and the rule.
+ * The column's own gap, between the crest and the name box.
  *
- * ⚠ NAMED BECAUSE THE TRAVEL IS DERIVED FROM IT. The rule has to climb from
- * below the name box to the code's line, and that distance is half the box plus
- * this gap plus half the rule. Leave it inline in the style and the two drift
- * the first time somebody nudges the spacing.
+ * ⚠ NAMED BECAUSE THE TRAVEL IS DERIVED FROM IT. The crest has to drop from
+ * above the name box to the code's line, and that distance is half the crest
+ * plus this gap plus half the box. Leave it inline in the style and the two
+ * drift the first time somebody nudges the spacing.
  */
 const COLUMN_GAP = 8;
 
 /**
  * The strip of band that survives the collapse, holding the shrunken matchup.
  *
- * ⚠ THE CODE DRIVES IT, NOT THE BAR. Turned sideways the bar is 22 long; the
- * code's line box is 28. So this is 28 plus 8 of air above and below. It was 56
- * when a 34pt crest had to fit.
+ * ⚠ THE CODE DRIVES IT, NOT THE CREST. The folded crest is 26; the code's line
+ * box is 28. So this is 28 plus 8 of air above and below. It was 56 when the
+ * crest folded to 34 on its own, before the code existed.
  */
 const COLLAPSED_ROW = 44;
 
@@ -181,6 +163,9 @@ const COLLAPSED_ROW = 44;
  * reaches 29 back from its column centre. 80 leaves 10pt between them. It was
  * 62 when the code was 13pt — at that spread with a 58pt slot the code would
  * sit ON the score.
+ *
+ * ⚠ THE FOLDED CREST SITS OUTBOARD, so the strip reaches 80 + 29 + 6 + 26 =
+ * 141 from centre: 39pt clear of the edge on a 360pt phone.
  */
 const COLLAPSED_SPREAD = 80;
 
@@ -249,31 +234,6 @@ export function MatchDetailHeader({
 
   const bandStops = getCompetitionBand(match.competitionId);
 
-  /**
-   * The colour of each club's rule.
-   *
-   * ⚠⚠ THROUGH THE FIXTURE RULE, THEN LIFTED FOR THE BAND — both steps matter
-   * and they are separate problems. `fixturePalette` stops two clubs in the
-   * same colour drawing two identical rules (the away side changes kit);
-   * `clubOnSurface` stops a near-black club drawing a rule nobody can see on a
-   * dark band — Newcastle's #241F20 measures about 1:1 against the tail of the
-   * Premier League sweep.
-   *
-   * ⚠ MEASURED AGAINST THE DARKEST STOP, which is the worst case rather than
-   * the average: the sweep runs bright-to-dark across the header and a rule can
-   * sit anywhere along it.
-   */
-  const markColours = useMemo(() => {
-    const surface = bandStops[bandStops.length - 1];
-    const palette = fixturePalette(match.homeTeam?.flagUrl, match.awayTeam?.flagUrl, {
-      home: theme.colors.primary,
-      away: theme.colors.accent,
-    });
-    return {
-      home: clubOnSurface(palette.home, surface, 3),
-      away: clubOnSurface(palette.away, surface, 3),
-    };
-  }, [bandStops, match.homeTeam?.flagUrl, match.awayTeam?.flagUrl, theme.colors.primary, theme.colors.accent]);
   const scorers = useMemo(() => matchScorers(timeline), [timeline]);
 
   const chromeH = insets.top + theme.spacing.xs + CHROME_ROW;
@@ -308,9 +268,16 @@ export function MatchDetailHeader({
    * notched phone, nearly 100pt. The band's content starts at `chromeH` (its
    * own paddingTop), so that is the offset between the two spaces.
    */
-  const markCentreY = chromeH + markY + MARK_H / 2;
+  //
+  // ⚠⚠ TWO CENTRES NOW, because the crest put the name box and the score on
+  // different lines at rest. The sides aim the NAME BOX's centre (where the code
+  // appears) at the collapsed row; the score aims its own box, which rests level
+  // with the crests' centre (see the middle column's `paddingTop`).
+  const markCentreY = chromeH + markY + CREST + COLUMN_GAP + MARK_H / 2;
+  const scoreCentreY = chromeH + markY + CREST / 2;
   const collapsedCentreY = chromeH + COLLAPSED_ROW / 2;
   const wantedY = markCentreY - collapsedCentreY;
+  const scoreWantedY = scoreCentreY - collapsedCentreY;
 
   /** Centre of a side column at rest, and how far in it has to come. */
   const sideCentreX = ROW_PAD + (width - ROW_PAD * 2 - MIDDLE_COL) / 4;
@@ -373,95 +340,50 @@ export function MatchDetailHeader({
   });
 
   /**
-   * The rule closes the gap the name leaves behind.
+   * The crest folds down beside the code.
    *
-   * ⚠⚠ WITHOUT THIS IT LANDS 13pt LOW. The rule sits below a FIXED 44pt name
-   * box, and the morph aims that box's CENTRE at the collapsed row — so the
-   * code arrives centred while the rule is still hanging off the bottom of a
-   * box that is now mostly empty. Half the difference between the box and the
-   * code is exactly the slack: (44 - 18) / 2.
+   * ⚠ RELATIVE TO ITS OWN COLUMN, which is already travelling so that the
+   * NAME BOX lands on the collapsed row. So the crest only has to cover the
+   * distance from its own centre to the name box's — half the crest, the gap,
+   * half the box — and step outboard of the code's slot.
+   *
+   * ⚠⚠ TRANSFORM ORDER READS BACKWARDS. React Native composes this list as a
+   * matrix product, so the LAST entry is applied FIRST: the crest scales about
+   * its own centre, then the translations carry that centre. Put the scale
+   * first and the translations would be measured in shrunken units.
+   *
+   * ⚠ OUTBOARD, mirroring: the home crest goes left of its code and the away
+   * crest right, so the strip reads `crest HOM 1-0 AWY crest` — the order the
+   * folded bars had.
    */
-  /**
-   * ⚠⚠ HOW FAR OUT THE BAR LANDS, and it is measured from the code's slot
-   * rather than from the column. Half the slot clears the letters, the gap is
-   * the air, and half the bar's own turned thickness puts its EDGE against that
-   * air rather than its centre.
-   */
-  const ruleOut = CODE_W / 2 + CODE_BAR_GAP + COLLAPSED_RULE_THICK / 2;
-
-  /**
-   * ⚠⚠ TRANSFORM ORDER IS THE WHOLE TRICK HERE, and it reads backwards. React
-   * Native composes this list as a matrix product, so the LAST entry is applied
-   * FIRST: the bar is scaled down, then turned a quarter, and only then carried
-   * out to the side. List the translations after the rotate and they would be
-   * measured along the bar's own turned axes — the home bar would travel UP the
-   * screen instead of left, which is precisely the bug this comment exists to
-   * stop somebody reintroducing by tidying the array.
-   *
-   * ⚠ AND `close` IS UNCHANGED BY THE ROTATION. It answers a layout question —
-   * the bar hangs below a fixed 44pt name box and the code arrives centred in
-   * it — so it is half the difference between the two, whichever way the bar is
-   * pointing when it gets there.
-   *
-   * ⚠ TWO NAMED HOOKS, NOT A FACTORY. Same rule the move styles above follow;
-   * only the sign of X differs.
-   */
-  /**
-   * How far the rule climbs to reach the code's line.
-   *
-   * ⚠⚠ IT IS NOT `(MARK_H - COLLAPSED_MARK) / 2`, WHICH IS WHAT I HAD AND WHAT
-   * RYAN CAUGHT ON A SCREENSHOT. That number closes the gap between a fixed
-   * name box and the smaller code centred inside it — a real distance, but not
-   * this one. The rule does not start inside the box; it starts BELOW it. So
-   * the climb is from its own resting centre — `MARK_H + COLUMN_GAP + RULE_H/2`
-   * under the box's top — up to the code's centre at `MARK_H / 2`. That is 32,
-   * not 13, and at 13 the bars sat a clear line below the codes they belong to.
-   *
-   * ⚠ THE Y-SCALE DOES NOT CHANGE IT. A scale applies about the node's own
-   * centre, so the rule thins in place and its centre is wherever this put it.
-   */
-  const ruleClimb = MARK_H / 2 + COLUMN_GAP + RULE_H / 2;
-  const lengthScale = COLLAPSED_RULE_LENGTH / RULE_W;
-  const thickScale = COLLAPSED_RULE_THICK / RULE_H;
+  const crestDrop = CREST / 2 + COLUMN_GAP + MARK_H / 2;
+  const crestOut = CODE_W / 2 + CODE_CREST_GAP + COLLAPSED_CREST / 2;
+  const crestScale = COLLAPSED_CREST / CREST;
 
   // ⚠⚠ WRITTEN OUT TWICE ON PURPOSE, AND NOT FACTORED. These bodies run on the
   // UI thread: a helper called from inside `useAnimatedStyle` has to be a
   // worklet itself, and a plain arrow function captured from the component
-  // body is a runtime crash rather than a type error — the kind that survives
-  // review because it reads perfectly. The two differ only in the sign of X,
-  // which is the same trade `leftMove`/`rightMove` above already made.
-  const leftRule = useAnimatedStyle(() => {
+  // body is a runtime crash rather than a type error. Only the sign of X
+  // differs — the same trade `leftMove`/`rightMove` above make.
+  const leftCrest = useAnimatedStyle(() => {
     if (slideBy === 0) return {};
     const p = interpolate(scrollY.value, [0, slideBy], [0, 1], Extrapolation.CLAMP);
     return {
       transform: [
-        { translateX: -p * ruleOut },
-        { translateY: -p * ruleClimb },
-        // ⚠⚠ CLOCKWISE, AND THE AWAY BAR GOES THE OTHER WAY (Ryan, 2026-09-21).
-        // A rectangle looks identical at +90° and −90°, so this is not about
-        // where it lands — it is about the MOTION, and the two directions are
-        // not equivalent to watch. Both bars turn INWARD, toward the score:
-        // they sweep across the ground they are about to leave rather than out
-        // over the empty margin. Tried outward first; it reads as two things
-        // flying apart.
-        { rotate: `${p * 90}deg` },
-        { scaleX: 1 - p * (1 - lengthScale) },
-        { scaleY: 1 - p * (1 - thickScale) },
+        { translateX: -p * crestOut },
+        { translateY: p * crestDrop },
+        { scale: 1 - p * (1 - crestScale) },
       ],
     };
   });
-  const rightRule = useAnimatedStyle(() => {
+  const rightCrest = useAnimatedStyle(() => {
     if (slideBy === 0) return {};
     const p = interpolate(scrollY.value, [0, slideBy], [0, 1], Extrapolation.CLAMP);
     return {
       transform: [
-        { translateX: p * ruleOut },
-        { translateY: -p * ruleClimb },
-        // ⚠ ANTICLOCKWISE — the mirror of the home bar, and inward for the
-        // same reason. See the note there.
-        { rotate: `${-p * 90}deg` },
-        { scaleX: 1 - p * (1 - lengthScale) },
-        { scaleY: 1 - p * (1 - thickScale) },
+        { translateX: p * crestOut },
+        { translateY: p * crestDrop },
+        { scale: 1 - p * (1 - crestScale) },
       ],
     };
   });
@@ -471,7 +393,7 @@ export function MatchDetailHeader({
     if (slideBy === 0) return {};
     const p = interpolate(scrollY.value, [0, slideBy], [0, 1], Extrapolation.CLAMP);
     return {
-      transform: [{ translateY: p * (slideBy - wantedY) }],
+      transform: [{ translateY: p * (slideBy - scoreWantedY) }],
     };
   });
 
@@ -629,13 +551,13 @@ export function MatchDetailHeader({
               }}
             >
               <Side
+                url={match.homeTeam?.flagUrl}
                 name={homeDisplayName(match)}
                 code={sideCode(match.homeTeam, 'Home')}
-                colour={markColours.home}
                 move={leftMove}
                 nameOut={nameOut}
                 codeIn={codeIn}
-                ruleStyle={leftRule}
+                crestStyle={leftCrest}
               />
               {/*
                 ⚠⚠ THE SCORE SITS IN THE SAME 44pt BOX THE CODES DO, and that is
@@ -654,7 +576,12 @@ export function MatchDetailHeader({
                 Same reasoning the sides already use for the name.
               */}
               <Animated.View
-                style={[{ width: MIDDLE_COL, alignItems: 'center', gap: 4 }, middleStyle]}
+                style={[
+                  // ⚠ `paddingTop` CENTRES THE SCORE BOX ON THE CRESTS at rest:
+                  // (64 − 44) / 2. `scoreCentreY` assumes exactly this.
+                  { width: MIDDLE_COL, alignItems: 'center', gap: 4, paddingTop: (CREST - MARK_H) / 2 },
+                  middleStyle,
+                ]}
               >
                 <Animated.View
                   style={[
@@ -669,13 +596,13 @@ export function MatchDetailHeader({
                 </Animated.View>
               </Animated.View>
               <Side
+                url={match.awayTeam?.flagUrl}
                 name={awayDisplayName(match)}
                 code={sideCode(match.awayTeam, 'Away')}
-                colour={markColours.away}
                 move={rightMove}
                 nameOut={nameOut}
                 codeIn={codeIn}
-                ruleStyle={rightRule}
+                crestStyle={rightCrest}
               />
             </View>
 
@@ -903,31 +830,29 @@ function BandFill({
 }
 
 /**
- * One team's column: its name, its code, and a rule in its colour.
+ * One team's column: its crest, its name, and the code the name folds into.
  *
- * ⚠⚠ NO CREST. It was the last one in the app, at 64pt the biggest, and the
- * approved design does not replace it with another mark — the club is the name
- * plus the rule, and the competition is the band behind them
- * (drafts/2026-09-14_chosen_design.html §3).
+ * ⚠ THE CREST IS ABOVE THE NAME BOX and folds down beside the code
+ * (`crestStyle`); the name and the code share the fixed box, both absolutely
+ * centred in it. That is what lets the morph aim at a single point: the box's
+ * height cannot change when a name wraps to two lines, so Arsenal and
+ * Manchester United collapse to the same place.
  *
- * ⚠ THE NAME AND THE CODE SHARE ONE FIXED BOX, both absolutely centred in it.
- * That is what lets the morph aim at a single point: the box's height cannot
- * change when a name wraps to two lines, so Arsenal and Manchester United
- * collapse to the same place. Whichever is visible is centred on that point.
+ * ⚠ THE CREST IS SILENT to screen readers (`ClubMark`'s default role): the name
+ * is right under it.
  */
 function Side({
+  url,
   name,
   code,
-  colour,
   move,
   nameOut,
   codeIn,
-  ruleStyle,
+  crestStyle,
 }: {
+  url: string | null | undefined;
   name: string;
   code: string;
-  /** Already through the fixture rule and lifted for the band — see `markColours`. */
-  colour: string;
   // ⚠ `StyleProp<ViewStyle>`, NOT `ReturnType<typeof useAnimatedStyle>`. The
   // hook returns `DefaultStyle` (ViewStyle & ImageStyle & TextStyle), which
   // Reanimated 4's own `Animated.View` will not accept as a style prop — that
@@ -937,10 +862,16 @@ function Side({
   move: StyleProp<ViewStyle>;
   nameOut: StyleProp<ViewStyle>;
   codeIn: StyleProp<ViewStyle>;
-  ruleStyle: StyleProp<ViewStyle>;
+  crestStyle: StyleProp<ViewStyle>;
 }) {
   return (
     <Animated.View style={[{ flex: 1, alignItems: 'center', gap: COLUMN_GAP }, move]}>
+      {/* ⚠ SCALED, NOT RESIZED. A size change would re-lay-out the column on
+          every frame of the scroll; the transform stays on the compositor,
+          which is the rule the rest of this header follows. */}
+      <Animated.View style={crestStyle}>
+        <ClubMark url={url} size={CREST} flagWidth={CREST} flagHeight={Math.round((CREST * 2) / 3)} />
+      </Animated.View>
       <View
         style={{
           height: MARK_H,
@@ -964,7 +895,7 @@ function Side({
           </RNText>
         </Animated.View>
         <Animated.View style={[{ position: 'absolute', left: 0, right: 0 }, codeIn]}>
-          {/* ⚠ A FIXED SLOT, CENTRED — see `CODE_W`. The bar lands relative to
+          {/* ⚠ A FIXED SLOT, CENTRED — see `CODE_W`. The crest lands relative to
               this edge, so the letters may vary in width but the landing point
               may not. */}
           <RNText
@@ -987,13 +918,6 @@ function Side({
           </RNText>
         </Animated.View>
       </View>
-
-      {/* ⚠ SCALED, NOT RESIZED. A width change would re-lay-out the column on
-          every frame of the scroll; `scaleX`/`scaleY` stay on the compositor,
-          which is the rule the rest of this header already follows. */}
-      <Animated.View
-        style={[{ width: RULE_W, height: RULE_H, borderRadius: 2, backgroundColor: colour }, ruleStyle]}
-      />
     </Animated.View>
   );
 }

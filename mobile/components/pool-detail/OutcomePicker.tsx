@@ -20,44 +20,37 @@
 // So the club cards ARE the radios, and the crest stops being decoration and
 // becomes the affordance.
 //
-// ## ⚠ THE SHORT NAME, NOT THREE LETTERS — AND THE PREMISE MOVED
+// ## ⚠ THREE LETTERS AND THE CREST — AND WHY IT WENT ROUND IN A CIRCLE
 //
-// This read "THREE LETTERS, NOT A TRUNCATED NAME" until 2026-09-19, and the
-// reasoning was sound at the time: at phone width "Crystal Palace" truncated to
-// "Crystal P…", and an abbreviation is read as a whole word where an ellipsis
-// is read as a failure.
+// Until 2026-09-19 this was crest + three-letter code: at phone width "Crystal
+// Palace" truncated to "Crystal P…", and an abbreviation is read as a whole
+// word where an ellipsis is read as a failure.
 //
-// What changed is the budget, not the principle. The crest came out — it was
-// the provider's artwork (drafts/2026-09-13_ip_exposure_audit.md §5) — and it
-// was 22pt wide with a 6pt gap. Re-measured at 375pt: 307 for all three
-// buttons, Draw takes 80, so a club gets 113. Padding 16, borders 2, the colour
-// bar 3 and its gap 6 leave **86pt of text** — about 14 characters at 12pt,
-// where before it was eight.
+// From 2026-09-19 to 2026-12 the crest was a 6pt colour bar, which freed enough
+// width for the SHORT name ("Man United", "Nott'm Forest") — and a name beats a
+// code when it fits.
 //
-// Fourteen is enough for every club `shortClubName` produces: the longest are
-// "Crystal Palace" at 14 and "Nott'm Forest" at 13. (Re-measured 2026-09-19
-// when the type went to 13pt and the bar to 4pt inset 4: Draw dropped to 68 to
-// pay for it, leaving the text 87.5pt against "Crystal Palace"'s 83.1.) So the name fits now, and a
-// name beats a code when it fits. `lib/league/clubName.ts` already produced
-// these forms and the contract already carried them in `short_name` — the
-// control was the one surface still speaking in codes.
+// In 2026-12 the crest came back (design review step 5, programme Decision 18),
+// and the arithmetic went back with it. At 375pt a club button gets 125.5; less
+// 12 padding, 2 border, the 4pt inset, a 28pt crest and the 5pt gap leaves
+// **76.5pt of text**, and "Crystal Palace" needs 89.3 at 14pt, "Bournemouth"
+// 83.2. Some names would fit and some would not, and a column that mixes names
+// with codes reads as broken. So: the code, every time, with the crest doing
+// what the name did. `short_name` stays on the type for the day the budget
+// moves again.
 //
-// ⚠ THE CODE REMAINS THE FALLBACK. A club with no `short_name` still renders
-// its three letters rather than an ellipsis, which keeps the old decision
-// intact for anything the shortening rules have not been measured against.
-//
-// ⚠ 13pt. This was 12 to match `ClubName` on the same screen; Ryan raised it
-// on 2026-09-19 and Draw's width paid for it. The control being tapped can
-// afford a point the row being read cannot.
+// ⚠ 14pt. This was 12 to match `ClubName` on the same screen; Ryan raised it
+// on 2026-09-19 (13 first, which he could not see) and Draw's width paid for
+// it. The control being tapped can afford a point the row being read cannot.
 //
 // ## ⚠ MIRRORED, so the fixture reads as a fixture
 //
-// Home is bar-then-name and away is name-then-bar, which puts the two colour
-// bars at the outer edges and runs the eye inward to the Draw between them —
+// Home is crest-then-code and away is code-then-crest, which puts the two
+// crests at the outer edges and runs the eye inward to the Draw between them —
 // the shape "Palace v City" is written in everywhere else. Home aligns left and
-// away aligns right, so every home name BEGINS on the same x and every away
-// name ENDS on the same x down the list; centring them made the gap between a
-// name and its own bar change on every row.
+// away aligns right, so every home code BEGINS on the same x and every away
+// code ENDS on the same x down the list; centring them made the gap between a
+// club and its own crest change on every row.
 //
 // ⚠ IT STORES A TAP, NEVER A SENTINEL SCORELINE. Decision 9 warns about this
 // explicitly and migration 064 built a separate column to prevent it: encoding
@@ -67,7 +60,7 @@
 
 import { Text as RNText, View } from 'react-native'
 
-import { ClubBar, Pressable } from '@/components/ui'
+import { ClubMark, Pressable } from '@/components/ui'
 import { hapticSelection } from '@/lib/haptics'
 import { fontFamilies, useTheme, withOpacity } from '@/theme'
 
@@ -79,15 +72,12 @@ export type OutcomeClub = {
   /**
    * The shortened form: "Man United", "Nott'm Forest". Produced by
    * `shortClubName` upstream and carried on the contract as `short_name`.
+   * The FALLBACK label now (no code), not the label — see the header.
    */
   shortName: string | null
-  /** The three-letter code — the FALLBACK now, not the label. */
+  /** The three-letter code: ARS, MCI, NOT — the label, beside the crest. */
   abbr: string | null
-  /**
-   * ⚠ KEPT FOR THE COLOUR, NOT FOR AN IMAGE. The crest itself is gone; this is
-   * how `clubColorFromCrestUrl` finds the club's id, because the provider puts
-   * it in the last path segment. See mobile/lib/design/clubColors.ts.
-   */
+  /** The club's crest, drawn by `ClubMark`. */
   crestUrl: string | null
 }
 
@@ -131,19 +121,16 @@ export function OutcomePicker({ value, onChange, home, away, disabled }: Props) 
           //
           // ⚠ 56, DOWN FROM 80 (2026-09-19), AND THE WIDTH WENT TO THE CLUBS.
           // The budget at 375pt: 375 − 32 screen − 24 card − 12 gaps = 307 for
-          // all three. The names are 14pt, so the widest label `shortClubName`
-          // produces — "Crystal Palace" — needs 89.3pt. At Draw 56 each club
-          // gets 125.5, and after 6+6 padding, 2 border, the 6pt bar, its 4pt
-          // inset and the 5pt gap the text has **96.5: 7.2pt of slack** — more
-          // than it had at Draw 64 with a thinner bar, measured not eyeballed.
+          // all three, so at 56 each club gets 125.5. That bought the short
+          // names while the crest was a thin bar; with the 28pt crest back
+          // (2026-12) the label is the code again and the room is slack, kept
+          // rather than handed back so the control Ryan tuned keeps its shape.
           //
-          // ⚠ THE FIRST ATTEMPT WENT TO 13pt AND RYAN COULD NOT SEE IT. One
-          // point is ~8% and reads as unchanged; 12 → 14 is 17% and reads as
-          // bigger. Worth remembering the next time a size is "a bit bigger".
+          // ⚠ WHEN A SIZE IS "A BIT BIGGER", MEASURE IT. 12 → 13pt was ~8% and
+          // read as unchanged; 12 → 14 is 17% and reads as bigger.
           //
-          // 80 was chosen for comfort, not necessity — the old note said as
-          // much ("room to grow this again"). "Draw" is ~30pt at 12pt, so 64
-          // still leaves it 13pt of padding a side.
+          // "Draw" is ~30pt at 12pt, so 56 still leaves it 13pt of padding a
+          // side.
           width: 56,
           minHeight: 48,
           alignItems: 'center',
@@ -197,9 +184,9 @@ function ClubChoice({
   onSelect: () => void
 }) {
   const theme = useTheme()
-  // ⚠ SHORT NAME FIRST, CODE AS THE FALLBACK. See the header: the crest's 28pt
-  // bought the room for a name, and a name beats a code when it fits.
-  const label = club.shortName?.trim() || club.abbr?.trim() || club.name
+  // ⚠ THE CODE FIRST, then the short name, then the full name. See the header:
+  // with the 28pt crest back, only the code fits every club.
+  const label = club.abbr?.trim() || club.shortName?.trim() || club.name
 
   return (
     <Pressable
@@ -223,8 +210,8 @@ function ClubChoice({
       disabled={disabled}
       accessibilityRole="radio"
       accessibilityState={{ selected, disabled: Boolean(disabled) }}
-      // ⚠ The FULL name, not the short form. A screen reader saying "Nott'm"
-      // is worse than the ellipsis this control exists to avoid.
+      // ⚠ The FULL name, not the code. A screen reader saying "NOT" is worse
+      // than the ellipsis this control exists to avoid.
       accessibilityLabel={`${club.name} to win`}
       style={{
         flex: 1,
@@ -232,9 +219,8 @@ function ClubChoice({
         flexDirection: 'row',
         alignItems: 'center',
         // ⚠ ALIGNED OUTWARD, NOT CENTRED. Home packs left and away packs right,
-        // so the two colour bars sit at the control's outer edges and the names
-        // line up down the list. Centring floated "Leeds" in the middle of its
-        // slot while "Bournemouth" filled it, and nothing lined up.
+        // so the two crests sit at the control's outer edges and the codes
+        // line up down the list.
         justifyContent: side === 'away' ? 'flex-end' : 'flex-start',
         // ⚠ 5 and 6, DOWN FROM 6 AND 8. The last 6pt the 14pt type needed came
         // from here rather than from the bar or its inset, both of which Ryan
@@ -251,11 +237,11 @@ function ClubChoice({
         opacity: disabled ? 0.5 : 1,
       }}
     >
-      {/* ⚠ HOME DRAWS THE BAR FIRST, AWAY DRAWS IT LAST — the row is not
+      {/* ⚠ HOME DRAWS THE CREST FIRST, AWAY DRAWS IT LAST — the row is not
           reversed, the children are ordered. `row-reverse` would also flip
           which end `justifyContent` packs to, and the alignment above is the
           whole point. */}
-      {side === 'home' ? <ClubMark url={club.crestUrl} side="home" /> : null}
+      {side === 'home' ? <ButtonCrest url={club.crestUrl} side="home" /> : null}
       {/*
         ⚠ The label stays at FULL strength whether or not it is selected. The
         web learned this the hard way: tinting the selected one looked right in
@@ -267,9 +253,8 @@ function ClubChoice({
       <RNText
         numberOfLines={1}
         style={{
-          // ⚠ `flexShrink`, so a long name gives ground to the bar rather than
-          // pushing it out of the button. The bar is 3pt and fixed; the name is
-          // the only thing here that can yield.
+          // ⚠ `flexShrink`, so a long fallback label gives ground to the crest
+          // rather than pushing it out of the button.
           flexShrink: 1,
           fontFamily: selected ? fontFamilies.bold : fontFamilies.semibold,
           // ⚠ 14pt (Ryan, 2026-09-19 — twice: 13 was not visibly bigger). This
@@ -283,34 +268,30 @@ function ClubChoice({
       >
         {label}
       </RNText>
-      {side === 'away' ? <ClubMark url={club.crestUrl} side="away" /> : null}
+      {side === 'away' ? <ButtonCrest url={club.crestUrl} side="away" /> : null}
     </Pressable>
   )
 }
 
 /**
- * The club's colour, as a bar.
+ * The club's crest, inset off the button's outer edge.
  *
- * ⚠ NULL RENDERS NOTHING, and that is a real case rather than a defensive
- * branch: `clubColors.ts` is the Premier League only, so a Serie A or La Liga
- * club has no colour on file. A grey bar would say "this club's colour is
- * grey", which is false; no bar says nothing, and the name still carries it.
+ * ⚠ 28, the pick screens' crest size. The button is 48 tall, so it sits with
+ * 10pt clear above and below.
  */
-function ClubMark({ url, side }: { url: string | null; side: 'home' | 'away' }) {
+function ButtonCrest({ url, side }: { url: string | null; side: 'home' | 'away' }) {
   return (
     <View
       style={{
         // ⚠ INSET OFF THE OUTER EDGE, not padded on both. The button's padding
-        // put the bar hard against its own border; this walks it in another 4.
+        // put the mark hard against its own border; this walks it in another 4.
         // Done as a margin rather than more padding on the button because
-        // padding would charge the NAME for it twice.
+        // padding would charge the LABEL for it twice.
         marginLeft: side === 'home' ? 4 : 0,
         marginRight: side === 'away' ? 4 : 0,
       }}
     >
-      {/* ⚠ 6×30 comes from `ClubBar` now — one bar, every surface. It also
-          brings the hairline a light club needs; see that file. */}
-      <ClubBar url={url} />
+      <ClubMark url={url} size={28} />
     </View>
   )
 }

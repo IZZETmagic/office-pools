@@ -7,7 +7,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { MatchScoutSheet } from '@/components/scouting/MatchScoutSheet';
 import { OutcomePicker, type Outcome } from '@/components/pool-detail/OutcomePicker';
-import { ClubBar, Pressable } from '@/components/ui';
+import { ClubMark, Pressable } from '@/components/ui';
 import { TapScoreField } from '@/components/pool-detail/TapScoreField';
 import { Icon, Text } from '@/components/ui';
 import { saveLeaguePicks, type LeaguePickBody } from '@/lib/api';
@@ -682,16 +682,14 @@ function FixtureRow({
           belongs to, so which box is whose needs no working out.
           `name · crest · [ ] · [ ] · crest · name`
 
-          The budget, re-measured at 375pt on 2026-09-19 when the crests became
-          colour bars: 319 after screen and card padding, less 99 for the
-          scoreline block, 28 for the two 14pt bar slots and 16 of gaps leaves
-          **88 a name** — up from 66.
+          The budget at 375pt: 319 after screen and card padding, less 99 for
+          the scoreline block, 48 for the two 24pt crest slots and 16 of gaps
+          leaves **78 a name** (2026-12, crests back; it was 88 with colour
+          bars and 66 with the old 26pt crests and 8pt gaps).
 
-          ⚠ AND THAT ENDED THE SHRINKING. At 66 the row was already scaling
-          "Bournemouth" down to ~0.92 just to fit at 12pt, which is why the
-          names read small. It needs 83.2 at 14pt and now has 88, so every name
-          renders at full size. Everything longer ("Crystal Palace", "Nott'm
-          Forest") is more than one word and breaks across two lines instead.
+          "Bournemouth" needs 83.2 at 14pt and shrinks to ~0.94; every other
+          one-word name fits at full size, and everything longer ("Crystal
+          Palace", "Nott'm Forest") breaks across two lines instead.
 
           ⚠ THE FIELDS ARE 42, DOWN FROM 44. Thickening the bar to 6 cost 4pt
           and the names had 4.8 of slack, so it came off the fields instead —
@@ -737,7 +735,7 @@ function FixtureRow({
 }
 
 /**
- * The club's colour, in a slot of its own.
+ * The club's crest, in a slot of its own.
  *
  * ⚠⚠ A FIXED-WIDTH SIBLING, not a child of the name. Ryan, 2026-09-03: *"the
  * logos should all be aligned straight down on either side of the scores."*
@@ -745,21 +743,19 @@ function FixtureRow({
  * the name, so its x drifted with the length of the word beside it and no two
  * rows agreed. Everything except the two names is now a fixed width, which
  * makes the row symmetric BY CONSTRUCTION — the score block lands dead centre
- * and both bars land on the same x on every card in the list.
+ * and both crests land on the same x on every card in the list.
  *
- * ⚠ IT WAS THE CREST UNTIL 2026-09-19. That was the provider's artwork
- * (drafts/2026-09-13_ip_exposure_audit.md §5). The slot narrowed from 26pt to
- * 14 with it, and the 24pt that freed went to the names (14pt) and then to the
- * bar itself (6×28). Fixed width either way, so the alignment this comment
- * argues for survives.
+ * ⚠ 24, NOT THE 28 THE OTHER PICK SCREENS USE (2026-12, crests back). From
+ * 2026-09-19 this slot held a 6pt colour bar in 14pt, and the names took the
+ * room at 14pt. A 24pt crest leaves each name 78pt, so "Bournemouth" (83.2 at
+ * 14pt, one word, cannot wrap) shrinks to ~0.94 — inside the 0.85 floor and
+ * barely visible. At 28 it would fall to ~0.89 and read small again, which is
+ * the thing Ryan raised the names to 14pt to fix.
  */
 function Crest({ team }: { team: LeagueMatch['home_team'] }) {
-  // ⚠ THE CREST URL IS STILL THE KEY, even though nothing draws it any more:
-  // `clubColorFromCrestUrl` reads the club's provider id out of the last path
-  // segment. See mobile/lib/design/clubColors.ts.
   return (
-    <View style={{ width: 14, alignItems: 'center' }}>
-      <ClubBar url={team?.flag_url ?? null} height={28} />
+    <View style={{ width: 24, alignItems: 'center' }}>
+      <ClubMark url={team?.flag_url ?? null} size={24} />
     </View>
   );
 }

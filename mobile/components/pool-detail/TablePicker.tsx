@@ -9,7 +9,7 @@ import {
   type ReorderableListReorderEvent,
 } from 'react-native-reorderable-list';
 
-import { ClubBar, Icon, Text, Pressable } from '@/components/ui';
+import { ClubMark, Icon, Pressable, Text } from '@/components/ui';
 import { saveTablePrediction, type SeasonClub, type TableSettings } from '@/lib/api';
 import { useSharedActivity } from '@/lib/ActivityProvider';
 import { hapticDragEnd, hapticDragStart, hapticSelection } from '@/lib/haptics';
@@ -357,11 +357,7 @@ function PickerRow({
         </RNText>
       </View>
 
-      {club.crest_url ? (
-        <ClubBar url={club.crest_url} height={22} />
-      ) : (
-        <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: theme.colors.mist }} />
-      )}
+      <ClubMark url={club.crest_url} size={22} />
 
       <RNText
         numberOfLines={1}

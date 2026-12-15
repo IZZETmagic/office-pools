@@ -1,6 +1,6 @@
 import { Text as RNText, View } from 'react-native';
 
-import { ClubBar, Text } from '@/components/ui';
+import { ClubMark, Text } from '@/components/ui';
 import type { LeagueStandingRow } from '@/lib/useTournamentMatches';
 import { fontFamilies, useTheme, withOpacity } from '@/theme';
 
@@ -169,11 +169,7 @@ export function ClubRow({
       </View>
 
       <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, paddingRight: 4 }}>
-        {row.crest_url ? (
-          <ClubBar url={row.crest_url} colour={colour} height={20} />
-        ) : (
-          <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: theme.colors.mist }} />
-        )}
+        <ClubMark url={row.crest_url} colour={colour} size={20} />
         {/* `short_name`, resolved server-side by the same helper the web uses.
             Truncating the full name would eat the half that tells two clubs
             apart — "Manchester Unit…" beside "Manchester Cit…". */}

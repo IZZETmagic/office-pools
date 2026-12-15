@@ -1,6 +1,6 @@
 import { Platform, Text as RNText, View } from 'react-native';
 
-import { ClubBar, Icon, Text } from '@/components/ui';
+import { ClubMark, Icon, Text } from '@/components/ui';
 import { LeaderboardAvatar } from './LeaderboardAvatar';
 import type { LeagueLeaderboardEntry, LeagueLeaderboardMeta } from '@/lib/api';
 import { fontFamilies, useTheme, withOpacity } from '@/theme';
@@ -393,7 +393,7 @@ function ClubChip({ club }: { club: LmsPick }) {
   const label = club.short_name?.trim() || club.club_name;
 
   return (
-    // ⚠ 34 WAS THE CREST'S CEILING and stays the bar's: the name and handle on
+    // ⚠ 28, UNDER THE 36 CEILING: the name and handle on
     // the left stack to 36 (cardTitle 20 + gap 3 + detail 13), and a mark
     // taller than that starts driving the row instead of sitting in it.
     //
@@ -419,7 +419,7 @@ function ClubChip({ club }: { club: LmsPick }) {
       >
         {label}
       </RNText>
-      {club.crest_url ? <ClubBar url={club.crest_url} height={34} /> : null}
+      {club.crest_url ? <ClubMark url={club.crest_url} size={28} /> : null}
     </View>
   );
 }

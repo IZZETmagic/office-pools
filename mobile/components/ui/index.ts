@@ -3,7 +3,7 @@ export { AnimatedTextBox } from './AnimatedTextBox';
 export { Button } from './Button';
 export { Card } from './Card';
 export { ClubBar } from './ClubBar';
-export { TeamMark } from './TeamMark';
+export { ClubMark, type ClubMarkRole } from './ClubMark';
 export { ConfirmDialog } from './ConfirmDialog';
 export { CountdownText } from './CountdownText';
 export { Icon } from './Icon';

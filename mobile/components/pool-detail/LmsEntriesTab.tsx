@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import { ActivityIndicator, ScrollView, Text as RNText, View } from 'react-native';
 
 import { Jersey } from '@/components/match/Jersey';
-import { ClubBar, Icon, Text, Pressable } from '@/components/ui';
+import { ClubMark, Icon, Pressable, Text } from '@/components/ui';
 import { LeaderboardAvatar } from './LeaderboardAvatar';
 import { clubColorFromCrestUrl } from '@/lib/design/clubColors';
 import type { LmsMember, LmsPickCell, LmsState } from '@/lib/api';
@@ -259,7 +259,7 @@ function WeekBlock({
       {club ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           {club.crest ? (
-            <ClubBar url={club.crest} height={20} />
+            <ClubMark url={club.crest} size={20} />
           ) : null}
           <Text variant="cardTitle" numberOfLines={1} style={{ flexShrink: 1 }}>
             {club.name}

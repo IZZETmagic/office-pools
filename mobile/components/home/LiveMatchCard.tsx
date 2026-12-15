@@ -1,10 +1,10 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { Image, Text as RNText, View } from 'react-native';
+import { Text as RNText, View } from 'react-native';
 
 import { getLiveClock } from '@/lib/matchStatus';
 import { formatStageLabel } from '@/lib/stage';
 import type { ResultsMatch } from '@/lib/useTournamentMatches';
-import { Pressable } from '@/components/ui';
+import { ClubMark, Pressable } from '@/components/ui';
 import { fontFamilies, useTheme, withOpacity } from '@/theme';
 
 type LiveMatchCardProps = {
@@ -144,19 +144,20 @@ export function LiveMatchCard({ match, onPress }: LiveMatchCardProps) {
   );
 }
 
-// ⚠ Square box + `contain`. `flag` also carries a club CREST, which is not 3:2
-// (150×150 usually, 78×150 for Liverpool), and the old 36×26 box cropped to fill
-// sliced the top and bottom off it. Full reasoning on `MatchResultRow`'s
-// `TeamMark`.
+// ⚠ `flag` also carries a club CREST, which is not 3:2 (150×150 usually, 78×150
+// for Liverpool). `ClubMark` gives a crest a square box and fits it whole; the
+// old 36×26 box cropped to fill sliced the top and bottom off it. A real flag
+// keeps 3:2 at the same width.
+//
+// ⚠ THIS CARD KEPT ITS CRESTS THROUGH THE SEPTEMBER BAR CHANGE — it was the one
+// screen missed — so it moves to `ClubMark` at the size it always had.
 function TeamColumn({ flag, code }: { flag: string | null; code: string }) {
   return (
     <View style={{ alignItems: 'center', gap: 4, width: 56 }}>
+      {/* ⚠ The empty slot stays this card's own faint square: `ClubMark`'s pale
+          circle is drawn for light cards and would glare on the dark band. */}
       {flag ? (
-        <Image
-          source={{ uri: flag }}
-          style={{ width: 36, height: 36 }}
-          resizeMode="contain"
-        />
+        <ClubMark url={flag} size={36} flagWidth={36} flagHeight={24} />
       ) : (
         <View
           style={{

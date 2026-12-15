@@ -2,7 +2,7 @@ import { Platform, Text as RNText, View } from 'react-native';
 
 import { LeaderboardAvatar } from './LeaderboardAvatar';
 import { MovementPill, rankColor } from './leaderboard-shared';
-import { ClubBar, Icon, Text, Pressable } from '@/components/ui';
+import { ClubMark, Icon, Pressable, Text } from '@/components/ui';
 import type { LeagueLeaderboardEntry, LeagueLeaderboardMeta } from '@/lib/api';
 import { anyoneHasScored, showsPodium } from '@/lib/leaderboardPodium';
 import { fontFamilies, useTheme, withOpacity } from '@/theme';
@@ -399,7 +399,7 @@ function ChampionLine({
       }}
     >
       {crest_url ? (
-        <ClubBar url={crest_url} height={14} />
+        <ClubMark url={crest_url} size={16} />
       ) : null}
       <Text variant="detail" color="slate" numberOfLines={1} style={{ flexShrink: 1 }}>
         {club_name}

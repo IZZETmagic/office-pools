@@ -1,11 +1,7 @@
-import { Image, Text as RNText, View } from 'react-native';
+import { Text as RNText, View } from 'react-native';
 
-import { ClubBar, Text, Pressable } from '@/components/ui';
-import {
-  clubColorFromCrestUrl,
-  clubIdFromCrestUrl,
-  fixturePalette,
-} from '@/lib/design/clubColors';
+import { ClubMark, Pressable, Text } from '@/components/ui';
+import { clubColorFromCrestUrl, fixturePalette } from '@/lib/design/clubColors';
 import type { ResultsMatch } from '@/lib/useTournamentMatches';
 import { fontFamilies, useTheme } from '@/theme';
 
@@ -108,7 +104,7 @@ export function UpcomingMatchCard({ match, onPress }: UpcomingMatchCardProps) {
 }
 
 /**
- * One club on its own line: colour bar, name, and its score if the match is done.
+ * One club on its own line: crest, name, and its score if the match is done.
  *
  * ⚠ `shortName`, NOT `countryName`. The contract carries `shortClubName`'s
  * output — "Man United", "Nott'm Forest" — and the full name is the fallback.
@@ -132,7 +128,9 @@ function TeamLine({
 
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-      <TeamMark url={team?.flagUrl} colour={colour} />
+      {/* The club's crest, or a nation's flag (18×12), or a pale circle that
+          keeps the slot for an unknown team. */}
+      <ClubMark url={team?.flagUrl} colour={colour} size={20} flagWidth={18} flagHeight={12} />
       <Text
         numberOfLines={1}
         style={{
@@ -157,27 +155,6 @@ function TeamLine({
       ) : null}
     </View>
   );
-}
-
-/**
- * ⚠ CLUB → BAR, FLAG → FLAG. `flagUrl` carries both, the same as it does on
- * `MatchResultRow` — and the branch is the same one: a club's URL ends in the
- * provider's numeric id, a national flag's does not. Flags are public domain
- * and still drawn; crests are not and are gone.
- */
-function TeamMark({ url, colour }: { url: string | null | undefined; colour?: string }) {
-  const isClub = url ? clubIdFromCrestUrl(url) !== null : false;
-
-  if (isClub) return <ClubBar url={url} colour={colour} height={20} />;
-
-  if (url) {
-    // A national flag — 3:2, and the only mark still drawn here.
-    return <Image source={{ uri: url }} style={{ width: 18, height: 12 }} resizeMode="contain" />;
-  }
-
-  // ⚠ THE SLOT SURVIVES AN UNKNOWN TEAM, so a placeholder fixture does not
-  // shift its name left of every other row on the card.
-  return <View style={{ width: 6, height: 20 }} />;
 }
 
 function formatDate(iso: string): string {

@@ -1,39 +1,31 @@
-import { ClubBar } from '@/components/ui';
+import { ClubMark } from '@/components/ui/ClubMark';
 
 // =============================================================
 // A club's mark, in the scouting kit
 // =============================================================
-// ⚠ IT WAS A CREST UNTIL 2026-09-19 — the provider's artwork, removed with
-// every other one (drafts/2026-09-13_ip_exposure_audit.md §5). The export keeps
-// its name because four surfaces import it and the thing it stands for has not
-// changed: this is "the club, as a mark, in the dossier".
+// The provider's crest again since 2026-12 (design review step 5, programme
+// Decision 18), through the app's one `ClubMark`. From 2026-09-19 until then it
+// drew the club's colour bar; the export kept its name throughout because the
+// thing it stands for never changed: "the club, as a mark, in the dossier".
 //
-// ⚠ THE URL IS STILL THE INPUT even though nothing draws it. `ClubBar` reads
-// the provider's club id out of the last path segment to find the colour, so
-// the call sites did not have to learn a new prop.
+// ⚠ THE SIZES ARE THE CREST SIZES THE CALLERS USED BEFORE SEPTEMBER (22 in the
+// header, 18 in the venue split, 24 in the lean), so `size` is a square box
+// again rather than a bar height.
 //
-// ⚠ `size` IS NOW A HEIGHT, not a square. A crest needed width and height; a
-// bar is 6pt wide wherever it appears, and the callers' 18 / 24 / MARK values
-// read naturally as how TALL the mark is. Nothing had to change at the call
-// sites for that either.
+// ⚠ DECORATIVE. The club's name sits beside it in every caller, so it is
+// silent to screen readers (`ClubMark`'s default role).
 //
 // ⚠⚠ NO MARK WHEN THERE IS NO CLUB. `league_clubs.crest_url` is nullable and
 // the importer fills it from the provider, so a club can arrive without one. A
 // reserved empty slot beside a name reads as something that FAILED to load; the
-// name simply moves left instead. That is why this returns null rather than
-// `ClubBar`'s neutral bar — the dossier has no column to keep straight.
+// name simply moves left instead. Hence `missing="none"`.
 // =============================================================
 
 export function Crest({
   url,
   /**
-   * The fixture's verdict for this side, where there is a fixture.
-   *
-   * ⚠ ONLY THE SURFACES THAT SHOW BOTH CLUBS PASS THIS. `fixturePalette` needs
-   * to see the pair to decide whether the away side changes kit, so the header
-   * and the form card work it out and hand it down. The club-bias rows in the
-   * dossier show one club at a time against no opponent, so they pass nothing
-   * and get the club's own colour.
+   * The fixture's verdict for this side (`fixturePalette`). Only bar mode uses
+   * it; a crest is the club's own artwork whatever the opponent wears.
    */
   colour,
   size,
@@ -42,8 +34,5 @@ export function Crest({
   colour?: string | null;
   size: number;
 }) {
-  // ⚠ `!url` CATCHES `undefined` TOO, not just null — an older API may not send
-  // the field at all. See the `== null` rule the dossier files carry.
-  if (!url) return null;
-  return <ClubBar url={url} colour={colour} height={size} />;
+  return <ClubMark url={url} colour={colour} size={size} missing="none" />;
 }

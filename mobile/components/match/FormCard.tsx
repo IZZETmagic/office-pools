@@ -3,7 +3,7 @@ import { Text as RNText, View } from 'react-native';
 
 import { MONO_BOLD } from '@/components/match/matchDisplay';
 import { clubColorFromCrestUrl, fixturePalette } from '@/lib/design/clubColors';
-import { ClubBar, Text, Pressable } from '@/components/ui';
+import { ClubMark, Pressable, Text } from '@/components/ui';
 import type { FormResult } from '@/lib/matchContext';
 import type { ResultsMatch, ResultsTeam } from '@/lib/useTournamentMatches';
 import { fontFamilies, useTheme, withOpacity } from '@/theme';
@@ -247,14 +247,14 @@ function FormRow({
 }
 
 /**
- * The club's three letters, outboard of its colour bar.
+ * The club's three letters, outboard of its crest.
  *
  * ⚠ ADDED WHEN THE CREST WENT (Ryan, 2026-09-19). A badge told you who played
  * without being read; a colour bar does not, and this row is the one place in
  * the card where the opponent CHANGES line to line. Without the code the row
  * said "someone, 2-1, someone".
  *
- * ⚠ CODES OUTBOARD, BARS INBOARD — `CODE bar [score] bar CODE`. The bar sits
+ * ⚠ CODES OUTBOARD, CRESTS INBOARD — `CODE crest [score] crest CODE`. The crest sits
  * against the number it belongs to, which is the arrangement the score row on
  * the Pick'em screen already uses, so which goals are whose needs no working
  * out.
@@ -342,14 +342,11 @@ function LetterBox({ outcome }: { outcome: 'W' | 'D' | 'L' }) {
  * like a national flag crops it, which is a bug this app has already had once.
  */
 function Crest({ team, colour }: { team: ResultsTeam | null; colour?: string }) {
-  const theme = useTheme();
   // ⚠ THE SLOT SURVIVES A MISSING CLUB, unlike the dossier's mark. This row is
   // `[mark] [score] [mark]` and the score has to stay centred down the list, so
-  // an unknown club keeps its width rather than sliding the numbers sideways.
-  if (!team?.flagUrl) {
-    return <View style={{ width: 6, height: 20, borderRadius: 999, backgroundColor: theme.colors.mist }} />;
-  }
-  return <ClubBar url={team.flagUrl} colour={colour} height={20} />;
+  // an unknown club keeps its width (`ClubMark`'s pale circle) rather than
+  // sliding the numbers sideways.
+  return <ClubMark url={team?.flagUrl} colour={colour} size={20} />;
 }
 
 /**

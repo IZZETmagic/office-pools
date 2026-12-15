@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { ActivityIndicator, ScrollView, Text as RNText, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ClubBar, Icon, Text, Pressable } from '@/components/ui';
+import { ClubMark, Icon, Pressable, Text } from '@/components/ui';
 import { fetchLmsState, saveLmsPick, type LmsState } from '@/lib/api';
 import { useHomeData } from '@/lib/HomeDataProvider';
 import { hapticFailure, hapticSuccess } from '@/lib/haptics';
@@ -286,7 +286,7 @@ function Content({
               })}
             >
               {club.crest_url ? (
-                <ClubBar url={club.crest_url} height={26} />
+                <ClubMark url={club.crest_url} size={28} />
               ) : null}
               <View style={{ flex: 1, minWidth: 0 }}>
                 <RNText

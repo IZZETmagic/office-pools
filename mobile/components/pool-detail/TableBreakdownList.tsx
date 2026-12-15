@@ -1,6 +1,6 @@
 import { Text as RNText, View } from 'react-native';
 
-import { ClubBar, Text } from '@/components/ui';
+import { ClubMark, Text } from '@/components/ui';
 import type { TableBreakdownRow, TableSettings, TableSummary } from '@/lib/api';
 import { fontFamilies, useTheme } from '@/theme';
 
@@ -114,11 +114,8 @@ function ClubRow({
       </View>
 
       <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-        {row.crest_url ? (
-          <ClubBar url={row.crest_url} height={18} />
-        ) : (
-          <View style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: theme.colors.mist }} />
-        )}
+        {/* No crest keeps the slot as a pale circle, inside `ClubMark`. */}
+        <ClubMark url={row.crest_url} size={20} />
         {/* ⚠ Not truncated. Cutting the tail eats the half that tells two clubs
             apart — "Manchester Unit…" beside "Manchester Cit…". `short_name`
             would be better still and is not on this RPC; two lines is the

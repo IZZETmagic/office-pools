@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { Text as RNText, View } from 'react-native';
 
 import { MONO_BOLD } from '@/components/match/matchDisplay';
-import { TeamMark, Text } from '@/components/ui';
+import { ClubMark, Text } from '@/components/ui';
 import type { FixturePick, TablePick } from '@/lib/api';
 import { pickLabel, tierLabel } from '@/lib/leaguePickLabel';
 import { ordinal } from '@/lib/ordinal';
@@ -190,11 +190,7 @@ function ClubPositionRow({
       }}
     >
       {/* ⚠ A crest is not a flag — square box, `contain`. */}
-      {team?.flagUrl ? (
-        <TeamMark url={team.flagUrl} height={20} flagWidth={20} flagHeight={14} />
-      ) : (
-        <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: theme.colors.mist }} />
-      )}
+      <ClubMark url={team?.flagUrl} size={20} flagWidth={20} flagHeight={14} />
       <RNText
         numberOfLines={1}
         style={{ flex: 1, fontFamily: fontFamilies.semibold, fontSize: 13, color: theme.colors.ink }}

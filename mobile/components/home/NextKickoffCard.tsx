@@ -1,14 +1,13 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState } from 'react';
 import { Text as RNText, View } from 'react-native';
 
 import { MatchStatusBadge } from '@/components/MatchStatusBadge';
 import { getMatchStatusBadge } from '@/lib/matchStatus';
 import { formatStageLabel } from '@/lib/stage';
 import type { ResultsMatch } from '@/lib/useTournamentMatches';
-import { Pressable } from '@/components/ui';
+import { ClubMark, Pressable } from '@/components/ui';
 import { fontFamilies, useTheme, withOpacity } from '@/theme';
-import { clubOnSurface, fixturePalette } from '@/lib/design/clubColors';
 import { awayDisplayName, homeDisplayName } from '@/components/match/matchDisplay';
 
 type NextKickoffCardProps = {
@@ -17,37 +16,10 @@ type NextKickoffCardProps = {
   onPress?: () => void;
 };
 
-/** The dark end of the card's own gradient — what a bar has to be seen on. */
-const CARD_DARK = '#0F0F1A';
-
 export function NextKickoffCard({ match, matchesToday, onPress }: NextKickoffCardProps) {
 
   const theme = useTheme();
 
-  /**
-   * What the two bars wear.
-   *
-   * ⚠⚠ BOTH COLOUR RULES, AND THIS CARD NEEDS THEM MORE THAN MOST.
-   * `fixturePalette` stops two clubs in the same colour drawing two identical
-   * bars — there is no crest here to tell them apart any more.
-   * `clubOnSurface` then lifts for the card's near-black gradient, which is
-   * where a black-shirted club would otherwise vanish: the approved design
-   * calls that out by name, "Udinese and Newcastle use their white here, which
-   * is honest to the kit" (drafts/2026-09-14_chosen_design.html §1).
-   *
-   * ⚠ MEASURED AGAINST THE DARKER END of the gradient — the worst case, not
-   * the average, since a bar sits at either edge of the card.
-   */
-  const markColours = useMemo(() => {
-    const palette = fixturePalette(match.homeTeam?.flagUrl, match.awayTeam?.flagUrl, {
-      home: theme.colors.primary,
-      away: theme.colors.accent,
-    });
-    return {
-      home: clubOnSurface(palette.home, CARD_DARK, 3),
-      away: clubOnSurface(palette.away, CARD_DARK, 3),
-    };
-  }, [match.homeTeam?.flagUrl, match.awayTeam?.flagUrl, theme.colors.primary, theme.colors.accent]);
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -149,14 +121,12 @@ export function NextKickoffCard({ match, matchesToday, onPress }: NextKickoffCar
         </View>
 
         {/*
-          ⚠⚠ ONE ROW: BAR · NAME · CLOCK · NAME · BAR (Ryan, 2026-09-21). The
-          crests here were among the last in the app, and the clubs had to stay
-          either side of the clock — which is what this card is for.
-
-          ⚠ THE BARS ARE VERTICAL FOR A REASON THAT IS NOT TASTE. Lying down,
-          the approved design's 34pt underline would take 68pt of a 314pt row,
-          with two names and a countdown already fighting for it. Stood up they
-          cost 6 each. That is why the layout fits at all.
+          ⚠⚠ ONE ROW: CLUB · CLOCK · CLUB, each club its crest over its name —
+          the match header's layout, which this card taps through to (Ryan,
+          2026-09-21: the two should draw a fixture the same way). Crests came
+          back to both in 2026-12 (design review step 5); before that the club
+          was a name over a colour rule, and before September a 36pt crest over
+          a code.
         */}
         {/*
           ⚠⚠ THE BADGE AND THE DATE ARE OUTSIDE THE ROW, and that is what makes
@@ -170,7 +140,8 @@ export function NextKickoffCard({ match, matchesToday, onPress }: NextKickoffCar
 
           ⚠ SAME FIX THE MATCH HEADER NEEDED, for the same reason: a caption
           under a figure quietly moves the figure when something centres on
-          their shared box.
+          their shared box. (The bars Ryan named are crests again now; the rule
+          is unchanged.)
         */}
         {badge && !badge.hidesCountdown ? (
           <View style={{ alignItems: 'center' }}>
@@ -186,8 +157,8 @@ export function NextKickoffCard({ match, matchesToday, onPress }: NextKickoffCar
           }}
         >
           <TeamSide
+            url={match.homeTeam?.flagUrl}
             name={cardName(match.homeTeam, homeDisplayName(match))}
-            colour={markColours.home}
           />
 
           {/* ⚠ ONE CELL, ONE THING. The badge branch replaces the clock rather
@@ -198,10 +169,9 @@ export function NextKickoffCard({ match, matchesToday, onPress }: NextKickoffCar
             this morning's fix — it is the same rule applied to a layout that
             changed underneath it. When the sides were a 30pt bar-and-name row,
             a middle stack of badge-clock-date was twice their height and
-            centring dragged them below the clock. Now every column is a figure
-            over a smaller mark — name over rule, clock over date — so their
-            centres agree by construction. The badge stays hoisted because it
-            has no counterpart on either side.
+            centring dragged them below the clock. Now every column is a stack
+            centred on one line — crest over name, clock over date. The badge
+            stays hoisted because it has no counterpart on either side.
           */}
           {badge?.hidesCountdown ? (
             <MatchStatusBadge match={match} />
@@ -234,8 +204,8 @@ export function NextKickoffCard({ match, matchesToday, onPress }: NextKickoffCar
           )}
 
           <TeamSide
+            url={match.awayTeam?.flagUrl}
             name={cardName(match.awayTeam, awayDisplayName(match))}
-            colour={markColours.away}
           />
         </View>
 
@@ -342,25 +312,33 @@ function cardName(team: ResultsMatch['homeTeam'], full: string): string {
 }
 
 /**
- * One club beside the clock: its full name, with its colour rule beneath.
+ * One club beside the clock: its crest, with its full name beneath.
  *
  * ⚠⚠ THE MATCH DETAIL HEADER'S LAYOUT, BROUGHT HERE (Ryan, 2026-09-21). This
- * card taps through to that screen, and until now the two drew the same fixture
- * two different ways — a bar beside a shortened name here, a full name over a
- * rule there. Same structure, same helpers, so they cannot drift.
+ * card taps through to that screen, and until then the two drew the same
+ * fixture two different ways. Same structure, same helpers, so they cannot
+ * drift: crest over name in both since 2026-12.
+ *
+ * ⚠ 36pt, the crest this card had before September, against the header's 64:
+ * the card sets names at 16 where the header sets them at 19, and it is a card
+ * on Home, not the top of a screen.
  *
  * ⚠ FULL NAME, NOT SHORTENED. `homeDisplayName` is the header's own rule and it
  * resolves `countryName` — "Borussia Dortmund", not "Dortmund". It only works
  * because the name is allowed two lines; on one it would have to be the short
- * form, which is the trade the previous layout made.
- *
- * ⚠ AND THE RULE IS UNDER THE NAME, NOT BESIDE IT. Lying down it costs height
- * rather than width, which is what buys the name its second line — the
- * opposite of the reasoning that put the bar upright when it sat in the row.
+ * form.
  */
-function TeamSide({ name, colour }: { name: string; colour: string }) {
+function TeamSide({ url, name }: { url: string | null | undefined; name: string }) {
   return (
     <View style={{ flex: 1, minWidth: 0, alignItems: 'center', gap: 8 }}>
+      {/* ⚠ The empty slot is this card's own faint square: `ClubMark`'s pale
+          circle is drawn for light cards and would glare on the dark gradient.
+          Silent to screen readers — the name is right under it. */}
+      {url ? (
+        <ClubMark url={url} size={36} flagWidth={36} flagHeight={24} />
+      ) : (
+        <View style={{ width: 36, height: 36, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.1)' }} />
+      )}
       <RNText
         // ⚠ TWO LINES IS THE DESIGN — and also the ceiling. `cardName` above
         // keeps the words short enough that this should never bite; it is here
@@ -377,11 +355,6 @@ function TeamSide({ name, colour }: { name: string; colour: string }) {
       >
         {name}
       </RNText>
-      {/* ⚠ 30×4, the header's 34×4 brought down with the type — it sets names
-          at 19 and this card at 16. */}
-      <View style={{ width: 30, height: 4, borderRadius: 2, backgroundColor: colour }} />
     </View>
   );
 }
-
-

@@ -1,7 +1,5 @@
-import { Image } from 'expo-image';
-
-import { ClubBar, Pressable } from '@/components/ui';
-import { clubColorFromCrestUrl, clubIdFromCrestUrl, fixturePalette } from '@/lib/design/clubColors';
+import { ClubMark, Pressable } from '@/components/ui';
+import { clubColorFromCrestUrl, fixturePalette } from '@/lib/design/clubColors';
 import { Text as RNText, View } from 'react-native';
 
 import { getLiveClock, getMatchStatusBadge } from '@/lib/matchStatus';
@@ -79,28 +77,17 @@ function awayDisplayName(match: ResultsMatch): string {
 }
 
 /**
- * THE TEAM MARK — a national flag, or a club's colour.
+ * THE TEAM MARK — a club's crest, or a national flag, both arriving in
+ * `flagUrl` (`/api/users/:id/fixtures` maps a club's `crest_url` into it).
  *
- * ⚠ TWO KINDS OF THING ARRIVE IN `flagUrl`, AND ONLY ONE IS STILL DRAWN.
- * `/api/users/:id/fixtures` maps a club's `crest_url` into `flag_url` (the
- * shaping that route exists for), so this one field carries both a World Cup
- * flag and a Premier League badge.
+ * The crest again since 2026-12 (design review step 5), through `ClubMark`,
+ * which tells the two apart by the URL and fits a crest whole: square box,
+ * `contain`. Liverpool's is 78×150 — portrait — so any fit that reasons from an
+ * assumed ratio has a crop waiting in it.
  *
- * The badges came out on 2026-09-19 — they were the provider's artwork
- * (drafts/2026-09-13_ip_exposure_audit.md §5). The flags did not: a national
- * flag is public domain, ours came from flagcdn, and the World Cup surfaces
- * should be unchanged if one is ever opened again.
- *
- * ⚠ THE URL ITSELF TELLS THEM APART, and no extra field was needed for it.
- * `clubIdFromCrestUrl` matches the provider's numeric last segment
- * (`…/teams/42.png`); a flag is `…/gb.png`, which has no number, so it returns
- * null. Club → bar, flag → image, one branch.
- *
- * ⚠ THE BOX STAYS 26 SQUARE either way, because the row's alignment is built on
- * it — every mark on the same x down the list. The bar is **6×30** centred in
- * that box, matching the Pick'em control and the score row: one bar, one size,
- * wherever a club appears. It costs nothing here — the box was sized for a
- * crest, so the bar has 10pt of air either side.
+ * ⚠ THE SLOT STAYS 26 SQUARE, because the row's alignment is built on it —
+ * every mark on the same x down the list. That is the box the crest had before
+ * September; the colour bar sat in it for three months with 10pt of air.
  */
 function TeamMark({
   url,
@@ -108,44 +95,14 @@ function TeamMark({
   size = 26,
 }: {
   url: string | null | undefined;
-  /** The fixture's verdict for this side — see `rowPalette`. */
+  /** The fixture's verdict for this side — see `rowPalette`. Bar mode only. */
   colour?: string | null;
   size?: number;
 }) {
-  const theme = useTheme();
-
-  // ⚠ A CLUB WE HAVE NO COLOUR FOR IS STILL A CLUB — `ClubBar` renders the
-  // neutral bar for it rather than falling through to a crest that is gone.
-  // `clubIdFromCrestUrl` returning an id is the test for "this is a club".
-  if (url && clubIdFromCrestUrl(url) !== null) {
-    return (
-      <View style={{ width: size, alignItems: 'center' }}>
-        <ClubBar url={url} colour={colour} />
-      </View>
-    );
-  }
-
-  if (!url) {
-    return (
-      <View
-        style={{
-          width: size,
-          height: size,
-          borderRadius: 3,
-          backgroundColor: theme.colors.mist,
-        }}
-      />
-    );
-  }
-
-  // A national flag — public domain, and still drawn.
   return (
-    <Image
-      source={{ uri: url }}
-      style={{ width: size, height: size }}
-      contentFit="contain"
-      cachePolicy="memory-disk"
-    />
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+      <ClubMark url={url} colour={colour} size={size} flagWidth={size} flagHeight={Math.round((size * 2) / 3)} />
+    </View>
   );
 }
 
