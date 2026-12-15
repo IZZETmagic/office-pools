@@ -106,7 +106,6 @@ function ClubRow({
           style={{
             fontFamily: fontFamilies.num,
             fontSize: 13,
-            fontWeight: '900',
             color: theme.colors.ink,
           }}
         >
@@ -142,7 +141,6 @@ function ClubRow({
           style={{
             fontFamily: fontFamilies.num,
             fontSize: 13,
-            fontWeight: '900',
             color: theme.colors.ink,
           }}
         >

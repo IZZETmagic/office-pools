@@ -242,7 +242,6 @@ function RankChip({ rank }: { rank: number | null }) {
         style={{
           fontFamily: MONO_BOLD,
           fontSize,
-          fontWeight: '900',
           color: '#fff',
           fontVariant: ['tabular-nums'],
         }}
@@ -372,7 +371,6 @@ function SummaryCell({
         style={{
           fontFamily: MONO_BOLD,
           fontSize: bold ? 24 : 20,
-          fontWeight: bold ? '900' : '800',
           color,
           fontVariant: ['tabular-nums'],
         }}
@@ -441,7 +439,6 @@ function AdjustmentsSection({
           style={{
             fontFamily: MONO_BOLD,
             fontSize: 17,
-            fontWeight: '800',
             color: totalColor,
             fontVariant: ['tabular-nums'],
           }}
@@ -522,7 +519,6 @@ function AdjustmentRow({ adjustment }: { adjustment: EntryAdjustment }) {
           textAlign: 'right',
           fontFamily: MONO_BOLD,
           fontSize: 14,
-          fontWeight: '800',
           color,
           fontVariant: ['tabular-nums'],
         }}
@@ -653,7 +649,6 @@ function StageCard({
           style={{
             fontFamily: MONO_BOLD,
             fontSize: 14,
-            fontWeight: '800',
             color: theme.colors.primary,
             fontVariant: ['tabular-nums'],
           }}
@@ -799,7 +794,6 @@ function MatchRow({ result }: { result: BreakdownMatchResult }) {
           style={{
             fontFamily: MONO_BOLD,
             fontSize: 12,
-            fontWeight: '800',
             color: result.total_points > 0 ? theme.colors.green : theme.colors.slate,
             fontVariant: ['tabular-nums'],
           }}
@@ -977,7 +971,6 @@ function PodiumSection({ data }: { data: BreakdownResponse }) {
             style={{
               fontFamily: MONO_BOLD,
               fontSize: 14,
-              fontWeight: '800',
               color: theme.colors.amber,
               fontVariant: ['tabular-nums'],
             }}
@@ -1020,7 +1013,6 @@ function PodiumSection({ data }: { data: BreakdownResponse }) {
                 style={{
                   fontFamily: MONO_BOLD,
                   fontSize: 12,
-                  fontWeight: '800',
                   color: r.hit ? theme.colors.green : theme.colors.slate,
                   fontVariant: ['tabular-nums'],
                 }}
@@ -1140,7 +1132,6 @@ function BonusCategoryCard({
           style={{
             fontFamily: MONO_BOLD,
             fontSize: 14,
-            fontWeight: '800',
             color: theme.colors.amber,
             fontVariant: ['tabular-nums'],
           }}
@@ -1196,7 +1187,6 @@ function BonusCategoryCard({
               style={{
                 fontFamily: MONO_BOLD,
                 fontSize: 12,
-                fontWeight: '800',
                 color: e.points_earned > 0 ? theme.colors.amber : theme.colors.slate,
                 fontVariant: ['tabular-nums'],
               }}

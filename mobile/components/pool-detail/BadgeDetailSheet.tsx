@@ -282,7 +282,6 @@ export const BadgeDetailSheet = forwardRef<BadgeDetailSheetHandle>(
                 style={{
                   fontFamily: fontFamilies.num,
                   fontSize: 14,
-                  fontWeight: '800',
                   color: theme.colors.accent,
                   fontVariant: ['tabular-nums'],
                 }}

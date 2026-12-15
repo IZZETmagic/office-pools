@@ -193,7 +193,6 @@ function PodiumColumn({
           style={{
             fontFamily: fontFamilies.num,
             fontSize: 22,
-            fontWeight: '900',
             color: theme.colors.primary,
           }}
         >

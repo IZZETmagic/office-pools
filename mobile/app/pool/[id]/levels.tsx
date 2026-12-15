@@ -339,7 +339,6 @@ function LevelRow({
             style={{
               fontFamily: fontFamilies.num,
               fontSize: 13,
-              fontWeight: '800',
               color: theme.colors.slate,
             }}
           >
@@ -377,7 +376,6 @@ function LevelRow({
         style={{
           fontFamily: fontFamilies.num,
           fontSize: 12,
-          fontWeight: '600',
           color: xpColor,
           fontVariant: ['tabular-nums'],
         }}
@@ -396,7 +394,6 @@ function Summary({ xp, lvlColor }: { xp: NormalizedXP; lvlColor: string }) {
         style={{
           fontFamily: fontFamilies.num,
           fontSize: 28,
-          fontWeight: '900',
           color: lvlColor,
           fontVariant: ['tabular-nums'],
         }}
@@ -446,7 +443,6 @@ function SummaryPill({ label, value, color }: { label: string; value: number; co
         style={{
           fontFamily: fontFamilies.num,
           fontSize: 11,
-          fontWeight: '800',
           color,
           fontVariant: ['tabular-nums'],
         }}
@@ -510,7 +506,6 @@ function CircleProgress({
           position: 'absolute',
           fontFamily: fontFamilies.num,
           fontSize: 18,
-          fontWeight: '900',
           color,
         }}
       >

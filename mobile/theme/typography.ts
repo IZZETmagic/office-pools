@@ -17,6 +17,9 @@ export const fontFamilies = {
   // numbers were a weight lighter on Android only. A guard test
   // (`lib/__tests__/numberFont.guard.test.ts`) fails on Menlo, monospace or a
   // second mono family anywhere outside this folder.
+  //
+  // ⚠ AND NO `fontWeight` BESIDE IT: the face IS the weight. Android answers a
+  // weight 200+ above the face with a synthetic bold (the same guard checks).
   num: 'GeistMono_700Bold',
   numRegular: 'GeistMono_400Regular',
 } as const;

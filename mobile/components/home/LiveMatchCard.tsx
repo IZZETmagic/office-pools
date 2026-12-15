@@ -187,7 +187,6 @@ function ScoreNumber({ value }: { value: number | null }) {
       style={{
         fontFamily: fontFamilies.num,
         fontSize: 32,
-        fontWeight: '900',
         color: '#FFFFFF',
         lineHeight: 36,
         minWidth: 24,

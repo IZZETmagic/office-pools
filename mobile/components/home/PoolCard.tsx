@@ -143,7 +143,6 @@ export function PoolCard({ pool, onPress }: PoolCardProps) {
                   style={{
                     fontFamily: fontFamilies.num,
                     fontSize: 32,
-                    fontWeight: '900',
                     color: theme.colors.ink,
                     lineHeight: 36,
                   }}
@@ -159,7 +158,6 @@ export function PoolCard({ pool, onPress }: PoolCardProps) {
                 style={{
                   fontFamily: fontFamilies.num,
                   fontSize: 32,
-                  fontWeight: '900',
                   color: theme.colors.slate,
                   lineHeight: 36,
                 }}

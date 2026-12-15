@@ -471,7 +471,6 @@ function PointsRow({ label, points }: { label: string; points: number }) {
         style={{
           fontFamily: fontFamilies.num,
           fontSize: 15,
-          fontWeight: '700',
           color: theme.colors.primary,
         }}
       >

@@ -160,7 +160,6 @@ function PointsRow({ label, value }: { label: string; value: number }) {
         style={{
           fontFamily: fontFamilies.num,
           fontSize: 14,
-          fontWeight: '900',
           color: theme.colors.primary,
         }}
       >

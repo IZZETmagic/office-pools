@@ -161,7 +161,6 @@ export function ClubRow({
           style={{
             fontFamily: TABLE_MONO,
             fontSize: 12,
-            fontWeight: '700',
             color: theme.colors.slate,
           }}
         >
@@ -225,7 +224,6 @@ export function Num({
         style={{
           fontFamily: TABLE_MONO,
           fontSize: bold ? 13 : 12,
-          fontWeight: bold ? '900' : '600',
           color: muted ? theme.colors.slate : theme.colors.ink,
         }}
       >

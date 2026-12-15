@@ -316,7 +316,6 @@ export const AdjustPointsSheet = forwardRef<AdjustPointsSheetHandle, Props>(
                 style={{
                   fontFamily: fontFamilies.num,
                   fontSize: 24,
-                  fontWeight: '800',
                   color: positive
                     ? theme.colors.green
                     : negative

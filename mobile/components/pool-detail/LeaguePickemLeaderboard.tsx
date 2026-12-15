@@ -277,7 +277,6 @@ function PodiumColumn({
           style={{
             fontFamily: fontFamilies.num,
             fontSize: 22,
-            fontWeight: '900',
             color: theme.colors.primary,
           }}
         >
@@ -356,7 +355,6 @@ function PickemRow({
           style={{
             fontFamily: fontFamilies.num,
             fontSize: 14,
-            fontWeight: '900',
             color: rankFg,
           }}
         >
@@ -415,7 +413,6 @@ function PickemRow({
           style={{
             fontFamily: fontFamilies.num,
             fontSize: 17,
-            fontWeight: '900',
             color: theme.colors.primary,
           }}
         >

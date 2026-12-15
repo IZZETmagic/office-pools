@@ -481,7 +481,6 @@ export function BlockShell({
         style={{
           fontFamily: fontFamilies.num,
           fontSize: 13,
-          fontWeight: '700',
           color: valueColor,
         }}
       >

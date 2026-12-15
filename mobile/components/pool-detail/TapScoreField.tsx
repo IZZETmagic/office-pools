@@ -100,7 +100,6 @@ export function TapScoreField({ value, onChange, disabled, width = 48 }: Props) 
           style={{
             fontFamily: fontFamilies.num,
             fontSize: 18,
-            fontWeight: '800',
             color: theme.colors.ink,
           }}
         >

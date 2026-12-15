@@ -302,7 +302,6 @@ function ProgressRing({
           position: 'absolute',
           fontFamily: fontFamilies.num,
           fontSize: 20,
-          fontWeight: '900',
           color,
         }}
       >
@@ -350,7 +349,6 @@ function XPStatColumn({
         style={{
           fontFamily: fontFamilies.num,
           fontSize: 16,
-          fontWeight: '800',
           color,
           fontVariant: ['tabular-nums'],
         }}
@@ -710,7 +708,6 @@ function VSFaceoff({
             style={{
               fontFamily: fontFamilies.num,
               fontSize: 32,
-              fontWeight: '900',
               color: theme.colors.primary,
               fontVariant: ['tabular-nums'],
               lineHeight: 36,
@@ -757,7 +754,6 @@ function VSFaceoff({
             style={{
               fontFamily: fontFamilies.num,
               fontSize: 32,
-              fontWeight: '900',
               color: theme.colors.slate,
               fontVariant: ['tabular-nums'],
               lineHeight: 36,

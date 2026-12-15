@@ -90,7 +90,6 @@ export function LeaderboardRow({ entry, rank, unranked = false, isCurrentUser, a
           style={{
             fontFamily: fontFamilies.num,
             fontSize: 14,
-            fontWeight: '900',
             color: rankFg,
           }}
         >
@@ -181,7 +180,6 @@ export function LeaderboardRow({ entry, rank, unranked = false, isCurrentUser, a
           style={{
             fontFamily: fontFamilies.num,
             fontSize: 17,
-            fontWeight: '900',
             color: theme.colors.primary,
           }}
         >

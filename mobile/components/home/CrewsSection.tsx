@@ -117,7 +117,6 @@ function Footer({ footer }: { footer: CrewFooter }) {
             style={{
               fontFamily: fontFamilies.num,
               fontSize: 18,
-              fontWeight: '800',
               color: theme.colors.ink,
             }}
           >

@@ -60,7 +60,6 @@ function StatCard({
         style={{
           fontFamily: fontFamilies.num,
           fontSize: 20,
-          fontWeight: '800',
           color: theme.colors.ink,
         }}
       >

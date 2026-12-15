@@ -191,7 +191,6 @@ function EntryCard({
           style={{
             fontFamily: fontFamilies.num,
             fontSize: 16,
-            fontWeight: '900',
             color: theme.colors.primary,
           }}
         >

@@ -247,7 +247,6 @@ function Body({
             style={{
               fontFamily: fontFamilies.num,
               fontSize: 24,
-              fontWeight: '900',
               color: theme.colors.primary,
             }}
           >
@@ -328,7 +327,6 @@ function Line({ label, points }: { label: string; points: number }) {
         style={{
           fontFamily: fontFamilies.num,
           fontSize: 13,
-          fontWeight: '700',
           color: theme.colors.ink,
         }}
       >

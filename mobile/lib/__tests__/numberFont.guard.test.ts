@@ -82,6 +82,28 @@ describe('the app names its number face in one place', () => {
     for (const f of Object.keys(KNOWN)) expect(found[f]?.length ?? 0).toBe(KNOWN[f]);
   });
 
+  // ⚠ THE FACE IS THE WEIGHT. Geist Mono is loaded as two separate faces, so a
+  // `fontWeight` beside one asks the platform to find a heavier face it does not
+  // have — and Android answers a request 200+ above the face with a synthetic
+  // bold. 51 number styles carried one (mostly '900') until 2026-12; on iPhone
+  // every one rounded to the same Bold anyway. Heuristic: the three lines
+  // either side of the family, which is how every style object here is written.
+  it('no number style also sets a fontWeight', () => {
+    const files: string[] = [];
+    for (const r of ROOTS) walk(join(MOBILE, r), files);
+    const hits: string[] = [];
+    for (const f of files) {
+      const lines = stripComments(readFileSync(f, 'utf8')).split('\n');
+      lines.forEach((line, i) => {
+        if (!/fontFamily:\s*(fontFamilies\.num(Regular)?|MONO_BOLD|MONO|TABLE_MONO)\b/.test(line)) return;
+        for (let t = Math.max(0, i - 3); t <= Math.min(lines.length - 1, i + 3); t++) {
+          if (/^\s*fontWeight:/.test(lines[t])) hits.push(`${relative(MOBILE, f)}:${t + 1}`);
+        }
+      });
+    }
+    expect(hits).toEqual([]);
+  });
+
   it('the theme names Geist Mono for both weights', () => {
     const theme = readFileSync(join(MOBILE, 'theme/typography.ts'), 'utf8');
     expect(theme).toMatch(/num:\s*'GeistMono_700Bold'/);

@@ -280,7 +280,6 @@ function Countdown({ parts }: { parts: Array<{ value: number; label: string }> }
             style={{
               fontFamily: fontFamilies.num,
               fontSize: 22,
-              fontWeight: '900',
               color: '#FFFFFF',
               lineHeight: 26,
             }}

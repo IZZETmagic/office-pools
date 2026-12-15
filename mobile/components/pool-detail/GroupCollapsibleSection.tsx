@@ -164,7 +164,6 @@ function ProgressRing({
         style={{
           fontFamily: fontFamilies.num,
           fontSize: 10,
-          fontWeight: '800',
           color,
         }}
       >
