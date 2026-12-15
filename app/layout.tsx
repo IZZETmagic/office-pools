@@ -3,6 +3,7 @@ import { Geist, Geist_Mono, Nunito } from "next/font/google";
 import { GoogleTagManager } from "@next/third-parties/google";
 import "./globals.css";
 import Footer from "@/components/ui/Footer";
+import { BottomNav } from "@/components/ui/BottomNav";
 
 import { ToastProvider } from "@/components/ui/Toast";
 import { ThemeProvider } from "@/components/ThemeProvider";
@@ -128,6 +129,9 @@ export default function RootLayout({
             <PresenceProvider>
               {children}
               <Footer />
+              {/* The phone tab bar — on the four top-level pages only (lib/navigation/tabBar.ts).
+                  After the footer, so its bottom space comes last in the page. */}
+              <BottomNav />
             </PresenceProvider>
           </ToastProvider>
         </ThemeProvider>

@@ -19,6 +19,7 @@ import { sortNeeds, type ActivityLink, type NeedItem } from '@/lib/activity/need
 import { readCrewNeeds } from '@/lib/crews/needs'
 import { activityApiVersion } from '@/lib/activity/version'
 import { readXpItems } from '@/lib/activity/xpRows'
+import { isMentionOf, mentionMatcher } from '@/lib/activity/dotRule'
 
 // =============================================================
 // GET /api/users/:user_id/activity
@@ -135,9 +136,6 @@ function makeId(
   return discriminator ? `${base}-${discriminator}` : base
 }
 
-function escapeRegex(s: string): string {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-}
 
 /** Human-readable countdown for the pre-deadline alert title. */
 function formatRemaining(msUntil: number): string {
@@ -631,11 +629,10 @@ async function handleGET(
         .select('blocked_id')
         .eq('blocker_id', user_id)
       const blocked = new Set(((blockRows ?? []) as Array<{ blocked_id: string }>).map((b) => b.blocked_id))
-      // Drop self-mentions, blocked senders and substring false-positives.
-      const mentionMatcher = new RegExp(`@${escapeRegex(myUsername)}(?!\\w)`)
-      const matched = msgs.filter(
-        (m) => m.user_id !== user_id && !blocked.has(m.user_id) && mentionMatcher.test(m.content),
-      )
+      // Drop self-mentions, blocked senders and substring false-positives — the ONE rule, shared
+      // with the Activity dot (lib/activity/dotRule.ts).
+      const matcher = mentionMatcher(myUsername)
+      const matched = msgs.filter((m) => isMentionOf(m, user_id, blocked, matcher))
 
       if (matched.length > 0) {
         // Resolve sender display names in one batch.

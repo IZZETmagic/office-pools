@@ -3,8 +3,6 @@ import { readPoolCards, type CardMembership, type CardPoolRow } from '@/lib/pool
 import { readLeagueDashboardFixtures } from '@/lib/league/read'
 import { redirect } from 'next/navigation'
 import { DashboardClient } from './DashboardClient'
-import { readCrewNeeds } from '@/lib/crews/needs'
-import type { NeedItem } from '@/lib/activity/needsYou'
 
 /** The pool columns Home selects below, beyond what the card read needs. */
 type HomePoolRow = CardPoolRow & {
@@ -34,16 +32,9 @@ export default async function DashboardPage() {
 
   if (!userData) redirect('/login')
 
-  // Crews → "Needs you" (decision 8: the World Cup groups are on the web). Started here and awaited
-  // at the end so it runs alongside everything below. A crew failure must never take the dashboard
-  // down. (An invite to an address with no account arrives by its emailed link — /crew-invite —
-  // never by matching the address here: email confirmation is off; see migration 155.)
-  const crewNeedsPromise: Promise<NeedItem[]> = (async () => {
-    return readCrewNeeds(createAdminClient(), userData.user_id, Date.now())
-  })().catch((err) => {
-    console.error('[dashboard] crew needs failed', err)
-    return [] as NeedItem[]
-  })
+  // Crew decisions are NOT read here (design review Decision 19, 2026-12-14): they live in
+  // Activity's Needs you, on both platforms, and the header's Activity dot points there. The strip
+  // this used to feed showed each decision a second time.
 
   // STEP 3: Fetch user's pools via pool_members (with entries)
   const { data: userPools } = await supabase
@@ -411,12 +402,9 @@ export default async function DashboardPage() {
     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
     .slice(0, 15)
 
-  const crewNeeds = await crewNeedsPromise
-
   return (
     <DashboardClient
       user={userData}
-      crewNeeds={crewNeeds}
       pools={activePools}
       liveMatches={normalizedLiveMatches}
       upcomingMatches={normalizedUpcomingMatches}

@@ -7,6 +7,10 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useTheme } from '@/components/ThemeProvider'
 import { Wordmark } from './Wordmark'
+import { ActivityDot } from './ActivityDot'
+import { showsTabBar } from '@/lib/navigation/tabBar'
+import { useActivityDot } from '@/lib/activity/useActivityDot'
+import { ACTIVITY_DOT_LABEL } from '@/lib/activity/dotRule'
 
 type ColorMode = 'light' | 'dark' | 'system'
 
@@ -35,6 +39,11 @@ export function AppHeader({ breadcrumbs, badges, isSuperAdmin, sticky = true, ov
   const pathname = usePathname()
   const [menuOpen, setMenuOpen] = useState(false)
   const { colorMode, setColorMode } = useTheme()
+  // Decision 19: a dot on Activity when something there needs you (lib/activity/dotRule.ts).
+  const activityDot = useActivityDot()
+  // Decision 20: on the four tab pages the phone tab bar lists the pages, so the phone menu doesn't
+  // list them again. Inside a pool or a crew there is no bar, and the menu keeps them.
+  const onTabPage = showsTabBar(pathname)
 
   const cycleColorMode = () => {
     const next: Record<ColorMode, ColorMode> = {
@@ -51,7 +60,8 @@ export function AppHeader({ breadcrumbs, badges, isSuperAdmin, sticky = true, ov
   }, [pathname])
 
   const navLinks = [
-    { href: '/dashboard', label: 'Dashboard' },
+    // "Home" everywhere, as in the app (Decision 20); the address stays /dashboard.
+    { href: '/dashboard', label: 'Home' },
     { href: '/pools', label: 'Pools' },
     // The web Activity page (2026-10-07) — the app's Activity tab, on the web.
     { href: '/activity', label: 'Activity' },
@@ -71,6 +81,10 @@ export function AppHeader({ breadcrumbs, badges, isSuperAdmin, sticky = true, ov
     }
     return pathname.startsWith(href)
   }
+
+  // Admin is never a tab, so it stays in the phone menu on every page.
+  const menuLinks = onTabPage ? navLinks.filter((l) => l.href === '/admin/super') : navLinks
+  const menuHasActivityDot = activityDot && menuLinks.some((l) => l.href === '/activity')
 
   return (
     <>
@@ -125,13 +139,20 @@ export function AppHeader({ breadcrumbs, badges, isSuperAdmin, sticky = true, ov
             <Link
               key={link.href}
               href={link.href}
-              className={`text-sm font-medium transition ${
+              title={link.href === '/activity' ? ACTIVITY_DOT_LABEL : undefined}
+              className={`relative text-sm font-medium transition ${
                 isActive(link.href)
                   ? (overlay ? 'text-primary-400' : 'text-primary-600')
                   : overlay ? 'text-white/70 hover:text-white' : 'text-muted hover:text-ink'
               }`}
             >
               {link.label}
+              {link.href === '/activity' && activityDot && (
+                <>
+                  <ActivityDot className="absolute -top-1 -right-2.5" />
+                  <span className="sr-only"> — {ACTIVITY_DOT_LABEL}</span>
+                </>
+              )}
             </Link>
           ))}
           <button
@@ -169,13 +190,18 @@ export function AppHeader({ breadcrumbs, badges, isSuperAdmin, sticky = true, ov
           className={`sm:hidden p-1.5 -mr-1.5 rounded-control transition ${
             overlay ? 'text-white hover:bg-white/10'
                     : 'text-muted hover:text-ink hover:bg-mist'}`}
-          aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+          aria-label={menuOpen ? 'Close menu' : menuHasActivityDot ? `Open menu. ${ACTIVITY_DOT_LABEL}` : 'Open menu'}
         >
-          {menuOpen ? (
-            <Icon name="xmark" size={24} />
-          ) : (
-            <Icon name="line.3.horizontal" size={24} />
-          )}
+          <span className="relative inline-flex">
+            {menuOpen ? (
+              <Icon name="xmark" size={24} />
+            ) : (
+              <Icon name="line.3.horizontal" size={24} />
+            )}
+            {/* Inside a pool the Activity link lives in this menu, so its dot shows on the button
+                too — a dot inside a closed menu would point at nothing. */}
+            {!menuOpen && menuHasActivityDot && <ActivityDot className="absolute -top-0.5 -right-0.5" />}
+          </span>
         </button>
       </div>
 
@@ -189,8 +215,9 @@ export function AppHeader({ breadcrumbs, badges, isSuperAdmin, sticky = true, ov
       />
       {/* Menu */}
       <div className="sm:hidden fixed left-3 right-3 top-[60px] bg-surface rounded-card shadow-card-elevated dark:shadow-none border border-border-default z-[9999] overflow-hidden animate-[slideDown_200ms_ease-out]">
+        {menuLinks.length > 0 && (
         <div className="p-2 flex flex-col gap-0.5">
-          {navLinks.map((link) => (
+          {menuLinks.map((link) => (
             <Link
               key={link.href}
               href={link.href}
@@ -205,7 +232,10 @@ export function AppHeader({ breadcrumbs, badges, isSuperAdmin, sticky = true, ov
                 <Icon name="house.fill" size={20} />
               )}
               {link.href === '/pools' && (
-                <Icon name="square.grid.2x2" size={20} />
+                <Icon name="trophy" size={20} />
+              )}
+              {link.href === '/activity' && (
+                <Icon name="bell.fill" size={20} />
               )}
               {link.href === '/profile' && (
                 <Icon name="person.crop.circle" size={20} />
@@ -214,10 +244,17 @@ export function AppHeader({ breadcrumbs, badges, isSuperAdmin, sticky = true, ov
                 <Icon name="gear" size={20} />
               )}
               {link.label}
+              {link.href === '/activity' && activityDot && (
+                <>
+                  <ActivityDot className="ml-auto" />
+                  <span className="sr-only"> — {ACTIVITY_DOT_LABEL}</span>
+                </>
+              )}
             </Link>
           ))}
         </div>
-        <div className="border-t border-border-subtle p-2 flex flex-col gap-0.5">
+        )}
+        <div className={`${menuLinks.length > 0 ? 'border-t border-border-subtle ' : ''}p-2 flex flex-col gap-0.5`}>
           <button
             onClick={cycleColorMode}
             className="w-full flex items-center gap-3 px-3 py-3 rounded-control t-body font-semibold text-ink hover:bg-mist transition"

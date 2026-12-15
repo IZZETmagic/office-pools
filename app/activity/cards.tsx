@@ -8,12 +8,12 @@
 //   MentionCard      someone @mentioned you in Banter: who, where, what they said
 //   PickNeedCard     an open pick / LMS pick / table — the whole card opens where it is made
 //
-// The crew cards are the dashboard's own (components/crews/CrewNeedsStrip), answered the same way.
+// The crew cards are components/crews/CrewNeedCard (once the dashboard's strip, gone 2026-12-14).
 
 import Link from 'next/link'
 import { useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Icon } from '@/components/ui/Icon'
-import { DeadlinePill } from '@/components/crews/CrewNeedsStrip'
+import { DeadlinePill } from '@/components/crews/CrewNeedCard'
 import type { FeedItem } from '@/lib/activity/feed'
 import { readPoolName, relativeTime, resolveColorKey, resolveIcon, type ColorKey } from '@/lib/activity/look'
 import type { NeedItem } from '@/lib/activity/needsYou'

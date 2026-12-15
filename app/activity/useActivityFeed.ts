@@ -15,6 +15,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { appendUnique, refreshPages, type FeedItem, type FeedPage } from '@/lib/activity/feed'
 import { applyFetched, restore, settle, type Settled } from '@/lib/activity/needsState'
 import type { NeedItem } from '@/lib/activity/needsYou'
+import { activityDotOn, unreadMentionCount } from '@/lib/activity/dotRule'
+import { publishActivityDot, releaseActivityDot } from '@/lib/activity/useActivityDot'
 
 /** A refresh within this long of the last one reuses it — the route costs ~1.5s on a busy account. */
 export const REFRESH_AFTER_MS = 30_000
@@ -109,6 +111,17 @@ export function useActivityFeed(userId: string) {
     document.addEventListener('visibilitychange', onVisible)
     return () => document.removeEventListener('visibilitychange', onVisible)
   }, [load, markSeen])
+
+  /**
+   * The header's and the tab bar's Activity dot follows THIS page's list while it's open
+   * (Decision 19): a settled card turns it off at once, the same rule as the card leaving. Only once
+   * the first fetch has landed — an empty list before then isn't an answer.
+   */
+  useEffect(() => {
+    if (loading || error) return
+    publishActivityDot(activityDotOn(needs.length, unreadMentionCount(items, seenAt)))
+  }, [loading, error, needs, items, seenAt])
+  useEffect(() => () => releaseActivityDot(), [])
 
   const loadMore = useCallback(async () => {
     const cursor = nextBeforeRef.current

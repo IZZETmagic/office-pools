@@ -1,113 +1,24 @@
 'use client'
 
-// The dashboard's "Needs you" — the crew decisions waiting on this person, on the web.
+// A crew decision card — "Your spot's saved", "Dave added you to …", "Keep this group together?" —
+// as the web Activity page's Needs you shows it (app/activity), from the same builder the app uses
+// (lib/crews/needs.ts).
 //
-// Same cards the app shows in Activity → Needs you, from the same builder (lib/crews/needs.ts):
-//   · Your spot's saved          → I'm in / Not this one
-//   · Dave added you to …        → Join / No thanks
-//   · Keep this group together?  → Save as crew / Not now   (the pool's admin only)
-// The World Cup groups are on the web — 2 of the 253 admins have the app — so this is where most of
-// them will meet "Keep this group together?" (decision 8).
+// ⚠ RENAMED from CrewNeedsStrip.tsx 2026-12-14 (design review Decision 19). The strip that put these
+// cards on the Dashboard is gone: crew decisions live in Activity's Needs you on both platforms, and
+// the header's Activity dot points there. What's left here is the card and its deadline pill.
 //
-// Disclosure gate: "This lists the crew decisions waiting on you, and each goes away when you
-// answer it." Nothing here names anyone who hasn't taken a spot.
-//
-// Empty → renders nothing. The pick reminders the app also lists under Needs you are already on the
-// dashboard's pool cards, so this strip is crews only.
+// Disclosure gate: "This lists the crew decisions waiting on you, and each goes away when you answer
+// it." Nothing here names anyone who hasn't taken a spot.
 
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
-import { useState, useSyncExternalStore } from 'react'
+import { useSyncExternalStore } from 'react'
 
 import { Icon } from '@/components/ui/Icon'
-import { useToast } from '@/components/ui/Toast'
 import type { NeedAction, NeedItem } from '@/lib/activity/needsYou'
-import { crewActionPlan } from '@/lib/crews/needActions'
 import { deadlineLabel } from '@/lib/crews/words'
 
-import { SaveCrewModal } from './SaveCrewModal'
-
-export function CrewNeedsStrip({ items }: { items: NeedItem[] }) {
-  const router = useRouter()
-  const { showToast } = useToast()
-  const [busy, setBusy] = useState<string | null>(null)
-  // Cards answered on this visit leave at once — before the request, let alone the page refresh.
-  const [gone, setGone] = useState<Set<string>>(new Set())
-  const [saving, setSaving] = useState<{ poolId: string; suggestedName: string; people: number } | null>(null)
-
-  const shown = items.filter((i) => !gone.has(i.id))
-  if (shown.length === 0 && !saving) return null
-
-  async function run(item: NeedItem, action: NeedAction) {
-    if (busy) return
-    const plan = crewActionPlan(item, action.id)
-    if (plan.kind === 'none') return
-    if (plan.kind === 'open-save') {
-      // The one that waits: the card leaves when the crew is saved (onSaved), not when the dialog
-      // opens — it can still be cancelled.
-      setSaving({ poolId: item.pool_id, suggestedName: item.crew?.name ?? item.pool_name, people: item.crew?.people ?? 0 })
-      return
-    }
-    // The card leaves the moment the button is pressed (Ryan, 2026-10-02); a refusal brings it back
-    // with the server's reason ("This pool is full.").
-    setBusy(`${item.id}:${action.id}`)
-    setGone((g) => new Set(g).add(item.id))
-    const putBack = (message: string) => {
-      setGone((g) => {
-        const next = new Set(g)
-        next.delete(item.id)
-        return next
-      })
-      showToast(message, 'error')
-    }
-    try {
-      const res = await fetch(plan.url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(plan.body),
-      })
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}))
-        putBack(typeof data.error === 'string' ? data.error : 'That didn’t work. Please try again.')
-        return
-      }
-      if (plan.then === 'refresh') router.refresh()
-      else router.push(plan.then.goTo)
-    } catch {
-      putBack('That didn’t work. Please try again.')
-    } finally {
-      setBusy(null)
-    }
-  }
-
-  return (
-    <section className="mb-8" aria-labelledby="needs-you-title">
-      <h3 id="needs-you-title" className="text-xl font-bold text-ink mb-4">
-        Needs you
-      </h3>
-      <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
-        {shown.map((item) => (
-          <CrewNeedCard key={item.id} item={item} busy={busy} onAction={run} />
-        ))}
-      </div>
-
-      <SaveCrewModal
-        key={saving?.poolId ?? 'closed'}
-        target={saving}
-        onClose={() => setSaving(null)}
-        onSaved={(crewId) => {
-          const poolId = saving?.poolId
-          setSaving(null)
-          if (poolId) setGone((g) => new Set(g).add(`need-crew-save-${poolId}`))
-          showToast('Crew saved.', 'success')
-          router.push(`/crews/${encodeURIComponent(crewId)}`)
-        }}
-      />
-    </section>
-  )
-}
-
-/** One crew card — shared with the web Activity page (app/activity), which answers it the same way. */
+/** One crew card. The web Activity page (app/activity) answers it. */
 export function CrewNeedCard({
   item,
   busy,

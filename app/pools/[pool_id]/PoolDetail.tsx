@@ -81,6 +81,8 @@ import type { MatchConductData } from '@/lib/tournament'
 import { formatTimeAgo } from '@/lib/format'
 import { poolStatusDisplay, toneToBadgeVariantSolid } from '@/lib/poolStatus'
 import { Badge } from '@/components/ui/Badge'
+import { useActivityDot } from '@/lib/activity/useActivityDot'
+import { ACTIVITY_DOT_LABEL } from '@/lib/activity/dotRule'
 
 // =====================
 // TAB DEFINITIONS
@@ -2238,6 +2240,8 @@ export function PoolDetail({
   // header paints itself in the customer's colour, so the muted/mist treatment
   // AppHeader uses would be invisible on it.
   const { colorMode, setColorMode } = useTheme()
+  // The Activity dot (Decision 19) — the same store AppHeader reads.
+  const activityDot = useActivityDot()
   const cycleColorMode = () => {
     const next = { system: 'light', light: 'dark', dark: 'system' } as const
     setColorMode(next[colorMode])
@@ -2246,11 +2250,21 @@ export function PoolDetail({
     colorMode === 'light' ? 'sun.max' : colorMode === 'dark' ? 'moon' : 'desktopcomputer'
 
   const brandedNavLinks = [
-    { href: '/dashboard', label: 'Dashboard' },
+    // "Home", as in AppHeader and the app (Decision 20); Activity was missing here (2026-12-14).
+    { href: '/dashboard', label: 'Home' },
     { href: '/pools', label: 'Pools' },
+    { href: '/activity', label: 'Activity' },
     { href: '/profile', label: 'Profile' },
     ...(isSuperAdmin ? [{ href: '/admin/super', label: 'Admin' }] : []),
   ]
+  // On the customer's colour: the dot without AppHeader's surface ring, which would show as a halo.
+  const brandedDot = (link: { href: string }) =>
+    link.href === '/activity' && activityDot ? (
+      <>
+        <span aria-hidden="true" className="inline-block ml-1.5 w-2 h-2 rounded-full bg-danger-500 align-middle" />
+        <span className="sr-only"> — {ACTIVITY_DOT_LABEL}</span>
+      </>
+    ) : null
 
   const brandLogo = pool.brand_logo_url ? (
     <img src={pool.brand_logo_url} alt={pool.brand_name || ''} className="w-8 h-8 rounded-md object-cover shrink-0" />
@@ -2283,8 +2297,10 @@ export function PoolDetail({
             {/* Desktop nav links */}
             <div className="hidden sm:flex items-center gap-4 shrink-0">
               {brandedNavLinks.map((link) => (
-                <Link key={link.href} href={link.href} className="text-sm font-medium text-white/50 hover:text-white/80 transition">
+                <Link key={link.href} href={link.href} className="text-sm font-medium text-white/50 hover:text-white/80 transition"
+                      title={link.href === '/activity' ? ACTIVITY_DOT_LABEL : undefined}>
                   {link.label}
+                  {brandedDot(link)}
                 </Link>
               ))}
               <button
@@ -2305,13 +2321,19 @@ export function PoolDetail({
               <button
                 onClick={() => setBrandedNavOpen(prev => !prev)}
                 className="p-2 rounded-lg text-white/60 hover:text-white hover:bg-white/10 transition-colors"
-                aria-label="Navigation menu"
+                aria-label={!brandedNavOpen && activityDot ? `Navigation menu. ${ACTIVITY_DOT_LABEL}` : 'Navigation menu'}
               >
-                {brandedNavOpen ? (
-                  <Icon name="xmark" size={18} weight="semibold" />
-                ) : (
-                  <Icon name="line.3.horizontal" size={18} weight="semibold" />
-                )}
+                <span className="relative inline-flex">
+                  {brandedNavOpen ? (
+                    <Icon name="xmark" size={18} weight="semibold" />
+                  ) : (
+                    <Icon name="line.3.horizontal" size={18} weight="semibold" />
+                  )}
+                  {/* Activity lives in this menu, so its dot shows on the button too. */}
+                  {!brandedNavOpen && activityDot && (
+                    <span aria-hidden="true" className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-danger-500" />
+                  )}
+                </span>
               </button>
 
               {brandedNavOpen && (
@@ -2324,6 +2346,7 @@ export function PoolDetail({
                       onClick={() => setBrandedNavOpen(false)}
                     >
                       {link.label}
+                      {brandedDot(link)}
                     </Link>
                   ))}
                   <button
