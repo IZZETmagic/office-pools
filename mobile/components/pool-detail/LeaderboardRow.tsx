@@ -1,6 +1,7 @@
 import { Platform, Text as RNText, View } from 'react-native';
 
 import { LeaderboardAvatar } from './LeaderboardAvatar';
+import { currentUserRowColours } from './currentUserRow';
 import { AwardBadge, FormDots, LevelPill, rankColor } from './leaderboard-shared';
 import { Icon, Text, Pressable } from '@/components/ui';
 import type { LeaderboardEntry, PoolAward } from '@/lib/api';
@@ -35,36 +36,9 @@ export function LeaderboardRow({ entry, rank, unranked = false, isCurrentUser, a
         gap: theme.spacing.md,
         padding: theme.spacing.md + 2,
         borderRadius: theme.radii.lg,
-        // Current-user row. iOS uses the alpha-based tint + 1.5pt border that
-        // renders cleanly via iOS's CoreAnimation compositor. Android uses
-        // pre-blended solid hex equivalents — alpha-compositing the border
-        // over the tint over elevation created a visible "double container"
-        // ring. Android values are also bumped a notch (~15% bg, ~40%
-        // border, 2pt) so the row reads as clearly distinct against the
-        // surrounding rows; iOS achieves the same visual punch with its
-        // softer alpha values thanks to platform shadow/tint rendering.
-        // Dark mode gets its own pre-blend over the dark surface — the
-        // light-mode hex was blended over white and looked near-white on
-        // dark backgrounds.
-        backgroundColor: isCurrentUser
-          ? Platform.OS === 'android'
-            ? theme.mode === 'dark'
-              ? '#25304F' // primary(dark) @ 15% pre-blended over surface(dark)
-              : '#E2E6FA' // primary @ 15% pre-blended over white
-            : withOpacity(theme.colors.primary, 0.08)
-          : theme.colors.surface,
-        borderWidth: isCurrentUser
-          ? Platform.OS === 'android'
-            ? 2
-            : theme.borders.accent
-          : 0,
-        borderColor: isCurrentUser
-          ? Platform.OS === 'android'
-            ? theme.mode === 'dark'
-              ? '#354A83' // primary(dark) @ 40% pre-blended over surface(dark)
-              : '#B1BDF1' // primary @ 40% pre-blended over white
-            : withOpacity(theme.colors.primary, 0.25)
-          : 'transparent',
+        // The "this is you" fill and border — one rule for every board, in
+        // currentUserRow.ts. Never type these colours here (a guard test checks).
+        ...currentUserRowColours(theme, isCurrentUser, Platform.OS),
         opacity: pressed ? 0.85 : 1,
         ...theme.shadows.card,
       })}

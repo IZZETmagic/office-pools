@@ -2,6 +2,7 @@ import { Platform, Text as RNText, View } from 'react-native';
 
 import { LeagueFormLegend } from './LeaderboardLegend';
 import { LeaderboardAvatar } from './LeaderboardAvatar';
+import { currentUserRowColours } from './currentUserRow';
 import { FormDots, MovementPill, rankColor } from './leaderboard-shared';
 import { Icon, Text, Pressable } from '@/components/ui';
 import type { LeagueLeaderboardEntry, LeagueLeaderboardMeta } from '@/lib/api';
@@ -316,20 +317,9 @@ function PickemRow({
         gap: theme.spacing.md,
         padding: theme.spacing.md + 2,
         borderRadius: theme.radii.lg,
-        // Matches LeaderboardRow's current-user treatment exactly, including the
-        // pre-blended Android hexes — see the note there for why alpha over
-        // elevation reads as a double ring on Android.
-        backgroundColor: isCurrentUser
-          ? Platform.OS === 'android'
-            ? '#E2E6FA'
-            : withOpacity(theme.colors.primary, 0.08)
-          : theme.colors.surface,
-        borderWidth: isCurrentUser ? (Platform.OS === 'android' ? 2 : theme.borders.accent) : 0,
-        borderColor: isCurrentUser
-          ? Platform.OS === 'android'
-            ? '#B1BDF1'
-            : withOpacity(theme.colors.primary, 0.25)
-          : 'transparent',
+        // The "this is you" fill and border — one rule for every board, in
+        // currentUserRow.ts. Never type these colours here (a guard test checks).
+        ...currentUserRowColours(theme, isCurrentUser, Platform.OS),
         opacity: pressed ? 0.85 : 1,
         ...theme.shadows.card,
       })}

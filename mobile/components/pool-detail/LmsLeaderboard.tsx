@@ -2,6 +2,7 @@ import { Platform, Text as RNText, View } from 'react-native';
 
 import { ClubMark, Icon, Text } from '@/components/ui';
 import { LeaderboardAvatar } from './LeaderboardAvatar';
+import { currentUserRowColours } from './currentUserRow';
 import type { LeagueLeaderboardEntry, LeagueLeaderboardMeta } from '@/lib/api';
 import { fontFamilies, useTheme, withOpacity } from '@/theme';
 
@@ -179,20 +180,9 @@ function SurvivorRow({
         gap: theme.spacing.md,
         padding: theme.spacing.md + 2,
         borderRadius: theme.radii.lg,
-        // Matches LeaderboardRow and LeagueTableLeaderboard's current-user
-        // treatment exactly, including the pre-blended Android hexes — see the
-        // note there for why alpha over elevation reads as a double ring.
-        backgroundColor: isCurrentUser
-          ? Platform.OS === 'android'
-            ? '#E2E6FA'
-            : withOpacity(theme.colors.primary, 0.08)
-          : theme.colors.surface,
-        borderWidth: isCurrentUser ? (Platform.OS === 'android' ? 2 : theme.borders.accent) : 0,
-        borderColor: isCurrentUser
-          ? Platform.OS === 'android'
-            ? '#B1BDF1'
-            : withOpacity(theme.colors.primary, 0.25)
-          : 'transparent',
+        // The "this is you" fill and border — one rule for every board, in
+        // currentUserRow.ts. Never type these colours here (a guard test checks).
+        ...currentUserRowColours(theme, isCurrentUser, Platform.OS),
         // Eliminated rows recede rather than disappear. They are still part of
         // the pool and still worth reading — the round happened to them too.
         opacity: isStanding ? 1 : 0.72,

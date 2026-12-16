@@ -31,10 +31,5 @@ export function useTheme(): Theme {
   };
 }
 
-export function withOpacity(hex: string, opacity: number): string {
-  const clamped = Math.max(0, Math.min(1, opacity));
-  const alpha = Math.round(clamped * 255)
-    .toString(16)
-    .padStart(2, '0');
-  return `${hex}${alpha}`;
-}
+// Lives in colorMath.ts so tests can reach it without react-native.
+export { withOpacity } from './colorMath';
