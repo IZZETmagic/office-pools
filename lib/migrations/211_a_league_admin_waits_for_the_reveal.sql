@@ -1,0 +1,72 @@
+-- =============================================================
+-- 211 — A LEAGUE POOL ADMIN WAITS FOR THE REVEAL LIKE EVERYONE ELSE
+-- =============================================================
+-- Fix 2 of drafts/2026-12-15_five_red_fixes_plan.md (the second full review,
+-- findings R1-01 = R4-01 in drafts/2026-12-13_full_code_review.md).
+--
+-- WHAT WAS WRONG
+-- --------------
+-- Migration 050 gave `league_predictions` the policy
+--   "Pool admins can view all league predictions"
+--     USING (EXISTS (entry is in a pool AND is_pool_admin(that pool)))
+-- with no lock or reveal condition. `authenticated` holds SELECT on the table,
+-- so a pool admin's OWN session could ask PostgREST for every member's picks
+-- in the open matchweek — in Showdown, their own opponent's — and copy or
+-- counter them before the lock. Every live league pool has one admin and that
+-- admin plays (8 live Pick'em/Showdown pools on 2026-12-13, all 8).
+--
+-- The application already decided the opposite. `lib/predictions/revealGate.ts`
+-- (`bypassesRevealGate`) returns `isPoolAdmin && !isLeague`: a league admin does
+-- NOT skip the reveal. Migration 104 closed the same hole on
+-- `league_table_predictions`; this table was never brought into line.
+--
+-- WHY DROP RATHER THAN GATE IT
+-- ----------------------------
+-- Nothing reads through it. Checked 2026-12-15 on production code:
+--   * every read of OTHER members' league picks is server-side through the admin
+--     client (bulkResponse, matchweekPicks, entries/[entry_id]/predictions,
+--     league route, poolCards, readOpponent, fixture-picks, countdown, notify);
+--   * the two reads made with a member's own session (pool page.tsx and
+--     PoolDetail's refetch) read that member's OWN entry, which
+--     "Users can view own league predictions" covers;
+--   * the app reads `league_predictions` nowhere directly.
+-- Ordinary members have no "after the lock" policy on this table either — the
+-- server does the reveal — so an admin-only after-lock policy would be a
+-- privilege nobody uses, kept for the admin alone. The super admin's support
+-- read also goes through the server and is unaffected.
+--
+-- What remains on `league_predictions` after this: own-entry SELECT, INSERT,
+-- UPDATE and DELETE, all keyed on `auth.uid()`.
+-- =============================================================
+
+BEGIN;
+
+DROP POLICY IF EXISTS "Pool admins can view all league predictions" ON public.league_predictions;
+
+COMMIT;
+
+-- =============================================================
+-- DOWN (not run)
+-- =============================================================
+-- Do NOT put the 050 policy back as it was — that is the bug. If an admin read
+-- through the member's own session is ever genuinely needed, gate it on the
+-- fixture's matchweek lock, as 104 does for the table game:
+--
+-- CREATE POLICY "Pool admins can view league predictions after the lock"
+--   ON public.league_predictions FOR SELECT USING (
+--     EXISTS (SELECT 1 FROM pool_entries pe
+--               JOIN pool_members pm ON pe.member_id = pm.member_id
+--              WHERE pe.entry_id = league_predictions.entry_id
+--                AND is_pool_admin(pm.pool_id))
+--     AND EXISTS (SELECT 1 FROM league_fixtures f
+--                   JOIN league_matchweeks mw ON mw.matchweek_id = f.matchweek_id
+--                  WHERE f.fixture_id = league_predictions.fixture_id
+--                    AND mw.lock_at IS NOT NULL
+--                    AND now() >= mw.lock_at));
+--
+-- The original, for the record only (050_l1_league_schema.sql:400):
+-- CREATE POLICY "Pool admins can view all league predictions" ON league_predictions FOR SELECT USING (
+--   EXISTS (SELECT 1 FROM pool_entries pe
+--             JOIN pool_members pm ON pe.member_id = pm.member_id
+--            WHERE pe.entry_id = league_predictions.entry_id
+--              AND is_pool_admin(pm.pool_id)));
