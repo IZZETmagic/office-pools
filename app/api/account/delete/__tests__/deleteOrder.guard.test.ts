@@ -77,3 +77,43 @@ describe('account deletion checks pool ownership before it deletes anything', ()
     expect(before, 'the ownership read must destructure its error').toMatch(/error:\s*\w+Err/)
   })
 })
+
+// =============================================================
+// Off the email list — AFTER the account is gone, and never a blocker
+// =============================================================
+// Second full review, R11-02: `removeContactFromResend` had no caller, so a deleted account
+// stayed in Resend's General segment and the next Broadcast reached it. Same text-scan caveat
+// as above: this proves the ORDER and that a failure cannot return early, not that Resend
+// accepted the call — the helper's own tests pin that.
+describe('account deletion takes the member off the email list', () => {
+  const src = readFileSync(ROUTE, 'utf8')
+  const CALL = 'removeContactFromResend('
+  const AUTH_DELETE = 'auth.admin.deleteUser('
+  const USERS_DELETE = ".from('users')\n    .delete()"
+
+  it('finds all three anchors', () => {
+    expect(src).toContain(CALL)
+    expect(src).toContain(AUTH_DELETE)
+    expect(src).toContain(USERS_DELETE)
+  })
+
+  it('runs only after the users row and the sign-in account are deleted', () => {
+    const call = src.indexOf(CALL)
+    expect(call).toBeGreaterThan(src.indexOf(USERS_DELETE))
+    expect(call).toBeGreaterThan(src.indexOf(AUTH_DELETE))
+  })
+
+  it('a Resend failure is logged, never returned', () => {
+    const call = src.indexOf(CALL)
+    const success = src.indexOf('return NextResponse.json({ deleted: true', call)
+    expect(success, 'the success response still follows the Resend call').toBeGreaterThan(call)
+    const between = src.slice(call, success)
+    expect(between, 'nothing between the Resend call and the success response may return').not.toMatch(/return\s+NextResponse/)
+  })
+
+  it('the address is read before the users row it lives on is deleted', () => {
+    const read = src.indexOf(".select('email')")
+    expect(read).toBeGreaterThan(-1)
+    expect(read).toBeLessThan(src.indexOf(USERS_DELETE))
+  })
+})

@@ -38,14 +38,35 @@ export async function syncContactToResend(params: {
   }
 }
 
-export async function removeContactFromResend(email: string) {
-  const resend = getResendClient()
-  const audienceId = process.env.RESEND_AUDIENCE_ID
-  if (!audienceId) return
+/**
+ * Delete a member's contact from Resend, for a deleted account.
+ *
+ * ⚠ THE WHOLE CONTACT, NOT ONE SEGMENT. Contacts are global in Resend now (see the note on
+ * `syncContactToResend`), so `contacts.remove({ email })` with no `audienceId` is
+ * `DELETE /contacts/{email}`: the address leaves General and every topic at once, and the
+ * next Broadcast cannot reach it. The old version passed the deprecated `audienceId`, and
+ * nothing called it — so every deleted account stayed on the broadcast list (second full
+ * review, R11-02).
+ *
+ * The address is sent exactly as given: Resend keys a contact by the address it was created
+ * with, and every sync here creates it from `users.email` as stored.
+ *
+ * Never throws. Returns the error message instead, so the caller decides; an address Resend
+ * has never seen is not an error — there is nothing to remove.
+ */
+export async function removeContactFromResend(email: string): Promise<{ removed: boolean; error: string | null }> {
+  const address = email.trim()
+  if (!address) return { removed: false, error: null }
 
   try {
-    await resend.contacts.remove({ audienceId, email })
+    const resend = getResendClient()
+    const { data, error } = await resend.contacts.remove({ email: address })
+    if (error) {
+      if (error.name === 'not_found' || /not\s*found/i.test(error.message)) return { removed: false, error: null }
+      return { removed: false, error: error.message }
+    }
+    return { removed: data?.deleted ?? true, error: null }
   } catch (err) {
-    console.error('[Resend] Failed to remove contact:', err)
+    return { removed: false, error: err instanceof Error ? err.message : String(err) }
   }
 }

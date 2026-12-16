@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { requireAuth } from '@/lib/auth'
 import { withPerfLogging } from '@/lib/api-perf'
 import { leaveAllCrews } from '@/lib/crews/store'
+import { removeContactFromResend } from '@/lib/email/contacts'
 
 async function handleDELETE() {
   const auth = await requireAuth()
@@ -79,6 +80,17 @@ async function handleDELETE() {
       { status: 500 },
     )
   }
+
+  // The address to take off the email list, read NOW because the row it lives on is deleted
+  // below. Every Resend sync creates the contact from `users.email` (sign-up, joins,
+  // preferences, admin sync). A failed read must not stop someone leaving — the sign-in
+  // email is removed regardless — so it is logged, not returned.
+  const { data: emailRow, error: emailErr } = await adminSupabase
+    .from('users')
+    .select('email')
+    .eq('user_id', userData.user_id)
+    .maybeSingle<{ email: string | null }>()
+  if (emailErr) console.error('[account/delete] reading the email for Resend failed:', emailErr.message)
 
   // Collect all member_ids for this user across all pools
   const { data: members } = await supabase
@@ -196,6 +208,23 @@ async function handleDELETE() {
   // Delete the Supabase Auth user
   const { error: authError } = await adminSupabase.auth.admin.deleteUser(user.id)
   if (authError) return NextResponse.json({ error: 'Failed to delete auth user' }, { status: 500 })
+
+  // Off the email list (second full review, R11-02). Until 2026-12-15 nothing called this, so
+  // every deleted account stayed in Resend's General segment and the next Broadcast reached it.
+  //
+  // ⚠ HERE, AFTER BOTH DELETES, ON PURPOSE. If deletion fails part-way the account still exists,
+  // and so should its place on the list. And it never blocks: a Resend outage must not stop
+  // someone leaving, so a failure is logged and the deletion still succeeds.
+  //
+  // Both addresses, when they differ: the contact was made from `users.email`, but a profile
+  // email change can leave the sign-in email on an older address that was synced first.
+  const addresses = [...new Set(
+    [emailRow?.email, user.email].map((e) => e?.trim() ?? '').filter((e) => e.length > 0),
+  )]
+  for (const address of addresses) {
+    const { error: resendErr } = await removeContactFromResend(address)
+    if (resendErr) console.error('[account/delete] Resend contact not removed:', resendErr)
+  }
 
   // Sign out to clear cookies
   await supabase.auth.signOut()
