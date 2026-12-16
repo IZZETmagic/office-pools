@@ -169,7 +169,7 @@ export default function ProfileScreen() {
       id: 'account',
       icon: 'person.crop.circle.fill',
       title: 'Account',
-      teaser: 'Password and sign out',
+      teaser: 'Password, appearance and sign out',
       tint: theme.colors.slate,
       onPress: () => router.push('/settings/account'),
     },

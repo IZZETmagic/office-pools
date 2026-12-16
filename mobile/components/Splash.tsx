@@ -33,7 +33,7 @@ const SPLASH_BG_DARK = '#0B0F1A';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { StyleSheet, useColorScheme, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Animated, {
   Easing,
   runOnJS,
@@ -43,6 +43,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { Wordmark } from '@/components/ui/Wordmark';
+import { useAppColorScheme } from '@/lib/appearanceStore';
 
 type Props = {
   preloadComplete: boolean;
@@ -68,7 +69,7 @@ export function Splash({ preloadComplete, onDismissed }: Props) {
   // ⚠ READ HERE, NOT FROM `useTheme()`. This has to be the same signal the OS
   // used when it picked which `backgroundColor` to paint a moment ago, or the
   // two layers disagree and the launch gains the step this design removed.
-  const isDark = useColorScheme() === 'dark';
+  const isDark = useAppColorScheme() === 'dark';
   const background = isDark ? SPLASH_BG_DARK : SPLASH_BG_LIGHT;
   const rootOpacity = useSharedValue(1);
 

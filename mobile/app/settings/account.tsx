@@ -29,6 +29,8 @@ import {
   SettingsRow,
 } from '@/components/settings';
 import { Icon, Pressable } from '@/components/ui';
+import { APPEARANCE_CHOICES } from '@/lib/appearance';
+import { setAppearanceChoice, useAppearanceChoice } from '@/lib/appearanceStore';
 import { deleteAccount } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useHomeData } from '@/lib/HomeDataProvider';
@@ -42,6 +44,7 @@ export default function AccountSettingsScreen() {
   const { data } = useHomeData();
   const { signOut } = useAuth();
   const [passwordOpen, setPasswordOpen] = useState(false);
+  const appearance = useAppearanceChoice();
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.snow }}>
@@ -71,6 +74,27 @@ export default function AccountSettingsScreen() {
           >
             To change these, sign in on the web at sportpool.io.
           </RNText>
+        </SectionWrapper>
+
+        {/* ⭐ DECISION 24: Automatic / Light / Dark, the same three as the
+            website's Profile → Account → Appearance, in the same order.
+            Remembered on this phone only; signing out keeps it. */}
+        <SectionWrapper title="Appearance">
+          <SettingsCard>
+            {APPEARANCE_CHOICES.map((c, i) => (
+              <View key={c.value}>
+                {i > 0 ? <SettingsDivider /> : null}
+                <SettingsRow
+                  icon={c.icon}
+                  title={c.label}
+                  subtitle={c.description}
+                  accessory="check"
+                  selected={appearance === c.value}
+                  onPress={() => setAppearanceChoice(c.value)}
+                />
+              </View>
+            ))}
+          </SettingsCard>
         </SectionWrapper>
 
         <SectionWrapper title="Security">

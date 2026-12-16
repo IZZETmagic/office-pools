@@ -1,4 +1,4 @@
-import { useColorScheme } from 'react-native';
+import { useAppColorScheme } from '@/lib/appearanceStore';
 
 import { resolveColors, type ColorMode, type ColorToken } from './colors';
 import { borders } from './borders';
@@ -18,8 +18,10 @@ export type Theme = {
 };
 
 export function useTheme(): Theme {
-  const scheme = useColorScheme();
-  const mode: ColorMode = scheme === 'dark' ? 'dark' : 'light';
+  // ⚠ The APP's scheme, not the phone's: the member's Automatic / Light / Dark
+  // choice (Decision 24) decides, and the phone only when it's Automatic.
+  // See lib/appearanceStore.ts.
+  const mode: ColorMode = useAppColorScheme();
   return {
     mode,
     colors: resolveColors(mode),

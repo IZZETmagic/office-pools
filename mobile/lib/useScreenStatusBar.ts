@@ -28,9 +28,11 @@
 // light-mode screenshot in front of you and breaks dark mode exactly as badly —
 // black glyphs on near-black. That very nearly shipped on the decision page.
 //
-// `'auto'` follows `useColorScheme()`, and `useTheme` resolves `snow` from the
-// same `useColorScheme()` with no independent override, so the two cannot
-// disagree. Pass an explicit style ONLY for a surface whose colour does not
+// `'auto'` follows the phone's scheme, and since 2026-12 that includes the
+// member's Automatic / Light / Dark choice: `lib/appearanceStore.ts` hands it
+// to the phone (`Appearance.setColorScheme`), and `useTheme` reads the same
+// choice, so the two cannot disagree for longer than the phone takes to report
+// a switch back. Pass an explicit style ONLY for a surface whose colour does not
 // follow the theme at all — the Showdown band (always dark) and the recap
 // scrim (always `rgba(4,6,16,0.72)`) are the only two in the app today.
 //

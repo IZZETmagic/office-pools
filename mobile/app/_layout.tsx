@@ -15,7 +15,7 @@ import { Stack, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { LogBox, useColorScheme } from 'react-native';
+import { LogBox } from 'react-native';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
@@ -58,11 +58,17 @@ import { usePushNotificationHandlers } from '@/lib/usePushNotificationHandlers';
 import { usePushPermission } from '@/lib/usePushPermission';
 import { usePushTokenRegistration } from '@/lib/usePushTokenRegistration';
 import { markSplashGone } from '@/lib/splashState';
+import { applySavedAppearance, useAppColorScheme } from '@/lib/appearanceStore';
 
 // Crash + error reporting. Module-scope init runs once per JS context — Fast
 // Refresh re-runs the file but Sentry.init guards against duplicate setup.
 // Falls back to a no-op when EXPO_PUBLIC_SENTRY_DSN is unset.
 initSentry();
+
+// ⭐ The member's Automatic / Light / Dark choice (Decision 24), handed to the
+// phone before anything draws, so the status bar, keyboard and alerts open in
+// the right mode. Automatic sets nothing — see lib/appearanceStore.ts.
+applySavedAppearance();
 
 // react-native-reorderable-list legitimately nests its FlatList inside an
 // Animated.ScrollView via ScrollViewContainer. RN's VirtualizedList warning is
@@ -133,7 +139,7 @@ function RootLayout() {
 export default Sentry.wrap(RootLayout);
 
 function InnerLayout() {
-  const colorScheme = useColorScheme();
+  const colorScheme = useAppColorScheme();
   // ⚠ Created ONCE, via the lazy initialiser. `new QueryClient()` inline would
   // build a fresh cache on every render of this component and throw the old one
   // away — which does not look like a bug, it looks like every screen refetching

@@ -16,13 +16,20 @@ export function SettingsRow({
   subtitle,
   tone = 'default',
   accessory = 'chevron',
+  selected = false,
   onPress,
 }: {
   icon: string;
   title: string;
   subtitle?: string;
   tone?: 'default' | 'danger';
-  accessory?: 'chevron' | 'external' | 'none';
+  /**
+   * `'check'` makes the row one option in a set (Settings → Appearance): it
+   * shows a tick when `selected` and is announced as a radio choice. The
+   * tick's slot is kept when unticked, so the three rows' text lines up.
+   */
+  accessory?: 'chevron' | 'external' | 'none' | 'check';
+  selected?: boolean;
   onPress: () => void;
 }) {
   const theme = useTheme();
@@ -34,6 +41,13 @@ export function SettingsRow({
   return (
     <Pressable
       onPress={onPress}
+      {...(accessory === 'check'
+        ? {
+            accessibilityRole: 'radio' as const,
+            accessibilityState: { checked: selected },
+            accessibilityLabel: subtitle ? `${title}, ${subtitle}` : title,
+          }
+        : {})}
       style={({ pressed }) => ({
         flexDirection: 'row',
         alignItems: 'center',
@@ -71,6 +85,12 @@ export function SettingsRow({
         <Icon name="chevron.right" tint={theme.colors.slate} size={12} weight="semibold" />
       ) : accessory === 'external' ? (
         <Icon name="arrow.up.right" tint={theme.colors.slate} size={11} weight="semibold" />
+      ) : accessory === 'check' ? (
+        <View style={{ width: 16, alignItems: 'center' }}>
+          {selected ? (
+            <Icon name="checkmark" tint={theme.colors.primary} size={14} weight="bold" />
+          ) : null}
+        </View>
       ) : null}
     </Pressable>
   );
