@@ -64,6 +64,7 @@ import {
 } from '@/lib/usePoolBanter';
 import { useScreenStatusBar } from '@/lib/useScreenStatusBar';
 import { hasStandings } from '@/lib/leagueStandings';
+import { standingsTop5 } from '@/lib/standingsDrop';
 import { fontFamilies, useTheme, withOpacity } from '@/theme';
 
 type Row =
@@ -239,12 +240,8 @@ export default function BanterScreen() {
       // Core fields only — `/leaderboard` returns league rows for a league pool
       // and this card needs only who and what they scored, which both shapes
       // carry. See the matching note in BanterSheet's `sendStandings`.
-      const top5 = lb.entries.slice(0, 5).map((e: LeaderboardEntryCore, i: number) => ({
-        rank: i + 1,
-        user_id: e.user_id,
-        name: e.full_name || e.username || e.entry_name,
-        points: e.total_points,
-      }));
+      // The leaderboard's points — picks + duels in Showdown. See `standingsTop5`.
+      const top5 = standingsTop5(lb.entries as LeaderboardEntryCore[]);
       const leader = top5[0];
       const content = `📊 Current standings — ${leader.name} leads with ${leader.points.toLocaleString()} pts!`;
       const metadata: Record<string, unknown> = {

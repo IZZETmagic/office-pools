@@ -234,7 +234,16 @@ export type LeagueLeaderboardRow = {
    * newer bundle wrote.
    */
   avatar_build: unknown
+  /** ⚠ PICKS ONLY in Showdown — the headline number is `total_points + duel_points`. */
   total_points: number
+  /**
+   * Showdown's second currency (`league_entry_totals.duel_points`), 0 in every other mode.
+   *
+   * Added beside `total_points` rather than folded into it, so nothing that itemises points
+   * changes meaning. A client that prints a standings line adds the two — the app's "Share
+   * standings" printed picks only (second full review, R2-03, found 2026-12-15).
+   */
+  duel_points: number
   /**
    * ⚠ NULL IN LAST MAN STANDING, deliberately. The stored `final_rank` is
    * entry_id order there (see `LmsRowState`), so handing it over would be
@@ -400,7 +409,7 @@ export async function readLeagueLeaderboard(
     // is how a column nobody wanted ends up in every duel card.
     admin
       .from('league_entry_totals')
-      .select('entry_id, total_points, rounds_won, final_rank, previous_final_rank, exact_count, correct_count')
+      .select('entry_id, total_points, duel_points, rounds_won, final_rank, previous_final_rank, exact_count, correct_count')
       .eq('pool_id', poolId),
     // Existence only — `head: true` sends no rows back.
     admin
@@ -443,7 +452,7 @@ export async function readLeagueLeaderboard(
 
   const totals = new Map(
     ((totalsRes.data ?? []) as Array<{
-      entry_id: string; total_points: number | null; rounds_won: number | null
+      entry_id: string; total_points: number | null; duel_points: number | null; rounds_won: number | null
       final_rank: number | null; previous_final_rank: number | null
       exact_count: number | null; correct_count: number | null
     }>).map((t) => [t.entry_id, t]),
@@ -471,6 +480,7 @@ export async function readLeagueLeaderboard(
       // avatar built".
       avatar_build: member.users?.avatar_build ?? null,
       total_points: t?.total_points ?? 0,
+      duel_points: t?.duel_points ?? 0,
       // ⚠ Withheld in LMS. See `LmsRowState` — the stored rank there is entry_id
       // order, and passing it on is passing on a wrong answer that looks right.
       current_rank: isLms ? null : t?.final_rank ?? null,

@@ -36,6 +36,7 @@ import { StandingsDropCard } from './StandingsDropCard'
 import { SharePredictionModal } from './SharePredictionModal'
 import { TypingIndicator } from './TypingIndicator'
 import { DesktopSidebar } from './DesktopSidebar'
+import { buildBanterScoreMap } from './scoreMap'
 import { hasStandings } from '@/lib/leagueModeInfo'
 import { OnlineMembersStrip } from './OnlineMembersStrip'
 import { usePoolPresence } from '@/components/presence/PresenceProvider'
@@ -227,20 +228,9 @@ export function CommunityTab({
   )
 
   // =====================
-  // STORED SCORE MAP (single source of truth from DB)
+  // STORED SCORE MAP — the leaderboard's own total (picks + duels in Showdown)
   // =====================
-  const computedScoreMap = useMemo(() => {
-    const map = new Map<string, number>()
-    for (const member of members) {
-      for (const entry of member.entries ?? []) {
-        const matchPts = entry.match_points ?? 0
-        const bonusPts = entry.bonus_points ?? 0
-        const adjustment = entry.point_adjustment ?? 0
-        map.set(entry.entry_id, entry.scored_total_points ?? (matchPts + bonusPts + adjustment))
-      }
-    }
-    return map
-  }, [members])
+  const computedScoreMap = useMemo(() => buildBanterScoreMap(members), [members])
 
   // =====================
   // SYSTEM EVENTS (memoized)

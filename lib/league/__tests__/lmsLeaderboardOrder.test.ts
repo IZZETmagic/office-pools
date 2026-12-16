@@ -29,6 +29,7 @@ function row(name: string, lms: Partial<LmsRowState>): LeagueLeaderboardRow {
     full_name: name,
     username: name.toLowerCase(),
     total_points: 0,
+    duel_points: 0,
     current_rank: null,
     previous_rank: null,
     has_filed: true,

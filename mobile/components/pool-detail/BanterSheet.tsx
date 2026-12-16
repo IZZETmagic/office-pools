@@ -106,6 +106,7 @@ import {
   avatarIndexFor,
 } from '@/lib/avatarGradient';
 import { fetchLeaderboard, type LeaderboardEntryCore } from '@/lib/api';
+import { standingsTop5 } from '@/lib/standingsDrop';
 import {
   buildFlexBadgeOptions,
   buildFlexBadgePayload,
@@ -3108,12 +3109,8 @@ async function sendStandings(poolId: string, sendMessage: SendMessage) {
     // league rows for a league pool, and every field this card needs — who, and
     // what they scored — is in the half both shapes share. Sharing the standings
     // is as meaningful in a Premier League pool as in a World Cup one.
-    const top5 = lb.entries.slice(0, 5).map((e: LeaderboardEntryCore, i: number) => ({
-      rank: i + 1,
-      user_id: e.user_id,
-      name: e.full_name || e.username || e.entry_name,
-      points: e.total_points,
-    }));
+    // The leaderboard's points — picks + duels in Showdown. See `standingsTop5`.
+    const top5 = standingsTop5(lb.entries as LeaderboardEntryCore[]);
     const leader = top5[0];
     const content = `📊 Current standings — ${leader.name} leads with ${leader.points.toLocaleString()} pts!`;
     const result = await sendMessage(content, {

@@ -231,7 +231,14 @@ export type LeaderboardEntryCore = {
    * shipped with.
    */
   avatar_build?: unknown;
+  /** ⚠ PICKS ONLY in a Showdown pool — the leaderboard's number is this + `duel_points`. */
   total_points: number;
+  /**
+   * Showdown's duel points (`league_entry_totals.duel_points`), sent by the LEAGUE route since
+   * 2026-12-15; 0 in other league modes, absent from the World Cup route and from an older API.
+   * A standings line adds it — see `standingsTop5` (second full review, R2-03).
+   */
+  duel_points?: number | null;
   current_rank: number | null;
   previous_rank: number | null;
 };

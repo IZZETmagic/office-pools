@@ -187,7 +187,7 @@ function boardRow(
     full_name: entry_name, username, avatar_colour: null, avatar_build: null,
     // ⚠ Zero and NULL on purpose. The mode has no points, and its stored rank is
     // entry_id order — which is exactly why this component ignores both.
-    total_points: 0, current_rank: null, previous_rank: null,
+    total_points: 0, duel_points: 0, current_rank: null, previous_rank: null,
     has_filed: false, champion: null, pickem: null, lms,
   }
 }
