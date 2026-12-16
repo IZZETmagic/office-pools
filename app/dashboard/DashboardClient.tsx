@@ -18,6 +18,7 @@ import type { PredictionMode } from '@/lib/predictionMode'
 import type { ShowdownCardFacts, LmsCardFacts, TableCardFacts } from '@/lib/league/poolCards'
 import { shortClubName } from '@/lib/league/clubName'
 import { AppPoolCard } from '@/components/pools/AppPoolCard'
+import { HomePoolCard } from '@/components/pools/HomePoolCard'
 import type { WebPoolCard } from '@/lib/pools/webCard'
 import { byAttention } from '@/lib/pools/card'
 import type { PoolCardMember } from '@/lib/pools/card'
@@ -612,15 +613,33 @@ export function DashboardClient({
             </Card>
           ) : (
             <>
-              {/* ⚠ ONE CARD, THE APP'S POOLS-TAB CARD, AT EVERY WIDTH (design review Decision 22,
-                  Ryan 2026-12-14: Home "should just look like what the pool card looks like on the
-                  Pools page… we don't need the smaller version"). The phone's sideways strip of small
-                  cards and the desktop's three narrow columns are gone; this is the Pools page's own
-                  layout, so the card is the same width on both pages. */}
+              {/* ⭐ ON A PHONE, THE APP'S HOME ROW (Ryan, 2026-12-16: "The pool cards on the mobile
+                  web view should be the same cards used on the mobile app and scroll horizontally" —
+                  an amendment to Decision 22 for phone widths). The app's Home card, 244 × 180,
+                  swiping sideways and snapping card by card, the next one peeking in from the right.
+                  ⚠ It bleeds to the screen's edges (`-mx-4 px-4`) so a card can scroll under the
+                  margin, and `scroll-pl-4` lands each snap on the page's own left edge. */}
+              <div
+                className="md:hidden -mx-4 px-4 flex gap-3 overflow-x-auto snap-x snap-mandatory scroll-pl-4 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                aria-label="Your pools"
+              >
+                {[...pools].sort(byAttention(unreadCounts)).map((pool) => (
+                  <HomePoolCard
+                    key={pool.pool_id}
+                    card={pool.appCard}
+                    unreadCount={unreadCounts.get(pool.pool_id) ?? 0}
+                  />
+                ))}
+              </div>
+
+              {/* ⚠ FROM TABLET UP, THE APP'S POOLS-TAB CARD (design review Decision 22, Ryan
+                  2026-12-14: Home "should just look like what the pool card looks like on the Pools
+                  page"). This is the Pools page's own layout, so the card is the same width on both
+                  pages. Phones get the Home row above instead (2026-12-16). */}
               <div className={
                 pools.length <= 3
-                  ? 'max-w-[540px] space-y-2.5'
-                  : 'space-y-2.5 md:grid md:grid-cols-2 md:gap-4 md:space-y-0'
+                  ? 'hidden md:block max-w-[540px] space-y-2.5'
+                  : 'hidden md:grid md:grid-cols-2 md:gap-4'
               }>
                 {[...pools].sort(byAttention(unreadCounts)).map((pool, i) => (
                   <AppPoolCard

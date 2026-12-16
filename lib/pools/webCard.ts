@@ -12,6 +12,7 @@
 // PURE — tested in __tests__/webCard.test.ts.
 // =============================================================
 
+import { homeCardView, type HomeCardView } from './homeCard'
 import type { AppPoolCard } from './appCards'
 import { poolCardBlocks } from './appCardBlocks'
 import { cardStatus, type CardStatus } from './picksStatus'
@@ -38,6 +39,8 @@ export type WebPoolCard = {
   cells: WebCardCell[]
   status: CardStatus
   ring: { completed: number; total: number; singleDecision: boolean }
+  /** What the app's HOME card shows — the phone Home row (lib/pools/homeCard.ts). */
+  home: HomeCardView
 }
 
 function brandHex(hex: string | null): string | null {
@@ -74,5 +77,6 @@ export function toWebPoolCard(card: AppPoolCard): WebPoolCard {
     }),
     status: cardStatus(card),
     ring: { completed: card.predictionsCompleted, total: card.predictionsTotal, singleDecision: card.isSingleDecision },
+    home: homeCardView(card),
   }
 }
