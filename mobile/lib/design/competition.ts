@@ -151,26 +151,43 @@ export function getCompetitionMonogram(
  * in CompetitionRail, because the provider has no usable asset for league 1 and
  * there is no raster to derive.
  */
-const MARK_PNG: Record<number, ImageSourcePropType> = {
-  // ⭐ RESTORED 2026-12-16 (Ryan: "exactly how it was before we removed them").
-  // They came out on 2026-09-19 under the IP review
-  // (drafts/2026-09-13_ip_exposure_audit.md §2: the provider's league logos,
-  // recoloured and bundled into both binaries); Ryan has chosen them back,
-  // knowing that — see Decision 18's note in SPORTPOOL_PROGRAMME.md.
-  [LEAGUE_ID.championsLeague]: require('@/assets/competitions/2.png'),
-  [LEAGUE_ID.premierLeague]: require('@/assets/competitions/39.png'),
-  [LEAGUE_ID.ligue1]: require('@/assets/competitions/61.png'),
-  [LEAGUE_ID.bundesliga]: require('@/assets/competitions/78.png'),
-  [LEAGUE_ID.serieA]: require('@/assets/competitions/135.png'),
-  [LEAGUE_ID.laLiga]: require('@/assets/competitions/140.png'),
-};
+let markPng: Record<number, ImageSourcePropType> | null = null;
+
+/**
+ * The marks, built on first use.
+ *
+ * ⚠⚠ LAZY ON PURPOSE (2026-12-16). As a module-level object the `require`s ran
+ * the moment anything imported this file — and the repo's vitest, which runs
+ * the app's pure tests from the root, cannot resolve `@/assets/…png`. Three
+ * suites that only want a competition's NAME (poolsFilter, poolPreview,
+ * discoverFilter) failed to load the day the marks came back. Metro still sees
+ * every literal `require` below and bundles the files exactly as before; they
+ * are just not evaluated until a mark is drawn.
+ */
+function markPngs(): Record<number, ImageSourcePropType> {
+  if (markPng) return markPng;
+  markPng = {
+    // ⭐ RESTORED 2026-12-16 (Ryan: "exactly how it was before we removed them").
+    // They came out on 2026-09-19 under the IP review
+    // (drafts/2026-09-13_ip_exposure_audit.md §2: the provider's league logos,
+    // recoloured and bundled into both binaries); Ryan has chosen them back,
+    // knowing that — see Decision 18's note in SPORTPOOL_PROGRAMME.md.
+    [LEAGUE_ID.championsLeague]: require('@/assets/competitions/2.png'),
+    [LEAGUE_ID.premierLeague]: require('@/assets/competitions/39.png'),
+    [LEAGUE_ID.ligue1]: require('@/assets/competitions/61.png'),
+    [LEAGUE_ID.bundesliga]: require('@/assets/competitions/78.png'),
+    [LEAGUE_ID.serieA]: require('@/assets/competitions/135.png'),
+    [LEAGUE_ID.laLiga]: require('@/assets/competitions/140.png'),
+  };
+  return markPng;
+}
 
 /** The bundled PNG mark, or null for the World Cup and anything unbuilt. */
 export function getCompetitionMarkPng(
   externalLeagueId: number | null | undefined,
 ): ImageSourcePropType | null {
   if (externalLeagueId == null) return null;
-  return MARK_PNG[externalLeagueId] ?? null;
+  return markPngs()[externalLeagueId] ?? null;
 }
 
 /** True for the one competition whose mark is drawn rather than derived. */
