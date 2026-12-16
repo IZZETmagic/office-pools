@@ -1,0 +1,130 @@
+-- =============================================================
+-- 210 — FOUR OLD VIEWS THAT IGNORED THE PRIVACY RULES ARE DROPPED
+-- =============================================================
+-- Fix 1 of drafts/2026-12-15_five_red_fixes_plan.md (the second full review,
+-- finding R11-01 in drafts/2026-12-13_full_code_review.md).
+--
+-- WHAT WAS WRONG
+-- --------------
+-- `v_pools_overview`, `v_leaderboard`, `v_matches` and `v_shadow_worker_runs`
+-- were created by hand long ago (no file in this repo makes them, except an
+-- early `CREATE OR REPLACE` of `v_matches` in 021). All four:
+--   * are owned by `postgres`, which bypasses row level security;
+--   * do NOT set `security_invoker`, so they run with the OWNER's rights and the
+--     tables' RLS policies never apply to whoever reads them;
+--   * are readable (and nominally writable) by `anon` and `authenticated`.
+--
+-- So with only the public key that ships in the website bundle:
+--   * `v_pools_overview` returned all 645 pools — 457 of them private — with
+--     their `pool_code` (enough to join: app/api/pools/join takes the code
+--     alone) and the admin's full name. `pools` RLS shows `anon` only
+--     `is_private = false`; the view had no such filter.
+--   * `v_shadow_worker_runs` returned `cron.job_run_details.return_message`
+--     for four scoring jobs.
+--   * `v_leaderboard` joined users to `pool_members.entry_fee_paid` (empty
+--     today only because `player_scores` has no rows).
+--   * `v_matches` is public match data, but has the same flaw.
+-- Supabase's security advisor flags all four as `security_definer_view`, level
+-- ERROR.
+--
+-- WHY DROP RATHER THAN FIX
+-- ------------------------
+-- Nothing uses them. Checked 2026-12-15 on production:
+--   * no other view depends on them (pg_depend through pg_rewrite);
+--   * no function body, cron job or RLS policy names them;
+--   * no code names them: the only files in the repo that do are migration 021
+--     (which last redefined v_matches) and old July drafts;
+--   * pg_stat_statements (running since 2026-04-10) has one query against any of
+--     them — the reviewer's own check on 2026-12-13.
+-- A view nobody reads is only a way in. Dropping it is the whole fix.
+--
+-- PUTTING ONE BACK
+-- ----------------
+-- The DOWN section at the end has each definition as it was on 2026-12-15.
+-- If one is ever wanted again, recreate it WITH (security_invoker = true) — the
+-- setting Supabase's docs prescribe — so the reader's own policies apply, and
+-- grant SELECT only (the old grants included INSERT/UPDATE/DELETE/TRUNCATE).
+-- =============================================================
+
+BEGIN;
+
+DROP VIEW IF EXISTS public.v_pools_overview;
+DROP VIEW IF EXISTS public.v_leaderboard;
+DROP VIEW IF EXISTS public.v_matches;
+DROP VIEW IF EXISTS public.v_shadow_worker_runs;
+
+COMMIT;
+
+-- =============================================================
+-- DOWN (not run) — the definitions as they stood on 2026-12-15, with
+-- security_invoker added and SELECT-only grants. Run a block by hand only if a
+-- view is genuinely needed again.
+-- =============================================================
+--
+-- CREATE VIEW public.v_pools_overview WITH (security_invoker = true) AS
+--  SELECT p.pool_id, p.pool_name, p.pool_code, p.description, p.status,
+--     t.name AS tournament_name, t.short_name AS tournament_short_name,
+--     t.start_date AS tournament_start,
+--     u.username AS admin_username, u.full_name AS admin_name,
+--     count(DISTINCT pm.member_id) AS total_members,
+--     count(DISTINCT pe.entry_id) AS total_entries,
+--     count(DISTINCT CASE WHEN pe.has_submitted_predictions THEN pe.entry_id ELSE NULL::uuid END)
+--       AS entries_with_predictions,
+--     p.max_participants, p.max_entries_per_user, p.entry_fee_amount,
+--     p.entry_fee_currency, p.prediction_deadline, p.created_at
+--    FROM pools p
+--      JOIN tournaments t ON p.tournament_id = t.tournament_id
+--      JOIN users u ON p.admin_user_id = u.user_id
+--      LEFT JOIN pool_members pm ON p.pool_id = pm.pool_id
+--      LEFT JOIN pool_entries pe ON pm.member_id = pe.member_id
+--   GROUP BY p.pool_id, p.pool_name, p.pool_code, p.description, p.status, t.name,
+--     t.short_name, t.start_date, u.username, u.full_name, p.max_participants,
+--     p.max_entries_per_user, p.entry_fee_amount, p.entry_fee_currency,
+--     p.prediction_deadline, p.created_at;
+-- GRANT SELECT ON public.v_pools_overview TO authenticated;
+--
+-- CREATE VIEW public.v_leaderboard WITH (security_invoker = true) AS
+--  SELECT ps.pool_id, ps.rank, pe.entry_id, pe.entry_name, u.username, u.full_name,
+--     u.avatar_url, ps.total_points, ps.match_points, ps.bonus_points,
+--     ps.total_correct_predictions, ps.total_exact_scores, ps.group_stage_points,
+--     ps.knockout_points, ps.prediction_accuracy, pm.joined_at, pm.entry_fee_paid,
+--     pm.member_id
+--    FROM player_scores ps
+--      JOIN pool_entries pe ON ps.entry_id = pe.entry_id
+--      JOIN pool_members pm ON pe.member_id = pm.member_id
+--      JOIN users u ON pm.user_id = u.user_id
+--   WHERE pe.has_submitted_predictions = true
+--   ORDER BY ps.pool_id, ps.rank;
+-- GRANT SELECT ON public.v_leaderboard TO authenticated;
+--
+-- CREATE VIEW public.v_matches WITH (security_invoker = true) AS
+--  SELECT m.match_id, m.tournament_id, t.name AS tournament_name, m.match_number,
+--     m.stage, m.group_letter, m.match_date, m.venue,
+--     ht.country_name AS home_team, ht.country_code AS home_team_code,
+--     ht.flag_url AS home_team_flag,
+--     at.country_name AS away_team, at.country_code AS away_team_code,
+--     at.flag_url AS away_team_flag,
+--     m.home_score_ft, m.away_score_ft, m.home_score_pso, m.away_score_pso,
+--     wt.country_name AS winner, m.status, m.is_completed,
+--     m.home_team_placeholder, m.away_team_placeholder, m.status_detail,
+--     m.original_match_date
+--    FROM matches m
+--      JOIN tournaments t ON m.tournament_id = t.tournament_id
+--      LEFT JOIN teams ht ON m.home_team_id = ht.team_id
+--      LEFT JOIN teams at ON m.away_team_id = at.team_id
+--      LEFT JOIN teams wt ON m.winner_team_id = wt.team_id
+--   ORDER BY m.match_number;
+-- GRANT SELECT ON public.v_matches TO anon, authenticated;
+--
+-- v_shadow_worker_runs reads cron.job_run_details, which only privileged roles
+-- can read, so as security_invoker it is useful to service_role only:
+-- CREATE VIEW public.v_shadow_worker_runs WITH (security_invoker = true) AS
+--  SELECT jrd.start_time, jrd.status,
+--     round(EXTRACT(epoch FROM jrd.end_time - jrd.start_time) * 1000::numeric) AS ms,
+--     jrd.return_message, j.jobname
+--    FROM cron.job_run_details jrd
+--      JOIN cron.job j ON j.jobid = jrd.jobid
+--   WHERE j.jobname = ANY (ARRAY['shadow-materialize'::text, 'shadow-reconcile'::text,
+--     'shadow-reconcile-adjustments'::text, 'shadow-parity-alarm'::text])
+--   ORDER BY jrd.start_time DESC;
+-- REVOKE ALL ON public.v_shadow_worker_runs FROM anon, authenticated;
