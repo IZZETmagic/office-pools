@@ -28,11 +28,15 @@ import { resolve } from 'path'
 const read = (rel: string) => readFileSync(resolve(process.cwd(), rel), 'utf8')
 const m103 = read('lib/migrations/103_one_open_matchweek_and_a_club_that_plays.sql')
 const m087 = read('lib/migrations/087_last_man_standing_engine.sql')
+// ⚠ 212 redefines `enforce_lms_pick_before_lock` (it refuses an entry that is not in the round),
+// so the pick guard's LATEST definition lives there. Pinning 103 alone would stay green while
+// production ran something else — the stale-invariant trap.
+const m212 = read('lib/migrations/212_a_member_who_joins_before_the_lock_plays_the_round.sql')
 const tab = read('app/pools/[pool_id]/SurvivorTab.tsx')
 
 describe('the pick is refused at the door', () => {
   it('the club must have a fixture in that matchweek', () => {
-    const guard = m103.slice(m103.indexOf('enforce_lms_pick_before_lock'))
+    const guard = m212.slice(m212.indexOf('FUNCTION public.enforce_lms_pick_before_lock'))
     expect(guard).toMatch(/INTO v_plays/)
     expect(guard).toMatch(/f\.home_club_id = NEW\.club_id OR f\.away_club_id = NEW\.club_id/)
     expect(guard).toMatch(/IF NOT v_plays THEN\s*\n\s*RETURN NULL;/)
@@ -54,14 +58,19 @@ describe('one definition of the open matchweek', () => {
     // there were FOUR copies of that rule. The two guards inlined it, so after
     // 101 the function would open matchweek 29 while the guards still only
     // accepted picks for 28 — every pick refused, silently.
-    for (const fn of ['enforce_league_prediction_before_lock', 'enforce_lms_pick_before_lock']) {
-      const body = m103.slice(m103.indexOf(fn))
+    const latest: Record<string, string> = {
+      enforce_league_prediction_before_lock: m103,
+      enforce_lms_pick_before_lock: m212,
+    }
+    for (const [fn, src] of Object.entries(latest)) {
+      const body = src.slice(src.indexOf(`FUNCTION public.${fn}`) >= 0 ? src.indexOf(`FUNCTION public.${fn}`) : src.indexOf(fn))
       expect(body, fn).toMatch(/league_open_matchweek\(v_season\)/)
     }
   })
 
   it('neither guard still orders matchweeks by number', () => {
     expect(m103).not.toMatch(/ORDER BY m\.matchweek_number/)
+    expect(m212).not.toMatch(/ORDER BY m\.matchweek_number/)
   })
 })
 

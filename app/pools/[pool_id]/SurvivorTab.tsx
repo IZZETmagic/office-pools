@@ -182,6 +182,17 @@ export default function SurvivorTab({
     [survivors, entryId],
   )
   const iAmOut = me?.eliminated_matchweek != null
+  /**
+   * In the pool but NOT in this round: joined after the round's first matchweek locked, so
+   * they wait for the next round (Ryan, 2026-12-15; migration 212 puts anyone who joins BEFORE
+   * that lock into the round). Out is not the same as "not in this round" — one is the game,
+   * the other is nobody's fault — so they get different sentences, as in the app.
+   *
+   * ⚠ Before 212 this screen showed such a member the club grid and "Locked in", and the
+   * database stored a pick the settle step never judged (68CH7AS2, review R4-02). The pick is
+   * refused now; this is the screen saying why before anyone taps.
+   */
+  const notInRound = entryId != null && me === null
 
   /**
    * Which of the two week-blocks the status card shows.
@@ -272,6 +283,13 @@ export default function SurvivorTab({
             </p>
             <p className="text-xs text-neutral-500 mt-1">
               You&apos;re back in as soon as this round ends — everyone starts the next one level.
+            </p>
+          </div>
+        ) : notInRound ? (
+          <div>
+            <p className="text-sm font-semibold text-neutral-900">You join the next round</p>
+            <p className="text-xs text-neutral-500 mt-1">
+              This round started before you did, and everyone in it has already spent clubs.
             </p>
           </div>
         ) : (
@@ -386,7 +404,7 @@ export default function SurvivorTab({
       </Card>
 
       {/* The club grid */}
-      {!iAmOut && currentMatchweek !== null && entryId && (
+      {!iAmOut && !notInRound && currentMatchweek !== null && entryId && (
         <div>
           <p className="text-[10px] uppercase tracking-wider text-neutral-500 font-bold mb-2">
             Matchweek {currentMatchweek} — pick one to win

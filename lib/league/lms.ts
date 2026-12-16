@@ -124,7 +124,7 @@ export async function readLmsState(
 
 export type LmsSaveResult = {
   saved: boolean
-  /** The database refused it: locked, not the open matchweek, or already out. */
+  /** The database refused it: locked, not the open matchweek, already out, or not in this round (212). */
   refused: boolean
   error: string | null
 }

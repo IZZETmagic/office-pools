@@ -52,7 +52,9 @@ export async function POST(
   if (result.refused) {
     return NextResponse.json(
       {
-        error: 'This matchweek has closed, or you are already out of this round.',
+        // Since 212 the database also refuses an entry that joined after the round's first lock —
+        // it waits for the next round.
+        error: 'This matchweek has closed, you are already out of this round, or you joined after it started — you will be in the next round.',
         refused: true,
       },
       { status: 403 },
