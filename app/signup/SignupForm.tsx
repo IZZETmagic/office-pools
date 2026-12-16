@@ -4,6 +4,7 @@ import { useState, useCallback } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
+import { safeRedirectPath } from '@/lib/safeRedirect'
 import { Alert } from '@/components/ui/Alert'
 import { Input } from '@/components/ui/Input'
 import { FormField } from '@/components/ui/FormField'
@@ -22,7 +23,8 @@ export function SignupForm() {
 
   const router = useRouter()
   const searchParams = useSearchParams()
-  const redirectTo = searchParams.get('redirectTo') || '/dashboard'
+  // Only a path on this site — `redirectTo` comes from the address bar (lib/safeRedirect.ts).
+  const redirectTo = safeRedirectPath(searchParams.get('redirectTo'))
   const supabase = createClient()
 
   const checkUsername = useCallback(async (value: string) => {

@@ -10,9 +10,10 @@ import type { EmailOtpType } from '@supabase/supabase-js'
 // code the app types in, so one template serves both.
 //
 // ⚠ THE DESTINATION IS DECIDED HERE, BY THE LINK'S TYPE, NEVER READ FROM THE URL.
-// `/auth/callback` takes a `next` and appends it to the origin, so `next=@x.com`
-// becomes `https://sportpool.io@x.com` — another host. This route has no `next`
-// at all, so it cannot be turned into an open redirect. A type missing from
+// `/auth/callback` used to append its `next` to the origin, so `next=@x.com`
+// became `https://sportpool.io@x.com` — another host (fixed 2026-12-15 with
+// `lib/safeRedirect.ts`). This route has no `next` at all, so it cannot be turned
+// into an open redirect. A type missing from
 // this map is refused outright rather than sent somewhere by default.
 // =============================================================
 
