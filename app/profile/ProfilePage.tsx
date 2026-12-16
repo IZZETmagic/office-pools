@@ -1835,26 +1835,38 @@ function AccountSettingsTab({
 
       <BlockedMembersCard supabase={supabase} />
 
-      {/* Appearance */}
+      {/* ⭐ Appearance — DECISION 24 (2026-12-14): the ONLY place on the website
+          to choose, and the same three choices, names and order as the app's
+          Profile → Account → Appearance (mobile/lib/appearance.ts). The header
+          buttons that used to cycle through these are gone. "Automatic" is
+          stored as 'system', the value browsers already hold, so nobody's
+          earlier choice is lost. */}
       <Card>
         <div className="flex items-center gap-3 mb-4">
           <div className="w-8 h-8 rounded-control bg-accent-50 flex items-center justify-center">
-            <Icon name="link" size={16} weight="semibold" className="text-accent-500" />
+            <Icon name="moon" size={16} weight="semibold" className="text-accent-500" />
           </div>
           <h4 className="text-base font-semibold text-ink">Appearance</h4>
         </div>
-        <div className="flex items-center justify-between bg-snow rounded-control p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-snow rounded-control p-4">
           <div>
-            <p className="text-sm font-medium text-ink">Color Mode</p>
+            <p className="text-sm font-medium text-ink">Light or dark</p>
             <p className="text-xs text-muted mt-0.5">
-              {colorMode === 'system' ? 'Following system preference' :
-               colorMode === 'dark' ? 'Dark theme enabled' : 'Light theme enabled'}
+              {colorMode === 'system' ? 'Follows this device' :
+               colorMode === 'dark' ? 'Always dark' : 'Always light'}
             </p>
           </div>
-          <div className="flex gap-1">
-            {(['light', 'system', 'dark'] as const).map(mode => (
+          <div className="flex gap-1" role="radiogroup" aria-label="Appearance">
+            {([
+              { mode: 'system', label: 'Automatic' },
+              { mode: 'light', label: 'Light' },
+              { mode: 'dark', label: 'Dark' },
+            ] as const).map(({ mode, label }) => (
               <button
                 key={mode}
+                type="button"
+                role="radio"
+                aria-checked={colorMode === mode}
                 onClick={() => setColorMode(mode)}
                 className={`px-3 py-1.5 text-xs rounded-control font-medium transition-colors ${
                   colorMode === mode
@@ -1862,7 +1874,7 @@ function AccountSettingsTab({
                     : 'bg-silver text-ink hover:bg-muted/40'
                 }`}
               >
-                {mode === 'light' ? 'Light' : mode === 'dark' ? 'Dark' : 'System'}
+                {label}
               </button>
             ))}
           </div>

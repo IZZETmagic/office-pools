@@ -5,13 +5,10 @@ import { Icon } from '@/components/ui/Icon'
 import { createPortal } from 'react-dom'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useTheme } from '@/components/ThemeProvider'
 import { Wordmark } from './Wordmark'
 import { ActivityDot } from './ActivityDot'
 import { useActivityDot } from '@/lib/activity/useActivityDot'
 import { ACTIVITY_DOT_LABEL } from '@/lib/activity/dotRule'
-
-type ColorMode = 'light' | 'dark' | 'system'
 
 type AppHeaderProps = {
   /** Optional breadcrumb items to display between brand and nav links */
@@ -25,7 +22,7 @@ type AppHeaderProps = {
   /**
    * Render over a dark surface instead of on `bg-surface`.
    *
-   * ⚠ STYLING ONLY. The links, the menu, the theme toggle and the sign-out are
+   * ⚠ STYLING ONLY. The links, the menu and the sign-out are
    * untouched — this is the app's primary navigation and it means the same
    * thing on every page. What changes is that it sits ON something (the
    * Showdown band) rather than in a bar above it, so it drops its background,
@@ -37,18 +34,10 @@ type AppHeaderProps = {
 export function AppHeader({ breadcrumbs, badges, isSuperAdmin, sticky = true, overlay = false }: AppHeaderProps) {
   const pathname = usePathname()
   const [menuOpen, setMenuOpen] = useState(false)
-  const { colorMode, setColorMode } = useTheme()
   // Decision 19: a dot on Activity when something there needs you (lib/activity/dotRule.ts).
   const activityDot = useActivityDot()
-
-  const cycleColorMode = () => {
-    const next: Record<ColorMode, ColorMode> = {
-      system: 'light',
-      light: 'dark',
-      dark: 'system',
-    }
-    setColorMode(next[colorMode])
-  }
+  // ⚠ NO COLOUR-MODE BUTTON (Decision 24, 2026-12-15): the choice lives only
+  // under Profile → Account → Appearance, the same place as the app's.
 
   // Close menu on route change
   useEffect(() => {
@@ -148,24 +137,6 @@ export function AppHeader({ breadcrumbs, badges, isSuperAdmin, sticky = true, ov
               )}
             </Link>
           ))}
-          <button
-            onClick={cycleColorMode}
-            className={`p-2 rounded-control transition ${
-              overlay ? 'text-white/70 hover:text-white hover:bg-white/10'
-                      : 'text-muted hover:text-ink hover:bg-mist'}`}
-            aria-label={`Color mode: ${colorMode}`}
-            title={`Theme: ${colorMode}`}
-          >
-            {colorMode === 'light' && (
-              <Icon name="sun.max" size={16} />
-            )}
-            {colorMode === 'dark' && (
-              <Icon name="moon" size={16} />
-            )}
-            {colorMode === 'system' && (
-              <Icon name="desktopcomputer" size={16} />
-            )}
-          </button>
           <form action="/auth/signout" method="post">
             <button
               type="submit"
@@ -246,21 +217,6 @@ export function AppHeader({ breadcrumbs, badges, isSuperAdmin, sticky = true, ov
           ))}
         </div>
         <div className="border-t border-border-subtle p-2 flex flex-col gap-0.5">
-          <button
-            onClick={cycleColorMode}
-            className="w-full flex items-center gap-3 px-3 py-3 rounded-control t-body font-semibold text-ink hover:bg-mist transition"
-          >
-            {colorMode === 'light' && (
-              <Icon name="sun.max" size={20} />
-            )}
-            {colorMode === 'dark' && (
-              <Icon name="moon" size={20} />
-            )}
-            {colorMode === 'system' && (
-              <Icon name="desktopcomputer" size={20} />
-            )}
-            {colorMode === 'light' ? 'Light Mode' : colorMode === 'dark' ? 'Dark Mode' : 'System Mode'}
-          </button>
           <form action="/auth/signout" method="post">
             <button
               type="submit"

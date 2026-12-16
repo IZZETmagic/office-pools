@@ -556,7 +556,9 @@ function TournamentNode({ tier, matchNumber, label, onTap, tapped }: {
         </button>
         {tapped && (
           <span className="pointer-events-none absolute bottom-[38px] left-1/2 -translate-x-1/2 w-[120px] flex justify-center">
-            <span className="bg-ink text-white text-[10px] font-semibold px-2 py-1 rounded-chip whitespace-nowrap truncate max-w-full">
+            {/* Same dark pair as the desktop tooltip above: `bg-ink` turns near-white
+                in dark mode, which left white text on white (design review, Decision 24). */}
+            <span className="bg-neutral-900 dark:bg-neutral-700 text-white text-[10px] font-semibold px-2 py-1 rounded-chip whitespace-nowrap truncate max-w-full">
               {label}
             </span>
           </span>
