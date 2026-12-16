@@ -39,6 +39,15 @@
 // what the name did. `short_name` stays on the type for the day the budget
 // moves again.
 //
+// ⭐ AND ON 2026-12-16 THE NAME CAME BACK, ON ONE LINE (Ryan: "bring back the
+// full/shortened names… instead of Manchester United it's Man United", then,
+// shown wrap / shrink / code at true size: "I don't want wrapping I want all
+// the buttons to be the same size. Let go with the one line option"). So the
+// SHORT name, one line, 14pt wherever it fits, shrinking only as far as it has
+// to. Measured from the font files against the 76.5pt budget at 375pt: 77 of 96
+// clubs fit at 14; the longest, "Werder Bremen" (107.3pt in Bold), needs 0.713
+// of 14 — hence `minimumFontScale` 0.7. Wider phones shrink less.
+//
 // ⚠ 14pt. This was 12 to match `ClubName` on the same screen; Ryan raised it
 // on 2026-09-19 (13 first, which he could not see) and Draw's width paid for
 // it. The control being tapped can afford a point the row being read cannot.
@@ -67,15 +76,15 @@ import { fontFamilies, useTheme, withOpacity } from '@/theme'
 export type Outcome = 'home' | 'draw' | 'away'
 
 export type OutcomeClub = {
-  /** Full name — the accessible label, never the visible one at this size. */
+  /** Full name — the accessible label, and the visible one if there is no short name. */
   name: string
   /**
    * The shortened form: "Man United", "Nott'm Forest". Produced by
    * `shortClubName` upstream and carried on the contract as `short_name`.
-   * The FALLBACK label now (no code), not the label — see the header.
+   * THE LABEL again since 2026-12-16, on one line, shrinking to fit — see the header.
    */
   shortName: string | null
-  /** The three-letter code: ARS, MCI, NOT — the label, beside the crest. */
+  /** The three-letter code: ARS, MCI, NOT — only the last-resort label now. */
   abbr: string | null
   /** The club's crest, drawn by `ClubMark`. */
   crestUrl: string | null
@@ -184,9 +193,9 @@ function ClubChoice({
   onSelect: () => void
 }) {
   const theme = useTheme()
-  // ⚠ THE CODE FIRST, then the short name, then the full name. See the header:
-  // with the 28pt crest back, only the code fits every club.
-  const label = club.abbr?.trim() || club.shortName?.trim() || club.name
+  // ⚠ THE SHORT NAME FIRST ("Man United"), then the full name, then the code as
+  // the last resort for a club with no name at all. See the header (2026-12-16).
+  const label = club.shortName?.trim() || club.name?.trim() || club.abbr?.trim() || ''
 
   return (
     <Pressable
@@ -252,9 +261,15 @@ function ClubChoice({
       */}
       <RNText
         numberOfLines={1}
+        // ⚠ ONE LINE, SHRINKING ONLY AS FAR AS IT MUST (Ryan, 2026-12-16: no
+        // wrapping, every button the same). 0.7 is the measured floor: "Werder
+        // Bremen" needs 0.713 at 375pt, the narrowest phone we size for.
+        adjustsFontSizeToFit
+        minimumFontScale={0.7}
         style={{
-          // ⚠ `flexShrink`, so a long fallback label gives ground to the crest
-          // rather than pushing it out of the button.
+          // ⚠ `flexShrink`, so a long label gives ground to the crest rather
+          // than pushing it out of the button — and gives the shrink a width
+          // to fit against.
           flexShrink: 1,
           fontFamily: selected ? fontFamilies.bold : fontFamilies.semibold,
           // ⚠ 14pt (Ryan, 2026-09-19 — twice: 13 was not visibly bigger). This
