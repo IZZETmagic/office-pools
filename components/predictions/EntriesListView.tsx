@@ -183,7 +183,7 @@ export function EntriesListView({
                     <button
                       onClick={() => handleRename(entry)}
                       disabled={savingRename}
-                      className="px-3 py-1.5 rounded-control t-detail font-bold text-white bg-primary-600 hover:bg-primary-700 disabled:opacity-50 shrink-0"
+                      className="px-3 py-1.5 rounded-control t-detail font-bold text-on-primary bg-primary-fill hover:bg-primary-fill-pressed disabled:opacity-50 shrink-0"
                     >
                       {savingRename ? '...' : 'Save'}
                     </button>
@@ -334,7 +334,7 @@ export function EntriesListView({
                         <button
                           onClick={() => handleRename(entry)}
                           disabled={savingRename}
-                          className="px-3 py-1.5 rounded-control t-detail font-bold text-white bg-primary-600 hover:bg-primary-700 disabled:opacity-50"
+                          className="px-3 py-1.5 rounded-control t-detail font-bold text-on-primary bg-primary-fill hover:bg-primary-fill-pressed disabled:opacity-50"
                         >
                           {savingRename ? '...' : 'Save'}
                         </button>

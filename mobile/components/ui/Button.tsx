@@ -63,18 +63,21 @@ export function Button({
   };
   const fontSizes: Record<ButtonSize, number> = { sm: 13, md: 15, lg: 16 };
 
+  // The filled variants paint from the fill shades, not the brand colours (colour fixes,
+  // 2026-12-16): white on `primary` measured 4.32:1 light / 3.22 dark and on `red` 3.76 / 2.77.
+  // `primaryFill` and `dangerFill` are one deeper shade in both themes (6.06 and 5.16).
   const bg = {
-    primary: theme.colors.primary,
+    primary: theme.colors.primaryFill,
     secondary: theme.colors.mist,
     ghost: 'transparent',
-    danger: theme.colors.red,
+    danger: theme.colors.dangerFill,
   }[variant];
 
   const fg = {
-    primary: '#FFFFFF',
+    primary: theme.colors.onPrimary,
     secondary: theme.colors.ink,
     ghost: theme.colors.primary,
-    danger: '#FFFFFF',
+    danger: theme.colors.onDanger,
   }[variant];
 
   return (

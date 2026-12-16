@@ -211,7 +211,7 @@ export function FeesTab({ pool, members, setMembers, currentUserId }: FeesTabPro
             onClick={() => setFilter(opt.key)}
             className={`px-4 py-1.5 rounded-full text-sm font-medium transition ${
               filter === opt.key
-                ? 'bg-primary-500 text-white'
+                ? 'bg-primary-fill text-on-primary'
                 : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200'
             }`}
           >

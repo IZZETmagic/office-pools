@@ -551,17 +551,17 @@ function SubmitButton({
         gap: theme.spacing.xs,
         paddingVertical: theme.spacing.md,
         borderRadius: theme.radii.md,
-        backgroundColor: enabled ? theme.colors.primary : theme.colors.silver,
+        backgroundColor: enabled ? theme.colors.primaryFill : theme.colors.silver,
         opacity: pressed ? 0.85 : 1,
         ...theme.shadows.card,
       })}
     >
-      {submitting ? <ActivityIndicator size="small" color="#FFFFFF" /> : null}
+      {submitting ? <ActivityIndicator size="small" color={theme.colors.onPrimary} /> : null}
       <RNText
         style={{
           fontFamily: fontFamilies.bold,
           fontSize: 15,
-          color: '#FFFFFF',
+          color: theme.colors.onPrimary,
           letterSpacing: 0.2,
         }}
       >
@@ -632,7 +632,7 @@ function NextButton({
         gap: theme.spacing.xs,
         paddingVertical: theme.spacing.md,
         borderRadius: theme.radii.md,
-        backgroundColor: theme.colors.primary,
+        backgroundColor: theme.colors.primaryFill,
         opacity: pressed ? 0.85 : 1,
         ...theme.shadows.card,
       })}
@@ -641,7 +641,7 @@ function NextButton({
         style={{
           fontFamily: fontFamilies.bold,
           fontSize: 15,
-          color: '#FFFFFF',
+          color: theme.colors.onPrimary,
           letterSpacing: 0.2,
         }}
       >

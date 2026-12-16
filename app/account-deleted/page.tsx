@@ -20,7 +20,7 @@ export default function AccountDeletedPage() {
 
         <Link
           href="/"
-          className="inline-block px-8 py-2 bg-primary-600 text-white rounded-xl hover:bg-primary-700 transition font-semibold"
+          className="inline-block px-8 py-2 bg-primary-fill text-on-primary rounded-xl hover:bg-primary-fill-pressed transition font-semibold"
         >
           Return to Home
         </Link>

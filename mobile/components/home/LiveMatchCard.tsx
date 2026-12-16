@@ -56,14 +56,14 @@ export function LiveMatchCard({ match, onPress }: LiveMatchCardProps) {
                 width: 7,
                 height: 7,
                 borderRadius: 4,
-                backgroundColor: theme.colors.red,
+                backgroundColor: theme.colors.dangerFill,
               }}
             />
             <RNText
               style={{
                 fontFamily: 'Nunito_900Black',
                 fontSize: 11,
-                color: '#FFFFFF',
+                color: theme.colors.onDanger,
                 letterSpacing: 1,
               }}
             >

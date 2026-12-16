@@ -1349,7 +1349,7 @@ function EntryCountPicker({
             style={({ pressed }) => ({
               flex: 1,
               paddingVertical: 10,
-              backgroundColor: active ? theme.colors.primary : theme.colors.mist,
+              backgroundColor: active ? theme.colors.primaryFill : theme.colors.mist,
               alignItems: 'center',
               justifyContent: 'center',
               opacity: pressed ? 0.85 : 1,
@@ -1359,7 +1359,7 @@ function EntryCountPicker({
               style={{
                 fontFamily: active ? fontFamilies.bold : fontFamilies.regular,
                 fontSize: 13,
-                color: active ? '#FFFFFF' : theme.colors.ink,
+                color: active ? theme.colors.onPrimary : theme.colors.ink,
                 fontVariant: ['tabular-nums'],
               }}
             >

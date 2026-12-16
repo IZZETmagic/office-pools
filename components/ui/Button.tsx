@@ -33,14 +33,14 @@ type ButtonAsLinkProps = ButtonBaseProps &
 type ButtonProps = ButtonAsButtonProps | ButtonAsLinkProps
 
 const variantClasses = {
-  primary: 'bg-primary-600 text-white hover:bg-primary-700',
+  primary: 'bg-primary-fill text-on-primary hover:bg-primary-fill-pressed',
   secondary: 'bg-mist text-ink hover:bg-silver',
   ghost: 'bg-transparent text-primary-600 hover:bg-primary-600/10',
-  green: 'bg-success-600 text-white hover:bg-success-700',
+  green: 'bg-success-fill text-on-success hover:bg-success-fill-pressed',
   outline: 'bg-transparent text-primary-600 border border-primary-600 hover:bg-primary-600/10',
   gray: 'bg-mist text-ink hover:bg-silver',
-  danger: 'bg-danger-600 text-white hover:bg-danger-700',
-  warning: 'bg-warning-500 text-white hover:bg-warning-600',
+  danger: 'bg-danger-fill text-on-danger hover:bg-danger-fill-pressed',
+  warning: 'bg-warning-500 text-on-accent hover:bg-warning-600',
 }
 
 // Heights are the RN values verbatim. `xs` has no RN counterpart — it predates the

@@ -143,7 +143,7 @@ export function TimePicker({ value, onChange, ariaLabel, className }: Props) {
   const columnItem = (active: boolean) =>
     `w-full py-1.5 rounded-chip t-num t-num-medium text-[13px] transition-colors
      focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600/40
-     ${active ? 'bg-primary-600 text-white' : 'text-ink hover:bg-mist'}`
+     ${active ? 'bg-primary-fill text-on-primary' : 'text-ink hover:bg-mist'}`
 
   return (
     <>

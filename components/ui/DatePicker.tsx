@@ -247,7 +247,7 @@ export function DatePicker({ value, onChange, min, ariaLabel, className }: Props
                     ${disabled
                       ? 'text-muted/40 cursor-not-allowed'
                       : isSelected
-                        ? 'bg-primary-600 text-white'
+                        ? 'bg-primary-fill text-on-primary'
                         : isToday
                           ? 'text-primary-700 bg-primary-600/10 hover:bg-primary-600/20'
                           : 'text-ink hover:bg-mist'}`}

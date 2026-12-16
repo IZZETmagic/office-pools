@@ -80,7 +80,7 @@ export function AppPoolCard({
             <div className="flex items-center gap-2">
               <h4 className="flex-1 min-w-0 truncate text-base leading-5 font-bold text-ink">{card.poolName}</h4>
               {unreadCount > 0 && (
-                <span className="min-w-[22px] h-5 px-1.5 rounded-pill bg-danger-500 text-white text-[11px] font-bold flex items-center justify-center shrink-0">
+                <span className="min-w-[22px] h-5 px-1.5 rounded-pill bg-danger-fill text-on-danger text-[11px] font-bold flex items-center justify-center shrink-0">
                   {unreadCount > 99 ? '99+' : unreadCount}
                 </span>
               )}
@@ -216,7 +216,7 @@ function Chip({ tone, children }: { tone: 'primary' | 'success'; children: React
   return (
     <span
       className={`rounded-pill px-2 py-0.5 text-[10px] font-bold tracking-[0.5px] ${
-        tone === 'primary' ? 'bg-primary-600/12 text-primary-600' : 'bg-success-500/14 text-success-500'
+        tone === 'primary' ? 'bg-primary-600/12 text-primary-600' : 'bg-success-500/14 text-green-text'
       }`}
     >
       {children}

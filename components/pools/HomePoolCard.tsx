@@ -62,7 +62,7 @@ export function HomePoolCard({
           <div className="flex items-start gap-1.5">
             <h4 className="flex-1 min-w-0 line-clamp-2 text-base leading-5 font-bold text-ink">{card.poolName}</h4>
             {unreadCount > 0 && (
-              <span className="mt-0.5 min-w-[20px] h-[18px] px-[5px] rounded-[9px] bg-danger-500 text-white text-[10px] font-bold flex items-center justify-center shrink-0">
+              <span className="mt-0.5 min-w-[20px] h-[18px] px-[5px] rounded-[9px] bg-danger-fill text-on-danger text-[10px] font-bold flex items-center justify-center shrink-0">
                 {unreadCount > 99 ? '99+' : unreadCount}
               </span>
             )}

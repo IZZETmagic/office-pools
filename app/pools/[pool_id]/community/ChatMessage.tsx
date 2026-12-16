@@ -144,7 +144,7 @@ export function ChatMessage({
       <div
         className={`relative px-3.5 py-2 text-base leading-[22px] font-medium break-words rounded-chip ${
           isOwn
-            ? 'bg-primary-600 text-white'
+            ? 'bg-primary-fill text-on-primary'
             : `bg-mist text-ink ${isLastInCluster ? 'rounded-bl-sm' : ''}`
         }`}
       >

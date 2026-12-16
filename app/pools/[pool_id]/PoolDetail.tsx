@@ -2175,7 +2175,7 @@ export function PoolDetail({
                     <span className="inline-flex items-center gap-1.5">
                       {tab.label}
                       {tab.key === 'community' && hasUnreadBanter && (
-                        <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-danger-500 text-white text-[10px] font-bold flex items-center justify-center">
+                        <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-danger-fill text-on-danger text-[10px] font-bold flex items-center justify-center">
                           {banterUnreadCount > 99 ? '99+' : banterUnreadCount}
                         </span>
                       )}
@@ -3049,7 +3049,7 @@ export function PoolDetail({
                         <button
                           onClick={handleRenameEntry}
                           disabled={savingEntryName}
-                          className="px-3 py-1.5 text-sm font-medium text-white bg-primary-600 rounded-xl hover:bg-primary-700 disabled:opacity-50"
+                          className="px-3 py-1.5 text-sm font-medium text-on-primary bg-primary-fill rounded-xl hover:bg-primary-fill-pressed disabled:opacity-50"
                         >
                           {savingEntryName ? '...' : 'Save'}
                         </button>
@@ -3468,7 +3468,7 @@ export function PoolDetail({
             ? `Open banter, ${banterUnreadCount} unread`
             : 'Open banter'}
           className="fixed right-4 z-30 w-14 h-14 rounded-full grid place-items-center
-                     bg-primary-600 text-white shadow-lg
+                     bg-primary-fill text-on-primary shadow-lg
                      hover:bg-primary-700 active:bg-primary-800 transition-colors
                      bottom-[max(1rem,env(safe-area-inset-bottom))]"
         >
@@ -3477,7 +3477,7 @@ export function PoolDetail({
             /* Same badge the tab strip used — same shape, same threshold, so
                the count does not change character when the layout does. */
             <span className="absolute -top-0.5 -right-0.5 min-w-[20px] h-[20px] px-1
-                             rounded-full bg-danger-500 text-white text-[10px] font-bold
+                             rounded-full bg-danger-fill text-on-danger text-[10px] font-bold
                              flex items-center justify-center ring-2 ring-surface-secondary">
               {banterUnreadCount > 99 ? '99+' : banterUnreadCount}
             </span>

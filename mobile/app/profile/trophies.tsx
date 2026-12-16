@@ -211,13 +211,13 @@ function BadgeTile({ badge, selected, onPress }: { badge: BadgeTally; selected: 
           position: 'absolute',
           top: 4,
           right: 4,
-          backgroundColor: theme.colors.primary,
+          backgroundColor: theme.colors.primaryFill,
           borderRadius: theme.radii.pill,
           paddingHorizontal: 5,
           paddingVertical: 1,
         }}
       >
-        <RNText style={{ color: '#fff', fontSize: 10, fontFamily: fontFamilies.bold }}>{badge.count}×</RNText>
+        <RNText style={{ color: theme.colors.onPrimary, fontSize: 10, fontFamily: fontFamilies.bold }}>{badge.count}×</RNText>
       </View>
     </Pressable>
   );

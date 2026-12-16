@@ -117,7 +117,7 @@ export function PoolCard({ pool, onPress }: PoolCardProps) {
                   height: 18,
                   paddingHorizontal: 5,
                   borderRadius: 9,
-                  backgroundColor: theme.colors.red,
+                  backgroundColor: theme.colors.dangerFill,
                   alignItems: 'center',
                   justifyContent: 'center',
                   marginTop: 2,
@@ -127,7 +127,7 @@ export function PoolCard({ pool, onPress }: PoolCardProps) {
                   style={{
                     fontFamily: fontFamilies.bold,
                     fontSize: 10,
-                    color: '#FFFFFF',
+                    color: theme.colors.onDanger,
                   }}
                 >
                   {pool.unreadBanterCount > 99 ? '99+' : pool.unreadBanterCount}

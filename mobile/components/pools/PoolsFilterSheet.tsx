@@ -352,11 +352,11 @@ const FilterSheetShell = forwardRef<
                     paddingHorizontal: theme.spacing.lg,
                     borderRadius: 20,
                     borderCurve: 'continuous',
-                    backgroundColor: theme.colors.primary,
+                    backgroundColor: theme.colors.primaryFill,
                     opacity: pressed ? 0.8 : 1,
                   })}
                 >
-                  <Text style={{ fontFamily: fontFamilies.black, fontSize: 15, color: '#FFFFFF' }}>Done</Text>
+                  <Text style={{ fontFamily: fontFamilies.black, fontSize: 15, color: theme.colors.onPrimary }}>Done</Text>
                 </Pressable>
               </View>
             </View>

@@ -80,11 +80,11 @@ export function PushOffCard({
             paddingHorizontal: theme.spacing.md,
             paddingVertical: 6,
             borderRadius: theme.radii.pill,
-            backgroundColor: theme.colors.primary,
+            backgroundColor: theme.colors.primaryFill,
             opacity: pressed ? 0.7 : 1,
           })}
         >
-          <RNText style={{ fontFamily: fontFamilies.bold, fontSize: 12, color: '#FFFFFF' }}>
+          <RNText style={{ fontFamily: fontFamilies.bold, fontSize: 12, color: theme.colors.onPrimary }}>
             {mode === 'settings' ? 'Open Settings' : 'Turn on'}
           </RNText>
         </Pressable>

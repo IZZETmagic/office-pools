@@ -252,7 +252,7 @@ export default function ProfilePage({
                     onClick={() => setActiveTab(tab.key)}
                     className={`flex-none md:w-full whitespace-nowrap text-left px-3 sm:px-4 py-2.5 sm:py-3 rounded-control text-xs sm:text-sm font-medium transition-colors flex items-center justify-center md:justify-start gap-1.5 sm:gap-2.5 ${
                       activeTab === tab.key
-                        ? 'bg-primary-600 text-white shadow-sm'
+                        ? 'bg-primary-fill text-on-primary shadow-sm'
                         : 'text-ink hover:bg-mist'
                     }`}
                   >
@@ -461,7 +461,7 @@ function ArchivedPoolsTab({ userId }: { userId: string }) {
               <button
                 onClick={() => handleRestore(row.pool_id)}
                 disabled={restoringId === row.pool_id}
-                className="relative z-10 shrink-0 rounded-chip bg-primary-600 px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-50"
+                className="relative z-10 shrink-0 rounded-chip bg-primary-fill px-3 py-1.5 text-sm font-semibold text-on-primary disabled:opacity-50"
               >
                 {restoringId === row.pool_id ? 'Restoring…' : 'Restore'}
               </button>
@@ -612,7 +612,7 @@ function AchievementsSection({ userId }: { userId: string }) {
                    The × is gone: two glyphs could not sit in a circle without
                    shrinking the number, and a pill on a badge already reads as
                    a count. */
-                className="absolute top-2 right-2 z-10 inline-flex items-center justify-center h-6 min-w-6 sm:h-7 sm:min-w-7 px-1 text-xs sm:text-sm font-bold rounded-pill bg-primary-600 text-white leading-none shadow-sm"
+                className="absolute top-2 right-2 z-10 inline-flex items-center justify-center h-6 min-w-6 sm:h-7 sm:min-w-7 px-1 text-xs sm:text-sm font-bold rounded-pill bg-primary-fill text-on-primary leading-none shadow-sm"
               >
                 {count}
               </span>
@@ -1223,7 +1223,7 @@ function PredictionHistoryTab({
                   onClick={() => handleFilterChange(setStatusFilter, status)}
                   className={`px-3 py-2 text-sm rounded-control font-medium transition-colors ${
                     statusFilter === status
-                      ? 'bg-primary-600 text-white shadow-sm'
+                      ? 'bg-primary-fill text-on-primary shadow-sm'
                       : 'bg-mist text-muted hover:bg-silver'
                   }`}
                 >
@@ -1870,7 +1870,7 @@ function AccountSettingsTab({
                 onClick={() => setColorMode(mode)}
                 className={`px-3 py-1.5 text-xs rounded-control font-medium transition-colors ${
                   colorMode === mode
-                    ? 'bg-primary-600 text-white'
+                    ? 'bg-primary-fill text-on-primary'
                     : 'bg-silver text-ink hover:bg-muted/40'
                 }`}
               >
@@ -1938,7 +1938,7 @@ function AccountSettingsTab({
         <Button
           variant="gray"
           onClick={() => setShowDeleteModal(true)}
-          className="!bg-danger-600 !text-white hover:!bg-danger-700"
+          className="!bg-danger-fill !text-on-danger hover:!bg-danger-fill-pressed"
         >
           Delete My Account
         </Button>
@@ -2077,7 +2077,7 @@ function AccountSettingsTab({
                   disabled={deleteLoading || deleteConfirmation !== profile.username}
                   loading={deleteLoading}
                   loadingText="Deleting..."
-                  className="!bg-danger-600 !text-white hover:!bg-danger-700 disabled:!bg-danger-300"
+                  className="!bg-danger-fill !text-on-danger hover:!bg-danger-fill-pressed disabled:!bg-danger-300"
                 >
                   I Understand, Delete My Account
                 </Button>

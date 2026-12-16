@@ -218,11 +218,11 @@ export default function PoolPreviewSheet() {
             paddingHorizontal: theme.spacing.xl,
             paddingVertical: theme.spacing.md,
             borderRadius: theme.radii.md,
-            backgroundColor: theme.colors.primary,
+            backgroundColor: theme.colors.primaryFill,
             opacity: pressed ? 0.85 : 1,
           })}
         >
-          <Text style={{ color: '#FFFFFF', fontFamily: fontFamilies.bold }}>Close</Text>
+          <Text style={{ color: theme.colors.onPrimary, fontFamily: fontFamilies.bold }}>Close</Text>
         </Pressable>
       </View>
     );
@@ -370,14 +370,14 @@ export default function PoolPreviewSheet() {
             borderCurve: 'continuous',
             alignItems: 'center',
             justifyContent: 'center',
-            backgroundColor: theme.colors.primary,
+            backgroundColor: theme.colors.primaryFill,
             opacity: joining ? 0.6 : pressed ? 0.85 : 1,
           })}
         >
           {joining ? (
-            <ActivityIndicator color="#FFFFFF" />
+            <ActivityIndicator color={theme.colors.onPrimary} />
           ) : (
-            <RNText style={{ fontFamily: fontFamilies.black, fontSize: 17, color: '#FFFFFF' }}>
+            <RNText style={{ fontFamily: fontFamilies.black, fontSize: 17, color: theme.colors.onPrimary }}>
               {alreadyJoined ? 'Go to pool' : 'Join pool'}
             </RNText>
           )}

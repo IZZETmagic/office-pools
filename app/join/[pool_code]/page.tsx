@@ -47,7 +47,7 @@ export default async function JoinPage({
           </p>
           <a
             href="/pools"
-            className="inline-flex items-center justify-center px-5 py-2.5 rounded-xl bg-primary-600 text-white font-semibold hover:bg-primary-700 transition-colors"
+            className="inline-flex items-center justify-center px-5 py-2.5 rounded-xl bg-primary-fill text-on-primary font-semibold hover:bg-primary-fill-pressed transition-colors"
           >
             Browse Pools
           </a>

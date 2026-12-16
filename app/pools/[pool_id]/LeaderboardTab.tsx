@@ -1117,8 +1117,10 @@ export function LeaderboardTab({
   // dark mode follows automatically.
 
   function getLevelPillClasses(level: number): string {
-    if (level >= 10) return 'bg-accent-400 text-white'
-    if (level >= 8) return 'bg-warning-500/15 text-warning-700'
+    // Gold takes dark text and amber a lighter tint (colour fixes, 2026-12-16): white on gold was
+    // 1.63:1, and warning-700 on a 15% tint 4.47.
+    if (level >= 10) return 'bg-accent-400 text-on-accent'
+    if (level >= 8) return 'bg-warning-500/10 text-warning-700'
     if (level >= 6) return 'bg-primary-600/12 text-primary-700'
     if (level >= 4) return 'bg-primary-600/8 text-primary-700'
     return 'bg-mist text-muted'
@@ -1370,14 +1372,14 @@ export function LeaderboardTab({
                             <PersonFace person={faceOf(entry)} size="100%" fontSize="inherit" />
                           </span>
                         </div>
-                        <div className={`absolute -bottom-1 -right-1 w-5 h-5 sm:w-6 sm:h-6 rounded-pill flex items-center justify-center t-num text-[10px] sm:text-xs text-white ${
+                        <div className={`absolute -bottom-1 -right-1 w-5 h-5 sm:w-6 sm:h-6 rounded-pill flex items-center justify-center t-num text-[10px] sm:text-xs text-on-accent ${
                           actualRank === 1 ? 'bg-accent-400' : actualRank === 2 ? 'bg-muted' : 'bg-bronze'
                         }`}>
                           {actualRank}
                         </div>
                         {delta !== null && delta !== 0 && (
                           <div className={`absolute -bottom-1 -left-1 px-1 py-0.5 rounded-pill text-[8px] sm:text-[9px] font-bold ${
-                            delta > 0 ? 'bg-success-600 text-white' : 'bg-danger-600 text-white'
+                            delta > 0 ? 'bg-success-fill text-on-success' : 'bg-danger-fill text-on-danger'
                           }`}>
                             {delta > 0 ? '▲' : '▼'}{Math.abs(delta)}
                           </div>

@@ -745,7 +745,7 @@ export function TemplatesTab() {
                     onClick={() => { setRecipientMode('segment'); setConfirmSend(false); setDryRunResult(null) }}
                     className={`px-3 py-1.5 sp-radius-sm text-xs font-medium transition-colors ${
                       recipientMode === 'segment'
-                        ? 'bg-primary-600 text-white'
+                        ? 'bg-primary-fill text-on-primary'
                         : 'sp-bg-mist sp-text-slate sp-hover-mist'
                     }`}
                   >
@@ -755,7 +755,7 @@ export function TemplatesTab() {
                     onClick={() => { setRecipientMode('users'); setConfirmSend(false); setDryRunResult(null) }}
                     className={`px-3 py-1.5 sp-radius-sm text-xs font-medium transition-colors ${
                       recipientMode === 'users'
-                        ? 'bg-primary-600 text-white'
+                        ? 'bg-primary-fill text-on-primary'
                         : 'sp-bg-mist sp-text-slate sp-hover-mist'
                     }`}
                   >

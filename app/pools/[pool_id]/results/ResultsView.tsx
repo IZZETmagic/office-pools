@@ -244,7 +244,7 @@ export function ResultsView({
               onClick={() => setGroupFilter('all')}
               className={`px-3 py-1 t-detail font-bold rounded-l-control rounded-r-chip transition-colors ${
                 groupFilter === 'all'
-                  ? 'bg-primary-600 text-white'
+                  ? 'bg-primary-fill text-on-primary'
                   : 'bg-mist text-muted hover:bg-silver'
               }`}
             >
@@ -258,7 +258,7 @@ export function ResultsView({
                   i === GROUP_LETTERS.length - 1 ? 'rounded-r-control rounded-l-chip' : 'rounded-chip'
                 } ${
                   groupFilter === g
-                    ? 'bg-primary-600 text-white'
+                    ? 'bg-primary-fill text-on-primary'
                     : 'bg-mist text-muted hover:bg-silver'
                 }`}
               >

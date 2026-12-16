@@ -602,11 +602,11 @@ function SmallButton({ label, onPress, disabled }: { label: string; onPress: () 
         paddingHorizontal: theme.spacing.md,
         paddingVertical: 6,
         borderRadius: theme.radii.pill,
-        backgroundColor: theme.colors.primary,
+        backgroundColor: theme.colors.primaryFill,
         opacity: disabled ? 0.5 : pressed ? 0.85 : 1,
       })}
     >
-      <RNText style={{ fontFamily: fontFamilies.bold, fontSize: 12, color: '#FFFFFF' }}>{label}</RNText>
+      <RNText style={{ fontFamily: fontFamilies.bold, fontSize: 12, color: theme.colors.onPrimary }}>{label}</RNText>
     </Pressable>
   );
 }
@@ -621,13 +621,13 @@ function PrimaryButton({ label, onPress, disabled }: { label: string; onPress: (
       style={({ pressed }) => ({
         height: 48,
         borderRadius: theme.radii.md,
-        backgroundColor: theme.colors.primary,
+        backgroundColor: theme.colors.primaryFill,
         alignItems: 'center',
         justifyContent: 'center',
         opacity: disabled ? 0.5 : pressed ? 0.85 : 1,
       })}
     >
-      <RNText style={{ fontFamily: fontFamilies.bold, fontSize: 15, color: '#FFFFFF' }}>{label}</RNText>
+      <RNText style={{ fontFamily: fontFamilies.bold, fontSize: 15, color: theme.colors.onPrimary }}>{label}</RNText>
     </Pressable>
   );
 }

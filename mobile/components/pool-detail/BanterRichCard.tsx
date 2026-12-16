@@ -218,7 +218,7 @@ function StandingsRow({
           width: 22,
           height: 22,
           borderRadius: 11,
-          backgroundColor: isLeader ? theme.colors.primary : 'transparent',
+          backgroundColor: isLeader ? theme.colors.primaryFill : 'transparent',
           alignItems: 'center',
           justifyContent: 'center',
         }}
@@ -227,7 +227,7 @@ function StandingsRow({
           style={{
             fontFamily: fontFamilies.bold,
             fontSize: 11,
-            color: isLeader ? '#FFFFFF' : theme.colors.slate,
+            color: isLeader ? theme.colors.onPrimary : theme.colors.slate,
           }}
         >
           {entry.rank.toLocaleString()}

@@ -400,7 +400,7 @@ export function PoolsClient({ user, pools, stats }: PoolsClientProps) {
             </button>
             <button
               onClick={() => setShowCreateModal(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-white bg-primary-600 rounded-control hover:bg-primary-700 transition-colors shadow-sm"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-on-primary bg-primary-fill rounded-control hover:bg-primary-fill-pressed transition-colors shadow-sm"
             >
               <Icon name="plus" size={16} weight="semibold" />
               Create

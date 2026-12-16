@@ -2,6 +2,7 @@ import { Text as RNText, View } from 'react-native';
 import Svg, { Circle, G } from 'react-native-svg';
 
 import { Icon } from './Icon';
+import { clubOnSurface } from '@/lib/design/clubColors';
 import { useTheme } from '@/theme';
 
 /**
@@ -45,6 +46,14 @@ export function ProgressRing({
 }) {
   const theme = useTheme();
 
+  // ⚠ THE ARC IS LIFTED TO 3:1 ON THE CARD, KEEPING ITS HUE (colour fixes, 2026-12-16). The
+  // competition colours were picked for the light card; on the dark one the Premier League's
+  // #3D195B, Ligue 1's near-black and the Champions League's navy all measured about 1.1:1 —
+  // the arc was there and could not be seen. A colour that already clears 3:1 comes back
+  // unchanged, so every light ring but the World Cup's gold is exactly as it was. The website's
+  // ring does the same through `lib/design/colourOnSurface.ts`, held to this by a test.
+  const ring = clubOnSurface(accent, theme.colors.surface, 3);
+
   const radius = (size - stroke) / 2;
   const circumference = 2 * Math.PI * radius;
 
@@ -79,7 +88,7 @@ export function ProgressRing({
               cx={size / 2}
               cy={size / 2}
               r={radius}
-              stroke={accent}
+              stroke={ring}
               strokeWidth={stroke}
               fill="none"
               strokeLinecap="round"
@@ -94,7 +103,7 @@ export function ProgressRing({
       {isComplete ? (
         // `tint`, not `color` — the latter takes a theme token name and the
         // accent here is a competition's raw hex.
-        <Icon name="checkmark" size={Math.round(size * 0.5)} tint={accent} />
+        <Icon name="checkmark" size={Math.round(size * 0.5)} tint={ring} />
       ) : label ? (
         <RNText
           style={{

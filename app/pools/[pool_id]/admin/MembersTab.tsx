@@ -860,7 +860,7 @@ export function MembersTab({
               <button
                 onClick={() => handleRemove(modal.member)}
                 disabled={!removeConfirmed || loading}
-                className="px-4 py-2 text-sm rounded-control font-semibold bg-danger-600 text-white hover:bg-danger-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
+                className="px-4 py-2 text-sm rounded-control font-semibold bg-danger-fill text-on-danger hover:bg-danger-fill-pressed transition disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {loading ? 'Removing...' : 'Remove Member'}
               </button>
@@ -1102,7 +1102,7 @@ function ViewPredictionsModal({
                   onClick={() => setSelectedEntryId(entry.entry_id)}
                   className={`px-3 py-1.5 rounded-pill text-xs font-medium whitespace-nowrap transition ${
                     selectedEntryId === entry.entry_id
-                      ? 'bg-primary-600 text-white'
+                      ? 'bg-primary-fill text-on-primary'
                       : 'bg-mist text-muted hover:bg-silver'
                   }`}
                 >
@@ -1370,7 +1370,7 @@ function ViewBracketPickerPredictionsModal({
                   onClick={() => setSelectedEntryId(entry.entry_id)}
                   className={`px-3 py-1.5 rounded-pill text-xs font-medium whitespace-nowrap transition ${
                     selectedEntryId === entry.entry_id
-                      ? 'bg-primary-600 text-white'
+                      ? 'bg-primary-fill text-on-primary'
                       : 'bg-mist text-muted hover:bg-silver'
                   }`}
                 >
@@ -1743,7 +1743,7 @@ function AdjustPointsModal({
                   onClick={() => setSelectedEntryId(entry.entry_id)}
                   className={`px-3 py-1.5 rounded-pill text-xs font-medium whitespace-nowrap transition ${
                     selectedEntryId === entry.entry_id
-                      ? 'bg-primary-600 text-white'
+                      ? 'bg-primary-fill text-on-primary'
                       : 'bg-mist text-muted hover:bg-silver'
                   }`}
                 >
@@ -1923,7 +1923,7 @@ function DeleteEntryModal({
                     <button
                       onClick={() => onDelete(entry)}
                       disabled={loading}
-                      className="px-2.5 py-1.5 text-xs rounded-control font-semibold bg-danger-600 text-white hover:bg-danger-700 transition disabled:opacity-50"
+                      className="px-2.5 py-1.5 text-xs rounded-control font-semibold bg-danger-fill text-on-danger hover:bg-danger-fill-pressed transition disabled:opacity-50"
                     >
                       {loading ? 'Deleting…' : 'Confirm'}
                     </button>

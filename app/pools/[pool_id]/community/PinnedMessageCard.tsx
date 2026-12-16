@@ -113,7 +113,7 @@ export function PinnedMessageCard({
           {pinned.cta_type === 'share_bold_call' && (
             <button
               onClick={onShareBoldCall}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-white bg-primary-600 hover:bg-primary-700 active:scale-[0.98] rounded-chip px-3 py-1.5 transition-all"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-on-primary bg-primary-fill hover:bg-primary-fill-pressed active:scale-[0.98] rounded-chip px-3 py-1.5 transition-all"
             >
               <Icon name="ellipsis" size={14} />
               Share My Bold Call

@@ -58,12 +58,16 @@ export function LevelPill({ level, levelName }: { level: number; levelName: stri
   const theme = useTheme();
   let bg = theme.colors.mist;
   let fg = theme.colors.slate;
+  // Levels 10 and 8–9 were the two pills below the text bar (colour fixes, 2026-12-16): white on
+  // gold measured 1.63:1, and amber on its own 15% tint 1.91 in light. Gold takes dark text (11.7);
+  // amber takes its text shade on a lighter 10% tint (4.65 — on 15% it was 4.47). The website's
+  // pill, LeaderboardTab's getLevelPillClasses, says the same.
   if (level === 10) {
     bg = theme.colors.accent;
-    fg = '#FFFFFF';
+    fg = theme.colors.onAccent;
   } else if (level >= 8) {
-    bg = withOpacity(theme.colors.amber, 0.15);
-    fg = theme.colors.amber;
+    bg = withOpacity(theme.colors.amber, 0.1);
+    fg = theme.colors.amberText;
   } else if (level >= 6) {
     bg = withOpacity(theme.colors.primary, 0.12);
     fg = theme.colors.primary;
@@ -216,21 +220,21 @@ export function MovementPill({
               paddingHorizontal: 5,
               paddingVertical: 2,
               borderRadius: 999,
-              backgroundColor: up ? theme.colors.green : theme.colors.red,
+              backgroundColor: up ? theme.colors.successFill : theme.colors.dangerFill,
             }
           : {}),
       }}
     >
       <Icon
         name={up ? 'arrowtriangle.up.fill' : 'arrowtriangle.down.fill'}
-        color={floating ? 'ink' : up ? 'green' : 'red'}
+        color={floating ? (up ? 'onSuccess' : 'onDanger') : up ? 'green' : 'red'}
         size={floating ? 7 : 8}
       />
       <RNText
         style={{
           fontFamily: fontFamilies.bold,
           fontSize: floating ? 8 : 9,
-          color: floating ? '#FFFFFF' : up ? theme.colors.green : theme.colors.red,
+          color: floating ? (up ? theme.colors.onSuccess : theme.colors.onDanger) : up ? theme.colors.green : theme.colors.red,
         }}
       >
         {Math.abs(delta)}

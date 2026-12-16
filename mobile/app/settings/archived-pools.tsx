@@ -120,11 +120,11 @@ function ArchivedPoolCard({
             paddingHorizontal: theme.spacing.md,
             paddingVertical: theme.spacing.sm,
             borderRadius: theme.radii.md,
-            backgroundColor: theme.colors.primary,
+            backgroundColor: theme.colors.primaryFill,
             opacity: restoring ? 0.45 : pressed ? 0.7 : 1,
           })}
         >
-          <Text variant="caption" style={{ color: '#fff', fontFamily: fontFamilies.semibold }}>
+          <Text variant="caption" style={{ color: theme.colors.onPrimary, fontFamily: fontFamilies.semibold }}>
             {restoring ? 'Restoring…' : 'Restore'}
           </Text>
         </Pressable>

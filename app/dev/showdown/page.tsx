@@ -339,7 +339,7 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
     <button
       onClick={onClick}
       className={`rounded-chip px-3.5 py-2 text-sm font-bold transition ${
-        on ? 'bg-primary-600 text-white' : 'bg-mist text-ink hover:bg-silver'
+        on ? 'bg-primary-fill text-on-primary' : 'bg-mist text-ink hover:bg-silver'
       }`}
     >
       {children}

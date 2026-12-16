@@ -140,7 +140,7 @@ function EntryCountPicker({ value, onChange }: { value: number; onChange: (v: nu
             onClick={() => onChange(n)}
             aria-pressed={active}
             className={`flex-1 py-2.5 t-num text-[13px] transition-colors ${
-              active ? 'bg-primary-600 text-white' : 'bg-mist text-ink hover:bg-silver'
+              active ? 'bg-primary-fill text-on-primary' : 'bg-mist text-ink hover:bg-silver'
             }`}
           >
             {n}

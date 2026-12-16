@@ -5,6 +5,11 @@
 // ⚠ `singleDecision` IS NOT `total === 1`: Table and Last Man Standing are one decision a season,
 // and the server says which it is. A single decision shows no count, only empty or done.
 
+import type { CSSProperties } from 'react'
+
+import { colourOnSurface } from '@/lib/design/colourOnSurface'
+import { palette } from '@/lib/design/tokens'
+
 import { Icon } from './Icon'
 
 export function ProgressRing({
@@ -28,8 +33,18 @@ export function ProgressRing({
   const isComplete = total > 0 && completed >= total
   const pct = total > 0 ? Math.min(1, Math.max(0, completed / total)) : 0
   const label = !isComplete && !singleDecision && completed > 0 ? String(completed) : null
+  // ⚠ THE ARC IS LIFTED TO 3:1 ON THE CARD, KEEPING ITS HUE, as the app's ring is (colour fixes,
+  // 2026-12-16). On the dark card the Premier League, Ligue 1 and Champions League colours measured
+  // about 1.1:1. The theme is a class on <html>, not something this component knows, so both answers
+  // are worked out here and CSS picks one.
+  const ringStyle = {
+    width: size,
+    height: size,
+    '--ring-light': colourOnSurface(accent, palette.surface.light, 3),
+    '--ring-dark': colourOnSurface(accent, palette.surface.dark, 3),
+  } as CSSProperties
   return (
-    <span className="relative inline-flex items-center justify-center" style={{ width: size, height: size }}>
+    <span className="relative inline-flex items-center justify-center" style={ringStyle}>
       <svg width={size} height={size} className="absolute inset-0" aria-hidden="true">
         <circle cx={size / 2} cy={size / 2} r={radius} className="stroke-mist" strokeWidth={stroke} fill="none" />
         {pct > 0 && (
@@ -37,7 +52,7 @@ export function ProgressRing({
             cx={size / 2}
             cy={size / 2}
             r={radius}
-            stroke={accent}
+            className="[stroke:var(--ring-light)] dark:[stroke:var(--ring-dark)]"
             strokeWidth={stroke}
             fill="none"
             strokeLinecap="round"
@@ -48,7 +63,7 @@ export function ProgressRing({
         )}
       </svg>
       {isComplete ? (
-        <span style={{ color: accent }} className="relative inline-flex">
+        <span className="relative inline-flex text-[var(--ring-light)] dark:text-[var(--ring-dark)]">
           <Icon name="checkmark" size={Math.round(size * 0.5)} weight="bold" />
         </span>
       ) : label ? (

@@ -1514,7 +1514,7 @@ export function CommunityTab({
                   {showNewMessagesPill && (
                     <button
                       onClick={() => scrollToBottom()}
-                      className="pointer-events-auto inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-pill bg-primary-600 text-white text-xs font-medium shadow-lg shadow-primary-600/25 hover:bg-primary-700 active:scale-95 transition-all"
+                      className="pointer-events-auto inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-pill bg-primary-fill text-on-primary text-xs font-medium shadow-lg shadow-primary-600/25 hover:bg-primary-fill-pressed active:scale-95 transition-all"
                     >
                       ↓ {unseenCount > 0 ? `${unseenCount} new message${unseenCount !== 1 ? 's' : ''}` : 'New messages'}
                     </button>

@@ -143,11 +143,11 @@ export default function PredictionWizard() {
               paddingHorizontal: theme.spacing.xl,
               paddingVertical: theme.spacing.md,
               borderRadius: theme.radii.md,
-              backgroundColor: theme.colors.primary,
+              backgroundColor: theme.colors.primaryFill,
               opacity: pressed ? 0.85 : 1,
             })}
           >
-            <Text style={{ color: '#FFFFFF', fontFamily: fontFamilies.bold }}>Close</Text>
+            <Text style={{ color: theme.colors.onPrimary, fontFamily: fontFamilies.bold }}>Close</Text>
           </Pressable>
         </View>
       </SafeAreaView>

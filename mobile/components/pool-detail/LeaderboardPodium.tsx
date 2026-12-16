@@ -132,7 +132,7 @@ function PodiumColumn({
               paddingHorizontal: 5,
               paddingVertical: 2,
               borderRadius: 999,
-              backgroundColor: rankDelta > 0 ? theme.colors.green : theme.colors.red,
+              backgroundColor: rankDelta > 0 ? theme.colors.successFill : theme.colors.dangerFill,
             }}
           >
             <Icon
@@ -144,7 +144,7 @@ function PodiumColumn({
               style={{
                 fontFamily: fontFamilies.bold,
                 fontSize: 8,
-                color: '#FFFFFF',
+                color: rankDelta > 0 ? theme.colors.onSuccess : theme.colors.onDanger,
               }}
             >
               {Math.abs(rankDelta)}

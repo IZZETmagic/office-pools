@@ -153,12 +153,12 @@ function FilterButton({ activeCount, sortChanged, onPress }: PoolsFilterButtonSt
             borderRadius: 10,
             borderWidth: 2,
             borderColor: theme.colors.snow,
-            backgroundColor: theme.colors.primary,
+            backgroundColor: theme.colors.primaryFill,
             alignItems: 'center',
             justifyContent: 'center',
           }}
         >
-          <Text style={{ fontFamily: fontFamilies.black, fontSize: 10, lineHeight: 12, color: '#FFFFFF' }}>
+          <Text style={{ fontFamily: fontFamilies.black, fontSize: 10, lineHeight: 12, color: theme.colors.onPrimary }}>
             {activeCount}
           </Text>
         </View>

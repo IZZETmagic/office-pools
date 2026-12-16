@@ -142,7 +142,7 @@ export function PinMessageModal({
             <button
               type="submit"
               disabled={saving || !title.trim() || !description.trim()}
-              className="flex-1 text-sm font-semibold text-white bg-primary-600 hover:bg-primary-700 disabled:opacity-50 disabled:pointer-events-none rounded-control px-4 py-2.5 transition-all active:scale-[0.98]"
+              className="flex-1 text-sm font-semibold text-on-primary bg-primary-fill hover:bg-primary-fill-pressed disabled:opacity-50 disabled:pointer-events-none rounded-control px-4 py-2.5 transition-all active:scale-[0.98]"
             >
               {saving ? 'Saving...' : isEditing ? 'Update' : 'Pin Message'}
             </button>

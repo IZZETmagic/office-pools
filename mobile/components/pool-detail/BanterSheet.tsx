@@ -2547,7 +2547,7 @@ const BanterBubble = memo(function BanterBubble({
                 paddingVertical: theme.spacing.xxs,
               },
               right: {
-                backgroundColor: theme.colors.primary,
+                backgroundColor: theme.colors.primaryFill,
                 borderTopLeftRadius: theme.radii.sm,
                 borderTopRightRadius: theme.radii.sm,
                 borderBottomLeftRadius: theme.radii.sm,
@@ -2564,7 +2564,7 @@ const BanterBubble = memo(function BanterBubble({
                 lineHeight: 22,
               },
               right: {
-                color: '#FFFFFF',
+                color: theme.colors.onPrimary,
                 fontFamily: fontFamilies.medium,
                 fontSize: 16,
                 lineHeight: 22,

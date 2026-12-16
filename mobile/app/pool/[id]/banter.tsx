@@ -1113,7 +1113,7 @@ function MessageRow({
               ) : (
                 <View
                   style={{
-                    backgroundColor: isOwn ? theme.colors.primary : theme.colors.mist,
+                    backgroundColor: isOwn ? theme.colors.primaryFill : theme.colors.mist,
                     paddingHorizontal: 14,
                     paddingVertical: 8,
                     borderRadius: 16,
@@ -1126,7 +1126,7 @@ function MessageRow({
                       fontFamily: fontFamilies.regular,
                       fontSize: 15,
                       lineHeight: 20,
-                      color: isOwn ? '#FFFFFF' : theme.colors.ink,
+                      color: isOwn ? theme.colors.onPrimary : theme.colors.ink,
                     }}
                   >
                     {parseMentionSegments(message.content).map((seg, i) =>
@@ -1311,14 +1311,14 @@ function Composer({
             width: 32,
             height: 32,
             borderRadius: 16,
-            backgroundColor: disabled ? theme.colors.silver : theme.colors.primary,
+            backgroundColor: disabled ? theme.colors.silver : theme.colors.primaryFill,
             alignItems: 'center',
             justifyContent: 'center',
             marginBottom: 2,
             opacity: pressed && !disabled ? 0.85 : 1,
           })}
         >
-          <Icon name={sending ? 'ellipsis' : 'arrow.up'} size={14} tint="#FFFFFF" weight="bold" />
+          <Icon name={sending ? 'ellipsis' : 'arrow.up'} size={14} tint={theme.colors.onPrimary} weight="bold" />
         </Pressable>
       </View>
     </View>

@@ -288,7 +288,7 @@ function CascadeConfirmModal({
           <button
             type="button"
             onClick={onConfirm}
-            className="flex-1 px-4 py-2.5 rounded-xl bg-warning-600 text-white text-sm font-medium hover:bg-warning-700 transition"
+            className="flex-1 px-4 py-2.5 rounded-xl bg-warning-500 text-on-accent text-sm font-medium hover:bg-warning-600 transition"
           >
             Change &amp; Reset
           </button>

@@ -1616,7 +1616,7 @@ export default function DuelsTab({
               <button
                 type="button"
                 onClick={onGoToPicks}
-                className="w-full sm:w-auto shrink-0 rounded-pill bg-primary-600 text-white
+                className="w-full sm:w-auto shrink-0 rounded-pill bg-primary-fill text-on-primary
                            t-caption px-6 py-3 hover:bg-primary-700 active:bg-primary-800
                            transition-colors"
               >
@@ -1635,7 +1635,7 @@ export default function DuelsTab({
               <button
                 type="button"
                 onClick={onGoToPicks}
-                className="w-full sm:w-auto shrink-0 rounded-pill bg-primary-600 text-white
+                className="w-full sm:w-auto shrink-0 rounded-pill bg-primary-fill text-on-primary
                            t-caption px-6 py-3 hover:bg-primary-700 active:bg-primary-800
                            transition-colors"
               >

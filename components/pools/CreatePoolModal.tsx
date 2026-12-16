@@ -850,7 +850,7 @@ export function CreatePoolModal({ onClose, onSuccess }: CreatePoolModalProps) {
                   <span
                     className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
                       step.key === currentStep
-                        ? 'bg-primary-600 text-white'
+                        ? 'bg-primary-fill text-on-primary'
                         : idx < currentStepIndex
                           ? 'bg-neutral-200 text-neutral-700'
                           : 'bg-neutral-100 text-neutral-400'
@@ -1424,7 +1424,7 @@ export function CreatePoolModal({ onClose, onSuccess }: CreatePoolModalProps) {
                           aria-pressed={parseInt(maxEntries) === n}
                           className={`w-9 h-9 text-sm font-medium border -ml-px first:ml-0 first:rounded-l-xl last:rounded-r-xl transition ${
                             parseInt(maxEntries) === n
-                              ? 'bg-primary-500 text-white border-primary-500 z-10'
+                              ? 'bg-primary-fill text-on-primary border-primary-500 z-10'
                               : 'bg-surface text-neutral-700 border-neutral-200 hover:bg-neutral-100'
                           }`}
                         >

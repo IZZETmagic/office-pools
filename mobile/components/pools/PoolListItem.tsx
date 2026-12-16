@@ -246,7 +246,7 @@ export function PoolListItem({ pool, onPress }: PoolListItemProps) {
                     height: 20,
                     paddingHorizontal: 6,
                     borderRadius: 10,
-                    backgroundColor: theme.colors.red,
+                    backgroundColor: theme.colors.dangerFill,
                     alignItems: 'center',
                     justifyContent: 'center',
                   }}
@@ -255,7 +255,7 @@ export function PoolListItem({ pool, onPress }: PoolListItemProps) {
                     style={{
                       fontFamily: fontFamilies.bold,
                       fontSize: 11,
-                      color: '#FFFFFF',
+                      color: theme.colors.onDanger,
                       includeFontPadding: false,
                     }}
                   >
@@ -582,7 +582,8 @@ function Badge({ label, tone }: { label: string; tone: 'primary' | 'success' }) 
     tone === 'primary'
       ? withOpacity(theme.colors.primary, 0.12)
       : withOpacity(theme.colors.green, 0.14);
-  const fg = tone === 'primary' ? theme.colors.primary : theme.colors.green;
+  // `greenText`, not `green` (colour fixes, 2026-12-16): green on its own tint was 2.0:1 in light.
+  const fg = tone === 'primary' ? theme.colors.primary : theme.colors.greenText;
   return (
     <View
       style={{

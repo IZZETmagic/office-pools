@@ -662,7 +662,7 @@ export default function PredictionsFlow({
                 onClick={() => goToStage(idx)}
                 className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition ${
                   isCurrent
-                    ? 'bg-primary-600 text-white'
+                    ? 'bg-primary-fill text-on-primary'
                     : isComplete
                     ? 'bg-success-100 text-success-700 hover:bg-success-200'
                     : stagePredCount > 0
@@ -831,7 +831,7 @@ export default function PredictionsFlow({
 
       {/* Offline Banner */}
       {!isOnline && (
-        <div className="fixed top-0 left-0 right-0 z-50 bg-warning-500 text-white text-center py-2 px-4 text-sm font-medium shadow-md">
+        <div className="fixed top-0 left-0 right-0 z-50 bg-warning-500 text-on-accent text-center py-2 px-4 text-sm font-medium shadow-md">
           You&apos;re offline. Predictions will save when you reconnect.
         </div>
       )}

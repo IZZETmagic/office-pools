@@ -114,14 +114,14 @@ export function CrewNeedsCard({
                 paddingHorizontal: theme.spacing.md,
                 paddingVertical: 6,
                 borderRadius: theme.radii.pill,
-                backgroundColor: primary ? theme.colors.primary : theme.colors.mist,
+                backgroundColor: primary ? theme.colors.primaryFill : theme.colors.mist,
                 opacity: busy !== null && busy !== a.id ? 0.5 : pressed ? 0.85 : 1,
               })}
             >
               {busy === a.id ? (
-                <ActivityIndicator size="small" color={primary ? '#FFFFFF' : theme.colors.ink} />
+                <ActivityIndicator size="small" color={primary ? theme.colors.onPrimary : theme.colors.ink} />
               ) : (
-                <RNText style={{ fontFamily: fontFamilies.bold, fontSize: 12, color: primary ? '#FFFFFF' : theme.colors.ink }}>
+                <RNText style={{ fontFamily: fontFamilies.bold, fontSize: 12, color: primary ? theme.colors.onPrimary : theme.colors.ink }}>
                   {a.label}
                 </RNText>
               )}

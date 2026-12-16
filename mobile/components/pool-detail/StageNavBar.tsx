@@ -146,7 +146,7 @@ export function StageNavBar({
               gap: 6,
               paddingVertical: theme.spacing.md,
               borderRadius: theme.radii.md,
-              backgroundColor: theme.colors.primary,
+              backgroundColor: theme.colors.primaryFill,
               opacity: !canSubmit || submitting ? 0.5 : pressed ? 0.85 : 1,
               shadowColor: theme.colors.primary,
               shadowOpacity: canSubmit ? 0.3 : 0,
@@ -156,7 +156,7 @@ export function StageNavBar({
           >
             <Icon name="checkmark.circle.fill" color="ink" size={14} />
             <Text
-              style={{ fontFamily: fontFamilies.bold, fontSize: 14, color: '#FFFFFF' }}
+              style={{ fontFamily: fontFamilies.bold, fontSize: 14, color: theme.colors.onPrimary }}
             >
               {submitting ? 'Submitting…' : 'Submit'}
             </Text>
@@ -173,11 +173,11 @@ export function StageNavBar({
               gap: 6,
               paddingVertical: theme.spacing.md,
               borderRadius: theme.radii.md,
-              backgroundColor: theme.colors.primary,
+              backgroundColor: theme.colors.primaryFill,
               opacity: isLast || !canAdvance ? 0.4 : pressed ? 0.85 : 1,
             })}
           >
-            <Text style={{ fontFamily: fontFamilies.bold, fontSize: 14, color: '#FFFFFF' }}>
+            <Text style={{ fontFamily: fontFamilies.bold, fontSize: 14, color: theme.colors.onPrimary }}>
               Next
             </Text>
             <Icon name="chevron.right" color="ink" size={14} weight="semibold" />

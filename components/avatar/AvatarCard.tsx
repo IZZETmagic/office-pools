@@ -279,7 +279,7 @@ function Details({
               // On the ground: a near-white chip, so its label is pinned dark like the pencil.
               ? 'inline-flex self-start items-center gap-2 px-4 py-2 rounded-control bg-white/90 hover:bg-white text-[13px] font-semibold transition-colors'
               // On the page: the house primary, which already handles both themes.
-              : 'inline-flex self-start items-center gap-2 px-4 py-2 rounded-control bg-primary-600 text-white text-[13px] font-semibold transition-opacity hover:opacity-90'
+              : 'inline-flex self-start items-center gap-2 px-4 py-2 rounded-control bg-primary-fill text-on-primary text-[13px] font-semibold transition-opacity hover:opacity-90'
           }
           style={ink ? { color: GROUND_INK_DARK } : undefined}
         >

@@ -34,7 +34,7 @@ export default function NotATesterPage() {
         <div className="space-y-3">
           <a
             href="https://sportpool.io"
-            className="block px-8 py-2 bg-primary-600 text-white rounded-xl hover:bg-primary-700 transition font-semibold"
+            className="block px-8 py-2 bg-primary-fill text-on-primary rounded-xl hover:bg-primary-fill-pressed transition font-semibold"
           >
             Go to SportPool
           </a>

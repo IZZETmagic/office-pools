@@ -72,7 +72,7 @@ export function QuickActions({
         aria-haspopup="menu"
         aria-label="Quick actions"
         className={`inline-flex items-center justify-center w-9 h-9 rounded-pill transition-colors ${
-          open ? 'bg-primary-600 text-white' : 'bg-mist text-muted hover:text-ink'
+          open ? 'bg-primary-fill text-on-primary' : 'bg-mist text-muted hover:text-ink'
         }`}
       >
         <Icon name="plus" size={16} weight="bold" />

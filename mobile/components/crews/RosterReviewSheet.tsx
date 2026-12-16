@@ -160,13 +160,13 @@ export const RosterReviewSheet = forwardRef<
           style={({ pressed }) => ({
             height: 52,
             borderRadius: theme.radii.md,
-            backgroundColor: theme.colors.primary,
+            backgroundColor: theme.colors.primaryFill,
             alignItems: 'center',
             justifyContent: 'center',
             opacity: problem ? 0.5 : pressed ? 0.85 : 1,
           })}
         >
-          <RNText style={{ fontFamily: fontFamilies.bold, fontSize: 16, color: '#FFFFFF' }}>Done</RNText>
+          <RNText style={{ fontFamily: fontFamilies.bold, fontSize: 16, color: theme.colors.onPrimary }}>Done</RNText>
         </Pressable>
       </BottomSheetScrollView>
     </BottomSheet>

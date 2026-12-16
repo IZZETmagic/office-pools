@@ -188,16 +188,16 @@ export const AddPeopleSheet = forwardRef<
             style={({ pressed }) => ({
               paddingHorizontal: theme.spacing.lg,
               borderRadius: theme.radii.md,
-              backgroundColor: theme.colors.primary,
+              backgroundColor: theme.colors.primaryFill,
               alignItems: 'center',
               justifyContent: 'center',
               opacity: !query.trim() || searching ? 0.5 : pressed ? 0.85 : 1,
             })}
           >
             {searching ? (
-              <ActivityIndicator color="#FFFFFF" />
+              <ActivityIndicator color={theme.colors.onPrimary} />
             ) : (
-              <RNText style={{ fontFamily: fontFamilies.bold, fontSize: 14, color: '#FFFFFF' }}>
+              <RNText style={{ fontFamily: fontFamilies.bold, fontSize: 14, color: theme.colors.onPrimary }}>
                 {looksLikeEmail(query.trim()) ? 'Invite' : 'Find'}
               </RNText>
             )}
@@ -269,14 +269,14 @@ export const AddPeopleSheet = forwardRef<
                           paddingHorizontal: theme.spacing.md,
                           paddingVertical: 6,
                           borderRadius: theme.radii.pill,
-                          backgroundColor: theme.colors.primary,
+                          backgroundColor: theme.colors.primaryFill,
                           opacity: pressed ? 0.85 : 1,
                         })}
                       >
                         {st.kind === 'busy' ? (
-                          <ActivityIndicator size="small" color="#FFFFFF" />
+                          <ActivityIndicator size="small" color={theme.colors.onPrimary} />
                         ) : (
-                          <RNText style={{ fontFamily: fontFamilies.bold, fontSize: 12, color: '#FFFFFF' }}>Add</RNText>
+                          <RNText style={{ fontFamily: fontFamilies.bold, fontSize: 12, color: theme.colors.onPrimary }}>Add</RNText>
                         )}
                       </Pressable>
                     )}

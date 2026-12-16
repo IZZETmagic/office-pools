@@ -154,6 +154,22 @@
   --sp-amber-light:   #FFFBEB;
   --sp-amber-text:    #B45309;
 
+  /* Fills that carry text, and text on fills (colour fixes, 2026-12-16). The fills are
+     mode-invariant, so they are declared once here and html.dark inherits them. */
+  --sp-primary-fill:  #2B57D9;
+  --sp-on-primary:    #FFFFFF;
+  --sp-danger-fill:   #CE2F2F;
+  --sp-on-danger:     #FFFFFF;
+  --sp-success-fill:  #157038;
+  --sp-on-success:    #FFFFFF;
+  --sp-on-accent:     #0B0F1A;
+  --sp-green-text:    #157038;
+  /* Pressed/hover shades of the fills — web only (the app dims on press). White on each:
+     8.46, 7.21, 8.9. */
+  --sp-primary-fill-pressed: #2244AB;
+  --sp-danger-fill-pressed:  #A62525;
+  --sp-success-fill-pressed: #0F5A2C;
+
   /* Two values from the Form tab's ladders that are not palette entries — the
      L4–5 level band and the Very Rare badge rarity. Both are declared inline in
      mobile's FormTab (useLevelColor / useRarityColor); named here so the two
@@ -292,6 +308,7 @@ html.dark {
   --sp-amber:         #FBBF24;
   --sp-amber-light:   #2A2210;
   --sp-amber-text:    #FBBF24;
+  --sp-green-text:    #34D972;
   /* tier / streak / bronze are mode-invariant — inherited from :root */
 }
 
@@ -410,6 +427,20 @@ html.dark {
   --color-ink:      var(--sp-ink);
   --color-midnight: var(--sp-midnight);
   --color-gold:     var(--sp-accent);
+
+  /* Text on a coloured fill (colour fixes, 2026-12-16): bg-primary-fill + text-on-primary,
+     hover:bg-primary-fill-pressed. Never text-white on a raw blue, red, green or gold fill. */
+  --color-primary-fill:         var(--sp-primary-fill);
+  --color-primary-fill-pressed: var(--sp-primary-fill-pressed);
+  --color-on-primary:           var(--sp-on-primary);
+  --color-danger-fill:          var(--sp-danger-fill);
+  --color-danger-fill-pressed:  var(--sp-danger-fill-pressed);
+  --color-on-danger:            var(--sp-on-danger);
+  --color-success-fill:         var(--sp-success-fill);
+  --color-success-fill-pressed: var(--sp-success-fill-pressed);
+  --color-on-success:           var(--sp-on-success);
+  --color-on-accent:            var(--sp-on-accent);
+  --color-green-text:           var(--sp-green-text);
 
   --color-primary-light:  var(--sp-primary-light);
 
@@ -763,7 +794,7 @@ html.dark {
    opts out and renders light in either theme, so the sponsor's colours land on
    the background they were picked for.
 
-   Generated from the :root light block above, restricted to the 86 variables
+   Generated from the :root light block above, restricted to the 87 variables
    html.dark overrides. Regenerate rather than hand-edit if either block changes.
    --------------------------------------------------------------------------- */
 
@@ -855,6 +886,7 @@ html.dark .light-scope {
   --sp-amber: #F59E0B;
   --sp-amber-light: #FFFBEB;
   --sp-amber-text: #B45309;
+  --sp-green-text: #157038;
 
   color-scheme: light;
 
@@ -968,6 +1000,7 @@ html.dark .light-scope {
   --sp-amber:         #FBBF24;
   --sp-amber-light:   #2A2210;
   --sp-amber-text:    #FBBF24;
+  --sp-green-text:    #34D972;
 
   color-scheme: dark;
   /* Re-applied for the same reason .light-scope does: `color` was already

@@ -577,7 +577,7 @@ export default function ProgressivePredictionsFlow({
           if (state === 'completed') pillColor = 'bg-green-50 text-green-700 border-green-200'
 
           if (isSelected) {
-            pillColor = 'bg-primary-600 text-white border-primary-600'
+            pillColor = 'bg-primary-fill text-on-primary border-primary-fill'
           }
 
           return (

@@ -72,7 +72,7 @@ export function CrewNeedCard({
               onClick={() => onAction(item, a)}
               disabled={busy !== null}
               className={`min-w-16 h-8 px-3 rounded-pill text-xs font-bold transition-opacity disabled:cursor-default ${
-                primary ? 'bg-primary-600 text-white hover:bg-primary-700' : 'bg-mist text-ink hover:bg-silver'
+                primary ? 'bg-primary-fill text-on-primary hover:bg-primary-fill-pressed' : 'bg-mist text-ink hover:bg-silver'
               } ${busy !== null && busy !== key ? 'opacity-50' : ''}`}
             >
               {busy === key ? '…' : a.label}

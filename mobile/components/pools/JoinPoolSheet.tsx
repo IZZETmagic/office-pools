@@ -259,7 +259,7 @@ export const JoinPoolSheet = forwardRef<JoinPoolSheetHandle>(function JoinPoolSh
                 gap: theme.spacing.sm,
                 height: 52,
                 borderRadius: theme.radii.md,
-                backgroundColor: theme.colors.primary,
+                backgroundColor: theme.colors.primaryFill,
                 opacity: !canSubmit ? 0.5 : pressed ? 0.85 : 1,
               })}
             >
@@ -268,7 +268,7 @@ export const JoinPoolSheet = forwardRef<JoinPoolSheetHandle>(function JoinPoolSh
                   `filled` prop here — passing it would tell Lucide to fill
                   every path (circle AND inner plus) with the same white
                   tint, which collapses the plus into the filled disc. */}
-              <Icon name="plus.circle.fill" tint="#FFFFFF" size={20} weight="bold" />
+              <Icon name="plus.circle.fill" tint={theme.colors.onPrimary} size={20} weight="bold" />
               <Text
                 style={{
                   fontFamily: fontFamilies.bold,
@@ -444,7 +444,7 @@ function QRScanView({
             paddingVertical: 12,
             paddingHorizontal: theme.spacing.lg,
             borderRadius: theme.radii.md,
-            backgroundColor: theme.colors.primary,
+            backgroundColor: theme.colors.primaryFill,
             opacity: pressed ? 0.85 : 1,
           })}
         >
@@ -452,7 +452,7 @@ function QRScanView({
             style={{
               fontFamily: fontFamilies.bold,
               fontSize: 15,
-              color: '#FFFFFF',
+              color: theme.colors.onPrimary,
               letterSpacing: 0.2,
             }}
           >

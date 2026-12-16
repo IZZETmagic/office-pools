@@ -70,7 +70,7 @@ export function FAQAccordion() {
               </span>
               <span
                 className={`shrink-0 grid place-items-center w-7 h-7 rounded-pill transition-all duration-200 ${
-                  open ? 'bg-primary-600 text-white rotate-180' : 'bg-mist text-muted group-hover:bg-primary-600/10 group-hover:text-primary-600'
+                  open ? 'bg-primary-fill text-on-primary rotate-180' : 'bg-mist text-muted group-hover:bg-primary-600/10 group-hover:text-primary-600'
                 }`}
               >
                 <Icon name="chevron.down" size={14} weight="bold" />

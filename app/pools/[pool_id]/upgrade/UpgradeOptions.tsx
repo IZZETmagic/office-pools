@@ -110,7 +110,7 @@ export function UpgradeOptions({ poolId, offers }: UpgradeOptionsProps) {
               type="button"
               onClick={() => startCheckout(offer.tier)}
               disabled={pending !== null}
-              className="mt-5 rounded-control bg-primary-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-50"
+              className="mt-5 rounded-control bg-primary-fill px-4 py-2.5 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-fill-pressed disabled:cursor-not-allowed disabled:opacity-50"
             >
               {pending === offer.tier ? 'Starting checkout…' : `Upgrade to ${offer.name}`}
             </button>

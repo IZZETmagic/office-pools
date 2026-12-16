@@ -130,7 +130,7 @@ export default function JoinPoolModal() {
                     gap: theme.spacing.sm,
                     height: 52,
                     borderRadius: theme.radii.md,
-                    backgroundColor: theme.colors.primary,
+                    backgroundColor: theme.colors.primaryFill,
                     opacity: !poolCode.trim() ? 0.5 : pressed ? 0.85 : 1,
                   })}
                 >
@@ -139,7 +139,7 @@ export default function JoinPoolModal() {
                     style={{
                       fontFamily: fontFamilies.bold,
                       fontSize: 16,
-                      color: '#FFFFFF',
+                      color: theme.colors.onPrimary,
                       letterSpacing: 0.2,
                     }}
                   >

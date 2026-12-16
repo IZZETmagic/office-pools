@@ -432,13 +432,13 @@ function Out({
         paddingVertical: theme.spacing.md,
         borderRadius: theme.radii.md,
         alignItems: 'center',
-        backgroundColor: primary ? theme.colors.primary : theme.colors.mist,
+        backgroundColor: primary ? theme.colors.primaryFill : theme.colors.mist,
         opacity: pressed ? 0.7 : 1,
       })}
     >
       <Text
         variant="cardTitle"
-        style={{ color: primary ? '#FFFFFF' : theme.colors.ink }}
+        style={{ color: primary ? theme.colors.onPrimary : theme.colors.ink }}
       >
         {label}
       </Text>

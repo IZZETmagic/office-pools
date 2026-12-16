@@ -220,7 +220,7 @@ function StatusCard({ poolId, state }: { poolId: string; state: LmsState }) {
             gap: 6,
             paddingVertical: theme.spacing.sm + 2,
             borderRadius: theme.radii.md,
-            backgroundColor: openPick ? withOpacity(theme.colors.primary, 0.1) : theme.colors.primary,
+            backgroundColor: openPick ? withOpacity(theme.colors.primary, 0.1) : theme.colors.primaryFill,
             opacity: pressed ? 0.85 : 1,
           })}
         >
@@ -228,7 +228,7 @@ function StatusCard({ poolId, state }: { poolId: string; state: LmsState }) {
             style={{
               fontFamily: fontFamilies.bold,
               fontSize: 13,
-              color: openPick ? theme.colors.primary : '#FFFFFF',
+              color: openPick ? theme.colors.primary : theme.colors.onPrimary,
             }}
           >
             {openPick ? 'Change your club' : `Pick your club for MW${state.open_matchweek}`}

@@ -166,7 +166,7 @@ export function ReportsTab({ currentUserId }: { currentUserId: string }) {
             type="button"
             onClick={() => { if (v !== view) { setRows(null); setView(v) } }}
             className={`px-3 py-1.5 text-xs rounded-control font-semibold transition-colors ${
-              view === v ? 'bg-primary-600 text-white' : 'bg-silver text-ink hover:bg-muted/40'
+              view === v ? 'bg-primary-fill text-on-primary' : 'bg-silver text-ink hover:bg-muted/40'
             }`}
           >
             {v === 'open' ? 'Open' : 'Resolved'}

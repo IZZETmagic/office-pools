@@ -189,13 +189,13 @@ export const SaveCrewSheet = forwardRef<SaveCrewSheetHandle, { onSaved: () => vo
           style={({ pressed }) => ({
             height: 52,
             borderRadius: theme.radii.md,
-            backgroundColor: theme.colors.primary,
+            backgroundColor: theme.colors.primaryFill,
             alignItems: 'center',
             justifyContent: 'center',
             opacity: !canSave ? 0.5 : pressed ? 0.85 : 1,
           })}
         >
-          <Text style={{ fontFamily: fontFamilies.bold, fontSize: 16, color: '#FFFFFF' }}>
+          <Text style={{ fontFamily: fontFamilies.bold, fontSize: 16, color: theme.colors.onPrimary }}>
             {saving ? 'Saving…' : 'Save as a crew'}
           </Text>
         </Pressable>

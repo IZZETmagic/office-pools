@@ -1255,7 +1255,7 @@ function SettingsStep({
                     alignItems: 'center',
                     justifyContent: 'center',
                     borderRadius: theme.radii.sm,
-                    backgroundColor: selected ? theme.colors.primary : theme.colors.mist,
+                    backgroundColor: selected ? theme.colors.primaryFill : theme.colors.mist,
                     opacity: pressed ? 0.85 : 1,
                   })}
                 >
@@ -1263,7 +1263,7 @@ function SettingsStep({
                     style={{
                       fontFamily: Platform.OS === 'ios' ? 'Menlo-Bold' : 'monospace',
                       fontSize: 14,
-                      color: selected ? '#FFFFFF' : theme.colors.ink,
+                      color: selected ? theme.colors.onPrimary : theme.colors.ink,
                       fontWeight: selected ? '700' : '500',
                     }}
                   >

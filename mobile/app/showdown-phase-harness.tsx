@@ -378,10 +378,10 @@ export default function ShowdownPhaseHarness() {
                 paddingHorizontal: theme.spacing.md,
                 paddingVertical: theme.spacing.sm,
                 borderRadius: theme.radii.pill,
-                backgroundColor: idx === i ? theme.colors.primary : theme.colors.mist,
+                backgroundColor: idx === i ? theme.colors.primaryFill : theme.colors.mist,
               }}
             >
-              <Text variant="detail" style={{ color: idx === i ? '#FFFFFF' : theme.colors.slate }}>
+              <Text variant="detail" style={{ color: idx === i ? theme.colors.onPrimary : theme.colors.slate }}>
                 {x.n === '—' ? x.label : `${x.n} · ${x.label}`}
               </Text>
             </Pressable>
@@ -409,11 +409,11 @@ export default function ShowdownPhaseHarness() {
               paddingVertical: theme.spacing.md,
               borderRadius: theme.radii.md,
               alignItems: 'center',
-              backgroundColor: theme.colors.primary,
+              backgroundColor: theme.colors.primaryFill,
               opacity: pressed ? 0.7 : 1,
             })}
           >
-            <Text variant="cardTitle" style={{ color: '#FFFFFF' }}>
+            <Text variant="cardTitle" style={{ color: theme.colors.onPrimary }}>
               Show the recap
             </Text>
           </Pressable>
@@ -427,11 +427,11 @@ export default function ShowdownPhaseHarness() {
               paddingVertical: theme.spacing.md,
               borderRadius: theme.radii.md,
               alignItems: 'center',
-              backgroundColor: theme.colors.primary,
+              backgroundColor: theme.colors.primaryFill,
               opacity: pressed ? 0.7 : 1,
             })}
           >
-            <Text variant="cardTitle" style={{ color: '#FFFFFF' }}>
+            <Text variant="cardTitle" style={{ color: theme.colors.onPrimary }}>
               Watch the walkout
             </Text>
           </Pressable>

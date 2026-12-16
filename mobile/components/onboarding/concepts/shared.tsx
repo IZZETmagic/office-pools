@@ -724,14 +724,14 @@ export function DoneTick({ size = 28, colour }: { size?: number; colour?: string
           width: size,
           height: size,
           borderRadius: size / 2,
-          backgroundColor: colour ?? theme.colors.green,
+          backgroundColor: colour ?? theme.colors.successFill,
           alignItems: 'center',
           justifyContent: 'center',
         },
         style,
       ]}
     >
-      <RNText style={{ color: '#FFF', fontFamily: fontFamilies.black, fontSize: size * 0.55 }}>✓</RNText>
+      <RNText style={{ color: theme.colors.onSuccess, fontFamily: fontFamilies.black, fontSize: size * 0.55 }}>✓</RNText>
     </Animated.View>
   );
 }

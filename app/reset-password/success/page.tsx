@@ -21,7 +21,7 @@ export default function ResetSuccessPage() {
 
         <Link
           href="/login"
-          className="inline-block px-8 py-3 bg-primary-600 text-white rounded-xl hover:bg-primary-700 transition font-semibold"
+          className="inline-block px-8 py-3 bg-primary-fill text-on-primary rounded-xl hover:bg-primary-fill-pressed transition font-semibold"
         >
           Go to Login
         </Link>

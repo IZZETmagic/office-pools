@@ -55,12 +55,12 @@ export function BanterFab({ unreadCount, onPress }: Props) {
             width: 60,
             height: 60,
             borderRadius: 30,
-            backgroundColor: theme.colors.primary,
+            backgroundColor: theme.colors.primaryFill,
             alignItems: 'center',
             justifyContent: 'center',
             borderWidth: 1.5,
             borderColor: 'rgba(255,255,255,0.3)',
-            shadowColor: theme.colors.primary,
+            shadowColor: theme.colors.primaryFill,
             shadowOpacity: unreadCount > 0 ? 0.55 : 0.3,
             shadowRadius: unreadCount > 0 ? 18 : 12,
             shadowOffset: { width: 0, height: 6 },
@@ -76,7 +76,7 @@ export function BanterFab({ unreadCount, onPress }: Props) {
           <HugeiconsIcon
             icon={MessageMultiple01Icon}
             size={26}
-            color="#FFFFFF"
+            color={theme.colors.onPrimary}
             strokeWidth={2.5}
           />
         </Pressable>
@@ -91,7 +91,7 @@ export function BanterFab({ unreadCount, onPress }: Props) {
               height: 20,
               paddingHorizontal: 6,
               borderRadius: 10,
-              backgroundColor: theme.colors.red,
+              backgroundColor: theme.colors.dangerFill,
               alignItems: 'center',
               justifyContent: 'center',
               borderWidth: 1.5,
@@ -100,7 +100,7 @@ export function BanterFab({ unreadCount, onPress }: Props) {
           >
             <RNText
               style={{
-                color: '#FFFFFF',
+                color: theme.colors.onDanger,
                 fontFamily: fontFamilies.bold,
                 fontSize: 11,
                 lineHeight: 13,

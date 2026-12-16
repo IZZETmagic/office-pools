@@ -259,7 +259,7 @@ function Problem({ message, onRetry }: { message: string; onRetry: () => void })
       <Icon name="exclamationmark.triangle" size={40} className="text-silver" />
       <p className="text-lg font-bold text-ink">Couldn’t load your feed</p>
       <p className="max-w-sm text-sm text-muted">{message}</p>
-      <button type="button" onClick={onRetry} className="rounded-pill bg-primary-600 px-4 py-2 text-sm font-bold text-white hover:bg-primary-700">
+      <button type="button" onClick={onRetry} className="rounded-pill bg-primary-fill px-4 py-2 text-sm font-bold text-on-primary hover:bg-primary-fill-pressed">
         Try again
       </button>
     </div>

@@ -362,7 +362,7 @@ export function PickNeedCard({ item, href }: { item: NeedItem; href: string | nu
       ) : null}
       <div className="flex items-center justify-between">
         <span className="text-xs font-medium text-muted">{item.total > 1 ? `${item.made} of ${item.total} picked` : 'Not done yet'}</span>
-        <span className="rounded-pill bg-primary-600 px-3 py-1.5 text-xs font-bold text-white">{item.cta}</span>
+        <span className="rounded-pill bg-primary-fill px-3 py-1.5 text-xs font-bold text-on-primary">{item.cta}</span>
       </div>
     </Opens>
   )

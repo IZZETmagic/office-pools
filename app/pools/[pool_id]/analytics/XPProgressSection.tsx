@@ -1215,7 +1215,7 @@ function LevelRoadmapModal({ xpBreakdown, onClose }: { xpBreakdown: XPBreakdown;
                   {/* Check / number circle */}
                   <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0 ${
                     isReached
-                      ? 'bg-success-500 text-white'
+                      ? 'bg-success-fill text-on-success'
                       : 'bg-neutral-200 dark:bg-neutral-700 text-muted'
                   }`}>
                     {isReached ? (
