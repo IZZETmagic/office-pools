@@ -1,8 +1,39 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAuth } from '@/lib/auth'
+import { createAdminClient } from '@/lib/supabase/server'
 import { sendBatchEmails } from '@/lib/email/send'
 import { deadlineChangedTemplate } from '@/lib/email/templates'
 import { sendPushToUsers } from '@/lib/push/apns'
+
+// =============================================================
+// POST /api/notifications/deadline-changed — "the deadline moved", to every member
+// =============================================================
+// Called by the admin Settings screen after it saves a new `prediction_deadline` on a World
+// Cup–style pool (league pools never: Table mode announces from its own server route).
+//
+// ⚠ IT ANNOUNCES THE POOL'S STORED DEADLINE, ONCE PER VALUE (second full review, R1-03; fix 4 of
+// drafts/2026-12-15_four_orange_fixes_plan.md). Until 2026-12-15 it checked only that the caller
+// was the pool's admin, took the date from the request body, and could be repeated — so any admin
+// could email and push every member "Deadline Changed" again and again, with any date. Now:
+//   * the date announced is `pools.prediction_deadline`, read here; the body's date must agree
+//     with it (within a minute) or nothing is sent;
+//   * only a non-league, non-archived pool whose deadline is still ahead;
+//   * once per deadline: `pools.prediction_deadline_announced` (migration 215) records what
+//     members were last told, and the announcement is CLAIMED by a compare-and-set on it before
+//     anything is sent, so a repeat — or two calls at once — sends nothing.
+// A button press, sent in the same request, not through the outbox — the precedent
+// `notifyTableDeadlineMoved` sets.
+// =============================================================
+
+const AGREE_WITHIN_MS = 60_000
+
+type PoolRow = {
+  pool_name: string
+  league_season_id: string | null
+  archived_at: string | null
+  prediction_deadline: string | null
+  prediction_deadline_announced: string | null
+}
 
 export async function POST(request: NextRequest) {
   const auth = await requireAuth()
@@ -25,14 +56,41 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Admin access required' }, { status: 403 })
   }
 
-  // Get pool info
-  const { data: pool } = await supabase
+  const admin = createAdminClient()
+  const { data: poolData, error: poolErr } = await admin
     .from('pools')
-    .select('pool_name')
+    .select('pool_name, league_season_id, archived_at, prediction_deadline, prediction_deadline_announced')
     .eq('pool_id', pool_id)
-    .single()
-
+    .maybeSingle()
+  if (poolErr) return NextResponse.json({ error: 'Could not read the pool' }, { status: 500 })
+  const pool = poolData as PoolRow | null
   if (!pool) return NextResponse.json({ error: 'Pool not found' }, { status: 404 })
+
+  // ── Nothing is sent unless every one of these holds ──────────────────────────────────────
+  const refuse = (reason: string) => NextResponse.json({ sent: false, count: 0, reason }, { status: 409 })
+  if (pool.league_season_id) return refuse('league pools announce their own deadlines')
+  if (pool.archived_at) return refuse('the pool is archived')
+  const stored = pool.prediction_deadline
+  const storedMs = stored ? Date.parse(stored) : NaN
+  if (!stored || Number.isNaN(storedMs)) return refuse('the pool has no deadline')
+  if (storedMs <= Date.now()) return refuse('the deadline has passed')
+  const askedMs = Date.parse(String(new_deadline))
+  if (Number.isNaN(askedMs) || Math.abs(askedMs - storedMs) > AGREE_WITHIN_MS) {
+    return refuse('the date sent is not the pool’s deadline')
+  }
+  const announced = pool.prediction_deadline_announced
+  if (announced && Date.parse(announced) === storedMs) return refuse('members were already told about this deadline')
+
+  // ── Claim it: compare-and-set, so a repeat or a race sends nothing ───────────────────────
+  let claim = admin
+    .from('pools')
+    .update({ prediction_deadline_announced: stored })
+    .eq('pool_id', pool_id)
+    .eq('prediction_deadline', stored)
+  claim = announced === null ? claim.is('prediction_deadline_announced', null) : claim.eq('prediction_deadline_announced', announced)
+  const { data: claimed, error: claimErr } = await claim.select('pool_id')
+  if (claimErr) return NextResponse.json({ error: 'Could not record the announcement' }, { status: 500 })
+  if (!claimed || (claimed as unknown[]).length === 0) return refuse('members were already told about this deadline')
 
   // Get all pool members (excluding the admin who made the change)
   const { data: members } = await supabase
@@ -52,7 +110,7 @@ export async function POST(request: NextRequest) {
   // written for on the web side, and which the pool screen already avoids. An
   // email cannot run that, so naming the zone is the only honest option: the
   // screen said 16:00, this said 19:00, and neither admitted which was which.
-  const formattedDeadline = new Date(new_deadline).toLocaleString('en-US', {
+  const formattedDeadline = new Date(storedMs).toLocaleString('en-US', {
     weekday: 'long',
     month: 'long',
     day: 'numeric',
@@ -63,7 +121,7 @@ export async function POST(request: NextRequest) {
   })
 
   const emails = members.map((member) => {
-    const u = member.users as any
+    const u = member.users as unknown as { email: string; username: string | null; full_name: string | null }
     const { subject, html } = deadlineChangedTemplate({
       userName: u.full_name || u.username || 'there',
       poolName: pool.pool_name,
