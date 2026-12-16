@@ -209,8 +209,11 @@ export default async function DashboardPage() {
   //
   // ⭐ Each card carries `appCard`: the app's Pools-tab card, built here from the same data the app
   // is sent (design review Decision 22, "Match exactly"). `countFinishedPicks` is the app's read.
+  // `faceAvatars` since 2026-12-16: the phone Home row draws the app's Home card, faces and all —
+  // the same read the app makes (lib/pools/appCards.ts).
   const cardRows = await readPoolCards(supabase, createAdminClient(), activeMemberships, 'dashboard', {
     countFinishedPicks: true,
+    faceAvatars: true,
   })
   const appCards = toWebPoolCards(cardRows, activeMemberships.map((m) => m.pool_entries))
   const pools = cardRows.map((card, i) => ({ ...card, appCard: appCards[i] }))

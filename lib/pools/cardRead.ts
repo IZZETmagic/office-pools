@@ -110,7 +110,8 @@ type ScoreType = 'exact' | 'winner_gd' | 'winner' | 'miss'
 export type CardReadOptions = {
   /**
    * Each face's avatar config and colour. The app's card composes avatars on
-   * the phone; the website's draws initials, so it does not fetch them.
+   * the phone; so, since 2026-12-16, does the website's phone Home row (the
+   * app's Home card) — the dashboard asks for them too.
    */
   faceAvatars?: boolean
   /**
