@@ -120,18 +120,25 @@ const COLLAPSED_MARK = 28;
 /**
  * The slot the three-letter code sits in.
  *
- * ⚠⚠ FIXED, BECAUSE THE FOLDED CREST AIMS AT ITS EDGE. Measured at 23pt Nunito Black
- * with 0.8 tracking, the codes run from `LIL` at 38.2 to `WHU` at 57.3 —
- * nineteen points. If the crest's landing offset were computed from the text it
- * would sit further out for West Ham than for Liverpool, and the two sides of
- * one fixture would not mirror.
+ * ⚠⚠ FIXED, BECAUSE THE FOLDED CREST AIMS AT ITS EDGE. Measured from the
+ * Nunito Black font file at 23pt with 0.8 tracking, every code in
+ * `league_clubs.abbreviation` runs from `LIL` at 36.5 to `NEW` at 59.9 (then
+ * MON and WER 58.7, HAM 58.4); the widest a three-letter club code can
+ * plausibly be is `WHU` at 63.6. If the crest's landing offset were computed
+ * from the text it would sit further out for Newcastle than for Lille, and the
+ * two sides of one fixture would not mirror.
  *
- * ⚠⚠ AND IT IS A CEILING, NOT A PREFERENCE. This slot is 58 because the TYPE is
- * 23. When the code was 13pt the slot was 34, and raising the font without
- * raising this ellipsised every club to a single letter — "B…" against "A…" on
- * Ryan's screen. The two numbers move together or not at all.
+ * ⚠⚠ AND IT IS A CEILING, NOT A PREFERENCE. When the code was 13pt the slot was
+ * 34, and raising the font without raising this ellipsised every club to a
+ * single letter — "B…" against "A…" on Ryan's screen. The two numbers move
+ * together or not at all.
+ *
+ * ⚠⚠ IT WAS 58 UNTIL 2026-12-15, set from a measurement that came out ~6pt
+ * short, and "NEW" showed as "NE…" (and Werder as "W…") on both platforms.
+ * 66 holds WHU with 2.4 to spare. Measure the FONT FILE before changing it,
+ * not a screenshot.
  */
-const CODE_W = 58;
+const CODE_W = 66;
 
 /** Air between the code's slot and the folded crest beside it. */
 const CODE_CREST_GAP = 6;
@@ -160,14 +167,19 @@ const COLLAPSED_ROW = 44;
  *
  * ⚠⚠ THE SCORE'S WIDTH SETS IT. "1 - 0" in 23.1pt mono with its gaps is 81.5
  * across, so the scoreline reaches 41 either side of centre; the code's slot
- * reaches 29 back from its column centre. 80 leaves 10pt between them. It was
- * 62 when the code was 13pt — at that spread with a 58pt slot the code would
- * sit ON the score.
+ * reaches `CODE_W / 2` = 33 back from its column centre. 84 leaves 10pt between
+ * them. It was 62 when the code was 13pt — at that spread with a 58pt slot the
+ * code would sit ON the score.
  *
- * ⚠ THE FOLDED CREST SITS OUTBOARD, so the strip reaches 80 + 29 + 6 + 26 =
- * 141 from centre: 39pt clear of the edge on a 360pt phone.
+ * ⚠ IT MOVES WITH `CODE_W`, HALF FOR HALF: the slot grew 8 (58 → 66) and this
+ * grew 4 (80 → 84), so the slot's INNER edge stays at 51 from centre and only
+ * its outer edge moved. Grow one without the other and the code meets the
+ * score.
+ *
+ * ⚠ THE FOLDED CREST SITS OUTBOARD, so the strip reaches 84 + 33 + 6 + 26 =
+ * 149 from centre: 31pt clear of the edge on a 360pt phone.
  */
-const COLLAPSED_SPREAD = 80;
+const COLLAPSED_SPREAD = 84;
 
 /**
  * The centre column's width and the row's outer padding.
