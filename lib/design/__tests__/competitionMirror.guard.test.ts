@@ -120,9 +120,8 @@ describe('the mobile competition palette mirrors the web', () => {
     function setBody(src: string, decl: string): string[] {
       const m = src.match(new RegExp(`${decl}[^[]*\\[([^\\]]*)\\]`))
       if (!m) return []
-      // ⚠ COMMENTS OUT FIRST. An empty set is the expected state now, and the
-      // note explaining why lives inside the brackets — its commas parsed as
-      // members and the guard reported three imaginary competitions.
+      // ⚠ COMMENTS OUT FIRST. A note inside the brackets once parsed as members
+      // — its commas reported three imaginary competitions.
       return m[1]
         .replace(/\/\/[^\n]*/g, '')
         .split(',')
@@ -132,10 +131,10 @@ describe('the mobile competition palette mirrors the web', () => {
 
     const marked = setBody(webMark, 'const MARKED = new Set<number>')
     const svgOnWeb = new Set(setBody(webMark, 'const SVG_MARKS = new Set<number>'))
-    // ⚠ EMPTY IS THE EXPECTED STATE NOW. The league marks came out on
-    // 2026-09-19 (see competitionIdentity.test.ts), so an empty MARKED means
-    // "no marks", not "the file could not be parsed". This loop guards the
-    // mirror for any mark that ever comes back; today it runs zero times.
+    // The league marks came out on 2026-09-19 and came back on 2026-12-16
+    // (see competitionIdentity.test.ts), so an empty MARKED means the file
+    // could not be parsed again, as it did before September.
+    if (marked.length === 0) fail('could not read MARKED out of lib/design/competitionMark.ts')
 
     /** Comments out, whitespace collapsed — so formatting is not a mismatch. */
     const normalizeSvg = (s: string) =>

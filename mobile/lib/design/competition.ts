@@ -152,14 +152,18 @@ export function getCompetitionMonogram(
  * there is no raster to derive.
  */
 const MARK_PNG: Record<number, ImageSourcePropType> = {
-  // ⚠ DELIBERATELY EMPTY, AND THE API STAYS. The six league marks were the
-  // provider's logos, recoloured and bundled into both binaries — they came out
-  // on 2026-09-19. The functions below are kept because CompetitionHeader,
-  // CompetitionPickerSheet and LeagueTableSliceCard all still call them and all
-  // three already render a fallback when the mark is null, so emptying the data
-  // degrades those surfaces instead of breaking them. Delete the API once each
-  // of them has its own answer.
-}
+  // ⭐ RESTORED 2026-12-16 (Ryan: "exactly how it was before we removed them").
+  // They came out on 2026-09-19 under the IP review
+  // (drafts/2026-09-13_ip_exposure_audit.md §2: the provider's league logos,
+  // recoloured and bundled into both binaries); Ryan has chosen them back,
+  // knowing that — see Decision 18's note in SPORTPOOL_PROGRAMME.md.
+  [LEAGUE_ID.championsLeague]: require('@/assets/competitions/2.png'),
+  [LEAGUE_ID.premierLeague]: require('@/assets/competitions/39.png'),
+  [LEAGUE_ID.ligue1]: require('@/assets/competitions/61.png'),
+  [LEAGUE_ID.bundesliga]: require('@/assets/competitions/78.png'),
+  [LEAGUE_ID.serieA]: require('@/assets/competitions/135.png'),
+  [LEAGUE_ID.laLiga]: require('@/assets/competitions/140.png'),
+};
 
 /** The bundled PNG mark, or null for the World Cup and anything unbuilt. */
 export function getCompetitionMarkPng(

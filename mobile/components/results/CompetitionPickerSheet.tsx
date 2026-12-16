@@ -2,6 +2,7 @@ import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 're
 import {
   Animated,
   Easing,
+  Image,
   Modal,
   ScrollView,
   Text as RNText,
@@ -12,7 +13,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, SHEET_RADIUS, Pressable } from '@/components/ui';
-import { getCompetitionMonogram, getPoolStripe } from '@/lib/design/competition';
+import { getCompetitionMarkPng, getPoolStripe } from '@/lib/design/competition';
 import { fontFamilies, useTheme, withOpacity } from '@/theme';
 
 // =============================================================
@@ -217,7 +218,7 @@ function Row({
   divided: boolean;
 }) {
   const theme = useTheme();
-  const monogram = competitionId != null ? getCompetitionMonogram(competitionId) : null;
+  const mark = competitionId != null ? getCompetitionMarkPng(competitionId) : null;
   return (
     <View>
       {divided ? (
@@ -246,17 +247,15 @@ function Row({
               justifyContent: 'center',
             }}
           >
-            {monogram ? (
-              <RNText
-                style={{
-                  fontFamily: fontFamilies.black,
-                  fontSize: 12,
-                  letterSpacing: 0.2,
-                  color: '#FFFFFF',
-                }}
-              >
-                {monogram}
-              </RNText>
+            {/* The league's white mark (restored 2026-12-16, Ryan) — the same
+                file the pool card's rail draws. */}
+            {mark ? (
+              <Image
+                source={mark}
+                style={{ width: 17, height: 17 }}
+                resizeMode="contain"
+                fadeDuration={0}
+              />
             ) : null}
           </LinearGradient>
         ) : (

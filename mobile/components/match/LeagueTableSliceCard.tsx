@@ -1,6 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import { Text as RNText, View } from 'react-native';
+import { Image, Text as RNText, View } from 'react-native';
 
 import { ClubRow, HeaderRow } from '@/components/league/leagueTableRow';
 import { Icon, Pressable } from '@/components/ui';
@@ -9,7 +9,7 @@ import {
   clubIdFromCrestUrl,
   fixturePalette,
 } from '@/lib/design/clubColors';
-import { getCompetitionMonogram, getPoolStripe } from '@/lib/design/competition';
+import { getCompetitionMarkPng, getPoolStripe } from '@/lib/design/competition';
 import type { LeagueStandingRow } from '@/lib/useTournamentMatches';
 import { fontFamilies, useTheme } from '@/theme';
 
@@ -62,7 +62,7 @@ export function LeagueTableSliceCard({
   awayCrestUrl: string | null;
 }) {
   const theme = useTheme();
-  const monogram = getCompetitionMonogram(competitionId);
+  const mark = getCompetitionMarkPng(competitionId);
 
   // ⚠⚠ THE EXTRACT IS A FIXTURE, THE TABLE IS NOT (Ryan, 2026-09-20: "just for
   // the table extract... I do not want to change the actual table standings").
@@ -130,12 +130,13 @@ export function LeagueTableSliceCard({
         })}
       >
         {/*
-          ⚠ WHITE ON THE COMPETITION'S OWN GRADIENT, because on the card's white
-          surface the letters would be invisible. Same chip the competition
-          picker and the Results header draw — it held the league's logo until
-          2026-09-19 (drafts/2026-09-13_ip_exposure_audit.md §2).
+          ⚠ THE MARK IS A WHITE KNOCKOUT, so it needs the competition's own
+          gradient behind it — on the card's white surface it would be invisible.
+          Same chip the competition picker and the rail draw. (A two-letter
+          monogram stood in from 2026-09-19 to 2026-12-16, when Ryan chose the
+          marks back.)
         */}
-        {monogram && competitionId != null ? (
+        {mark && competitionId != null ? (
           <LinearGradient
             colors={getPoolStripe(competitionId)}
             start={{ x: 0, y: 0 }}
@@ -148,16 +149,12 @@ export function LeagueTableSliceCard({
               justifyContent: 'center',
             }}
           >
-            <RNText
-              style={{
-                fontFamily: fontFamilies.black,
-                fontSize: 12,
-                letterSpacing: 0.2,
-                color: '#FFFFFF',
-              }}
-            >
-              {monogram}
-            </RNText>
+            <Image
+              source={mark}
+              style={{ width: 17, height: 17 }}
+              resizeMode="contain"
+              fadeDuration={0}
+            />
           </LinearGradient>
         ) : null}
 

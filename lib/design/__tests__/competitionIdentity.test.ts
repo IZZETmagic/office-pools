@@ -1,23 +1,21 @@
 // =============================================================
-// A competition is a colour and a NAME — and no longer a mark
+// A competition is a colour, a mark and a name
 // =============================================================
-// This file used to check that every competition's logo was on disk. Those
-// logos were the provider's artwork, recoloured and committed; they were
-// removed on 2026-09-19 (drafts/2026-09-13_ip_exposure_audit.md §2) and the
-// rail says the competition's name instead.
+// The league marks came out on 2026-09-19 (drafts/2026-09-13_ip_exposure_audit.md
+// §2) and came BACK on 2026-12-16 — Ryan: "exactly how it was before we removed
+// them" (Decision 18's note in SPORTPOOL_PROGRAMME.md). This file checked that
+// they stayed gone; it now checks, as it did before September, that the mark
+// list and the files agree, on the web and in the app. Both ways of drifting
+// are silent:
 //
-// So the invariant flipped. What matters now is that the marks stay gone and
-// every themed competition has a name — because both ways of drifting are
-// silent:
+//   · an id listed with no file → a rail with nothing in it
+//   · a file with no id listed  → the mark is shipped and never shown
 //
-//   · a mark creeps back in      → we are shipping someone's logo again
-//   · a themed id with no name   → a 46px rail with nothing in it
-//
-// Neither throws and neither shows up in a build.
+// The names stay too: the Pools filter and the pool preview still say them.
 // =============================================================
 
 import { describe, it, expect } from 'vitest'
-import { existsSync, readdirSync } from 'fs'
+import { existsSync, readdirSync, readFileSync } from 'fs'
 import { join } from 'path'
 import {
   MARKED_COMPETITION_IDS,
@@ -25,41 +23,79 @@ import {
   hasCompetitionMark,
 } from '@/lib/design/competitionMark'
 import {
+  LEAGUE_ID,
   COMPETITION_COLOR,
   COMPETITION_NAME,
   getCompetitionName,
 } from '@/lib/design/competitionColor'
 
-describe('the league marks are gone, and stay gone', () => {
-  it('⚠ no competition has a mark', () => {
-    // If this fails, someone repopulated MARKED. The assets it pointed at are
-    // deleted and so is the script that derived them — read the audit before
-    // putting anything back.
-    expect(MARKED_COMPETITION_IDS).toEqual([])
+const MARK_DIR = join(process.cwd(), 'public', 'competitions')
+
+describe('every listed competition has its mark on disk', () => {
+  it.each(MARKED_COMPETITION_IDS)('league %i', (id) => {
+    const url = getCompetitionMark(id)
+    expect(url).toBeTruthy()
+    // The URL is served from public/, so it maps onto a path directly.
+    expect(existsSync(join(process.cwd(), 'public', url!.replace(/^\//, '')))).toBe(true)
   })
 
-  it('⚠ public/competitions holds no artwork', () => {
-    const dir = join(process.cwd(), 'public', 'competitions')
-    const onDisk = existsSync(dir)
-      ? readdirSync(dir).filter((f) => /\.(png|svg)$/.test(f))
-      : []
-    expect(onDisk).toEqual([])
+  it('serves every mark on disk', () => {
+    const onDisk = readdirSync(MARK_DIR)
+      .filter((f) => /\.(png|svg)$/.test(f))
+      .map((f) => Number(f.replace(/\.(png|svg)$/, '')))
+      .sort((a, b) => a - b)
+    expect(onDisk).toEqual([...MARKED_COMPETITION_IDS].sort((a, b) => a - b))
   })
 
-  it('the mark API is inert for every themed competition', () => {
-    // The functions survive because callers still reference them while each
-    // surface is given its own answer. They must answer "nothing", never throw.
-    for (const id of Object.keys(COMPETITION_COLOR).map(Number)) {
-      expect(getCompetitionMark(id)).toBeNull()
-      expect(hasCompetitionMark(id)).toBe(false)
+  it('the app bundles a mark for every league the web marks (the World Cup is drawn inline)', () => {
+    const src = readFileSync(join(process.cwd(), 'mobile', 'lib', 'design', 'competition.ts'), 'utf8')
+    for (const id of MARKED_COMPETITION_IDS) {
+      if (id === LEAGUE_ID.worldCup) continue
+      expect(src, `league ${id}`).toContain(`require('@/assets/competitions/${id}.png')`)
+      expect(existsSync(join(process.cwd(), 'mobile', 'assets', 'competitions', `${id}.png`))).toBe(true)
+    }
+  })
+})
+
+describe('the fallback', () => {
+  it('⚠ returns null rather than a broken URL for an unmarked competition', () => {
+    // Load-bearing: a league is a row rather than a deploy, so a competition can
+    // be created and picked in the wizard before anyone makes it a mark. The
+    // card checks for null and renders the original 5px bar instead.
+    expect(getCompetitionMark(9999)).toBeNull()
+    expect(getCompetitionMark(null)).toBeNull()
+    expect(getCompetitionMark(undefined)).toBeNull()
+    expect(hasCompetitionMark(9999)).toBe(false)
+  })
+
+  it('agrees with hasCompetitionMark', () => {
+    for (const id of [...MARKED_COMPETITION_IDS, 9999, 0, -1]) {
+      expect(hasCompetitionMark(id)).toBe(getCompetitionMark(id) !== null)
+    }
+  })
+})
+
+describe('marks and colours cover the same competitions', () => {
+  it('every competition with a colour has a mark', () => {
+    const themed = Object.keys(COMPETITION_COLOR).map(Number).sort((a, b) => a - b)
+    expect([...MARKED_COMPETITION_IDS].sort((a, b) => a - b)).toEqual(themed)
+  })
+
+  it('the World Cup mark is the SVG we drew, not a derived raster', () => {
+    expect(getCompetitionMark(LEAGUE_ID.worldCup)).toBe('/competitions/1.svg')
+  })
+
+  it('every other mark is a derived PNG', () => {
+    for (const id of MARKED_COMPETITION_IDS) {
+      if (id === LEAGUE_ID.worldCup) continue
+      expect(getCompetitionMark(id)).toBe(`/competitions/${id}.png`)
     }
   })
 })
 
 describe('every themed competition has a name', () => {
   it('names and colours cover the same competitions', () => {
-    // Keyed the same way on purpose — external_league_id — so a competition
-    // that is themed but unnamed would get a coloured rail with a hole in it.
+    // Keyed the same way on purpose — external_league_id.
     const themed = Object.keys(COMPETITION_COLOR).map(Number).sort((a, b) => a - b)
     const named = Object.keys(COMPETITION_NAME).map(Number).sort((a, b) => a - b)
     expect(named).toEqual(themed)
