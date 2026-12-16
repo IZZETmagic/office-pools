@@ -129,7 +129,11 @@ export const GK_DEPTH = 4;
  * man, and a shirt carries badges `MARK` wider than itself, so the ceiling is
  * about 61. The vertical checks all still pass at 60. See the row-width test.
  */
-export const CHIP = 56;
+// ⭐ 48 AGAIN (2026-12-16): the photo circle is back (Ryan), and 48 is its
+// size from before the shirt. Everything above about the shirt's number was
+// true of the 56pt `Jersey`; a circle carries a face, not a number, and the
+// number is printed beside the surname. Every limit below still passes.
+export const CHIP = 48;
 /** How far a badge hangs outside the shirt. */
 export const MARK = 17;
 

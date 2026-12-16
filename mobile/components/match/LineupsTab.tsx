@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from 'react';
+import { Image } from 'expo-image';
 import { Text as RNText, View } from 'react-native';
 
-import { Jersey } from '@/components/match/Jersey';
 import { MONO, MONO_BOLD } from '@/components/match/matchDisplay';
 import { PlayerBadges } from '@/components/match/PlayerBadges';
 import type { PlayerPick } from '@/components/match/PlayerStatSheet';
@@ -19,6 +19,7 @@ import {
   formatRating,
   indexByPlayerId,
   playerMarkers,
+  playerPhotoUrl,
   ratingScaleColor,
   statsClock,
   subMinute,
@@ -567,24 +568,60 @@ function Shirt({
   clock: number;
 }) {
   const rating = stat?.rating ?? null;
+  const photo = playerPhotoUrl(player.playerId);
   const marks = stat ? playerMarkers(stat, clock) : null;
 
   return (
     <View style={{ alignItems: 'center', gap: 3 }}>
-      {/* ⚠⚠ TWO VIEWS, AND THE SPLIT IS LOAD-BEARING. Every marker hangs
-          OUTSIDE the shirt on a negative offset, and while they were children
-          of the clipping view they were clipped away — the rating, the card,
-          the armband and the arrow all vanished silently the moment the
-          photograph landed. This anchor does not clip, and the markers are
-          siblings of the shirt rather than children of it. */}
+      {/* ⚠⚠ TWO VIEWS, AND THE SPLIT IS LOAD-BEARING. The circle must CLIP: the
+          photograph is a square and without `overflow: hidden` it renders as
+          one, corners and all. But every marker hangs OUTSIDE the circle on a
+          negative offset, and while they were children of the clipping view
+          they were clipped away — the rating, the card, the armband and the
+          arrow all vanished silently the moment the photograph landed. This
+          anchor does not clip, and the markers are siblings of the circle
+          rather than children of it. */}
       <View style={{ width: CHIP, height: CHIP, alignItems: 'center', justifyContent: 'center' }}>
-        {/* ⚠ THE SHIRT REPLACED A SQUAD PHOTOGRAPH — see `Jersey`. It also puts
-            the NUMBER back where it belongs: the number used to be drawn in
-            here purely as the photo's fallback, was covered on every player
-            who had one, and had to be moved out beside the surname to be seen
-            at all. It is inside the shirt again, so the row below is just the
-            name. */}
-        <Jersey colour={tint} number={player.number} position={player.pos} size={CHIP} />
+        {/* ⭐ THE PHOTO CIRCLE IS BACK (Ryan, 2026-12-16), exactly as it was until
+            2026-09-22, when a `Jersey` replaced it under the IP review §3. */}
+        <View
+          style={{
+            width: CHIP,
+            height: CHIP,
+            borderRadius: CHIP / 2,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: tint,
+            // A hairline of white, so a dark shirt still separates from the grass.
+            borderWidth: 1.5,
+            borderColor: 'rgba(255,255,255,0.85)',
+            overflow: 'hidden',
+          }}
+        >
+          {/* ⚠ THE FALLBACK IS DRAWN FIRST. `expo-image` renders nothing when a
+              source fails — the provider answers an unknown id with HTML — so
+              whatever sits underneath shows through, with no error handling and
+              no empty circle while it loads. */}
+          <RNText style={{ fontFamily: MONO_BOLD, fontSize: 15, color: 'rgba(255,255,255,0.9)' }}>
+            {player.pos ?? '\u00b7'}
+          </RNText>
+          {photo ? (
+            <Image
+              source={{ uri: photo }}
+              style={{ position: 'absolute', width: CHIP, height: CHIP }}
+              // `cover`, not `contain`: these are 150x150 head-and-shoulders
+              // cutouts, and letterboxing one inside a circle wastes the little
+              // room a face has.
+              contentFit="cover"
+              // Twenty-two load at once; the disk cache means that cost is paid
+              // on the first look at a fixture and never again.
+              cachePolicy="memory-disk"
+              transition={120}
+              // Decorative: the Pressable around it announces the player.
+              alt=""
+            />
+          ) : null}
+        </View>
 
         <PlayerBadges marks={marks} rating={rating} chip={CHIP} />
       </View>
@@ -657,9 +694,6 @@ function Shirt({
                 <RNText style={{ fontFamily: MONO_BOLD, fontSize: 8, color: '#111827' }}>C</RNText>
               </View>
             ) : null}
-            {/* ⚠ THE NUMBER IS NOT HERE ANY MORE — it went back inside the
-                shirt on 2026-09-19, where the photograph used to cover it.
-                Printing it twice was the cost of the photo, not a design. */}
             <SubMark marks={marks} minute={subbedAt} />
           </View>
         ) : null}
@@ -681,6 +715,22 @@ function Shirt({
             textShadowRadius: 3,
           }}
         >
+          {/* ⭐ THE NUMBER IS BACK BESIDE THE SURNAME (2026-12-16), as it was
+              until 2026-09-22: the photo covers the circle, so this is the only
+              place it can be read. Nested in the name's own text, so the two
+              stay one centred label and the markers still hang off its left. */}
+          {player.number !== null && player.number !== undefined ? (
+            <RNText
+              style={{
+                fontFamily: MONO_BOLD,
+                fontSize: 10,
+                color: 'rgba(255,255,255,0.72)',
+                fontVariant: ['tabular-nums'],
+              }}
+            >
+              {player.number}{' '}
+            </RNText>
+          ) : null}
           {surnameOf(player.name)}
         </RNText>
       </View>
