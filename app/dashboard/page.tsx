@@ -4,7 +4,7 @@ import { toWebPoolCards } from '@/lib/pools/webCardRead'
 import { readLeagueDashboardFixtures } from '@/lib/league/read'
 import { redirect } from 'next/navigation'
 import { headers } from 'next/headers'
-import { dayPartForHour, hourIn } from '@/lib/greeting'
+import { serverViewerClock } from '@/lib/viewerClock'
 import { DashboardClient } from './DashboardClient'
 
 /** The pool columns Home selects below, beyond what the card read needs. */
@@ -413,8 +413,9 @@ export default async function DashboardPage() {
     }
   }
 
-  // The greeting's word in the VISITOR's time zone, not the server's UTC — see lib/greeting.ts.
-  const greetingDayPart = dayPartForHour(hourIn(new Date(), (await headers()).get('x-vercel-ip-timezone')))
+  // Home's clock-dependent words (greeting, Activity day headings, "5m ago") render from this:
+  // now, in the VISITOR's time zone rather than the server's UTC — see lib/viewerClock.ts.
+  const viewerClock = serverViewerClock((await headers()).get('x-vercel-ip-timezone'))
 
   const activities = allActivities
     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
@@ -430,7 +431,7 @@ export default async function DashboardPage() {
       totalPools={totalPools}
       totalPoints={totalPoints}
       bestRank={bestRank}
-      greetingDayPart={greetingDayPart}
+      viewerClock={viewerClock}
     />
   )
 }

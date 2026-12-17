@@ -1,17 +1,11 @@
 /**
  * Home's "Good Morning / Afternoon / Evening" — the time of day in the VIEWER's time zone.
  *
- * Why this is not just `new Date().getHours()` in the render: Home is server-rendered, and the
- * server's clock is UTC. For most of the day the server's word and the browser's word differ
- * (11:30 in Bermuda is 15:30 UTC: "Morning" against "Afternoon"), React meets a different text
- * node on hydration, throws error #418 and throws the whole server-rendered page away to rebuild
- * it in the browser.
- *
- * So the server works the word out in the visitor's zone, from the time zone Vercel attaches to
- * every request (`x-vercel-ip-timezone`, from the IP address), and the browser starts from that
- * same word (`hooks/useDayPart.ts`). The two agree, and nothing is thrown away. Where the IP's
- * zone and the device's clock disagree (a VPN, a laptop abroad), the browser corrects the word
- * after hydration instead of failing it.
+ * Never `new Date().getHours()` in a render: Home is server-rendered on a UTC clock, and for most
+ * of the day the server's word and the browser's word differ (11:30 in Bermuda is 15:30 UTC:
+ * "Morning" against "Afternoon"), which failed hydration with React #418 until 17 Dec 2026.
+ * Home works the word out from its viewer clock (`lib/viewerClock.ts`): the server's moment and
+ * the visitor's zone while hydrating, the device's own clock after.
  */
 
 export type DayPart = 'Morning' | 'Afternoon' | 'Evening'

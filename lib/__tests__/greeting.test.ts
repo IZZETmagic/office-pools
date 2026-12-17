@@ -1,10 +1,5 @@
-import { readFileSync } from 'node:fs'
-import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { dayPartForHour, hourIn } from '@/lib/greeting'
-
-const root = path.resolve(__dirname, '../..')
-const read = (file: string) => readFileSync(path.join(root, file), 'utf8')
 
 describe('dayPartForHour', () => {
   it('keeps the thresholds Home has always used', () => {
@@ -40,17 +35,4 @@ describe('hourIn', () => {
   })
 })
 
-describe('Home greeting wiring', () => {
-  it('Home never reads the clock while rendering the greeting', () => {
-    const client = read('app/dashboard/DashboardClient.tsx')
-    expect(client).not.toMatch(/new Date\(\)\.getHours\(\)/)
-    expect(client).toMatch(/useDayPart\(greetingDayPart\)/)
-    expect(client).toMatch(/Good \{dayPart\}/)
-  })
-
-  it('the server works the word out in the visitor\'s zone', () => {
-    const page = read('app/dashboard/page.tsx')
-    expect(page).toMatch(/x-vercel-ip-timezone/)
-    expect(page).toMatch(/greetingDayPart=\{greetingDayPart\}/)
-  })
-})
+// Home's wiring (greeting, Activity list) is checked in viewerClock.test.ts.

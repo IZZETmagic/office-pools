@@ -14,8 +14,9 @@ import { getLiveClock } from '@/lib/matchStatus'
 import { LocalTime } from '@/components/LocalTime'
 import { useSlideIndicator } from '@/hooks/useSlideIndicator'
 import { useUnreadBanter } from '@/hooks/useUnreadBanter'
-import { useDayPart } from '@/hooks/useDayPart'
-import type { DayPart } from '@/lib/greeting'
+import { useViewerClock } from '@/hooks/useViewerClock'
+import { dayPartForHour, hourIn } from '@/lib/greeting'
+import { formatDayHeader, timeAgo, type ViewerClock } from '@/lib/viewerClock'
 import type { PredictionMode } from '@/lib/predictionMode'
 import type { ShowdownCardFacts, LmsCardFacts, TableCardFacts } from '@/lib/league/poolCards'
 import { shortClubName } from '@/lib/league/clubName'
@@ -149,8 +150,8 @@ type DashboardClientProps = {
   totalPools: number
   totalPoints: number
   bestRank: number | null
-  /** The greeting's time of day as the server rendered it, in the visitor's zone (`lib/greeting.ts`). */
-  greetingDayPart: DayPart
+  /** The moment and the visitor's zone the server rendered with (`lib/viewerClock.ts`). */
+  viewerClock: ViewerClock
 }
 
 // =====================
@@ -249,21 +250,6 @@ function formatStageShort(stage: string) {
   return map[stage] ?? stage
 }
 
-function timeAgo(dateStr: string) {
-  const now = new Date()
-  const then = new Date(dateStr)
-  const diffMs = now.getTime() - then.getTime()
-  const diffMins = Math.floor(diffMs / 60000)
-  const diffHours = Math.floor(diffMs / 3600000)
-  const diffDays = Math.floor(diffMs / 86400000)
-
-  if (diffMins < 1) return 'just now'
-  if (diffMins < 60) return `${diffMins}m ago`
-  if (diffHours < 24) return `${diffHours}h ago`
-  if (diffDays < 30) return `${diffDays}d ago`
-  return new Date(dateStr).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-}
-
 /**
  * The live clock for a card on this page — "67'", "45+2'", "90+8'", "HT", "ET
  * 105'", "PENS" — or null when the feed has not reported a minute yet, where the
@@ -285,18 +271,6 @@ function liveClock(match: LiveMatch): string | null {
     liveMinute: match.live_minute,
     liveAdded: match.live_added,
   })
-}
-
-function formatDayHeader(dateStr: string): string {
-  const date = new Date(dateStr)
-  const now = new Date()
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
-  const yesterday = new Date(today.getTime() - 86400000)
-  const activityDay = new Date(date.getFullYear(), date.getMonth(), date.getDate())
-
-  if (activityDay.getTime() === today.getTime()) return 'Today'
-  if (activityDay.getTime() === yesterday.getTime()) return 'Yesterday'
-  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 }
 
 // SF-Symbol names for each activity kind, resolved by components/ui/Icon. Keyed on
@@ -379,17 +353,19 @@ function ActivityList({
   activities,
   showAll,
   onToggle,
+  clock,
 }: {
   activities: ActivityItem[]
   showAll: boolean
   onToggle: () => void
+  clock: ViewerClock
 }) {
   const firstThree = activities.slice(0, 3)
   const rest = activities.slice(3)
   let dayCounter = ''
 
   function renderItem(activity: ActivityItem, idx: number, list: ActivityItem[], startIdx: number) {
-    const dayHeader = formatDayHeader(activity.date)
+    const dayHeader = formatDayHeader(activity.date, clock)
     const globalIdx = startIdx + idx
     const showHeader = dayHeader !== dayCounter
     dayCounter = dayHeader
@@ -414,7 +390,7 @@ function ActivityList({
               {activityDescription(activity, poolLink)}
             </p>
             <div className="flex items-center gap-2 mt-0.5">
-              <span className="text-xs text-muted">{timeAgo(activity.date)}</span>
+              <span className="text-xs text-muted">{timeAgo(activity.date, clock)}</span>
               {activity.type === 'joined' && !activity.hasPredictions && (
                 <Badge variant="yellow" className="!rounded">Needs predictions</Badge>
               )}
@@ -472,10 +448,13 @@ export function DashboardClient({
   totalPools,
   totalPoints,
   bestRank,
-  greetingDayPart,
+  viewerClock,
 }: DashboardClientProps) {
   const router = useRouter()
-  const dayPart = useDayPart(greetingDayPart)
+  // Every clock-dependent word on Home comes from this, never from `new Date()` in a render:
+  // the server's clock while hydrating, the device's after (lib/viewerClock.ts).
+  const clock = useViewerClock(viewerClock)
+  const dayPart = dayPartForHour(hourIn(new Date(clock.now), clock.timeZone))
 
   // Unread banter badges
   const poolIds = useMemo(() => pools.map(p => p.pool_id), [pools])
@@ -1027,6 +1006,7 @@ export function DashboardClient({
                 activities={activities}
                 showAll={showAllActivity}
                 onToggle={() => setShowAllActivity(!showAllActivity)}
+                clock={clock}
               />
             )}
           </div>
@@ -1044,6 +1024,7 @@ export function DashboardClient({
               activities={activities}
               showAll={showAllActivity}
               onToggle={() => setShowAllActivity(!showAllActivity)}
+              clock={clock}
             />
           )}
         </div>
