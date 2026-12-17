@@ -237,7 +237,7 @@ export default function SurvivorTab({
           // derived live — the two-state contract from migration 115.
           { round_id: round.round_id, entry_id: entryId, matchweek_number: currentMatchweek, club_id: clubId, result: null, fixture_id: null },
         ])
-        setMessage({ kind: 'ok', text: 'Locked in. You can change it until an hour before the first kick-off.' })
+        setMessage({ kind: 'ok', text: 'Saved. You can change it until an hour before the first kick-off.' })
       }
     } catch {
       setMessage({ kind: 'error', text: 'That did not save — check your connection and try again.' })

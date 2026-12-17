@@ -47,7 +47,7 @@ const LEAGUE_MODES = [
   {
     value: 'pickem' as const,
     label: 'Matchweek Pick\u2019em',
-    desc: () => 'Members predict each matchweek\u2019s fixtures. Picks lock at the first kick-off, and the next matchweek opens as that one closes.',
+    desc: () => 'Members predict each matchweek\u2019s fixtures. Picks lock an hour before the first kick-off, and the next matchweek opens as that one closes.',
     icon: 'stairs' as const,
   },
   {
@@ -896,7 +896,7 @@ export function CreatePoolModal({ onClose, onSuccess }: CreatePoolModalProps) {
               {/* STEP 1: Tournament */}
               {currentStep === 'tournament' && (
                 <div className="space-y-4">
-                  <p className="text-sm text-neutral-600">Choose the tournament for your prediction pool.</p>
+                  <p className="text-sm text-neutral-600">Choose the competition for your prediction pool.</p>
 
                   {tournamentsLoading ? (
                     <div className="flex items-center justify-center py-8">
@@ -1196,7 +1196,7 @@ export function CreatePoolModal({ onClose, onSuccess }: CreatePoolModalProps) {
                       type="text"
                       value={poolName}
                       onChange={(e) => setPoolName(e.target.value)}
-                      placeholder={selectedTournament ? `e.g. Office ${selectedTournament.name}` : 'e.g. Office World Cup 2026'}
+                      placeholder={selectedTournament ? `e.g. Office ${selectedTournament.name}` : 'e.g. Office Premier League'}
                     />
                   </FormField>
 

@@ -1,6 +1,6 @@
 // Pre-auth onboarding pager content. Screens 1 and 2 (Problem, Solution)
 // are stable — they sell what the app does at the highest level and aren't
-// expected to change often. Screen 3 (Three ways to play) is the volatile
+// expected to change often. Screen 3 (the ways to play) is the volatile
 // slot: as the product expands beyond a single tournament to multi-sport,
 // the cards and copy will swap entirely. Keep this file the single source
 // of truth so updating screen 3 is one edit.
@@ -11,16 +11,17 @@
 // the same file as changing copy — no string-to-icon map to keep in sync.
 
 import {
-  AnalyticsUpIcon,
   BubbleChatIcon,
   ChampionIcon,
   ChartBarLineIcon,
+  CheckListIcon,
   ClipboardIcon,
-  GitBranchIcon,
   HandHelpingIcon,
+  LeftToRightListNumberIcon,
   Medal01Icon,
   Note01Icon,
-  StarCircleIcon,
+  Shield01Icon,
+  Sword01Icon,
 } from '@hugeicons/core-free-icons';
 import type { IconSvgElement } from '@hugeicons/react-native';
 
@@ -97,33 +98,37 @@ export const SLIDES: OnboardingSlide[] = [
     ],
   },
   {
-    // SWAP TARGET — this slide is expected to be rewritten over the next
-    // 12 months as the product expands to multiple competitions. Today
-    // it pitches the three WC modes; once a second competition ships
-    // (likely EPL Showdown per SPORTPOOL_PROGRAMME §3a), this slot pivots to
-    // "All your tournaments in one place" with competition cards instead
-    // of mode cards. Keep the schema; rewrite the content.
+    // SWAP TARGET — the slot that changes as the product does. It pitched the
+    // World Cup's three tournament styles until 2026-12-16 (design system v2,
+    // step 1), long after the World Cup ended. It now names the four league
+    // games, in the words of their summaries in `lib/leagueModeInfo.ts`
+    // (turned to "you"). When a game is added or renamed, change it here too.
     key: 'modes',
     heroIcon: ClipboardIcon,
     accentColor: 'accent',
-    eyebrow: 'Three ways to play',
-    title: 'Pick *the mode* that fits your crew.',
-    body: 'World Cup 2026 ships with three tournament styles. More to come.',
+    eyebrow: 'Four ways to play',
+    title: 'Pick *the game* that fits your crew.',
+    body: 'Every game follows the real league season.',
     cards: [
       {
-        icon: GitBranchIcon,
-        title: 'Bracket',
-        body: 'Predict the entire knockout path from Round of 32 to the final.',
+        icon: CheckListIcon,
+        title: 'Pick’em',
+        body: 'Call the result of every fixture, one matchweek at a time.',
       },
       {
-        icon: AnalyticsUpIcon,
-        title: 'Progressive',
-        body: 'Picks evolve match by match as the tournament unfolds.',
+        icon: Sword01Icon,
+        title: 'Showdown',
+        body: 'Play the matchweek, then go head-to-head with one other member.',
       },
       {
-        icon: StarCircleIcon,
-        title: 'Full',
-        body: 'Predict every match, every group, every knockout — the full deal.',
+        icon: Shield01Icon,
+        title: 'Last Man Standing',
+        body: 'Back one club a matchweek to win. You can’t use the same club twice.',
+      },
+      {
+        icon: LeftToRightListNumberIcon,
+        title: 'Predict the Table',
+        body: 'Order every club in the division once, and live with it all season.',
       },
     ],
   },

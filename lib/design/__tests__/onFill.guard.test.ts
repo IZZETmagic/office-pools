@@ -26,15 +26,21 @@ const ROOT = new URL('../../../', import.meta.url).pathname
 
 const SKIP = new Set(['__tests__', 'node_modules', 'dev-harness'])
 
-/** Every .tsx under the given folders (relative to the repo root), tests and dev harnesses left out. */
-function files(dirs: string[]): string[] {
+/**
+ * Every .tsx (and .ts, where `withTs`) under the given folders, relative to the repo root; tests and
+ * dev harnesses left out. `.ts` counts on the website because class strings live in `lib/` too: the
+ * level ladder in `lib/design/levels.ts` kept white on gold after the first version of this test,
+ * which read only `app/` and `components/` .tsx files.
+ */
+function files(dirs: string[], withTs = false): string[] {
   const out: string[] = []
   const walk = (rel: string) => {
     for (const entry of readdirSync(ROOT + rel, { withFileTypes: true })) {
       if (SKIP.has(entry.name)) continue
       const next = join(rel, entry.name)
       if (entry.isDirectory()) walk(next)
-      else if (entry.name.endsWith('.tsx')) out.push(next)
+      else if (/\.test\.tsx?$/.test(entry.name)) continue
+      else if (entry.name.endsWith('.tsx') || (withTs && entry.name.endsWith('.ts'))) out.push(next)
     }
   }
   dirs.forEach(walk)
@@ -48,7 +54,7 @@ describe('website: no white text on a raw coloured fill', () => {
 
   it('every class string pairs a fill with its on-colour', () => {
     const offenders: string[] = []
-    for (const file of files(['app', 'components'])) {
+    for (const file of files(['app', 'components', 'lib'], true)) {
       const source = readFileSync(ROOT + file, 'utf8')
       for (const m of source.matchAll(pattern)) {
         const line = source.slice(0, m.index).split('\n').length

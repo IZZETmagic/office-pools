@@ -455,7 +455,7 @@ export function PoolsClient({ user, pools, stats }: PoolsClientProps) {
                       You haven&apos;t joined any pools yet
                     </p>
                     <p className="text-muted text-sm mb-5">
-                      Compete with friends by predicting match results in the World Cup.
+                      Join one from Discover, or start your own and invite your friends.
                     </p>
                     <div className="flex flex-col sm:flex-row justify-center items-center gap-3">
                       <Button onClick={() => setActiveTab('discover')} size="sm">

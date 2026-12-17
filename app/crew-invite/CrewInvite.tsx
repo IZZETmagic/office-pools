@@ -125,7 +125,7 @@ export function CrewInvite() {
       <Message
         title="No problem"
         body={`You won’t be added to ${declined.crewName}, and we won’t email you about it again.`}
-        action={declined.signedIn ? { label: 'Go to your dashboard', href: '/dashboard' } : undefined}
+        action={declined.signedIn ? { label: 'Go to Home', href: '/dashboard' } : undefined}
       />
     )
   }
@@ -157,12 +157,12 @@ export function CrewInvite() {
           <p className="text-sm text-muted">
             Already on SportPool?{' '}
             <Link href={LOG_IN_HREF} className="font-semibold text-primary-600 hover:underline">
-              Log in
+              Sign in
             </Link>
           </p>
         </div>
       ) : view.block ? (
-        <Message title={CLAIM_BLOCK_TEXT[view.block]} body="" action={{ label: 'Go to your dashboard', href: '/dashboard' }} bare />
+        <Message title={CLAIM_BLOCK_TEXT[view.block]} body="" action={{ label: 'Go to Home', href: '/dashboard' }} bare />
       ) : (
         <div className="flex flex-col gap-2">
           <Button onClick={() => void answer('join')} loading={busy === 'join'} disabled={busy !== null} fullWidth>

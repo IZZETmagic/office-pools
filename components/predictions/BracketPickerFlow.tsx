@@ -437,7 +437,7 @@ export default function BracketPickerFlow({
 
       if (res.status === 401) {
         setSaveStatus('error')
-        setError('Session expired. Please log in again.')
+        setError('Session expired. Please sign in again.')
         onSaveStatusChange?.('error')
         showToast('Session expired. Redirecting to login...', 'error', { duration: 3000 })
         setTimeout(() => { router.push('/login') }, 2000)

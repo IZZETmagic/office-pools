@@ -282,7 +282,7 @@ export default function ActivityScreen() {
   const subtitle =
     needsYou.length > 0
       ? `${needsYou.length} thing${needsYou.length === 1 ? '' : 's'} need${needsYou.length === 1 ? 's' : ''} you`
-      : "Don't miss a beat";
+      : 'From your pools and crews';
 
   return (
     <SafeAreaView
@@ -291,7 +291,7 @@ export default function ActivityScreen() {
     >
       <PoolsHeader
         titlePrefix="Your"
-        titleAccent="Feed"
+        titleAccent="Activity"
         subtitle={subtitle}
         onMenuPress={() => createJoinSheetRef.current?.open()}
       />

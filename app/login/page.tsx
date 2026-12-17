@@ -4,8 +4,8 @@ import { LoginForm } from './LoginForm'
 import { AuthLayout } from '@/components/ui/AuthLayout'
 
 export const metadata: Metadata = {
-  title: 'Log In',
-  description: 'Log in to your SportPool account to manage your prediction pools.',
+  title: 'Sign In',
+  description: 'Sign in to your SportPool account to manage your prediction pools.',
 }
 
 export default function LoginPage() {

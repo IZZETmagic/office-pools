@@ -202,7 +202,7 @@ export function poolCardAction(pool: PoolCardPool, now: number = Date.now()): Ca
   // same button with the same words — picking early is allowed — but not amber:
   // amber is the ask, and Ryan's rule is that the ask waits for the final
   // whistle. Neutral, like the Results pill above.
-  const pillClass = pool.picks_due ? 'bg-warning-500 text-white' : 'bg-silver text-ink'
+  const pillClass = pool.picks_due ? 'bg-warning-500 text-on-accent' : 'bg-silver text-ink'
 
   // Part-way through, and this is the state the old pill could not show at all:
   // a member three fixtures into ten read exactly the same as one who had not

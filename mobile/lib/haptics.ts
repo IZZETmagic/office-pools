@@ -228,7 +228,7 @@ const FEELS = {
   /**
    * A long press opened something — a reaction picker, a context menu.
    *
-   * ⚠ The weight is inherited, not invented: `app/pool/[id]/banter.tsx` used a
+   * ⚠ The weight is inherited, not invented: `app/pool/[id]/banter.tsx` (removed 2026-12-16) used a
    * Medium impact for the bubble long-press long before this file existed, and
    * the point of routing it through here is that `BanterSheet` — the same
    * gesture on the same message — feels identical.

@@ -969,7 +969,7 @@ function DetailsStep({
   const theme = useTheme();
   const placeholder = competition
     ? `e.g. Office ${withoutSeason(competition.name)}`
-    : 'e.g. Office World Cup';
+    : 'e.g. Office Premier League';
 
   return (
     <View style={{ gap: theme.spacing.lg }}>

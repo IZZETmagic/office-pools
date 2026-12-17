@@ -1,32 +1,28 @@
 'use client'
 
+import { Button } from '@/components/ui/Button'
+
+/**
+ * A page that threw. Drawn from the kit so it looks like the rest of SportPool in both themes
+ * (it used to be stock blue and grey, and sent people to "Dashboard", a name the menu dropped).
+ * The error itself is never shown: it means nothing to a member, and Next logs it.
+ */
 export default function Error({
-  error,
   reset,
 }: {
   error: Error & { digest?: string }
   reset: () => void
 }) {
   return (
-    <div className="min-h-[60vh] flex items-center justify-center p-4">
+    <div className="min-h-[60vh] flex items-center justify-center p-4 bg-surface-secondary">
       <div className="text-center max-w-md">
-        <h1 className="text-2xl font-bold text-neutral-900 mb-2">Something went wrong</h1>
-        <p className="text-neutral-600 mb-6">
-          An unexpected error occurred loading this page.
-        </p>
+        <h1 className="text-2xl font-black text-ink mb-2">Something went wrong</h1>
+        <p className="t-body text-muted mb-6">This page didn&apos;t load. Try again, or go back to Home.</p>
         <div className="flex gap-3 justify-center">
-          <button
-            onClick={reset}
-            className="px-4 py-2 bg-blue-600 text-white rounded-xl font-medium hover:bg-blue-700 transition"
-          >
-            Try again
-          </button>
-          <a
-            href="/dashboard"
-            className="px-4 py-2 bg-neutral-200 text-neutral-700 rounded-xl font-medium hover:bg-neutral-300 transition"
-          >
-            Go to Dashboard
-          </a>
+          <Button onClick={reset}>Try again</Button>
+          <Button href="/dashboard" variant="secondary">
+            Go to Home
+          </Button>
         </div>
       </div>
     </div>

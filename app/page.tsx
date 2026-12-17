@@ -83,7 +83,7 @@ export default function Home() {
               Sport<span className="text-primary-600">Pool</span>
             </Link>
             <div className="flex items-center gap-3">
-              <Button href="/login" variant="ghost" size="sm">Log In</Button>
+              <Button href="/login" variant="ghost" size="sm">Sign In</Button>
               <Button href="/signup" size="sm">Sign Up</Button>
             </div>
           </div>

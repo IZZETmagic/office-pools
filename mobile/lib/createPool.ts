@@ -318,7 +318,7 @@ export const LEAGUE_MODES: ModeOption<LeagueMode>[] = [
     label: 'Matchweek Pick’em',
     icon: 'stairs',
     desc: () =>
-      'Members predict each matchweek’s fixtures. Picks lock at the first kick-off, and the next matchweek opens as that one closes.',
+      'Members predict each matchweek’s fixtures. Picks lock an hour before the first kick-off, and the next matchweek opens as that one closes.',
   },
   {
     value: 'showdown',

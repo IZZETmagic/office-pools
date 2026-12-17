@@ -104,7 +104,7 @@ export function ActivityPage({ userId, isSuperAdmin }: { userId: string; isSuper
   const view = feedView({ loading, error, rows: items.length, needs: needs.length, nextBefore })
   const subtitle = needs.length > 0
     ? `${needs.length} thing${needs.length === 1 ? '' : 's'} need${needs.length === 1 ? 's' : ''} you`
-    : 'Don’t miss a beat'
+    : 'From your pools and crews'
 
   return (
     <div className="min-h-screen bg-surface-secondary">
@@ -113,7 +113,7 @@ export function ActivityPage({ userId, isSuperAdmin }: { userId: string; isSuper
       <main className="mx-auto max-w-2xl px-4 py-6 sm:px-6 sm:py-8">
         <header className="mb-4 flex flex-col gap-1">
           <h1 className="text-2xl font-black text-ink">
-            Your <span className="text-primary-600">Feed</span>
+            Your <span className="text-primary-600">Activity</span>
           </h1>
           <p className="text-sm font-medium text-muted">{subtitle}</p>
         </header>

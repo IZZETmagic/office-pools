@@ -129,7 +129,7 @@ function Content({
       // ⭐ Earned here more than almost anywhere: in Last Man Standing this one
       // tap IS the matchweek, and a club spent is spent for the whole season.
       hapticSuccess();
-      setMessage({ kind: 'ok', text: 'Saved. You can change it until the matchweek locks.' });
+      setMessage({ kind: 'ok', text: 'Saved. You can change it until an hour before the first kick-off.' });
       // ⚠ Refetch rather than patch the cache. The used-clubs rule and the wall
       // both derive from this response, and a local edit would have to reproduce
       // the server's reveal logic to keep them honest — which is how a screen

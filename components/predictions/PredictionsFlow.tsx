@@ -429,7 +429,7 @@ export default function PredictionsFlow({
         // Session expiry detection
         if (res.status === 401) {
           setSaveStatus('error')
-          setError('Session expired. Please log in again.')
+          setError('Session expired. Please sign in again.')
           showToast('Session expired. Redirecting to login...', 'error', { duration: 3000 })
           // Save to localStorage before redirect
           try {

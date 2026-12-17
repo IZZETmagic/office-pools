@@ -60,7 +60,8 @@ export function AppHeader({ breadcrumbs, badges, isSuperAdmin, sticky = true, ov
       return pathname === '/dashboard'
     }
     if (href === '/pools') {
-      return pathname === '/pools'
+      // A pool's own page counts as Pools: you got there from the Pools list.
+      return pathname === '/pools' || pathname.startsWith('/pools/')
     }
     if (href === '/admin/super') {
       return pathname.startsWith('/admin')
@@ -222,7 +223,7 @@ export function AppHeader({ breadcrumbs, badges, isSuperAdmin, sticky = true, ov
               type="submit"
               className="w-full flex items-center gap-3 px-3 py-3 rounded-control t-body font-semibold text-ink hover:bg-mist transition"
             >
-              <Icon name="doc.on.doc" size={20} />
+              <Icon name="rectangle.portrait.and.arrow.right" size={20} />
               Sign Out
             </button>
           </form>

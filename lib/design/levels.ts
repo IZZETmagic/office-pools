@@ -54,11 +54,14 @@ export function levelColorClass(level: number): string {
 
 /**
  * Tinted pill treatment for a level badge — the app's tint-at-low-alpha recipe,
- * with the top band filled solid as RN's LevelPill does at L10.
+ * with the top band filled solid, with dark text, as RN's LevelPill does at L10.
  */
 const BAND_PILL: Record<LevelBand, string> = {
-  legend: 'bg-accent-400 text-white',
-  expert: 'bg-warning-500/15 text-warning-700',
+  // Gold takes dark text and amber the paler tint, as the leaderboard's pills do (colour fixes,
+  // 2026-12-16): white on gold is 1.63:1, warning-700 on a 15% tint 4.47. The lower bands' text
+  // shades are design system v2 step 2.
+  legend: 'bg-accent-400 text-on-accent',
+  expert: 'bg-warning-500/10 text-warning-700',
   skilled: 'bg-primary-600/12 text-primary-700',
   rising: 'bg-[var(--sp-level-sky)]/15 text-[var(--sp-level-sky)]',
   starter: 'bg-success-600/12 text-success-700',

@@ -228,7 +228,7 @@ export function ForgotPasswordForm() {
       <p className="text-center text-muted mt-6">
         Remember your password?{' '}
         <Link href="/login" className="text-primary-600 hover:underline font-semibold">
-          Back to login
+          Back to sign in
         </Link>
       </p>
     </>

@@ -89,10 +89,6 @@ describe('app Banter offers no standings in Last Man Standing', () => {
     expect(SHEET).toMatch(/key === 'standings'\) \{\s+if \(!showsStandings\) return;/)
   })
 
-  it('the full-screen Banter drops the row and the empty + button', () => {
-    const PAGE = read('mobile', 'app', 'pool', '[id]', 'banter.tsx')
-    expect(PAGE).toMatch(/const quickActions: QuickAction\[\] = showsStandings/)
-    expect(PAGE).toMatch(/onQuickActions=\{quickActions\.length > 0 \? toggleQuickActions : undefined\}/)
-    expect(PAGE).toMatch(/if \(key === 'standings' && showsStandings\)/)
-  })
+  // The full-screen Banter (`mobile/app/pool/[id]/banter.tsx`) was removed on 2026-12-16 (design
+  // system v2, step 1): nothing opened it, and Banter is the sheet everywhere.
 })

@@ -2378,7 +2378,7 @@ const BanterBubble = memo(function BanterBubble({
   // x/y/w/position to render the un-blurred clone overlaid on the
   // BlurView.
   const handleLongPress = () => {
-    // ⭐ PARITY WITH THE FULL SCREEN. `app/pool/[id]/banter.tsx` has always
+    // ⭐ PARITY WITH THE FULL SCREEN (removed 2026-12-16). `app/pool/[id]/banter.tsx` always
     // buzzed here and this branch never did — the same gesture on the same
     // message, in the sheet instead of the screen, felt different. Both now go
     // through `hapticLongPress`, so the weight cannot drift apart again.

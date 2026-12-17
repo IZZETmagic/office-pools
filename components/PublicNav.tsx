@@ -19,12 +19,12 @@ export async function PublicNav() {
           <div className="flex items-center gap-3">
             {user ? (
               <Button href="/dashboard" size="sm">
-                Back to Dashboard
+                Back to Home
               </Button>
             ) : (
               <>
                 <Button href="/login" variant="outline" size="sm">
-                  Log In
+                  Sign In
                 </Button>
                 <Button href="/signup" size="sm">
                   Sign Up
