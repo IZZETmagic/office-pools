@@ -78,7 +78,7 @@ export default function RefundPolicyPage() {
               <div className="space-y-3 text-neutral-700 leading-relaxed">
                 <p>
                   This policy applies to payments made to SportPool for paid pool tiers &mdash; Pool Plus, Pool Max, and Pool Ultra &mdash; and to any other product we sell directly, as and when they go on sale. Prices and what each tier includes are on our{' '}
-                  <Link href="/pricing" className="text-primary-600 hover:underline">
+                  <Link href="/pricing" className="text-primary-text hover:underline">
                     Pricing page
                   </Link>
                   .
@@ -88,14 +88,14 @@ export default function RefundPolicyPage() {
                 </p>
                 <p>
                   <strong>Who you buy from.</strong> When paid tiers go on sale, purchases will be processed by{' '}
-                  <a href="https://www.paddle.com" target="_blank" rel="noopener noreferrer" className="text-primary-600 hover:underline">
+                  <a href="https://www.paddle.com" target="_blank" rel="noopener noreferrer" className="text-primary-text hover:underline">
                     Paddle
                   </a>
                   , which acts as the merchant of record. That means Paddle is the seller for the transaction, Paddle&apos;s name is what appears on your statement, and Paddle handles any sales tax or VAT due in your country. You deal with us for everything else &mdash; support, decisions about refunds, and your account.
                 </p>
                 <p>
                   This policy sits alongside our{' '}
-                  <Link href="/terms" className="text-primary-600 hover:underline">
+                  <Link href="/terms" className="text-primary-text hover:underline">
                     Terms of Service
                   </Link>
                   . Nothing here limits any refund or cancellation right you have under the consumer law of the country you live in &mdash; where that law gives you more than this policy does, the law wins.
@@ -251,11 +251,11 @@ export default function RefundPolicyPage() {
               <div className="space-y-3 text-neutral-700 leading-relaxed">
                 <p>
                   Email{' '}
-                  <a href="mailto:support@sportpool.io" className="text-primary-600 hover:underline font-medium">
+                  <a href="mailto:support@sportpool.io" className="text-primary-text hover:underline font-medium">
                     support@sportpool.io
                   </a>{' '}
                   or use our{' '}
-                  <Link href="/contact" className="text-primary-600 hover:underline">
+                  <Link href="/contact" className="text-primary-text hover:underline">
                     contact form
                   </Link>
                   . To help us find the payment quickly, include:
@@ -339,13 +339,13 @@ export default function RefundPolicyPage() {
                   Questions about a payment, a refund, or this policy:
                 </p>
                 <p>
-                  <a href="mailto:support@sportpool.io" className="text-primary-600 hover:underline font-medium">
+                  <a href="mailto:support@sportpool.io" className="text-primary-text hover:underline font-medium">
                     support@sportpool.io
                   </a>
                 </p>
                 <p>
                   Or use the{' '}
-                  <Link href="/contact" className="text-primary-600 hover:underline">
+                  <Link href="/contact" className="text-primary-text hover:underline">
                     contact form
                   </Link>
                   . A real person reads it.

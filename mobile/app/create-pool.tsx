@@ -1044,7 +1044,7 @@ function DetailsStep({
               <Text style={{ flex: 1, fontFamily: fontFamilies.semibold, fontSize: 13, color: seatProblem ? theme.colors.red : theme.colors.ink }}>
                 {seatProblem ?? seatLine}
               </Text>
-              <Text style={{ fontFamily: fontFamilies.bold, fontSize: 13, color: theme.colors.primary }}>Review</Text>
+              <Text style={{ fontFamily: fontFamilies.bold, fontSize: 13, color: theme.colors.primaryText }}>Review</Text>
             </Pressable>
           ) : null}
         </View>

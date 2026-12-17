@@ -2842,7 +2842,7 @@ function AnimatedReplyPreview({
             style={{
               fontFamily: fontFamilies.bold,
               fontSize: 13,
-              color: theme.colors.primary,
+              color: theme.colors.primaryText,
               marginBottom: 1,
             }}
           >

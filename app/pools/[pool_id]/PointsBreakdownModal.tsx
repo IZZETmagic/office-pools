@@ -574,7 +574,7 @@ export function PointsBreakdownModal({
             <SummaryCell
               label={predictionMode === 'bracket_picker' ? 'Picks' : 'Match'}
               value={matchPoints}
-              tone="text-primary-600"
+              tone="text-primary-text"
             />
             <SummaryDivider />
             <SummaryCell label="Bonus" value={bonusPoints} tone="text-warning-500" />
@@ -672,7 +672,7 @@ export function PointsBreakdownModal({
                             <span className="t-card-title text-ink">
                               {config.label}
                             </span>
-                            <span className="t-num t-num-extrabold text-sm text-primary-600 shrink-0 ml-auto">
+                            <span className="t-num t-num-extrabold text-sm text-primary-text shrink-0 ml-auto">
                               {formatNumber(subtotal)} pts
                             </span>
                           </div>
@@ -861,7 +861,7 @@ export function PointsBreakdownModal({
                             <span className="t-card-title text-ink">
                               {config.label}
                             </span>
-                            <span className="t-num t-num-extrabold text-sm text-primary-600 shrink-0 ml-auto">
+                            <span className="t-num t-num-extrabold text-sm text-primary-text shrink-0 ml-auto">
                               {formatNumber(subtotal)} pts
                             </span>
                           </div>
@@ -898,7 +898,7 @@ export function PointsBreakdownModal({
                   <div className="bg-surface rounded-card shadow-card dark:shadow-none dark:border dark:border-border-default overflow-hidden pb-2">
                     <div className="flex items-center gap-2 px-4 py-3">
                       <span className="t-card-title text-ink">Final Standings</span>
-                      <span className="t-num t-num-extrabold text-sm text-primary-600 shrink-0 ml-auto">{formatNumber(podiumSubtotal)} pts</span>
+                      <span className="t-num t-num-extrabold text-sm text-primary-text shrink-0 ml-auto">{formatNumber(podiumSubtotal)} pts</span>
                     </div>
                     <div>
                       {podiumRows.map((row) => (
@@ -1037,12 +1037,12 @@ export function PointsBreakdownModal({
           <div className="flex items-center gap-2">
             <span className="t-card-title text-ink">{label}</span>
             {isKnockout && (
-              <span className="rounded-pill bg-primary-light px-1.5 py-0.5 text-[10px] font-bold text-primary-600">
+              <span className="rounded-pill bg-primary-light px-1.5 py-0.5 text-[10px] font-bold text-primary-text">
                 {details[0].multiplier.toFixed(1)}x
               </span>
             )}
           </div>
-          <span className="t-num t-num-extrabold text-sm text-primary-600 ml-auto shrink-0">
+          <span className="t-num t-num-extrabold text-sm text-primary-text ml-auto shrink-0">
             {formatNumber(stats.total)} pts
           </span>
         </div>

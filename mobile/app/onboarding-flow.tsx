@@ -190,7 +190,7 @@ function Intro({ onNext }: { onNext: () => void }) {
     <>
       <View style={{ flex: 1, justifyContent: 'center', padding: theme.spacing.xl, gap: theme.spacing.xl }}>
         <View style={{ alignItems: 'center', gap: theme.spacing.sm }}>
-          <Text variant="caption" color="primary">Try it out</Text>
+          <Text variant="caption" color="primaryText">Try it out</Text>
           <Text variant="pageTitle" color="ink" align="center">Play a matchweek.</Text>
           <Text variant="body" color="slate" align="center">
             Ten real fixtures — the same screen you’ll use every week.
@@ -240,7 +240,7 @@ function PickStep({
     <>
       <ScrollView contentContainerStyle={{ padding: theme.spacing.lg, paddingBottom: theme.spacing.xl, gap: theme.spacing.md }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>
-          <Text variant="caption" color="primary" style={{ flex: 1 }}>
+          <Text variant="caption" color="primaryText" style={{ flex: 1 }}>
             Matchweek {PRACTICE_MATCHWEEK.matchweek} · {PRACTICE_MATCHWEEK.season}
           </Text>
           <View style={{ paddingHorizontal: theme.spacing.sm, paddingVertical: 2, borderRadius: theme.radii.pill, backgroundColor: withOpacity(theme.colors.slate, 0.14) }}>
@@ -435,7 +435,7 @@ function BoardStep({
   return (
     <>
       <ScrollView contentContainerStyle={{ padding: theme.spacing.lg, gap: theme.spacing.sm }}>
-        <Text variant="caption" color="primary">Matchweek {PRACTICE_MATCHWEEK.matchweek} · the practice board</Text>
+        <Text variant="caption" color="primaryText">Matchweek {PRACTICE_MATCHWEEK.matchweek} · the practice board</Text>
         <Text variant="sectionHeader" color="ink">
           You finished {['', '1st', '2nd', '3rd', '4th'][rank] ?? `${rank}th`}.
         </Text>
@@ -548,7 +548,7 @@ function TrialStep({ onNext }: { onNext: () => void }) {
     <>
       <ScrollView contentContainerStyle={{ padding: theme.spacing.xl, gap: theme.spacing.lg }}>
         <View style={{ gap: theme.spacing.sm }}>
-          <Text variant="caption" color="primary">The bonus features</Text>
+          <Text variant="caption" color="primaryText">The bonus features</Text>
           <Text variant="sectionHeader" color="ink">Free for five matchweeks.</Text>
           <Text variant="body" color="slate">
             The scout report you just used is part of the Season Pass. Take it for five weeks and see

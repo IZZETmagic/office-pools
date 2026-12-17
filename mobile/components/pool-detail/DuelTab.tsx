@@ -571,7 +571,7 @@ function TeamSheetCard({
           marginBottom: theme.spacing.sm,
         }}
       >
-        <Text variant="caption" style={{ color: theme.colors.primary }}>
+        <Text variant="caption" style={{ color: theme.colors.primaryText }}>
           You
         </Text>
         <Text
@@ -1032,7 +1032,7 @@ function OpponentCard({
           gap: 6,
         }}
       >
-        <Text variant="body" style={{ color: theme.colors.primary, fontFamily: fontFamilies.bold }}>
+        <Text variant="body" style={{ color: theme.colors.primaryText, fontFamily: fontFamilies.bold }}>
           Full scout report
         </Text>
         <Icon name="chevron.right" size={14} color="primary" />

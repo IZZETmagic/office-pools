@@ -358,7 +358,7 @@ export function MatchResultRow({ match, onPress }: Props) {
                 style={{
                   fontFamily: fontFamilies.medium,
                   fontSize: 9,
-                  color: theme.colors.primary,
+                  color: theme.colors.primaryText,
                 }}
               >
                 ({match.homeScorePso}-{match.awayScorePso} PSO)

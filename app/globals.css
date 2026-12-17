@@ -97,7 +97,7 @@
   --neutral-200: #D4DAE8; /* palette.silver */
   --neutral-300: #B6BED3;
   --neutral-400: #99A3BD;
-  --neutral-500: #7B87A8; /* palette.slate */
+  --neutral-500: #5F6A8A; /* palette.slate — darkened 2026-12-16 (v2 step 2); now a shade darker than 600 */
   --neutral-600: #636E8E;
   --neutral-700: #4B5574;
   --neutral-800: #333C5A;
@@ -136,11 +136,12 @@
   --sp-surface:       #FFFFFF;
   --sp-mist:          #EEF1F8;
   --sp-silver:        #D4DAE8;
-  --sp-slate:         #7B87A8;
+  --sp-slate:         #5F6A8A;
   --sp-ink:           #1B2340;
   --sp-midnight:      #0B0F1A;
 
   --sp-primary:       #3B6EFF;
+  --sp-primary-text:  #2B57D9;
   --sp-primary-light: #F7F9FF;
 
   --sp-accent:        #F5C518;
@@ -177,14 +178,24 @@
   --sp-level-sky:      #57D0FF;
   --sp-rarity-vrare:   #1281E2;
 
-  /* Prediction tiers and streaks are mode-invariant in the app — same values
-     in light and dark — so they are declared once here. */
-  --sp-tier-exact:     #E2B830;
-  --sp-tier-winner-gd: #52D660;
-  --sp-tier-winner:    #30B7FF;
+  /* Prediction tiers and streaks: light shades (design system v2 step 2, D5). They used to be
+     mode-invariant and too pale to see on white; light now has its own darker shade of each, dark
+     keeps the bright one (html.dark, .dark-scope). The *-text shades are for words in a tier
+     colour; tier-none is the "no pick" dot. Miss and bronze are still the same in both modes. */
+  --sp-tier-exact:          #A98718;
+  --sp-tier-winner-gd:      #259D32;
+  --sp-tier-winner:         #0090DD;
+  --sp-tier-none:           #778AB6;
+  --sp-tier-exact-text:     #856A13;
+  --sp-tier-winner-gd-text: #1D7C27;
+  --sp-tier-winner-text:    #006FAA;
+  --sp-hot-streak:          #A17F08;
+  --sp-cold-streak:         #008FC0;
+  --sp-duel-won:            #1A9A49;
+  --sp-duel-tied:           #BB7808;
+  --sp-gold-text:           #6F5608;
+  --sp-sky-text:            #00729E;
   --sp-tier-miss:      #A1A6A0;
-  --sp-hot-streak:     #F4C41B;
-  --sp-cold-streak:    #8DE2FF;
   --sp-bronze:         #CD7F32;
 }
 
@@ -296,6 +307,7 @@ html.dark {
   --sp-midnight:      #0B0F1A;
 
   --sp-primary:       #5B8AFF;
+  --sp-primary-text:  #7FA4FF;
   --sp-primary-light: #1A2440;
 
   --sp-accent:        #F5C518;
@@ -309,7 +321,20 @@ html.dark {
   --sp-amber-light:   #2A2210;
   --sp-amber-text:    #FBBF24;
   --sp-green-text:    #34D972;
-  /* tier / streak / bronze are mode-invariant — inherited from :root */
+  /* Tiers and streaks keep their bright values in dark (miss and bronze are mode-invariant, in :root). */
+  --sp-tier-exact:          #E2B830;
+  --sp-tier-winner-gd:      #52D660;
+  --sp-tier-winner:         #30B7FF;
+  --sp-tier-none:           #67749E;
+  --sp-tier-exact-text:     #E2B830;
+  --sp-tier-winner-gd-text: #52D660;
+  --sp-tier-winner-text:    #30B7FF;
+  --sp-hot-streak:          #F4C41B;
+  --sp-cold-streak:         #8DE2FF;
+  --sp-duel-won:            #22C55E;
+  --sp-duel-tied:           #F59E0B;
+  --sp-gold-text:           #F5C518;
+  --sp-sky-text:            #57D0FF;
 }
 
 /* =============================================
@@ -441,6 +466,9 @@ html.dark {
   --color-on-success:           var(--sp-on-success);
   --color-on-accent:            var(--sp-on-accent);
   --color-green-text:           var(--sp-green-text);
+  --color-gold-text:            var(--sp-gold-text);
+  --color-sky-text:             var(--sp-sky-text);
+  --color-primary-text:         var(--sp-primary-text);
 
   --color-primary-light:  var(--sp-primary-light);
 
@@ -448,8 +476,14 @@ html.dark {
   --color-tier-winner-gd: var(--sp-tier-winner-gd);
   --color-tier-winner:    var(--sp-tier-winner);
   --color-tier-miss:      var(--sp-tier-miss);
+  --color-tier-none:      var(--sp-tier-none);
+  --color-tier-exact-text:     var(--sp-tier-exact-text);
+  --color-tier-winner-gd-text: var(--sp-tier-winner-gd-text);
+  --color-tier-winner-text:    var(--sp-tier-winner-text);
   --color-hot:            var(--sp-hot-streak);
   --color-cold:           var(--sp-cold-streak);
+  --color-duel-won:       var(--sp-duel-won);
+  --color-duel-tied:      var(--sp-duel-tied);
   --color-bronze:         var(--sp-bronze);
 
   /* ---- STOCK TAILWIND PALETTE ALIASES ----
@@ -794,7 +828,7 @@ html.dark {
    opts out and renders light in either theme, so the sponsor's colours land on
    the background they were picked for.
 
-   Generated from the :root light block above, restricted to the 87 variables
+   Generated from the :root light block above, restricted to the 98 variables
    html.dark overrides. Regenerate rather than hand-edit if either block changes.
    --------------------------------------------------------------------------- */
 
@@ -846,7 +880,7 @@ html.dark .light-scope {
   --neutral-200: #D4DAE8;
   --neutral-300: #B6BED3;
   --neutral-400: #99A3BD;
-  --neutral-500: #7B87A8;
+  --neutral-500: #5F6A8A;
   --neutral-600: #636E8E;
   --neutral-700: #4B5574;
   --neutral-800: #333C5A;
@@ -872,10 +906,11 @@ html.dark .light-scope {
   --sp-surface: #FFFFFF;
   --sp-mist: #EEF1F8;
   --sp-silver: #D4DAE8;
-  --sp-slate: #7B87A8;
+  --sp-slate: #5F6A8A;
   --sp-ink: #1B2340;
   --sp-midnight: #0B0F1A;
   --sp-primary: #3B6EFF;
+  --sp-primary-text: #2B57D9;
   --sp-primary-light: #F7F9FF;
   --sp-accent: #F5C518;
   --sp-accent-light: #FFF8E1;
@@ -887,6 +922,19 @@ html.dark .light-scope {
   --sp-amber-light: #FFFBEB;
   --sp-amber-text: #B45309;
   --sp-green-text: #157038;
+  --sp-tier-exact:          #A98718;
+  --sp-tier-winner-gd:      #259D32;
+  --sp-tier-winner:         #0090DD;
+  --sp-tier-none:           #778AB6;
+  --sp-tier-exact-text:     #856A13;
+  --sp-tier-winner-gd-text: #1D7C27;
+  --sp-tier-winner-text:    #006FAA;
+  --sp-hot-streak:          #A17F08;
+  --sp-cold-streak:         #008FC0;
+  --sp-duel-won:            #1A9A49;
+  --sp-duel-tied:           #BB7808;
+  --sp-gold-text:           #6F5608;
+  --sp-sky-text:            #00729E;
 
   color-scheme: light;
 
@@ -990,6 +1038,7 @@ html.dark .light-scope {
   --sp-ink:           #E8EAF0;
   --sp-midnight:      #0B0F1A;
   --sp-primary:       #5B8AFF;
+  --sp-primary-text:  #7FA4FF;
   --sp-primary-light: #1A2440;
   --sp-accent:        #F5C518;
   --sp-accent-light:  #2A2210;
@@ -1001,6 +1050,19 @@ html.dark .light-scope {
   --sp-amber-light:   #2A2210;
   --sp-amber-text:    #FBBF24;
   --sp-green-text:    #34D972;
+  --sp-tier-exact:          #E2B830;
+  --sp-tier-winner-gd:      #52D660;
+  --sp-tier-winner:         #30B7FF;
+  --sp-tier-none:           #67749E;
+  --sp-tier-exact-text:     #E2B830;
+  --sp-tier-winner-gd-text: #52D660;
+  --sp-tier-winner-text:    #30B7FF;
+  --sp-hot-streak:          #F4C41B;
+  --sp-cold-streak:         #8DE2FF;
+  --sp-duel-won:            #22C55E;
+  --sp-duel-tied:           #F59E0B;
+  --sp-gold-text:           #F5C518;
+  --sp-sky-text:            #57D0FF;
 
   color-scheme: dark;
   /* Re-applied for the same reason .light-scope does: `color` was already

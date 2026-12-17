@@ -342,7 +342,7 @@ function Row({
             <Text
               variant="detail"
               style={{
-                color: theme.colors.primary,
+                color: theme.colors.primaryText,
                 fontFamily: fontFamilies.bold,
                 marginTop: theme.spacing.xxs,
               }}

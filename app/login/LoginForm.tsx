@@ -81,7 +81,7 @@ export function LoginForm() {
         </FormField>
 
         <div className="text-right">
-          <Link href="/forgot-password" className="text-sm text-primary-600 hover:underline">
+          <Link href="/forgot-password" className="text-sm text-primary-text hover:underline">
             Forgot password?
           </Link>
         </div>
@@ -93,7 +93,7 @@ export function LoginForm() {
 
       <p className="text-center text-muted mt-6">
         Don&apos;t have an account?{' '}
-        <Link href={redirectTo !== '/dashboard' ? `/signup?redirectTo=${encodeURIComponent(redirectTo)}` : '/signup'} className="text-primary-600 hover:underline font-semibold">
+        <Link href={redirectTo !== '/dashboard' ? `/signup?redirectTo=${encodeURIComponent(redirectTo)}` : '/signup'} className="text-primary-text hover:underline font-semibold">
           Sign up
         </Link>
       </p>

@@ -588,7 +588,7 @@ export function TemplatesTab() {
                             {user?.name || user?.email || id}
                             <button aria-label="Close"
                               onClick={() => toggleUser(id)}
-                              className="text-primary-500 hover:text-primary-700 "
+                              className="text-primary-text hover:text-primary-700 "
                             >
                               <Icon name="xmark" size={12} />
                             </button>
@@ -805,7 +805,7 @@ export function TemplatesTab() {
                               {user?.name || user?.email || id}
                               <button aria-label="Close"
                                 onClick={() => toggleUser(id)}
-                                className="text-primary-500 hover:text-primary-700 "
+                                className="text-primary-text hover:text-primary-700 "
                               >
                                 <Icon name="xmark" size={12} />
                               </button>

@@ -1186,7 +1186,7 @@ function VSFaceoff({
             style={{
               fontFamily: fontFamilies.bold,
               fontSize: 10,
-              color: theme.colors.primary,
+              color: theme.colors.primaryText,
               letterSpacing: 0.5,
             }}
           >

@@ -30,12 +30,18 @@ type PoolListItemProps = {
   onPress?: () => void;
 };
 
-const FORM_COLOR: Record<string, string> = {
-  exact: '#E2B830',
-  winner_gd: '#52D660',
-  winner: '#30B7FF',
-  miss: '#EF4444',
-};
+type DotColors = ReturnType<typeof useTheme>['colors'];
+
+/**
+ * Form dot colours, from the theme so light mode gets the darker shades (design system v2 step
+ * 2): the fixed hex values were 1.9–2.3:1 on the card's grey strip.
+ */
+const FORM_COLOR = (c: DotColors): Record<string, string> => ({
+  exact: c.tierExact,
+  winner_gd: c.tierWinnerGd,
+  winner: c.tierWinner,
+  miss: c.red,
+});
 
 /**
  * A duel outcome's dot — Showdown only.
@@ -43,12 +49,12 @@ const FORM_COLOR: Record<string, string> = {
  * ⚠ NOT the accuracy tiers above. A bye is drawn faint because nothing
  * happened: it is not a result and must not read as one.
  */
-const DUEL_COLOR: Record<string, string> = {
-  won: '#22C55E',
-  tied: '#F59E0B',
-  lost: '#EF4444',
-  bye: '#D4DAE8',
-};
+const DUEL_COLOR = (c: DotColors): Record<string, string> => ({
+  won: c.duelWon,
+  tied: c.duelTied,
+  lost: c.red,
+  bye: c.tierNone,
+});
 
 function brandHex(hex: string | null): string | null {
   if (!hex) return null;
@@ -516,7 +522,7 @@ export function Divider() {
  */
 function FormSparkline({ results, palette }: { results: string[]; palette: 'form' | 'duel' }) {
   const theme = useTheme();
-  const paint = palette === 'duel' ? DUEL_COLOR : FORM_COLOR;
+  const paint = palette === 'duel' ? DUEL_COLOR(theme.colors) : FORM_COLOR(theme.colors);
   return (
     <View style={{ flexDirection: 'row', gap: 3, alignItems: 'center', height: 18 }}>
       {Array.from({ length: 5 }).map((_, i) => {

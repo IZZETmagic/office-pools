@@ -40,7 +40,7 @@ export function StageTitle({ title, subtitle, onToggleAll, toggleLabel }: Props)
             style={{
               fontFamily: fontFamilies.semibold,
               fontSize: 13,
-              color: theme.colors.primary,
+              color: theme.colors.primaryText,
             }}
           >
             {toggleLabel}

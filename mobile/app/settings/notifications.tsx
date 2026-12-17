@@ -204,7 +204,7 @@ function PushPermissionSection() {
                 style={{
                   fontFamily: fontFamilies.semibold,
                   fontSize: 13,
-                  color: theme.colors.primary,
+                  color: theme.colors.primaryText,
                 }}
               >
                 {ctaLabel}

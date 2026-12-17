@@ -19,7 +19,8 @@ const FORM_DOT_CLASS: Record<FormResult, string> = {
   winner_gd: 'bg-tier-winner-gd',
   winner: 'bg-tier-winner',
   miss: 'bg-danger-600',
-  no_pick: 'bg-silver',
+  // tier-none, not silver: silver is a border colour, 1.4:1 on white (v2 step 2).
+  no_pick: 'bg-tier-none',
 }
 
 export function getFormDotClass(type: string): string {
@@ -36,8 +37,8 @@ const TIER_CSS: Record<string, string> = {
   winner_gd: 'var(--sp-tier-winner-gd)',
   winner: 'var(--sp-tier-winner)',
   miss: 'var(--danger-600)',
-  submitted: 'var(--sp-silver)',
-  no_pick: 'var(--sp-silver)',
+  submitted: 'var(--sp-tier-none)',
+  no_pick: 'var(--sp-tier-none)',
 }
 
 export function tierColor(type: string): string {
@@ -58,9 +59,10 @@ export function tierTint(type: string, percent = 20): string {
  * composed `text-tier-${type}` never reaches the stylesheet.
  */
 const TIER_CHIP_CLASS: Record<string, string> = {
-  exact: 'text-tier-exact bg-tier-exact/12',
-  winner_gd: 'text-tier-winner-gd bg-tier-winner-gd/12',
-  winner: 'text-tier-winner bg-tier-winner/12',
+  // The words take the *-text shade (4.5:1 on the tint); the tint stays the tier colour (v2 step 2).
+  exact: 'text-tier-exact-text bg-tier-exact/12',
+  winner_gd: 'text-tier-winner-gd-text bg-tier-winner-gd/12',
+  winner: 'text-tier-winner-text bg-tier-winner/12',
   // slate, not palette.tierMiss — matchTypeColor in the RN breakdown screen
   // falls through to slate, and tierMiss is unused on both platforms.
   miss: 'text-muted bg-muted/12',

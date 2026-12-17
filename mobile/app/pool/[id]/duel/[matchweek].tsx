@@ -284,7 +284,7 @@ export default function DuelDecisionScreen() {
                 marginBottom: theme.spacing.xs,
               }}
             >
-              <Text variant="caption" numberOfLines={1} style={{ color: theme.colors.primary }}>
+              <Text variant="caption" numberOfLines={1} style={{ color: theme.colors.primaryText }}>
                 {duel.ownName ?? 'You'}
               </Text>
               <Text
@@ -337,7 +337,7 @@ export default function DuelDecisionScreen() {
                   onPress={() => router.push(`/pool/${id}?banter=open`)}
                   accessibilityRole="button"
                 >
-                  <Text variant="detail" style={{ color: theme.colors.primary }}>
+                  <Text variant="detail" style={{ color: theme.colors.primaryText }}>
                     Open Banter
                   </Text>
                 </Pressable>

@@ -841,7 +841,7 @@ export function CreatePoolModal({ onClose, onSuccess }: CreatePoolModalProps) {
                   }}
                   className={`flex items-center gap-2 text-xs font-medium transition-colors ${
                     step.key === currentStep
-                      ? 'text-primary-600'
+                      ? 'text-primary-text'
                       : idx < currentStepIndex
                         ? 'text-neutral-700'
                         : 'text-neutral-400'
@@ -1079,7 +1079,7 @@ export function CreatePoolModal({ onClose, onSuccess }: CreatePoolModalProps) {
                           }`}
                         >
                           <div className="flex items-center gap-2">
-                            <span className={leagueMode === opt.value ? 'text-primary-600' : 'text-neutral-400'}>
+                            <span className={leagueMode === opt.value ? 'text-primary-text' : 'text-neutral-400'}>
                               <Icon name={opt.icon} size={20} />
                             </span>
                             <h3 className="text-sm font-semibold text-neutral-900">{opt.label}</h3>
@@ -1169,7 +1169,7 @@ export function CreatePoolModal({ onClose, onSuccess }: CreatePoolModalProps) {
                         }`}
                       >
                         <div className="flex items-center gap-2">
-                          <span className={effectiveMode === opt.value ? 'text-primary-600' : 'text-neutral-400'}>{opt.icon}</span>
+                          <span className={effectiveMode === opt.value ? 'text-primary-text' : 'text-neutral-400'}>{opt.icon}</span>
                           <h3 className="text-sm font-semibold text-neutral-900">{opt.label}</h3>
                         </div>
                         <p className="text-xs text-neutral-500 mt-1.5">{opt.desc}</p>

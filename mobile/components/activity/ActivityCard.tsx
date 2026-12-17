@@ -18,6 +18,7 @@ import type {
   StreakMilestoneMeta,
   XPGainMeta,
 } from '@/lib/useActivity';
+import { levelTextColor } from '@/lib/design/levelText';
 import { fontFamilies, useTheme, withOpacity } from '@/theme';
 
 type ActivityCardProps = {
@@ -253,7 +254,7 @@ function DetailRow({ item }: { item: ActivityItem }) {
       return (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <RNText
-            style={{ fontFamily: fontFamilies.bold, fontSize: 12, color: levelColor(theme, m.new_level) }}
+            style={{ fontFamily: fontFamilies.bold, fontSize: 12, color: levelTextColor(theme.colors, m.new_level) }}
           >
             Level {m.new_level}
           </RNText>
@@ -312,7 +313,7 @@ function DetailRow({ item }: { item: ActivityItem }) {
       const chips: Array<{ label: string; color: string }> = [];
       if (m.exact > 0) chips.push({ label: `${m.exact} Exact`, color: theme.colors.accent });
       if (m.winner_gd > 0) chips.push({ label: `${m.winner_gd} GD`, color: theme.colors.green });
-      if (m.winner > 0) chips.push({ label: `${m.winner} Winner`, color: theme.colors.primary });
+      if (m.winner > 0) chips.push({ label: `${m.winner} Winner`, color: theme.colors.primaryText });
       if (m.miss > 0) chips.push({ label: `${m.miss} Miss`, color: theme.colors.slate });
       return (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
@@ -629,13 +630,6 @@ function rarityColor(theme: ThemeShape, rarity: string): string {
   }
 }
 
-function levelColor(theme: ThemeShape, level: number): string {
-  if (level >= 10) return theme.colors.accent;
-  if (level >= 8) return theme.colors.amber;
-  if (level >= 6) return theme.colors.primary;
-  if (level >= 4) return '#60A5FA';
-  return theme.colors.green;
-}
 
 function readPoolName(item: ActivityItem): string | null {
   const v = (item.metadata as { pool_name?: unknown } | null)?.pool_name;

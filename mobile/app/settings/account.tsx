@@ -272,7 +272,7 @@ function ChangePasswordModal({ open, onClose }: { open: boolean; onClose: () => 
           </RNText>
           <Pressable onPress={onClose} hitSlop={12}>
             <RNText
-              style={{ fontFamily: fontFamilies.semibold, fontSize: 15, color: theme.colors.primary }}
+              style={{ fontFamily: fontFamilies.semibold, fontSize: 15, color: theme.colors.primaryText }}
             >
               Done
             </RNText>

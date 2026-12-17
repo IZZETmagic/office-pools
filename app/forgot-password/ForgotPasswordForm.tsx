@@ -164,7 +164,7 @@ export function ForgotPasswordForm() {
             type="button"
             onClick={() => void sendCode()}
             disabled={cooldown > 0 || loading}
-            className="font-semibold text-primary-600 hover:underline disabled:text-muted disabled:no-underline"
+            className="font-semibold text-primary-text hover:underline disabled:text-muted disabled:no-underline"
           >
             {cooldown > 0 ? `Send a new code in ${cooldown}s` : 'Send a new code'}
           </button>
@@ -227,7 +227,7 @@ export function ForgotPasswordForm() {
 
       <p className="text-center text-muted mt-6">
         Remember your password?{' '}
-        <Link href="/login" className="text-primary-600 hover:underline font-semibold">
+        <Link href="/login" className="text-primary-text hover:underline font-semibold">
           Back to sign in
         </Link>
       </p>

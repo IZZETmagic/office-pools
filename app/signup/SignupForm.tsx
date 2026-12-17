@@ -215,15 +215,15 @@ export function SignupForm() {
             type="checkbox"
             checked={agreedToTerms}
             onChange={(e) => setAgreedToTerms(e.target.checked)}
-            className="mt-1 h-4 w-4 rounded border-border-default text-primary-600 focus:ring-primary-500 cursor-pointer"
+            className="mt-1 h-4 w-4 rounded border-border-default text-primary-text focus:ring-primary-500 cursor-pointer"
           />
           <span className="text-sm text-muted">
             I agree to the{' '}
-            <Link href="/terms" className="text-primary-600 hover:underline font-medium">
+            <Link href="/terms" className="text-primary-text hover:underline font-medium">
               Terms of Service
             </Link>{' '}
             and{' '}
-            <Link href="/privacy" className="text-primary-600 hover:underline font-medium">
+            <Link href="/privacy" className="text-primary-text hover:underline font-medium">
               Privacy Policy
             </Link>
           </span>
@@ -243,7 +243,7 @@ export function SignupForm() {
 
       <p className="text-center text-muted mt-6">
         Already have an account?{' '}
-        <Link href={redirectTo !== '/dashboard' ? `/login?redirectTo=${encodeURIComponent(redirectTo)}` : '/login'} className="text-primary-600 hover:underline font-semibold">
+        <Link href={redirectTo !== '/dashboard' ? `/login?redirectTo=${encodeURIComponent(redirectTo)}` : '/login'} className="text-primary-text hover:underline font-semibold">
           Sign in
         </Link>
       </p>

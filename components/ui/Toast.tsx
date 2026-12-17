@@ -63,7 +63,7 @@ export function useToast() {
  * it has to read as a state.
  */
 const variantIconClass: Record<ToastVariant, string> = {
-  success: 'text-primary-600',
+  success: 'text-primary-text',
   error: 'text-danger-600',
   warning: 'text-warning-600',
   info: 'text-muted',

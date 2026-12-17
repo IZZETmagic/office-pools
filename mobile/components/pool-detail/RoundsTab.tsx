@@ -358,7 +358,7 @@ function StateBadge({ state }: { state: PoolRound['state'] }) {
     locked: { label: 'Locked', color: theme.colors.silver },
     open: { label: 'Open', color: theme.colors.green },
     in_progress: { label: 'In Progress', color: theme.colors.amber },
-    completed: { label: 'Completed', color: theme.colors.primary },
+    completed: { label: 'Completed', color: theme.colors.primaryText },
   };
   const { label, color } = map[state];
   return (
@@ -558,7 +558,7 @@ function DeadlineSheet({
                 style={{
                   fontFamily: fontFamilies.bold,
                   fontSize: 14,
-                  color: theme.colors.primary,
+                  color: theme.colors.primaryText,
                 }}
               >
                 {busy ? 'Saving…' : cta}

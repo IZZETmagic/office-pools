@@ -973,7 +973,7 @@ function KnockoutMatchCard({
             style={{
               fontFamily: fontFamilies.regular,
               fontSize: 11,
-              color: theme.colors.primary,
+              color: theme.colors.primaryText,
             }}
           >
             Predicted penalties
@@ -1304,7 +1304,7 @@ function AdminViewBanner({ submitted }: { submitted: boolean }) {
         style={{
           fontFamily: fontFamilies.semibold,
           fontSize: 12,
-          color: theme.colors.primary,
+          color: theme.colors.primaryText,
         }}
       >
         Admin view — read-only{submitted ? ' · submitted bracket' : ' · draft bracket'}

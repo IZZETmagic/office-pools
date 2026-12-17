@@ -97,7 +97,7 @@ export function AddPeopleModal({
       <div className="px-5 sm:px-6 pt-4 pb-6 flex flex-col gap-5 overflow-y-auto">
         <div className="flex flex-col items-center gap-2 text-center">
           <div className="w-14 h-14 rounded-card bg-primary-600/10 flex items-center justify-center">
-            <Icon name="person.badge.plus" size={26} className="text-primary-600" weight="semibold" />
+            <Icon name="person.badge.plus" size={26} className="text-primary-text" weight="semibold" />
           </div>
           <h2 id="add-people-title" className="t-card-title text-ink">
             Add people

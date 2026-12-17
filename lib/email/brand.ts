@@ -31,7 +31,8 @@ export const emailColors = {
    */
   body: { light: '#3D4560', dark: '#C3CADB' },
   /** Footer, labels, de-emphasised copy. palette.slate */
-  muted: { light: '#7B87A8', dark: '#8B97B8' },
+  // palette.slate, darkened in light by design system v2 step 2 (3.58 → 5.36:1 on white).
+  muted: { light: '#5F6A8A', dark: '#8B97B8' },
   /** Borders and dividers. palette.mist */
   hairline: { light: '#EEF1F8', dark: '#232840' },
   /** Neutral fill for non-semantic callouts. palette.mist / palette.silver-dark */

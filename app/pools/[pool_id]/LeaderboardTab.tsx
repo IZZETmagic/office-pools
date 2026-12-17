@@ -1497,9 +1497,9 @@ export function LeaderboardTab({
           <div className="flex flex-wrap items-center justify-center gap-x-2.5 sm:gap-x-4 gap-y-1">
             {([
               { type: 'hot', label: 'Hot Streak', tint: 'text-danger-500' },
-              { type: 'cold', label: 'Cold Streak', tint: 'text-primary-500' },
+              { type: 'cold', label: 'Cold Streak', tint: 'text-primary-text' },
               { type: 'contrarian', label: 'Contrarian King', tint: 'text-primary-700' },
-              { type: 'crowd', label: 'Crowd Follower', tint: 'text-primary-500' },
+              { type: 'crowd', label: 'Crowd Follower', tint: 'text-primary-text' },
               { type: 'sharpshooter', label: 'Sharpshooter', tint: 'text-muted' },
             ] as const).map(k => (
               <span key={k.type} className="inline-flex items-center gap-1 text-[10px] sm:text-xs text-muted">
@@ -1607,7 +1607,7 @@ export function LeaderboardTab({
                       className="min-w-0 text-left text-sm font-bold text-ink truncate"
                     />
                     {isCurrentUser && (
-                      <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-primary-100 text-primary-600 dark:bg-primary-500/20 dark:text-primary-800">
+                      <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-primary-100 text-primary-text dark:bg-primary-500/20 dark:text-primary-800">
                         YOU
                       </span>
                     )}
@@ -1676,7 +1676,7 @@ export function LeaderboardTab({
               {/* Stats */}
               <div className="text-right">
                 <div
-                  className="t-num text-base text-primary-600"
+                  className="t-num text-base text-primary-text"
                   style={animatingPoints.has(entry.entry_id) ? { animation: 'pointsPulse 1.8s ease-in-out' } : undefined}
                 >
                   {formatNumber(animatingPoints.get(entry.entry_id)?.current ?? ps.total_points + ps.duel_points)}
@@ -1761,7 +1761,7 @@ export function LeaderboardTab({
                       className="min-w-0 text-left text-sm font-bold text-ink truncate"
                     />
                     {isCurrentUser && (
-                      <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-primary-100 text-primary-600 dark:bg-primary-500/20 dark:text-primary-800">
+                      <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-primary-100 text-primary-text dark:bg-primary-500/20 dark:text-primary-800">
                         YOU
                       </span>
                     )}
@@ -1826,7 +1826,7 @@ export function LeaderboardTab({
                 {/* Right stats */}
                 <div className="flex-shrink-0 text-right pt-0.5">
                   <div
-                    className="t-num text-base text-primary-600"
+                    className="t-num text-base text-primary-text"
                     style={animatingPoints.has(entry.entry_id) ? { animation: 'pointsPulse 1.8s ease-in-out' } : undefined}
                   >
                     {formatNumber(animatingPoints.get(entry.entry_id)?.current ?? ps.total_points + ps.duel_points)}

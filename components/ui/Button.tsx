@@ -35,9 +35,9 @@ type ButtonProps = ButtonAsButtonProps | ButtonAsLinkProps
 const variantClasses = {
   primary: 'bg-primary-fill text-on-primary hover:bg-primary-fill-pressed',
   secondary: 'bg-mist text-ink hover:bg-silver',
-  ghost: 'bg-transparent text-primary-600 hover:bg-primary-600/10',
+  ghost: 'bg-transparent text-primary-text hover:bg-primary-600/10',
   green: 'bg-success-fill text-on-success hover:bg-success-fill-pressed',
-  outline: 'bg-transparent text-primary-600 border border-primary-600 hover:bg-primary-600/10',
+  outline: 'bg-transparent text-primary-text border border-primary-600 hover:bg-primary-600/10',
   gray: 'bg-mist text-ink hover:bg-silver',
   danger: 'bg-danger-fill text-on-danger hover:bg-danger-fill-pressed',
   warning: 'bg-warning-500 text-on-accent hover:bg-warning-600',

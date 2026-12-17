@@ -118,7 +118,7 @@ function RoundStrip({ round }: { round: LeagueLeaderboard['lms'] }) {
         <Icon
           name={isOver ? 'checkmark.seal.fill' : 'flame.fill'}
           size={12}
-          className={isOver ? 'text-success-600' : 'text-primary-600'}
+          className={isOver ? 'text-success-600' : 'text-primary-text'}
         />
         {isOver
           ? `Round ${round.round_number} is over`
@@ -181,7 +181,7 @@ function SurvivorRow({ row, isMe, face }: { row: LeagueLeaderboardRow; isMe: boo
         <div className="flex items-center gap-1.5">
           <span className="text-sm font-bold text-neutral-900 truncate">{name}</span>
           {isMe && (
-            <span className="shrink-0 rounded-full bg-primary-600/15 px-1.5 py-0.5 text-[9px] font-bold tracking-wider text-primary-600">
+            <span className="shrink-0 rounded-full bg-primary-600/15 px-1.5 py-0.5 text-[9px] font-bold tracking-wider text-primary-text">
               YOU
             </span>
           )}

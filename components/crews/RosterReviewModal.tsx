@@ -96,7 +96,7 @@ export function RosterReviewModal({
                     <Icon
                       name={on ? 'checkmark.circle.fill' : 'circle'}
                       size={22}
-                      className={on ? 'text-primary-600' : 'text-silver'}
+                      className={on ? 'text-primary-text' : 'text-silver'}
                     />
                     <CrewFace person={r} size={32} />
                     <span className="flex-1 min-w-0">

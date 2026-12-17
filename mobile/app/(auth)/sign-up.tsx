@@ -173,7 +173,7 @@ export default function SignUpScreen() {
             Already have an account?
           </Text>
           <Link href="/(auth)/sign-in" asChild>
-            <Text variant="cardTitle" color="primary">
+            <Text variant="cardTitle" color="primaryText">
               Sign in
             </Text>
           </Link>

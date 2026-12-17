@@ -193,7 +193,7 @@ function RuleCard({
                 marginTop: 1,
               }}
             >
-              <RNText style={{ fontFamily: fontFamilies.bold, fontSize: 10, color: theme.colors.primary }}>
+              <RNText style={{ fontFamily: fontFamilies.bold, fontSize: 10, color: theme.colors.primaryText }}>
                 {i + 1}
               </RNText>
             </View>

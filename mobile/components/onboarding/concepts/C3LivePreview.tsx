@@ -71,7 +71,7 @@ export function C3LivePreview({ onDone }: { onDone: () => void }) {
         <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1 }}>
           <ScrollView contentContainerStyle={{ paddingVertical: theme.spacing.xl, gap: theme.spacing.xl }}>
             <View style={{ paddingHorizontal: theme.spacing.xl, gap: theme.spacing.sm }}>
-              <Text variant="caption" color="primary" align="center">
+              <Text variant="caption" color="primaryText" align="center">
                 Last thing
               </Text>
               <Text variant="pageTitle" color="ink" align="center">

@@ -102,7 +102,7 @@ export default function SignInScreen() {
                 paddingVertical: theme.spacing.sm,
               })}
             >
-              <Text variant="cardTitle" color="primary">
+              <Text variant="cardTitle" color="primaryText">
                 Forgot password?
               </Text>
             </Pressable>
@@ -123,7 +123,7 @@ export default function SignInScreen() {
             <Link href="/(auth)/sign-up" asChild>
               <Pressable>
                 {({ pressed }) => (
-                  <Text variant="cardTitle" color="primary" style={{ opacity: pressed ? 0.6 : 1 }}>
+                  <Text variant="cardTitle" color="primaryText" style={{ opacity: pressed ? 0.6 : 1 }}>
                     Sign Up
                   </Text>
                 )}

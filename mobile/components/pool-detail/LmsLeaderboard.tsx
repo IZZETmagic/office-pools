@@ -225,7 +225,7 @@ function SurvivorRow({
                 style={{
                   fontFamily: fontFamilies.bold,
                   fontSize: 9,
-                  color: theme.colors.primary,
+                  color: theme.colors.primaryText,
                   letterSpacing: 0.5,
                 }}
               >

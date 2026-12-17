@@ -12,7 +12,7 @@ export default function NotATesterPage() {
       <div className="bg-surface p-8 rounded-xl shadow-lg max-w-md w-full text-center space-y-6 dark:shadow-none dark:border dark:border-border-default">
 
         <div className="mx-auto w-16 h-16 bg-primary-100 rounded-full flex items-center justify-center">
-          <Icon name="lock" size={32} className="text-primary-600" />
+          <Icon name="lock" size={32} className="text-primary-text" />
         </div>
 
         <div>
@@ -24,7 +24,7 @@ export default function NotATesterPage() {
           </p>
           <p className="mt-4 text-neutral-600">
             Want in? Reply to your invite, or{' '}
-            <Link href="/contact" className="text-primary-600 hover:underline font-medium">
+            <Link href="/contact" className="text-primary-text hover:underline font-medium">
               get in touch
             </Link>
             .

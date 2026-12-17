@@ -146,7 +146,7 @@ export default function OnboardingHarness() {
       <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={{ padding: theme.spacing.xl, gap: theme.spacing.lg, paddingBottom: theme.spacing.xxl }}>
           <View style={{ gap: theme.spacing.sm }}>
-            <Text variant="caption" color="primary">
+            <Text variant="caption" color="primaryText">
               Harness · throwaway
             </Text>
             <Text variant="pageTitle" color="ink">
@@ -184,7 +184,7 @@ export default function OnboardingHarness() {
                   justifyContent: 'center',
                 }}
               >
-                <Text variant="cardTitle" color="primary">
+                <Text variant="cardTitle" color="primaryText">
                   {c.n}
                 </Text>
               </View>

@@ -112,7 +112,7 @@ export function MentionCard({ item, onPress }: { item: ActivityItem; onPress: ((
           </View>
         ) : null}
         {onPress ? (
-          <RNText style={{ fontFamily: fontFamilies.bold, fontSize: 12, color: theme.colors.primary }}>
+          <RNText style={{ fontFamily: fontFamilies.bold, fontSize: 12, color: theme.colors.primaryText }}>
             Reply in Banter
           </RNText>
         ) : null}

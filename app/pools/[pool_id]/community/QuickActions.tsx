@@ -100,7 +100,7 @@ export function QuickActions({
                   used to carry an emoji, which read as a bullet beside the label
                   rather than as the action's own icon. */}
               <span className="shrink-0 inline-flex items-center justify-center w-9 h-9 rounded-pill bg-primary-600/10">
-                <Icon name={a.icon} size={18} weight="semibold" className="text-primary-600" />
+                <Icon name={a.icon} size={18} weight="semibold" className="text-primary-text" />
               </span>
               <span className="min-w-0 flex flex-col gap-0.5">
                 <span className="t-body font-bold text-ink truncate">{a.label}</span>

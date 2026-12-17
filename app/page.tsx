@@ -102,7 +102,7 @@ export default function Home() {
             <div>
               <h1 className="text-4xl sm:text-5xl font-black tracking-tight text-ink text-balance leading-[1.06]">
                 Everyone&apos;s got an opinion.
-                <span className="block text-primary-600">One table settles it.</span>
+                <span className="block text-primary-text">One table settles it.</span>
               </h1>
               <p className="mt-5 text-lg text-muted max-w-md">
                 Everyone calls the scores. Points land as results come in. The table
@@ -154,7 +154,7 @@ export default function Home() {
                 key={s.title}
                 className={`flex flex-col gap-3 rounded-card bg-surface border border-border-subtle p-6 shadow-card ${STAGGER[i] ?? 'md:mt-0'}`}
               >
-                <span className="inline-flex items-center justify-center w-11 h-11 rounded-chip bg-primary-600/10 text-primary-600">
+                <span className="inline-flex items-center justify-center w-11 h-11 rounded-chip bg-primary-600/10 text-primary-text">
                   <Icon name={s.icon} size={21} weight="semibold" />
                 </span>
                 <h3 className="t-card-title text-ink">{s.title}</h3>
@@ -255,7 +255,7 @@ export default function Home() {
               </p>
               <Link
                 href="/faq"
-                className="mt-6 inline-flex items-center gap-1.5 t-body font-semibold text-primary-600 hover:text-primary-700 transition"
+                className="mt-6 inline-flex items-center gap-1.5 t-body font-semibold text-primary-text hover:text-primary-700 transition"
               >
                 View all FAQs
                 <Icon name="arrow.up.right" size={13} weight="bold" />

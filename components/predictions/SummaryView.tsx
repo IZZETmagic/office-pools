@@ -151,12 +151,12 @@ export function SummaryView({
                               {pred && pred.home != null && pred.away != null ? `${pred.home} - ${pred.away}` : '? - ?'}
                             </span>
                             {pred && pred.home != null && pred.away != null && pred.home === pred.away && (pred.homePso != null && pred.awayPso != null) && (
-                              <p className="text-xs text-primary-600 font-medium">
+                              <p className="text-xs text-primary-text font-medium">
                                 PSO: {pred.homePso} - {pred.awayPso}
                               </p>
                             )}
                             {pred && pred.home != null && pred.away != null && pred.home === pred.away && pred.winnerTeamId && !(pred.homePso != null && pred.awayPso != null) && (
-                              <p className="text-xs text-primary-600 font-medium">
+                              <p className="text-xs text-primary-text font-medium">
                                 PSO: {pred.winnerTeamId === homeTeam?.team_id ? homeTeam?.country_name : awayTeam?.country_name} wins
                               </p>
                             )}
@@ -246,7 +246,7 @@ function SectionHeader({
         <button
           type="button"
           onClick={onEdit}
-          className="text-sm text-primary-600 hover:text-primary-800 font-medium"
+          className="text-sm text-primary-text hover:text-primary-800 font-medium"
         >
           Edit
         </button>

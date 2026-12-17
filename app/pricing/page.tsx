@@ -208,7 +208,7 @@ export default function PricingPage() {
                   aria-hidden={!tier.highlight}
                   className={
                     'self-start mb-3 rounded-chip px-2.5 py-1 text-xs font-bold ' +
-                    (tier.highlight ? 'bg-primary-100 text-primary-600' : 'invisible')
+                    (tier.highlight ? 'bg-primary-100 text-primary-text' : 'invisible')
                   }
                 >
                   Most popular
@@ -355,7 +355,7 @@ export default function PricingPage() {
               <dt className="font-bold text-neutral-900">What if my pool has an entry fee?</dt>
               <dd className="mt-2 text-neutral-700 leading-relaxed">
                 That is entirely separate and has nothing to do with us. Entry fees and prizes are arranged directly between a pool admin and their members, and every cent of them goes to the players. SportPool never collects, holds, or pays out that money &mdash; see our{' '}
-                <Link href="/terms" className="text-primary-600 hover:underline">
+                <Link href="/terms" className="text-primary-text hover:underline">
                   Terms of Service
                 </Link>
                 .
@@ -365,7 +365,7 @@ export default function PricingPage() {
               <dt className="font-bold text-neutral-900">Can I get a refund?</dt>
               <dd className="mt-2 text-neutral-700 leading-relaxed">
                 Yes &mdash; within 14 days, as long as your pool has not started. The full terms, including how venue purchases work, are in our{' '}
-                <Link href="/refund-policy" className="text-primary-600 hover:underline">
+                <Link href="/refund-policy" className="text-primary-text hover:underline">
                   Refund Policy
                 </Link>
                 .

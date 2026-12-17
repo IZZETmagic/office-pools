@@ -195,7 +195,7 @@ export default function CrewScreen() {
           <RNText style={{ flex: 1, fontFamily: fontFamilies.black, fontSize: 26, color: theme.colors.ink }}>{crew.crew.name}</RNText>
           {v.canManage ? (
             <Pressable onPress={() => setRenaming(true)} hitSlop={8} accessibilityRole="button" style={{ paddingTop: 8 }}>
-              <RNText style={{ fontFamily: fontFamilies.bold, fontSize: 13, color: theme.colors.primary }}>Rename</RNText>
+              <RNText style={{ fontFamily: fontFamilies.bold, fontSize: 13, color: theme.colors.primaryText }}>Rename</RNText>
             </Pressable>
           ) : null}
         </View>
@@ -340,7 +340,7 @@ export default function CrewScreen() {
                     {p.poolName} · {plural(p.players, 'player')} · run by {shortName(p.runBy)}
                   </RNText>
                   {p.seat === 'open' ? (
-                    <RNText style={{ fontFamily: fontFamilies.bold, fontSize: 11.5, color: theme.colors.primary }}>Your spot’s saved</RNText>
+                    <RNText style={{ fontFamily: fontFamilies.bold, fontSize: 11.5, color: theme.colors.primaryText }}>Your spot’s saved</RNText>
                   ) : null}
                 </View>
                 {p.viewerIn ? (

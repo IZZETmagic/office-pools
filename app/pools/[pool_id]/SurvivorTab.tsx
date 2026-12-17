@@ -764,7 +764,7 @@ function PicksWall({
                   <div
                     key={mw}
                     className={`flex items-center justify-center text-[9px] font-bold tracking-wider ${
-                      mw === inPlayMatchweek ? 'text-primary-600' : 'text-neutral-500'
+                      mw === inPlayMatchweek ? 'text-primary-text' : 'text-neutral-500'
                     }`}
                     style={{ width: CELL_W }}
                   >

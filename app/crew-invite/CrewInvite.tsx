@@ -140,7 +140,7 @@ export function CrewInvite() {
     <div className="flex flex-col gap-5 text-center">
       <div className="flex flex-col items-center gap-2">
         <div className="w-14 h-14 rounded-card bg-primary-600/10 flex items-center justify-center">
-          <Icon name="person.3.fill" size={26} className="text-primary-600" weight="semibold" />
+          <Icon name="person.3.fill" size={26} className="text-primary-text" weight="semibold" />
         </div>
         <h1 className="t-card-title text-ink">You’re invited to {view.crewName}</h1>
         <p className="t-body text-muted">
@@ -156,7 +156,7 @@ export function CrewInvite() {
           </Button>
           <p className="text-sm text-muted">
             Already on SportPool?{' '}
-            <Link href={LOG_IN_HREF} className="font-semibold text-primary-600 hover:underline">
+            <Link href={LOG_IN_HREF} className="font-semibold text-primary-text hover:underline">
               Sign in
             </Link>
           </p>

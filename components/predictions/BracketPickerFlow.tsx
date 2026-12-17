@@ -705,7 +705,7 @@ export default function BracketPickerFlow({
             ? 'bg-danger-50 border-danger-200 text-danger-800'
             : 'bg-primary-50 border-primary-200 text-primary-800'
         }`}>
-          <Icon name="clock" size={20} className={`shrink-0 ${deadlineInfo.isPast ? 'text-danger-600' : 'text-primary-600'}`} />
+          <Icon name="clock" size={20} className={`shrink-0 ${deadlineInfo.isPast ? 'text-danger-600' : 'text-primary-text'}`} />
           <p className="text-sm font-medium">{deadlineInfo.text}</p>
         </div>
       )}
@@ -969,7 +969,7 @@ export default function BracketPickerFlow({
                 <button
                   type="button"
                   onClick={() => goToStep(2)}
-                  className="mt-2 text-xs text-primary-600 hover:text-primary-800 font-medium"
+                  className="mt-2 text-xs text-primary-text hover:text-primary-800 font-medium"
                 >
                   Complete knockout picks
                 </button>
@@ -985,7 +985,7 @@ export default function BracketPickerFlow({
                 <Badge variant={isGroupsComplete ? 'green' : 'yellow'}>{groupRankings.size}/12</Badge>
               </div>
               {!isReadOnly && (
-                <button onClick={() => goToStep(0)} className="text-xs text-primary-600 hover:text-primary-700 font-medium">
+                <button onClick={() => goToStep(0)} className="text-xs text-primary-text hover:text-primary-700 font-medium">
                   Edit
                 </button>
               )}
@@ -1043,7 +1043,7 @@ export default function BracketPickerFlow({
                 <Badge variant={isThirdPlaceComplete ? 'green' : 'yellow'}>{thirdPlaceRanking.length}/12</Badge>
               </div>
               {!isReadOnly && (
-                <button onClick={() => goToStep(1)} className="text-xs text-primary-600 hover:text-primary-700 font-medium">
+                <button onClick={() => goToStep(1)} className="text-xs text-primary-text hover:text-primary-700 font-medium">
                   Edit
                 </button>
               )}
@@ -1097,7 +1097,7 @@ export default function BracketPickerFlow({
                 <Badge variant={isKnockoutComplete ? 'green' : 'yellow'}>{knockoutPickedCount}/{totalKnockoutMatches}</Badge>
               </div>
               {!isReadOnly && (
-                <button onClick={() => goToStep(2)} className="text-xs text-primary-600 hover:text-primary-700 font-medium">
+                <button onClick={() => goToStep(2)} className="text-xs text-primary-text hover:text-primary-700 font-medium">
                   Edit
                 </button>
               )}
@@ -1168,7 +1168,7 @@ export default function BracketPickerFlow({
                                   {winnerTeam.country_name}
                                 </span>
                                 {pick?.predicted_penalty && (
-                                  <span className="text-[9px] text-primary-500 font-medium shrink-0">(P)</span>
+                                  <span className="text-[9px] text-primary-text font-medium shrink-0">(P)</span>
                                 )}
                               </div>
                             ) : (

@@ -383,7 +383,7 @@ function PickemRow({
                 style={{
                   fontFamily: fontFamilies.bold,
                   fontSize: 9,
-                  color: theme.colors.primary,
+                  color: theme.colors.primaryText,
                   letterSpacing: 0.5,
                 }}
               >
@@ -403,7 +403,7 @@ function PickemRow({
           style={{
             fontFamily: fontFamilies.num,
             fontSize: 17,
-            color: theme.colors.primary,
+            color: theme.colors.primaryText,
           }}
         >
           {entry.total_points.toLocaleString()}

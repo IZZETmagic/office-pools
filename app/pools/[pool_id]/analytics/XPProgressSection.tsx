@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useRef, useMemo } from 'react'
-import { levelColor, XP_SOURCE_COLOR } from '@/lib/design/levels'
+import { levelColor, levelTextColor, XP_SOURCE_COLOR } from '@/lib/design/levels'
 import { rarityColor, rarityTint } from '@/lib/design/badges'
 import { FORM_LEGEND, tierColor, tierTint } from '@/lib/design/formDots'
 import { Icon } from '@/components/ui/Icon'
@@ -141,7 +141,7 @@ function XPHeroCard({ xpBreakdown, onOpenRoadmap }: { xpBreakdown: XPBreakdown; 
                 </span>
                 <span
                   className="text-[10px] font-bold"
-                  style={{ color: levelColor(nextLevel.level) }}
+                  style={{ color: levelTextColor(nextLevel.level) }}
                 >
                   {nextLevel.name}
                 </span>
@@ -727,7 +727,7 @@ function YouVsCrowdSection({ crowdData }: { crowdData: CrowdMatch[] }) {
         <h3 className="t-section-header text-ink">You vs The Crowd</h3>
         <div className="flex items-center justify-around pb-2">
           <div className="flex flex-col items-center gap-1">
-            <span className="text-[10px] font-bold tracking-[0.5px] text-primary-600">YOU</span>
+            <span className="text-[10px] font-bold tracking-[0.5px] text-primary-text">YOU</span>
             <span className="t-num t-num-black text-[32px] leading-9 text-primary-600">{userAccuracy}%</span>
           </div>
           <span className="w-9 h-9 rounded-pill bg-mist border-[0.5px] border-silver flex items-center justify-center text-[11px] font-black text-muted">
@@ -1028,7 +1028,7 @@ function MatchResultsSection({
               </button>
               <button
                 onClick={() => setVisibleCount(filteredData.length)}
-                className="text-[13px] font-bold px-3 py-1.5 rounded-pill transition-colors text-primary-600 hover:bg-primary-600/10"
+                className="text-[13px] font-bold px-3 py-1.5 rounded-pill transition-colors text-primary-text hover:bg-primary-600/10"
               >
                 Show all {filteredData.length}
               </button>

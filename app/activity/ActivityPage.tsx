@@ -226,7 +226,7 @@ function Footer({ loadingMore, error, atEnd, onRetry }: { loadingMore: boolean; 
     return (
       <p className="py-6 text-center text-sm font-semibold text-muted">
         Couldn’t load more ·{' '}
-        <button type="button" onClick={onRetry} className="font-bold text-primary-600 hover:underline">Try again</button>
+        <button type="button" onClick={onRetry} className="font-bold text-primary-text hover:underline">Try again</button>
       </p>
     )
   }

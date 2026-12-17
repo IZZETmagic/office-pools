@@ -94,7 +94,7 @@ function CollapsibleSection({
           <button
             type="button"
             onClick={onEdit}
-            className="text-xs text-primary-600 hover:text-primary-800 font-medium shrink-0 ml-2"
+            className="text-xs text-primary-text hover:text-primary-800 font-medium shrink-0 ml-2"
           >
             Edit
           </button>
@@ -296,7 +296,7 @@ export function BPBracketReview({
             <button
               type="button"
               onClick={() => onEditStep(2)}
-              className="mt-2 text-xs text-primary-600 hover:text-primary-800 font-medium"
+              className="mt-2 text-xs text-primary-text hover:text-primary-800 font-medium"
             >
               Complete knockout picks
             </button>
@@ -418,7 +418,7 @@ export function BPBracketReview({
             <button
               type="button"
               onClick={() => onEditStep(2)}
-              className="text-xs text-primary-600 hover:text-primary-800 font-medium shrink-0"
+              className="text-xs text-primary-text hover:text-primary-800 font-medium shrink-0"
             >
               Edit
             </button>
@@ -497,7 +497,7 @@ export function BPBracketReview({
                               {winner.country_name}
                             </span>
                             {isPenalty && (
-                              <span className="text-[9px] text-primary-500 font-medium shrink-0">(P)</span>
+                              <span className="text-[9px] text-primary-text font-medium shrink-0">(P)</span>
                             )}
                           </div>
                         ) : (

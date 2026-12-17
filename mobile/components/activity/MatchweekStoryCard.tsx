@@ -44,11 +44,13 @@ export function MatchweekStoryCard({
     : [];
   const detailRows = buildDetail(m);
   const hasDetail = detailRows.length > 0;
+  // Words, so the text shades (design system v2 step 2): green and the gold tier were 2.3 and
+  // 1.9:1 as text on white.
   const accent =
     item.colorKey === 'success'
-      ? theme.colors.green
+      ? theme.colors.greenText
       : item.colorKey === 'accent'
-        ? theme.colors.tierExact
+        ? theme.colors.tierExactText
         : theme.colors.ink;
 
   return (
@@ -167,7 +169,7 @@ export function MatchweekStoryCard({
 
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         {hasDetail ? (
-          <RNText style={{ fontFamily: fontFamilies.bold, fontSize: 12, color: theme.colors.primary }}>
+          <RNText style={{ fontFamily: fontFamilies.bold, fontSize: 12, color: theme.colors.primaryText }}>
             {open ? 'Hide' : 'Details'}
           </RNText>
         ) : (
@@ -182,7 +184,7 @@ export function MatchweekStoryCard({
             accessibilityRole="link"
             style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}
           >
-            <RNText style={{ fontFamily: fontFamilies.bold, fontSize: 12, color: theme.colors.primary }}>
+            <RNText style={{ fontFamily: fontFamilies.bold, fontSize: 12, color: theme.colors.primaryText }}>
               {openLabel(m.league_mode)}
             </RNText>
             <Icon name="chevron.right" tint={theme.colors.primary} size={11} weight="bold" />

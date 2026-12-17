@@ -466,7 +466,7 @@ export function PoolsClient({ user, pools, stats }: PoolsClientProps) {
                       </Button>
                       <button
                         onClick={() => setShowCreateModal(true)}
-                        className="text-sm text-primary-600 hover:underline font-medium"
+                        className="text-sm text-primary-text hover:underline font-medium"
                       >
                         or create your own
                       </button>
@@ -482,7 +482,7 @@ export function PoolsClient({ user, pools, stats }: PoolsClientProps) {
                           setSearchQuery('')
                           setStatusFilter('all')
                         }}
-                        className="text-primary-600 hover:underline font-medium"
+                        className="text-primary-text hover:underline font-medium"
                       >
                         clear filters
                       </button>
@@ -698,7 +698,7 @@ export function PoolsClient({ user, pools, stats }: PoolsClientProps) {
                     </p>
                     <button
                       onClick={() => setDiscoverQuery('')}
-                      className="text-sm text-primary-600 hover:underline font-medium mt-2"
+                      className="text-sm text-primary-text hover:underline font-medium mt-2"
                     >
                       Clear search
                     </button>
@@ -710,7 +710,7 @@ export function PoolsClient({ user, pools, stats }: PoolsClientProps) {
                       There are no open public pools right now. Why not{' '}
                       <button
                         onClick={() => setShowCreateModal(true)}
-                        className="text-primary-600 hover:underline font-medium"
+                        className="text-primary-text hover:underline font-medium"
                       >
                         create one
                       </button>

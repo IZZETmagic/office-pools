@@ -306,7 +306,7 @@ export const BadgeDetailSheet = forwardRef<BadgeDetailSheetHandle>(
                   fontFamily: fontFamilies.semibold,
                   fontSize: 11,
                   letterSpacing: 0.6,
-                  color: theme.colors.primary,
+                  color: theme.colors.primaryText,
                   textTransform: 'uppercase',
                 }}
               >

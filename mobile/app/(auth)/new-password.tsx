@@ -84,7 +84,7 @@ export default function NewPasswordScreen() {
           paddingVertical: theme.spacing.sm,
         })}
       >
-        <Text variant="cardTitle" color="primary">
+        <Text variant="cardTitle" color="primaryText">
           Not now
         </Text>
       </Pressable>

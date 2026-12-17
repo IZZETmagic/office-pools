@@ -87,7 +87,7 @@ export function renderMessageContent(content: string, members: MemberData[], isO
           // (#F5C518) on mist (#EEF1F8) measures 1.45:1, so copying that half
           // would trade one invisible mention for another. primary-600 on mist
           // is 3.79:1 and bold.
-          <span key={i} className={`font-bold ${isOwn ? 'text-white' : 'text-primary-600'}`}>
+          <span key={i} className={`font-bold ${isOwn ? 'text-white' : 'text-primary-text'}`}>
             {part}
           </span>
         )

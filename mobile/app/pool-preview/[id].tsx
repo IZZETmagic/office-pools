@@ -299,7 +299,7 @@ export default function PoolPreviewSheet() {
                         backgroundColor: withOpacity(theme.colors.primary, 0.12),
                       }}
                     >
-                      <RNText style={{ fontFamily: fontFamilies.black, fontSize: 12, color: theme.colors.primary }}>
+                      <RNText style={{ fontFamily: fontFamilies.black, fontSize: 12, color: theme.colors.primaryText }}>
                         {i + 1}
                       </RNText>
                     </View>
@@ -471,7 +471,7 @@ function PointsRow({ label, points }: { label: string; points: number }) {
         style={{
           fontFamily: fontFamilies.num,
           fontSize: 15,
-          color: theme.colors.primary,
+          color: theme.colors.primaryText,
         }}
       >
         {points}

@@ -119,7 +119,7 @@ export default function DeleteAccountPage() {
               you can request account deletion by emailing{' '}
               <Link
                 href="mailto:support@sportpool.io"
-                className="text-primary-600 hover:underline font-medium"
+                className="text-primary-text hover:underline font-medium"
               >
                 support@sportpool.io
               </Link>{' '}
@@ -235,14 +235,14 @@ export default function DeleteAccountPage() {
               us at{' '}
               <Link
                 href="mailto:support@sportpool.io"
-                className="text-primary-600 hover:underline font-medium"
+                className="text-primary-text hover:underline font-medium"
               >
                 support@sportpool.io
               </Link>
               . You can also review our{' '}
               <Link
                 href="/privacy"
-                className="text-primary-600 hover:underline font-medium"
+                className="text-primary-text hover:underline font-medium"
               >
                 Privacy Policy
               </Link>{' '}

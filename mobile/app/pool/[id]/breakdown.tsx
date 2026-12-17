@@ -637,7 +637,7 @@ function StageCard({
               style={{
                 fontFamily: fontFamilies.bold,
                 fontSize: 10,
-                color: theme.colors.primary,
+                color: theme.colors.primaryText,
               }}
             >
               {multiplier.toFixed(1)}x
@@ -649,7 +649,7 @@ function StageCard({
           style={{
             fontFamily: MONO_BOLD,
             fontSize: 14,
-            color: theme.colors.primary,
+            color: theme.colors.primaryText,
             fontVariant: ['tabular-nums'],
           }}
         >
@@ -668,18 +668,18 @@ function StageCard({
           }}
         >
           {counts.exact > 0 ? (
-            <CountPill label={`${counts.exact} Exact`} color={theme.colors.tierExact} />
+            <CountPill label={`${counts.exact} Exact`} color={theme.colors.tierExactText} />
           ) : null}
           {counts.winner_gd > 0 ? (
             <CountPill
               label={`${counts.winner_gd} W+GD`}
-              color={theme.colors.tierWinnerGd}
+              color={theme.colors.tierWinnerGdText}
             />
           ) : null}
           {counts.winner > 0 ? (
             <CountPill
               label={`${counts.winner} Winner`}
-              color={theme.colors.tierWinner}
+              color={theme.colors.tierWinnerText}
             />
           ) : null}
           {counts.miss > 0 ? (
@@ -1475,13 +1475,15 @@ function matchTypeColor(
   theme: ReturnType<typeof useTheme>,
   type: BreakdownMatchResult['type'],
 ): string {
+  // The text shades: this colours the tier's WORDS (and their 12% tint), and the bright tier
+  // colours were 1.9–2.3:1 as text on white (design system v2 step 2).
   switch (type) {
     case 'exact':
-      return theme.colors.tierExact;
+      return theme.colors.tierExactText;
     case 'winner_gd':
-      return theme.colors.tierWinnerGd;
+      return theme.colors.tierWinnerGdText;
     case 'winner':
-      return theme.colors.tierWinner;
+      return theme.colors.tierWinnerText;
     case 'miss':
     default:
       return theme.colors.slate;

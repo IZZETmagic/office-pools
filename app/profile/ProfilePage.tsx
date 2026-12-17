@@ -726,7 +726,7 @@ function StatisticsTab({ pools }: { pools: ProfilePool[] }) {
       {/* Section header */}
       <div className="flex items-center gap-3">
         <div className="w-10 h-10 rounded-control bg-primary-50 flex items-center justify-center">
-          <Icon name="chart.bar.fill" size={16} weight="semibold" className="text-primary-600" />
+          <Icon name="chart.bar.fill" size={16} weight="semibold" className="text-primary-text" />
         </div>
         <div>
           <h3 className="text-lg font-bold text-ink">Your Statistics</h3>
@@ -820,7 +820,7 @@ function StatisticsTab({ pools }: { pools: ProfilePool[] }) {
                   style={{ animation: `profileCardFadeUp 0.3s ease ${i * 0.05}s both` }}
                 >
                   <div className="flex items-center justify-between mb-1.5">
-                    <span className="text-sm font-semibold text-primary-600 truncate mr-2">{pool.pool_name}</span>
+                    <span className="text-sm font-semibold text-primary-text truncate mr-2">{pool.pool_name}</span>
                     {pool.current_rank ? (
                       <span className="inline-flex items-center gap-1 shrink-0">
                         {pool.current_rank <= 3 && (
@@ -871,7 +871,7 @@ function StatisticsTab({ pools }: { pools: ProfilePool[] }) {
                       <td className="py-3 px-6">
                         <Link
                           href={`/pools/${pool.pool_id}`}
-                          className="text-primary-600 hover:text-primary-700 hover:underline font-medium"
+                          className="text-primary-text hover:text-primary-700 hover:underline font-medium"
                         >
                           {pool.pool_name}
                         </Link>
@@ -1189,7 +1189,7 @@ function PredictionHistoryTab({
       {/* Section header */}
       <div className="flex items-center gap-3">
         <div className="w-10 h-10 rounded-control bg-primary-50 flex items-center justify-center">
-          <Icon name="clock" size={14} weight="semibold" className="text-primary-600" />
+          <Icon name="clock" size={14} weight="semibold" className="text-primary-text" />
         </div>
         <div>
           <h3 className="text-lg font-bold text-ink">Prediction History</h3>
@@ -1458,7 +1458,7 @@ function BlockedMembersCard({ supabase }: { supabase: ReturnType<typeof createCl
     <Card>
       <div className="flex items-center gap-3 mb-2">
         <div className="w-8 h-8 rounded-control bg-primary-50 flex items-center justify-center">
-          <Icon name="person.crop.circle.badge.xmark" size={16} weight="semibold" className="text-primary-600" />
+          <Icon name="person.crop.circle.badge.xmark" size={16} weight="semibold" className="text-primary-text" />
         </div>
         <h4 className="text-base font-semibold text-ink">Blocked members</h4>
       </div>
@@ -1723,7 +1723,7 @@ function AccountSettingsTab({
       <Card>
         <div className="flex items-center gap-3 mb-4">
           <div className="w-8 h-8 rounded-control bg-primary-50 flex items-center justify-center">
-            <Icon name="pencil.line" size={16} weight="semibold" className="text-primary-600" />
+            <Icon name="pencil.line" size={16} weight="semibold" className="text-primary-text" />
           </div>
           <h4 className="text-base font-semibold text-ink">Profile</h4>
         </div>
@@ -1823,7 +1823,7 @@ function AccountSettingsTab({
       <Card>
         <div className="flex items-center gap-3 mb-4">
           <div className="w-8 h-8 rounded-control bg-primary-50 flex items-center justify-center">
-            <Icon name="lock.fill" size={16} weight="semibold" className="text-primary-600" />
+            <Icon name="lock.fill" size={16} weight="semibold" className="text-primary-text" />
           </div>
           <h4 className="text-base font-semibold text-ink">Security</h4>
         </div>

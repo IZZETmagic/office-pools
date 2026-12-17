@@ -37,7 +37,7 @@ export function PoolCrewCard({ poolId }: { poolId: string }) {
       className="block rounded-card bg-surface shadow-card dark:shadow-none dark:border dark:border-border-default p-4 hover:bg-mist/40 transition-colors"
     >
       <span className="flex items-center gap-2">
-        <Icon name="person.3.fill" size={14} className="text-primary-600 shrink-0" />
+        <Icon name="person.3.fill" size={14} className="text-primary-text shrink-0" />
         <span className="flex-1 min-w-0 truncate text-[14.5px] font-bold text-ink">Part of {data.crew.name}</span>
         <Icon name="chevron.right" size={12} weight="semibold" className="text-muted" />
       </span>

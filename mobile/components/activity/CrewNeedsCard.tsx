@@ -65,7 +65,7 @@ export function CrewNeedsCard({
             <Icon name="person.3.fill" size={11} tint={theme.colors.primary} />
             <RNText
               numberOfLines={1}
-              style={{ flexShrink: 1, fontFamily: fontFamilies.black, fontSize: 9.5, letterSpacing: 0.6, color: theme.colors.primary }}
+              style={{ flexShrink: 1, fontFamily: fontFamilies.black, fontSize: 9.5, letterSpacing: 0.6, color: theme.colors.primaryText }}
             >
               {eyebrow}
             </RNText>

@@ -62,7 +62,7 @@ export function C5EmptySeat({ onDone }: { onDone: () => void }) {
         {/* ---- the leaderboard, never leaves the screen ---------------------------- */}
         <View style={{ padding: theme.spacing.xl, paddingBottom: theme.spacing.lg, gap: theme.spacing.md }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Text variant="caption" color="primary">
+            <Text variant="caption" color="primaryText">
               Office Legends · matchweek 6
             </Text>
             <View

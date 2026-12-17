@@ -278,7 +278,7 @@ export default function AvatarEditorScreen() {
           {assetsError ?? accessError}
         </RNText>
         <Pressable onPress={() => router.back()} style={{ marginTop: 16 }}>
-          <RNText style={{ fontFamily: fontFamilies.bold, color: theme.colors.primary }}>Close</RNText>
+          <RNText style={{ fontFamily: fontFamilies.bold, color: theme.colors.primaryText }}>Close</RNText>
         </Pressable>
       </View>
     );
@@ -966,7 +966,7 @@ function Heads({
                   }}
                 >
                   <RNText
-                    style={{ fontFamily: fontFamilies.semibold, fontSize: 11, color: theme.colors.primary }}
+                    style={{ fontFamily: fontFamilies.semibold, fontSize: 11, color: theme.colors.primaryText }}
                   >
                     {t}
                   </RNText>

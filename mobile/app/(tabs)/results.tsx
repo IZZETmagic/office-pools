@@ -661,7 +661,7 @@ function MoreButton({ label, onPress }: { label: string; onPress: () => void }) 
         style={{
           fontFamily: fontFamilies.semibold,
           fontSize: 13,
-          color: theme.colors.primary,
+          color: theme.colors.primaryText,
         }}
       >
         {label}

@@ -1418,7 +1418,7 @@ function QuickDeadlineButton({ label, onPress }: { label: string; onPress: () =>
         style={{
           fontFamily: fontFamilies.semibold,
           fontSize: 11,
-          color: theme.colors.primary,
+          color: theme.colors.primaryText,
         }}
       >
         {label}

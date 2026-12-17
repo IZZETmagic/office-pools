@@ -280,7 +280,7 @@ function PointsRow({ label, value }: { label: string; value: number }) {
         style={{
           fontFamily: fontFamilies.bold,
           fontSize: 15,
-          color: theme.colors.primary,
+          color: theme.colors.primaryText,
         }}
       >
         {fmt(value)}

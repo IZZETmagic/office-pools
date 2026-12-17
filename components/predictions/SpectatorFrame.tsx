@@ -24,7 +24,7 @@ export function SpectatorFrame({
     <div>
       <button
         onClick={onBack}
-        className="flex items-center gap-1.5 text-sm text-primary-600 hover:text-primary-700 font-medium mb-4 transition-colors"
+        className="flex items-center gap-1.5 text-sm text-primary-text hover:text-primary-700 font-medium mb-4 transition-colors"
       >
         <Icon name="chevron.left" size={16} />
         Back to Entries

@@ -753,7 +753,7 @@ function SaveStatus({
           <button
             type="button"
             onClick={onRetry}
-            className="font-semibold text-primary-600 hover:text-primary-700 underline"
+            className="font-semibold text-primary-text hover:text-primary-700 underline"
           >
             Try again
           </button>

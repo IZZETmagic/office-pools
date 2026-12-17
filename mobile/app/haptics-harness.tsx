@@ -135,13 +135,13 @@ export default function HapticsHarness() {
             accessibilityRole="button"
             style={{ alignSelf: 'flex-start' }}
           >
-            <RNText style={{ fontFamily: fontFamilies.bold, fontSize: 15, color: theme.colors.primary }}>
+            <RNText style={{ fontFamily: fontFamilies.bold, fontSize: 15, color: theme.colors.primaryText }}>
               ‹ Back
             </RNText>
           </Pressable>
 
           <View style={{ gap: theme.spacing.sm }}>
-            <Text variant="caption" color="primary">
+            <Text variant="caption" color="primaryText">
               Harness · dev only
             </Text>
             <Text variant="pageTitle" color="ink">
@@ -162,7 +162,7 @@ export default function HapticsHarness() {
               backgroundColor: withOpacity(theme.colors.primary, 0.08),
             }}
           >
-            <Text variant="detail" color="primary">
+            <Text variant="detail" color="primaryText">
               {platformLine}
             </Text>
           </View>

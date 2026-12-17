@@ -44,10 +44,10 @@ export default function PushAskHarness() {
       <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={{ padding: theme.spacing.xl, gap: theme.spacing.lg, paddingBottom: theme.spacing.xxl }}>
           <Pressable onPress={() => router.back()} hitSlop={8} accessibilityRole="button" style={{ alignSelf: 'flex-start' }}>
-            <RNText style={{ fontFamily: fontFamilies.bold, fontSize: 15, color: theme.colors.primary }}>‹ Back</RNText>
+            <RNText style={{ fontFamily: fontFamilies.bold, fontSize: 15, color: theme.colors.primaryText }}>‹ Back</RNText>
           </Pressable>
           <View style={{ gap: theme.spacing.sm }}>
-            <Text variant="caption" color="primary">
+            <Text variant="caption" color="primaryText">
               Harness · dev only
             </Text>
             <Text variant="pageTitle" color="ink">
@@ -127,7 +127,7 @@ function Option({ label, hint, onPress }: { label: string; hint: string; onPress
         backgroundColor: pressed ? withOpacity(theme.colors.primary, 0.16) : withOpacity(theme.colors.primary, 0.08),
       })}
     >
-      <RNText style={{ fontFamily: fontFamilies.bold, fontSize: 15, color: theme.colors.primary }}>{label}</RNText>
+      <RNText style={{ fontFamily: fontFamilies.bold, fontSize: 15, color: theme.colors.primaryText }}>{label}</RNText>
       <RNText style={{ fontFamily: fontFamilies.medium, fontSize: 12, color: theme.colors.slate }}>{hint}</RNText>
     </Pressable>
   );

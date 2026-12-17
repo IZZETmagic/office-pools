@@ -4,13 +4,27 @@ import { Icon } from '@/components/ui';
 import type { LeagueLeaderboardEntry, LeaderboardEntry, PoolAward } from '@/lib/api';
 import { fontFamilies, useTheme, withOpacity } from '@/theme';
 
-const FORM_COLOR: Record<LeaderboardEntry['last_five'][number], string> = {
-  exact: '#E2B830',
-  winner_gd: '#52D660',
-  winner: '#30B7FF',
-  miss: '#EF4444',
-  no_pick: '#D4DAE8',
-};
+/**
+ * A form dot's colour, from the theme so light mode gets the darker tier shades (design system
+ * v2 step 2): the fixed hex values these replaced were 1.4–2.3:1 on white, too pale to read.
+ */
+function formColor(
+  colors: ReturnType<typeof useTheme>['colors'],
+  r: LeaderboardEntry['last_five'][number],
+): string {
+  switch (r) {
+    case 'exact':
+      return colors.tierExact;
+    case 'winner_gd':
+      return colors.tierWinnerGd;
+    case 'winner':
+      return colors.tierWinner;
+    case 'miss':
+      return colors.red;
+    default:
+      return colors.tierNone;
+  }
+}
 
 export function FormDots({
   results,
@@ -29,7 +43,7 @@ export function FormDots({
       {results.map((r, i) => (
         <View
           key={i}
-          style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: FORM_COLOR[r] }}
+          style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: formColor(theme.colors, r) }}
         />
       ))}
       {showStreak ? (
@@ -280,7 +294,7 @@ export function InitialsAvatar({ name, size = 34 }: { name: string; size?: numbe
         style={{
           fontFamily: fontFamilies.bold,
           fontSize: Math.round(size * 0.35),
-          color: theme.colors.primary,
+          color: theme.colors.primaryText,
         }}
       >
         {initialsOf(name)}

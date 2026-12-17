@@ -220,7 +220,10 @@ const AWARD_DOT_COLOR: Record<string, 'accent' | 'primary' | 'red'> = {
 function AwardDot({ type }: { type: string }) {
   const color = AWARD_DOT_COLOR[type] ?? 'accent';
   const theme = useTheme();
-  const bg = color === 'accent' ? theme.colors.accent : color === 'red' ? theme.colors.red : theme.colors.primary;
+  // Fill and icon as a pair (design system v2 step 2): the icon was `ink`, which turns near-white
+  // in dark mode — 1.4:1 on gold. Gold takes midnight; red and blue take their deeper fills, white.
+  const bg = color === 'accent' ? theme.colors.accent : color === 'red' ? theme.colors.dangerFill : theme.colors.primaryFill;
+  const ink = color === 'accent' ? 'onAccent' : color === 'red' ? 'onDanger' : 'onPrimary';
   return (
     <View
       style={{
@@ -234,7 +237,7 @@ function AwardDot({ type }: { type: string }) {
     >
       <Icon
         name={(type === 'mvp' ? 'trophy.fill' : type === 'hot' ? 'flame.fill' : type === 'cold' ? 'snowflake' : type === 'contrarian' ? 'dice.fill' : 'person.3.fill') as never}
-        color="ink"
+        color={ink}
         size={8}
       />
     </View>

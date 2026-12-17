@@ -1,13 +1,15 @@
 import { View } from 'react-native';
 
 import { Text } from '@/components/ui';
-import { useTheme } from '@/theme';
+import { type ColorToken, useTheme } from '@/theme';
 
-const ITEMS: Array<{ color: string; label: string }> = [
-  { color: '#E2B830', label: 'Exact' },
-  { color: '#52D660', label: 'W+GD' },
-  { color: '#30B7FF', label: 'Winner' },
-  { color: '#EF4444', label: 'Miss' },
+// Theme tokens, not fixed hex values, so the key matches the dots it explains in both modes
+// (design system v2 step 2 gave the tiers a darker light-mode shade).
+const ITEMS: Array<{ color: ColorToken; label: string }> = [
+  { color: 'tierExact', label: 'Exact' },
+  { color: 'tierWinnerGd', label: 'W+GD' },
+  { color: 'tierWinner', label: 'Winner' },
+  { color: 'red', label: 'Miss' },
 ];
 
 /**
@@ -51,7 +53,7 @@ function Legend({ items }: { items: typeof ITEMS }) {
               width: 8,
               height: 8,
               borderRadius: 4,
-              backgroundColor: item.color,
+              backgroundColor: theme.colors[item.color],
             }}
           />
           <Text

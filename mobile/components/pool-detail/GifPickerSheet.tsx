@@ -135,7 +135,7 @@ export function GifPickerSheet({ visible, appUserId, onClose, onSelect }: Props)
             Send a GIF
           </RNText>
           <Pressable onPress={onClose} hitSlop={12} accessibilityRole="button">
-            <RNText style={{ fontFamily: fontFamilies.semibold, fontSize: 15, color: theme.colors.primary }}>
+            <RNText style={{ fontFamily: fontFamilies.semibold, fontSize: 15, color: theme.colors.primaryText }}>
               Cancel
             </RNText>
           </Pressable>

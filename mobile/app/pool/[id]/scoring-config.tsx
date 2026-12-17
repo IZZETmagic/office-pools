@@ -776,7 +776,7 @@ function SaveBar({
         >
           {saving ? <ActivityIndicator size="small" color={theme.colors.primary} /> : null}
           <RNText
-            style={{ fontFamily: fontFamilies.bold, fontSize: 14, color: theme.colors.primary }}
+            style={{ fontFamily: fontFamilies.bold, fontSize: 14, color: theme.colors.primaryText }}
           >
             {saving ? 'Saving…' : 'Save Changes'}
           </RNText>

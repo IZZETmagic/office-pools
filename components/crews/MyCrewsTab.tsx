@@ -35,7 +35,7 @@ export function MyCrewsTab({ viewerId }: { viewerId: string }) {
       <button
         type="button"
         onClick={() => setNaming(true)}
-        className="flex items-center justify-center gap-2 rounded-card border-[1.5px] border-dashed border-primary-600/50 py-3.5 text-sm font-black text-primary-600 hover:bg-primary-600/5 transition-colors"
+        className="flex items-center justify-center gap-2 rounded-card border-[1.5px] border-dashed border-primary-600/50 py-3.5 text-sm font-black text-primary-text hover:bg-primary-600/5 transition-colors"
       >
         <Icon name="plus" size={14} weight="semibold" />
         New crew
@@ -47,7 +47,7 @@ export function MyCrewsTab({ viewerId }: { viewerId: string }) {
           <button
             type="button"
             onClick={() => setAttempt((n) => n + 1)}
-            className="text-sm font-bold text-primary-600"
+            className="text-sm font-bold text-primary-text"
           >
             Try again
           </button>
@@ -98,7 +98,7 @@ export function MyCrewsTab({ viewerId }: { viewerId: string }) {
 function CrewCardRow({ crew, viewerId }: { crew: CrewCard; viewerId: string }) {
   const tone =
     crew.status.kind === 'seat'
-      ? 'bg-primary-600/10 text-primary-600'
+      ? 'bg-primary-600/10 text-primary-text'
       : crew.status.kind === 'live'
         ? 'bg-success-600/10 text-success-700 dark:text-success-400'
         : 'bg-mist text-muted'

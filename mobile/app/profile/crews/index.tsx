@@ -84,7 +84,7 @@ export default function MyCrewsScreen() {
           })}
         >
           <Icon name="plus" size={14} tint={theme.colors.primary} weight="semibold" />
-          <RNText style={{ fontFamily: fontFamilies.black, fontSize: 14, color: theme.colors.primary }}>New crew</RNText>
+          <RNText style={{ fontFamily: fontFamilies.black, fontSize: 14, color: theme.colors.primaryText }}>New crew</RNText>
         </Pressable>
 
         {isLoading ? (

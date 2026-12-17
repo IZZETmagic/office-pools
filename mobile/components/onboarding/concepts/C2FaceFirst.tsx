@@ -81,7 +81,7 @@ export function C2FaceFirst({ onDone }: { onDone: () => void }) {
           <Animated.View entering={FadeIn.duration(320)} style={{ flex: 1 }}>
             <View style={{ flex: 1, padding: theme.spacing.xl, gap: theme.spacing.xl, justifyContent: 'center' }}>
               <View style={{ gap: theme.spacing.sm }}>
-                <Text variant="caption" color="primary" align="center">
+                <Text variant="caption" color="primaryText" align="center">
                   Office Legends · Premier League
                 </Text>
                 <Text variant="pageTitle" color="ink" align="center">

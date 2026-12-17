@@ -240,7 +240,7 @@ function MatchCard({
               type="checkbox"
               checked={pick?.predicted_penalty ?? false}
               onChange={() => onTogglePenalty(match.match_id)}
-              className="w-4 h-4 rounded border-neutral-300 text-primary-600 focus:ring-primary-500 cursor-pointer"
+              className="w-4 h-4 rounded border-neutral-300 text-primary-text focus:ring-primary-500 cursor-pointer"
             />
             <span className="text-xs text-neutral-500">
               Goes to penalties?

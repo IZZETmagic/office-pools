@@ -885,7 +885,7 @@ function StatusBanner({ type, message }: { type: 'submitted' | 'locked' | 'auto-
       <Icon name="lock.fill" size={20} className="text-neutral-600 shrink-0" />
     ),
     'auto-submitted': (
-      <Icon name="clock" size={20} className="text-primary-600 shrink-0" />
+      <Icon name="clock" size={20} className="text-primary-text shrink-0" />
     ),
   }
 

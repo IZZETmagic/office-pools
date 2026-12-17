@@ -182,7 +182,7 @@ export function LeaguePickemEntriesTab({ poolId, entries, onScout }: Props) {
               }}
             >
               <Icon name="binoculars" color="primary" size={14} />
-              <Text variant="body" style={{ color: theme.colors.primary, fontFamily: fontFamilies.bold }}>
+              <Text variant="body" style={{ color: theme.colors.primaryText, fontFamily: fontFamilies.bold }}>
                 Scout your season
               </Text>
               <Icon name="chevron.right" color="primary" size={12} />

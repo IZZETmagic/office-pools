@@ -159,7 +159,7 @@ function Wordmark() {
       }}
     >
       <RNText style={{ color: theme.colors.ink }}>Sport</RNText>
-      <RNText style={{ color: theme.colors.primary }}>Pool</RNText>
+      <RNText style={{ color: theme.colors.primaryText }}>Pool</RNText>
     </RNText>
   );
 }

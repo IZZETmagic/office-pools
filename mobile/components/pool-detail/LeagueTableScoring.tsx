@@ -160,7 +160,7 @@ function PointsRow({ label, value }: { label: string; value: number }) {
         style={{
           fontFamily: fontFamilies.num,
           fontSize: 14,
-          color: theme.colors.primary,
+          color: theme.colors.primaryText,
         }}
       >
         {value > 0 ? `+${value.toLocaleString()}` : value.toLocaleString()}

@@ -191,7 +191,7 @@ function EntryCard({
           style={{
             fontFamily: fontFamilies.num,
             fontSize: 16,
-            color: theme.colors.primary,
+            color: theme.colors.primaryText,
           }}
         >
           {entry.total_points.toLocaleString()}

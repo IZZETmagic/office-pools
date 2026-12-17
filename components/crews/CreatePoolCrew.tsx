@@ -115,7 +115,7 @@ export function CreatePoolCrewSection({ crew, onReview }: { crew: CreatePoolCrew
           <span className={`flex-1 text-[13px] font-semibold ${crew.seatProblem ? 'text-danger-700' : 'text-ink'}`}>
             {crew.seatProblem ?? crew.seatLine}
           </span>
-          {crew.roster ? <span className="text-[13px] font-bold text-primary-600">Review</span> : null}
+          {crew.roster ? <span className="text-[13px] font-bold text-primary-text">Review</span> : null}
         </button>
       ) : null}
     </div>

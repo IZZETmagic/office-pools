@@ -631,7 +631,7 @@ export function MembersTab({
                       <div>
                         <p className="text-sm font-medium text-ink">
                           {member.users.username}
-                          {isCurrentUser && <span className="text-xs text-primary-500 ml-1">(you)</span>}
+                          {isCurrentUser && <span className="text-xs text-primary-text ml-1">(you)</span>}
                         </p>
                         <p className="text-xs text-muted">
                           {member.users.full_name}
@@ -1186,7 +1186,7 @@ function ViewPredictionsModal({
 
                             {/* PSO for knockout draws */}
                             {isKnockout && isDraw && pred.predicted_home_pso != null && pred.predicted_away_pso != null && (
-                              <p className="text-xs text-primary-600 font-medium text-center mt-0.5">
+                              <p className="text-xs text-primary-text font-medium text-center mt-0.5">
                                 PSO: {pred.predicted_home_pso} - {pred.predicted_away_pso}
                               </p>
                             )}
@@ -1222,7 +1222,7 @@ function ViewPredictionsModal({
             {memberPreds.length > 0 ? (
               <button
                 onClick={exportToCsv}
-                className="text-sm text-primary-600 hover:text-primary-800 font-medium flex items-center gap-1.5"
+                className="text-sm text-primary-text hover:text-primary-800 font-medium flex items-center gap-1.5"
               >
                 <Icon name="square.and.arrow.down" size={16} />
                 Export CSV
@@ -1439,7 +1439,7 @@ function ViewBracketPickerPredictionsModal({
                             return (
                               <div key={rank.team_id} className="flex items-center gap-1.5">
                                 <span className={`text-[10px] font-bold w-4 text-center ${
-                                  i === 0 ? 'text-success-600' : i === 1 ? 'text-primary-600' : 'text-muted'
+                                  i === 0 ? 'text-success-600' : i === 1 ? 'text-primary-text' : 'text-muted'
                                 }`}>{i + 1}</span>
                                 {team?.flag_url && (
                                   <img src={team.flag_url} alt="" className="w-5 h-3.5 rounded-[2px] object-cover" />
@@ -1531,7 +1531,7 @@ function ViewBracketPickerPredictionsModal({
                                   )}
                                   <span className="text-xs font-semibold text-success-700">{winnerTeam.country_name}</span>
                                   {pick?.predicted_penalty && (
-                                    <span className="text-[9px] text-primary-600 font-medium">(PSO)</span>
+                                    <span className="text-[9px] text-primary-text font-medium">(PSO)</span>
                                   )}
                                 </div>
                               ) : (
@@ -1616,7 +1616,7 @@ function UnlockPredictionsModal({
                   name="unlock_entry"
                   checked={selectedEntryId === 'all'}
                   onChange={() => setSelectedEntryId('all')}
-                  className="text-primary-600"
+                  className="text-primary-text"
                 />
                 <span className="font-medium">All entries</span>
                 <span className="text-xs text-muted">({submittedEntries.length} submitted)</span>
@@ -1631,7 +1631,7 @@ function UnlockPredictionsModal({
                     name="unlock_entry"
                     checked={selectedEntryId === entry.entry_id}
                     onChange={() => setSelectedEntryId(entry.entry_id)}
-                    className="text-primary-600"
+                    className="text-primary-text"
                   />
                   <span className="font-medium">{entry.entry_name}</span>
                   <span className="text-xs text-muted">
@@ -1806,7 +1806,7 @@ function AdjustPointsModal({
 
         <p className="text-sm text-muted mb-4">
           New total:{' '}
-          <span className="font-bold text-primary-600">
+          <span className="font-bold text-primary-text">
             {formatNumber(getEntryTotalPoints(selectedEntry) + pointAdjustment)}
           </span>
         </p>

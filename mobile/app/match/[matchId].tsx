@@ -1886,7 +1886,7 @@ function PredictionRow({ match, info }: { match: ResultsMatch; info: MatchPredic
               style={{
                 fontFamily: MONO,
                 fontSize: 10,
-                color: theme.colors.primary,
+                color: theme.colors.primaryText,
               }}
             >
               ({info.prediction.predictedHomePso}-{info.prediction.predictedAwayPso} PSO)
@@ -1976,7 +1976,7 @@ function BracketPickerRow({ match, info }: { match: ResultsMatch; info: MatchPre
                   style={{
                     fontFamily: fontFamilies.medium,
                     fontSize: 10,
-                    color: theme.colors.primary,
+                    color: theme.colors.primaryText,
                   }}
                 >
                   (PSO)
@@ -2145,7 +2145,7 @@ function resolveResultType(
     const actualGD = homeActual - awayActual;
     const predGD = pred.predictedHomeScore - pred.predictedAwayScore;
     if (actualGD === predGD) return { label: 'Winner+GD', color: theme.colors.green };
-    return { label: 'Winner', color: theme.colors.primary };
+    return { label: 'Winner', color: theme.colors.primaryText };
   }
   return { label: 'Miss', color: theme.colors.red };
 }
@@ -2160,7 +2160,7 @@ function breakdownResultLabel(
     case 'winner_gd':
       return { label: 'Winner+GD', color: theme.colors.green };
     case 'winner':
-      return { label: 'Winner', color: theme.colors.primary };
+      return { label: 'Winner', color: theme.colors.primaryText };
     case 'miss':
       return { label: 'Miss', color: theme.colors.red };
     case 'wrong_teams':

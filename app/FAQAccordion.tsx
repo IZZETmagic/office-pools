@@ -65,7 +65,7 @@ export function FAQAccordion() {
               aria-expanded={open}
               className="w-full flex items-center justify-between gap-4 py-5 text-left cursor-pointer group"
             >
-              <span className={`t-card-title transition-colors ${open ? 'text-primary-600' : 'text-ink group-hover:text-primary-600'}`}>
+              <span className={`t-card-title transition-colors ${open ? 'text-primary-text' : 'text-ink group-hover:text-primary-600'}`}>
                 {faq.question}
               </span>
               <span

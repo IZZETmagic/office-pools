@@ -118,14 +118,14 @@ export default function TermsPage() {
               <div className="space-y-3 text-neutral-700 leading-relaxed">
                 <p>
                   Creating a pool is free. We also offer paid plans that raise a pool&apos;s member and entry limits and unlock additional features; current plans and prices are on our{' '}
-                  <Link href="/pricing" className="text-primary-600 hover:text-primary-700 font-medium transition">
+                  <Link href="/pricing" className="text-primary-text hover:text-primary-700 font-medium transition">
                     pricing page
                   </Link>
                   . Paid plans are optional, and a pool never loses anything it already has by staying on the free plan.
                 </p>
                 <p>
                   When you buy a paid plan through our website, <strong>Paddle.com acts as the merchant of record</strong>: Paddle is the seller for that transaction, Paddle&apos;s name is what appears on your statement, and Paddle handles any sales tax or VAT due in your country. Refunds and cancellations are governed by our{' '}
-                  <Link href="/refund-policy" className="text-primary-600 hover:text-primary-700 font-medium transition">
+                  <Link href="/refund-policy" className="text-primary-text hover:text-primary-700 font-medium transition">
                     Refund Policy
                   </Link>
                   , which forms part of these Terms. If we ever sell something inside the iOS or Android app, Apple or Google is the seller for that purchase and their refund process applies instead.
@@ -343,7 +343,7 @@ export default function TermsPage() {
               <div className="space-y-3 text-neutral-700 leading-relaxed">
                 <p>
                   If you have any questions about these Terms of Service, please{' '}
-                  <Link href="/contact" className="text-primary-600 hover:text-primary-700 font-medium transition">
+                  <Link href="/contact" className="text-primary-text hover:text-primary-700 font-medium transition">
                     contact us
                   </Link>.
                 </p>

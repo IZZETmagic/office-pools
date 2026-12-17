@@ -22,6 +22,7 @@ import type {
 } from '@/lib/api';
 import { useEntryBracketAnalytics } from '@/lib/useEntryBracketAnalytics';
 import { usePoolEntries, type PoolEntry } from '@/lib/usePoolEntries';
+import { levelTextColor } from '@/lib/design/levelText';
 import { fontFamilies, useTheme, withOpacity } from '@/theme';
 
 type Props = {
@@ -223,7 +224,8 @@ function XPToNextLabel({
   nextLevel: number;
 }) {
   const theme = useTheme();
-  const color = useLevelColor(nextLevel);
+  // The next level's name is words, so its text shade (design system v2 step 2).
+  const color = levelTextColor(theme.colors, nextLevel);
   return (
     <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: theme.spacing.xxs }}>
       <RNText
@@ -699,7 +701,7 @@ function VSFaceoff({
               fontFamily: fontFamilies.bold,
               fontSize: 10,
               letterSpacing: 0.5,
-              color: theme.colors.primary,
+              color: theme.colors.primaryText,
             }}
           >
             YOU

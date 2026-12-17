@@ -212,7 +212,7 @@ export function ProgressivePredictionWizard({
                 style={{
                   fontFamily: fontFamilies.semibold,
                   fontSize: 13,
-                  color: theme.colors.primary,
+                  color: theme.colors.primaryText,
                 }}
               >
                 {expandAllSignal % 2 === 1 ? 'Collapse All' : 'Expand All'}

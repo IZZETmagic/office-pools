@@ -59,7 +59,7 @@ function SectionHeader({ icon, title }: { icon: string; title: string }) {
     <div className="flex items-center gap-2 mb-3">
       {/* Hugeicons, not an emoji: this takes the section's tint and renders the
           same on every OS, which an emoji does neither of. */}
-      <span className="text-primary-600 shrink-0">
+      <span className="text-primary-text shrink-0">
         <Icon name={icon} size={20} weight="semibold" />
       </span>
       <h3 className="t-section-header text-ink">{title}</h3>

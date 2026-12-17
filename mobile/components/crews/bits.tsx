@@ -57,7 +57,7 @@ export function Notice({ text, action, onAction }: { text: string; action?: stri
       </RNText>
       {action && onAction ? (
         <Pressable onPress={onAction} accessibilityRole="button" hitSlop={8}>
-          <RNText style={{ fontFamily: fontFamilies.bold, fontSize: 13.5, color: theme.colors.primary }}>{action}</RNText>
+          <RNText style={{ fontFamily: fontFamilies.bold, fontSize: 13.5, color: theme.colors.primaryText }}>{action}</RNText>
         </Pressable>
       ) : null}
     </View>
@@ -82,7 +82,7 @@ export function Section({
         <RNText style={{ flex: 1, fontFamily: fontFamilies.black, fontSize: 15, color: theme.colors.ink }}>{title}</RNText>
         {action && onAction ? (
           <Pressable onPress={onAction} accessibilityRole="button" hitSlop={8}>
-            <RNText style={{ fontFamily: fontFamilies.bold, fontSize: 13, color: theme.colors.primary }}>{action}</RNText>
+            <RNText style={{ fontFamily: fontFamilies.bold, fontSize: 13, color: theme.colors.primaryText }}>{action}</RNText>
           </Pressable>
         ) : null}
       </View>

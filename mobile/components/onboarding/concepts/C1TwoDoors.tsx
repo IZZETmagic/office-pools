@@ -66,7 +66,7 @@ export function C1TwoDoors({ onDone }: { onDone: () => void }) {
           }}
         >
           <View style={{ gap: theme.spacing.sm }}>
-            <Text variant="caption" color="primary">
+            <Text variant="caption" color="primaryText">
               You’re in
             </Text>
             <Text variant="pageTitle" color="ink">

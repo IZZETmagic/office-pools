@@ -394,7 +394,7 @@ function ListFooter({
       <Pressable onPress={onRetry} accessibilityRole="button" style={box}>
         <RNText style={{ fontFamily: fontFamilies.semibold, fontSize: 13, color: theme.colors.slate }}>
           {"Couldn't load more · "}
-          <RNText style={{ fontFamily: fontFamilies.bold, color: theme.colors.primary }}>Try again</RNText>
+          <RNText style={{ fontFamily: fontFamilies.bold, color: theme.colors.primaryText }}>Try again</RNText>
         </RNText>
       </Pressable>
     );

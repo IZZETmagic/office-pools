@@ -89,11 +89,11 @@ export default function PrivacyPage() {
                   </p>
                   <p className="mt-2">
                     Paddle&apos;s own handling of your payment data is governed by{' '}
-                    <a href="https://www.paddle.com/legal/privacy" target="_blank" rel="noopener noreferrer" className="text-primary-600 hover:text-primary-700 font-medium transition">
+                    <a href="https://www.paddle.com/legal/privacy" target="_blank" rel="noopener noreferrer" className="text-primary-text hover:text-primary-700 font-medium transition">
                       Paddle&apos;s privacy policy
                     </a>
                     . See our{' '}
-                    <Link href="/refund-policy" className="text-primary-600 hover:text-primary-700 font-medium transition">
+                    <Link href="/refund-policy" className="text-primary-text hover:text-primary-700 font-medium transition">
                       Refund Policy
                     </Link>{' '}
                     for how purchases and refunds work.
@@ -390,7 +390,7 @@ export default function PrivacyPage() {
                 </p>
                 <p>
                   Pool admins and SportPool super admins can read chat content. A pool admin can pin or delete any message in their pool, and SportPool can delete any message. If something in a chat needs to come down, report it from the message itself or{' '}
-                  <Link href="/contact" className="text-primary-600 hover:text-primary-700 font-medium transition">
+                  <Link href="/contact" className="text-primary-text hover:text-primary-700 font-medium transition">
                     contact us
                   </Link>
                   . Reports are seen only by SportPool staff. They are never shared with the member you reported or with pool admins.
@@ -436,7 +436,7 @@ export default function PrivacyPage() {
                 </p>
                 <p>
                   If a crew captain invited you by email and you never created an account, your address is kept only while that invite is open, and is deleted as soon as it is accepted, declined or withdrawn, or the crew closes. To have it removed sooner, please{' '}
-                  <Link href="/contact" className="text-primary-600 hover:text-primary-700 font-medium transition">
+                  <Link href="/contact" className="text-primary-text hover:text-primary-700 font-medium transition">
                     contact us
                   </Link>
                   .
@@ -469,14 +469,14 @@ export default function PrivacyPage() {
                 </ul>
                 <p>
                   You can delete your account directly from your profile settings, or see{' '}
-                  <Link href="/delete-account" className="text-primary-600 hover:text-primary-700 font-medium transition">
+                  <Link href="/delete-account" className="text-primary-text hover:text-primary-700 font-medium transition">
                     our account deletion page
                   </Link>{' '}
                   for full instructions. One prerequisite applies: if you are the administrator of a pool, you must first transfer that role to another member, so that deleting your account does not leave their pool without an admin. We will tell you which pools this affects if you try.
                 </p>
                 <p>
                   To exercise any of the other rights above, please{' '}
-                  <Link href="/contact" className="text-primary-600 hover:text-primary-700 font-medium transition">
+                  <Link href="/contact" className="text-primary-text hover:text-primary-700 font-medium transition">
                     contact us
                   </Link>
                   .
@@ -492,7 +492,7 @@ export default function PrivacyPage() {
               <div className="space-y-3 text-neutral-700 leading-relaxed">
                 <p>
                   The Service is not intended for children under the age of 13. We do not knowingly collect personal information from children under 13. If you believe we have collected information from a child under 13, please{' '}
-                  <Link href="/contact" className="text-primary-600 hover:text-primary-700 font-medium transition">
+                  <Link href="/contact" className="text-primary-text hover:text-primary-700 font-medium transition">
                     contact us
                   </Link>{' '}
                   and we will promptly delete that information.
@@ -523,11 +523,11 @@ export default function PrivacyPage() {
               <div className="space-y-3 text-neutral-700 leading-relaxed">
                 <p>
                   If you have any questions about this Privacy Policy or wish to exercise any of the rights described in Section 9, you can email us at{' '}
-                  <a href="mailto:privacy@sportpool.io" className="text-primary-600 hover:text-primary-700 font-medium transition">
+                  <a href="mailto:privacy@sportpool.io" className="text-primary-text hover:text-primary-700 font-medium transition">
                     privacy@sportpool.io
                   </a>{' '}
                   or use our{' '}
-                  <Link href="/contact" className="text-primary-600 hover:text-primary-700 font-medium transition">
+                  <Link href="/contact" className="text-primary-text hover:text-primary-700 font-medium transition">
                     contact form
                   </Link>.
                 </p>

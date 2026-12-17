@@ -55,7 +55,7 @@ function AccordionSection({ category }: { category: FAQCategory }) {
           Icon's default: the <h2> already says which section this is, and a
           screen reader announcing "trophy, Pools" adds nothing. */}
       <h2 className="text-2xl sm:text-3xl font-bold text-neutral-900 flex items-center gap-4 mb-2">
-        <Icon name={category.icon} size={48} weight="semibold" className="shrink-0 text-primary-600" />
+        <Icon name={category.icon} size={48} weight="semibold" className="shrink-0 text-primary-text" />
         {category.title}
       </h2>
       <div className="divide-y divide-neutral-200">

@@ -55,7 +55,7 @@ export function SuperlativesSection({ superlatives }: { superlatives: Superlativ
               <Text variant="caption" color="ink" align="center">
                 {s.title}
               </Text>
-              <Text variant="body" color="primary" align="center" numberOfLines={1}>
+              <Text variant="body" color="primaryText" align="center" numberOfLines={1}>
                 {s.name}
               </Text>
               <Text variant="detail" color="slate" align="center" numberOfLines={1}>

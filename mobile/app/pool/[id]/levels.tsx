@@ -10,6 +10,7 @@ import Svg, { Circle } from 'react-native-svg';
 
 import { Icon, Pressable } from '@/components/ui';
 import type { LevelInfo, XPData } from '@/lib/api';
+import { levelTextColor } from '@/lib/design/levelText';
 import { useEntryAnalytics } from '@/lib/useEntryAnalytics';
 import { useEntryBracketAnalytics } from '@/lib/useEntryBracketAnalytics';
 import { fontFamilies, useTheme, withOpacity } from '@/theme';
@@ -90,7 +91,7 @@ function normalizeScoreXP(
     level_progress: xp.level_progress,
     levels: xp.levels,
     summary_pills: [
-      { label: 'Match XP', value: xp.total_base_xp, color: theme.colors.primary },
+      { label: 'Match XP', value: xp.total_base_xp, color: theme.colors.primaryText },
       { label: 'Bonus XP', value: xp.total_bonus_xp, color: theme.colors.amber },
       { label: 'Badge XP', value: xp.total_badge_xp, color: theme.colors.accent },
     ],
@@ -123,7 +124,7 @@ function normalizeBPXP(
     level_progress: xp.level_progress,
     levels: xp.levels,
     summary_pills: [
-      { label: 'Group XP', value: groupTotal, color: theme.colors.primary },
+      { label: 'Group XP', value: groupTotal, color: theme.colors.primaryText },
       { label: 'Knockout XP', value: knockoutTotal, color: theme.colors.green },
       { label: 'Badge XP', value: xp.total_badge_xp, color: theme.colors.accent },
     ],
@@ -253,7 +254,6 @@ function Header({ insetTop, xp }: { insetTop: number; xp: NormalizedXP | null })
 
 function RunwayList({ xp, bottomInset }: { xp: NormalizedXP; bottomInset: number }) {
   const theme = useTheme();
-  const lvlColor = levelColor(theme, xp.current_level.level);
   return (
     <ScrollView
       contentContainerStyle={{
@@ -271,7 +271,7 @@ function RunwayList({ xp, bottomInset }: { xp: NormalizedXP; bottomInset: number
           currentLevel={xp.current_level.level}
         />
       ))}
-      <Summary xp={xp} lvlColor={lvlColor} />
+      <Summary xp={xp} />
     </ScrollView>
   );
 }
@@ -291,16 +291,18 @@ function LevelRow({
   const lvlColor = levelColor(theme, level.level);
 
   const circleFill = isReached ? theme.colors.green : theme.colors.silver;
+  // Words, so the text shades (design system v2 step 2): the level colour, green and silver
+  // as text were 1.4–2.3:1 on white. The row's tint and border keep the level colour.
   const nameColor = isCurrent
-    ? lvlColor
+    ? levelTextColor(theme.colors, level.level)
     : isReached
       ? theme.colors.ink
       : theme.colors.slate;
   const xpColor = isCurrent
-    ? lvlColor
+    ? levelTextColor(theme.colors, level.level)
     : isReached
-      ? theme.colors.green
-      : theme.colors.silver;
+      ? theme.colors.greenText
+      : theme.colors.slate;
   const bgColor = isCurrent
     ? withOpacity(lvlColor, 0.08)
     : isReached
@@ -386,7 +388,7 @@ function LevelRow({
   );
 }
 
-function Summary({ xp, lvlColor }: { xp: NormalizedXP; lvlColor: string }) {
+function Summary({ xp }: { xp: NormalizedXP }) {
   const theme = useTheme();
   return (
     <View style={{ alignItems: 'center', gap: theme.spacing.sm, paddingVertical: theme.spacing.lg }}>
@@ -394,7 +396,7 @@ function Summary({ xp, lvlColor }: { xp: NormalizedXP; lvlColor: string }) {
         style={{
           fontFamily: fontFamilies.num,
           fontSize: 28,
-          color: lvlColor,
+          color: levelTextColor(theme.colors, xp.current_level.level),
           fontVariant: ['tabular-nums'],
         }}
       >

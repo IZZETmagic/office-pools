@@ -358,7 +358,7 @@ function BattleBar({ label, you, crowd, animDelay }: { label: string; you: numbe
         {/* Each number is tinted like the half of the bar it describes, so
             "17 vs 13" cannot be read the wrong way round. */}
         <span className="t-num t-num-medium text-[10px] shrink-0">
-          <span className="text-primary-600">{formatNumber(you)}</span>
+          <span className="text-primary-text">{formatNumber(you)}</span>
           <span className="text-muted"> vs </span>
           <span className="text-muted">{formatNumber(crowd)}</span>
         </span>
@@ -425,7 +425,7 @@ function BPYouVsPoolSection({ comparison }: { comparison: BPPoolComparison }) {
             are readable without a legend. */}
         <div className="flex items-center justify-around mb-8">
           <div className="text-center">
-            <div className="t-caption text-primary-600 mb-1">You</div>
+            <div className="t-caption text-primary-text mb-1">You</div>
             <div className="t-num t-num-extrabold text-[32px] leading-none text-primary-600">
               {userOverallAccuracy}%
             </div>
@@ -471,7 +471,7 @@ function BPYouVsPoolSection({ comparison }: { comparison: BPPoolComparison }) {
         <div className="mt-7">
           {isOutperforming ? (
             <div className="flex items-start gap-2 rounded-chip px-3.5 py-2.5 bg-success-600/8 border border-success-600/15">
-              <span className="shrink-0 text-primary-600"><Icon name="chart.line.uptrend.xyaxis" size={18} /></span>
+              <span className="shrink-0 text-primary-text"><Icon name="chart.line.uptrend.xyaxis" size={18} /></span>
               <div>
                 <div className="t-body font-bold text-success-700">
                   Outperforming the pool by {accuracyDiff}%
@@ -485,9 +485,9 @@ function BPYouVsPoolSection({ comparison }: { comparison: BPPoolComparison }) {
             </div>
           ) : (
             <div className="flex items-start gap-2 rounded-chip px-3.5 py-2.5 bg-primary-600/8 border border-primary-600/15">
-              <span className="shrink-0 text-primary-600"><Icon name="target" size={18} /></span>
+              <span className="shrink-0 text-primary-text"><Icon name="target" size={18} /></span>
               <div>
-                <div className="t-body font-bold text-primary-600">
+                <div className="t-body font-bold text-primary-text">
                   {accuracyDiff === 0
                     ? 'Neck and neck with the pool'
                     : 'The pool has a slight edge — time to trust your gut?'}

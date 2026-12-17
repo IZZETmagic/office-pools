@@ -23,17 +23,19 @@ import type { WebCardCell, WebPoolCard } from '@/lib/pools/webCard'
 
 /** The app's result-dot colours (PoolListItem's FORM_COLOR), so a dot means the same on both. */
 const FORM_COLOR: Record<string, string> = {
-  exact: '#E2B830',
-  winner_gd: '#52D660',
-  winner: '#30B7FF',
-  miss: '#EF4444',
+  // The shared tier colours, which have a darker light-mode shade (v2 step 2): the old fixed
+  // hex values were 1.9–2.3:1 on the card's grey strip.
+  exact: 'var(--sp-tier-exact)',
+  winner_gd: 'var(--sp-tier-winner-gd)',
+  winner: 'var(--sp-tier-winner)',
+  miss: 'var(--danger-600)',
 }
 /** Showdown's duel dots — NOT the accuracy tiers. A bye is faint: nothing happened. */
 const DUEL_COLOR: Record<string, string> = {
-  won: '#22C55E',
-  tied: '#F59E0B',
-  lost: '#EF4444',
-  bye: '#D4DAE8',
+  won: 'var(--sp-duel-won)',
+  tied: 'var(--sp-duel-tied)',
+  lost: 'var(--danger-600)',
+  bye: 'var(--sp-tier-none)',
 }
 
 export function AppPoolCard({
@@ -216,7 +218,7 @@ function Chip({ tone, children }: { tone: 'primary' | 'success'; children: React
   return (
     <span
       className={`rounded-pill px-2 py-0.5 text-[10px] font-bold tracking-[0.5px] ${
-        tone === 'primary' ? 'bg-primary-600/12 text-primary-600' : 'bg-success-500/14 text-green-text'
+        tone === 'primary' ? 'bg-primary-600/12 text-primary-text' : 'bg-success-500/14 text-green-text'
       }`}
     >
       {children}

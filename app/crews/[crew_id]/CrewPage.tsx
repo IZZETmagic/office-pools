@@ -161,7 +161,7 @@ export function CrewPage({
               <button
                 type="button"
                 onClick={() => setRenaming(true)}
-                className="mt-2 text-[13px] font-bold text-primary-600 hover:text-primary-700"
+                className="mt-2 text-[13px] font-bold text-primary-text hover:text-primary-700"
               >
                 Rename
               </button>
@@ -307,7 +307,7 @@ export function CrewPage({
                       <p className="text-xs font-medium text-muted truncate">
                         {p.poolName} · {plural(p.players, 'player')} · run by {p.runBy.userId === viewerId ? 'you' : shortName(p.runBy)}
                       </p>
-                      {p.seat === 'open' ? <p className="text-[11.5px] font-bold text-primary-600">Your spot’s saved</p> : null}
+                      {p.seat === 'open' ? <p className="text-[11.5px] font-bold text-primary-text">Your spot’s saved</p> : null}
                     </div>
                     {p.viewerIn ? (
                       <>
@@ -630,7 +630,7 @@ function Section({
       <div className="flex items-center justify-between px-1">
         <h2 className="text-[11px] font-black tracking-[0.6px] text-muted uppercase">{title}</h2>
         {action ? (
-          <button type="button" onClick={action.onClick} className="text-[13px] font-bold text-primary-600 hover:text-primary-700">
+          <button type="button" onClick={action.onClick} className="text-[13px] font-bold text-primary-text hover:text-primary-700">
             {action.label}
           </button>
         ) : null}

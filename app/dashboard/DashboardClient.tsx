@@ -333,14 +333,14 @@ function ActivityIcon({ type }: { type: ActivityItem['type'] }) {
 
 function activityIconColor(type: ActivityItem['type']): string {
   switch (type) {
-    case 'joined': return 'text-primary-500 bg-primary-50'
+    case 'joined': return 'text-primary-text bg-primary-50'
     case 'submitted': return 'text-success-600 bg-success-50'
     case 'auto_submitted': return 'text-warning-600 bg-warning-50'
-    case 'entry_created': return 'text-primary-500 bg-primary-50'
+    case 'entry_created': return 'text-primary-text bg-primary-50'
     case 'deadline_passed': return 'text-muted bg-mist'
     case 'rank_up': return 'text-success-600 bg-success-50'
     case 'rank_down': return 'text-muted bg-mist'
-    case 'mentioned': return 'text-primary-600 bg-primary-50'
+    case 'mentioned': return 'text-primary-text bg-primary-50'
     case 'points_adjusted': return 'text-warning-600 bg-warning-50'
   }
 }
@@ -390,7 +390,7 @@ function ActivityList({
     const showHeader = dayHeader !== dayCounter
     dayCounter = dayHeader
     const poolLink = (
-      <Link href={`/pools/${activity.poolId}`} className="font-medium text-primary-600 hover:underline">
+      <Link href={`/pools/${activity.poolId}`} className="font-medium text-primary-text hover:underline">
         {activity.poolName}
       </Link>
     )
@@ -446,7 +446,7 @@ function ActivityList({
           </div>
           <button
             onClick={onToggle}
-            className="w-full mt-3 pt-3 border-t border-border-subtle text-sm font-medium text-primary-600 hover:text-primary-700 transition-colors"
+            className="w-full mt-3 pt-3 border-t border-border-subtle text-sm font-medium text-primary-text hover:text-primary-700 transition-colors"
           >
             {showAll ? 'Show less' : `Show ${rest.length} more`}
           </button>
@@ -605,7 +605,7 @@ export function DashboardClient({
               <p className="text-muted mb-4">Use the buttons above to join or create a pool.</p>
               <Link
                 href="/pools?tab=discover"
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-primary-600 bg-primary-50 border border-primary-200 rounded-control hover:bg-primary-100 hover:border-primary-300 transition-colors"
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-primary-text bg-primary-50 border border-primary-200 rounded-control hover:bg-primary-100 hover:border-primary-300 transition-colors"
               >
                 <Icon name="magnifyingglass" size={16} weight="semibold" />
                 Discover Pools

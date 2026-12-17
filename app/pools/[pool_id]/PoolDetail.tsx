@@ -801,7 +801,7 @@ export function PoolDetail({
         </p>
         <button
           onClick={() => setSpectatingEntry(null)}
-          className="text-sm font-medium text-primary-600 hover:text-primary-700"
+          className="text-sm font-medium text-primary-text hover:text-primary-700"
         >
           Back
         </button>
@@ -2597,7 +2597,7 @@ export function PoolDetail({
                   type="button"
                   onClick={() => handleTabSwitch('duels')}
                   className="flex items-center gap-1 -ml-1 pr-2 py-1 rounded-control
-                             t-caption text-primary-600 hover:text-primary-700
+                             t-caption text-primary-text hover:text-primary-700
                              hover:bg-primary-500/8 transition-colors"
                 >
                   <Icon name="chevron.left" size={15} weight="semibold" />
@@ -2624,7 +2624,7 @@ export function PoolDetail({
                   </p>
                   <button
                     onClick={() => { setBulkState('idle') }}
-                    className="text-sm font-medium text-primary-600 hover:text-primary-700"
+                    className="text-sm font-medium text-primary-text hover:text-primary-700"
                   >
                     Try again
                   </button>
@@ -2827,7 +2827,7 @@ export function PoolDetail({
                     {/* Back navigation */}
                     <button
                       onClick={handleBackToList}
-                      className="flex items-center gap-1.5 text-sm text-primary-600 hover:text-primary-700 font-medium mb-4 transition-colors"
+                      className="flex items-center gap-1.5 text-sm text-primary-text hover:text-primary-700 font-medium mb-4 transition-colors"
                     >
                       <Icon name="chevron.left" size={16} weight="semibold" />
                       Back to Entries
@@ -2925,7 +2925,7 @@ export function PoolDetail({
                     {/* Back navigation */}
                     <button
                       onClick={handleBackToList}
-                      className="flex items-center gap-1.5 text-sm text-primary-600 hover:text-primary-700 font-medium mb-4 transition-colors"
+                      className="flex items-center gap-1.5 text-sm text-primary-text hover:text-primary-700 font-medium mb-4 transition-colors"
                     >
                       <Icon name="chevron.left" size={16} weight="semibold" />
                       Back to Entries

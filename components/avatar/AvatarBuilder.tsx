@@ -597,7 +597,7 @@ export function AvatarBuilder({ assets, access, cfg, set }: {
               // active tab sits ON the rule rather than above it, leaving a seam.
               className={`flex-1 min-w-0 flex items-center justify-center py-3 border-b-2 -mb-px transition-colors ${
                 step === s.key
-                  ? 'border-primary-600 text-primary-600'
+                  ? 'border-primary-600 text-primary-text'
                   : 'border-transparent sp-text-slate hover:text-ink'
               }`}
             >

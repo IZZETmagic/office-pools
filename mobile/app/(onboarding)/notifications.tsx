@@ -100,7 +100,7 @@ export default function OnboardingNotifications() {
               />
             </View>
 
-            <Text variant="caption" color="primary" align="center">
+            <Text variant="caption" color="primaryText" align="center">
               Stay in the game
             </Text>
 

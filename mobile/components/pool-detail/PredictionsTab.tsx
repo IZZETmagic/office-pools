@@ -372,7 +372,7 @@ export function PredictionsTab({ poolId, maxEntriesPerUser, predictionMode, pred
               style={{
                 fontFamily: fontFamilies.bold,
                 fontSize: 14,
-                color: theme.colors.primary,
+                color: theme.colors.primaryText,
               }}
             >
               Add Entry

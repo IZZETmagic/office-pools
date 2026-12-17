@@ -20,7 +20,7 @@ import type { NeedItem } from '@/lib/activity/needsYou'
 import { avatarBackgroundFor, avatarIndexFor, groundInkFor } from '@/lib/design/avatarGradient'
 
 const CHIP: Record<ColorKey, string> = {
-  primary: 'bg-primary-50 text-primary-600',
+  primary: 'bg-primary-50 text-primary-text',
   success: 'bg-success-50 text-success-600',
   warning: 'bg-warning-50 text-warning-600',
   error: 'bg-danger-50 text-danger-600',
@@ -238,7 +238,8 @@ export function StoryCard({ item, href }: { item: FeedItem; href: string | null 
       ] as Array<[number, string, string]>).filter(([n]) => n > 0)
     : []
   const detail = storyDetail(m)
-  const accent = item.color_key === 'success' ? 'text-success-600' : item.color_key === 'accent' ? 'text-tier-exact' : 'text-ink'
+  // Words, so the text shades: green-600 and the gold tier were 2.3 and 1.9:1 on white (v2 step 2).
+  const accent = item.color_key === 'success' ? 'text-green-text' : item.color_key === 'accent' ? 'text-tier-exact-text' : 'text-ink'
 
   return (
     <div className="relative flex flex-col gap-2.5 rounded-card bg-surface p-4">
@@ -280,12 +281,12 @@ export function StoryCard({ item, href }: { item: FeedItem; href: string | null 
       ) : null}
       <div className="flex items-center justify-between">
         {detail.length > 0 ? (
-          <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="text-xs font-bold text-primary-600 hover:underline">
+          <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="text-xs font-bold text-primary-text hover:underline">
             {open ? 'Hide' : 'Details'}
           </button>
         ) : <span />}
         {href ? (
-          <Link href={href} className="flex items-center gap-0.5 text-xs font-bold text-primary-600 hover:underline">
+          <Link href={href} className="flex items-center gap-0.5 text-xs font-bold text-primary-text hover:underline">
             {OPEN_LABEL[m.league_mode] ?? 'Open'}
             <Icon name="chevron.right" size={11} />
           </Link>
@@ -332,7 +333,7 @@ export function MentionCard({ item, href }: { item: FeedItem; href: string | nul
         {m.message_preview ? (
           <p className="rounded-lg rounded-tl-sm bg-mist px-2.5 py-2 text-[13px] font-medium text-ink line-clamp-3">{m.message_preview}</p>
         ) : null}
-        {href ? <span className="text-xs font-bold text-primary-600">Reply in Banter</span> : null}
+        {href ? <span className="text-xs font-bold text-primary-text">Reply in Banter</span> : null}
       </div>
     </Opens>
   )

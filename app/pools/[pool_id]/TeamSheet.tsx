@@ -250,7 +250,7 @@ export function TeamSheetRows({
                     live clock is red and ticking; a kickoff is blue and
                     quiet. */}
                 <span className={`t-detail uppercase tracking-wider rounded-full px-2.5 py-1
-                  ${b.clock ? 'bg-danger-500/15 text-danger-600' : 'bg-primary-500/12 text-primary-600'}`}>
+                  ${b.clock ? 'bg-danger-500/15 text-danger-600' : 'bg-primary-500/12 text-primary-text'}`}>
                   {b.clock ?? <LocalTime iso={b.kickoffAt} format={formatKickoff} />}
                 </span>
               </span>

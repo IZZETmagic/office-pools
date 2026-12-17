@@ -44,7 +44,7 @@ export function CrewNeedCard({
     <div className="bg-surface rounded-card border-[1.5px] border-primary-600 p-4 flex flex-col gap-3">
       <div className="flex items-start gap-2">
         <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-1.5 text-primary-600">
+          <div className="flex items-center gap-1.5 text-primary-text">
             <Icon name="person.3.fill" size={12} />
             {eyebrowHref ? (
               <Link href={eyebrowHref} className="truncate text-[10px] font-black tracking-[0.6px] uppercase hover:underline">

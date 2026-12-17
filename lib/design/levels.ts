@@ -34,17 +34,32 @@ const BAND_VAR: Record<LevelBand, string> = {
   starter: 'var(--success-600)',
 }
 
+// Words in a level colour need the darker text shades: gold, amber, sky and green as words were
+// 1.6–2.3:1 on white (v2 step 2). Rings, bars and fills keep BAND_VAR.
 const BAND_TEXT: Record<LevelBand, string> = {
-  legend: 'text-accent-400',
-  expert: 'text-warning-500',
-  skilled: 'text-primary-600',
-  rising: 'text-[var(--sp-level-sky)]',
-  starter: 'text-success-600',
+  legend: 'text-gold-text',
+  expert: 'text-warning-700',
+  skilled: 'text-primary-text',
+  rising: 'text-sky-text',
+  starter: 'text-green-text',
+}
+
+const BAND_TEXT_VAR: Record<LevelBand, string> = {
+  legend: 'var(--sp-gold-text)',
+  expert: 'var(--sp-amber-text)',
+  skilled: 'var(--sp-primary-text)',
+  rising: 'var(--sp-sky-text)',
+  starter: 'var(--sp-green-text)',
 }
 
 /** CSS colour for a level — for SVG strokes, gradients and inline styles. */
 export function levelColor(level: number): string {
   return BAND_VAR[levelBand(level)]
+}
+
+/** CSS colour for a level's WORDS (inline styles): the passing text shade of `levelColor`. */
+export function levelTextColor(level: number): string {
+  return BAND_TEXT_VAR[levelBand(level)]
 }
 
 /** Tailwind text class for a level, where a class is usable. */
@@ -63,8 +78,8 @@ const BAND_PILL: Record<LevelBand, string> = {
   legend: 'bg-accent-400 text-on-accent',
   expert: 'bg-warning-500/10 text-warning-700',
   skilled: 'bg-primary-600/12 text-primary-700',
-  rising: 'bg-[var(--sp-level-sky)]/15 text-[var(--sp-level-sky)]',
-  starter: 'bg-success-600/12 text-success-700',
+  rising: 'bg-[var(--sp-level-sky)]/15 text-sky-text',
+  starter: 'bg-success-600/12 text-green-text',
 }
 
 export function levelPillClass(level: number): string {

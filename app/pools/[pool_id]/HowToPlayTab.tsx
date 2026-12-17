@@ -142,7 +142,7 @@ export function HowToPlayTab({ poolName, maxEntries, isPastDeadline, predictionM
               <p>You can edit predictions for the current open round right up to its deadline &mdash; completing them does not close them. The deadline is the only thing that locks a round.</p>
             </div>
             <div className="flex items-start gap-2">
-              <span className="shrink-0 text-primary-600 mt-0.5">&#128274;</span>
+              <span className="shrink-0 text-primary-text mt-0.5">&#128274;</span>
               <p>Any match you left blank when the deadline passes scores <strong>0 points</strong>. You can still predict future rounds.</p>
             </div>
           </div>
@@ -157,7 +157,7 @@ export function HowToPlayTab({ poolName, maxEntries, isPastDeadline, predictionM
               <p>You can change your predictions as many times as you like <strong>before the deadline</strong>. Every change saves itself.</p>
             </div>
             <div className="flex items-start gap-2">
-              <span className="shrink-0 text-primary-600 mt-0.5">&#128274;</span>
+              <span className="shrink-0 text-primary-text mt-0.5">&#128274;</span>
               <p>After the deadline, predictions become visible to all pool members and scoring begins as matches are played.</p>
             </div>
           </div>

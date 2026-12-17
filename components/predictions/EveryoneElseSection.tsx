@@ -67,7 +67,7 @@ export function EveryoneElseSection({ members, currentUserId, onSelect }: Everyo
               <div className="t-body text-muted truncate">{r.ownerName}</div>
             </div>
             {showPoints && (
-              <span className="t-num t-num-extrabold text-base text-primary-600 shrink-0">
+              <span className="t-num t-num-extrabold text-base text-primary-text shrink-0">
                 {formatNumber(r.points)}
               </span>
             )}

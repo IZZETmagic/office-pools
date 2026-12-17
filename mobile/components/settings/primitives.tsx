@@ -162,7 +162,7 @@ export function NotificationRow({
             </RNText>
             {canOpen ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 }}>
-                <RNText style={{ fontFamily: fontFamilies.semibold, fontSize: 12, color: theme.colors.primary }}>
+                <RNText style={{ fontFamily: fontFamilies.semibold, fontSize: 12, color: theme.colors.primaryText }}>
                   {open ? 'Hide' : count === 1 ? 'Details' : `See all ${count}`}
                 </RNText>
                 <Icon

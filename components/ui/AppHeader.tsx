@@ -125,7 +125,7 @@ export function AppHeader({ breadcrumbs, badges, isSuperAdmin, sticky = true, ov
               title={link.href === '/activity' ? ACTIVITY_DOT_LABEL : undefined}
               className={`relative text-sm font-medium transition ${
                 isActive(link.href)
-                  ? (overlay ? 'text-primary-400' : 'text-primary-600')
+                  ? (overlay ? 'text-primary-400' : 'text-primary-text')
                   : overlay ? 'text-white/70 hover:text-white' : 'text-muted hover:text-ink'
               }`}
             >
