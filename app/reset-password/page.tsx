@@ -56,6 +56,7 @@ export default function ResetPasswordPage() {
       <form onSubmit={handleSubmit} className="space-y-5">
         <FormField label="New Password">
           <Input
+            autoComplete="new-password"
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
@@ -67,6 +68,7 @@ export default function ResetPasswordPage() {
 
         <FormField label="Confirm Password">
           <Input
+            autoComplete="new-password"
             type="password"
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}

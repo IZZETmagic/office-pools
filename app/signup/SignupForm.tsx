@@ -146,6 +146,7 @@ export function SignupForm() {
       <form onSubmit={handleSignup} className="space-y-5">
         <FormField label="Full Name">
           <Input
+            autoComplete="name"
             type="text"
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
@@ -161,6 +162,7 @@ export function SignupForm() {
         >
           <div className="relative">
             <Input
+              autoComplete="username"
               type="text"
               value={username}
               onChange={(e) => {
@@ -187,6 +189,7 @@ export function SignupForm() {
 
         <FormField label="Email">
           <Input
+            autoComplete="email"
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -197,6 +200,7 @@ export function SignupForm() {
 
         <FormField label="Password" helperText="At least 6 characters">
           <Input
+            autoComplete="new-password"
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}

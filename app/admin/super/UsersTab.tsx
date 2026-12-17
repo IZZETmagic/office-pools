@@ -741,7 +741,7 @@ function DropdownMenu({
 
   return (
     <div className="relative">
-      <button
+      <button aria-label="More actions"
         onClick={(e) => {
           e.stopPropagation()
           setOpen(!open)

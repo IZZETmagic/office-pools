@@ -60,6 +60,7 @@ export function LoginForm() {
       <form onSubmit={handleLogin} className="space-y-5">
         <FormField label="Email">
           <Input
+            autoComplete="email"
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -70,6 +71,7 @@ export function LoginForm() {
 
         <FormField label="Password">
           <Input
+            autoComplete="current-password"
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}

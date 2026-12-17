@@ -1,6 +1,9 @@
+'use client'
+
 import { Children, isValidElement } from 'react'
 
 import { cn } from '@/lib/utils/cn'
+import { useFormField } from './formFieldContext'
 import { Icon } from './Icon'
 
 /**
@@ -68,6 +71,8 @@ export function Select({
 }: SelectProps) {
   const sizer = longestOptionLabel(children)
   const useSizer = !fullWidth && sizer.length > 0
+  // Inside a FormField, take its id and descriptions so its <label> names this dropdown.
+  const field = useFormField()
 
   return (
     <span
@@ -79,6 +84,9 @@ export function Select({
     >
       <select
         {...props}
+        id={props.id ?? field?.id}
+        aria-describedby={props['aria-describedby'] ?? field?.describedBy}
+        aria-invalid={props['aria-invalid'] ?? (field?.invalid || undefined)}
         style={{ ...BOX, gridArea: '1 / 1', width: '100%', appearance: 'none' }}
         className={cn(
           'rounded-control bg-mist text-ink cursor-pointer',

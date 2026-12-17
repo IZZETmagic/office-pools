@@ -536,7 +536,7 @@ export function EmailHistoryTab() {
                         Reply to {replyRecipientName ? `${replyRecipientName} (${replyTo.email})` : replyTo.email}
                       </h4>
                     </div>
-                    <button
+                    <button aria-label="Close"
                       onClick={handleCancelReply}
                       className="text-neutral-400 hover:text-neutral-600"
                     >

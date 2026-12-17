@@ -1,4 +1,7 @@
+'use client'
+
 import { cn } from '@/lib/utils/cn'
+import { useFormField } from './formFieldContext'
 
 /**
  * The RN text field: filled with `mist`, an 18px radius, and no border at rest —
@@ -21,10 +24,14 @@ const focusClasses = {
 }
 
 export function Input({ focusColor = 'blue', error = false, className, ...props }: InputProps) {
+  // Inside a FormField, take its id and descriptions so its <label> names this field.
+  const field = useFormField()
   return (
     <input
       {...props}
-      aria-invalid={error || undefined}
+      id={props.id ?? field?.id}
+      aria-describedby={props['aria-describedby'] ?? field?.describedBy}
+      aria-invalid={error || field?.invalid || undefined}
       className={cn(
         'w-full px-4 py-3 rounded-control bg-mist text-ink',
         'placeholder:text-muted/70',

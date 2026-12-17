@@ -120,6 +120,7 @@ export function ContactForm() {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
         <FormField label="Name">
           <Input
+            autoComplete="name"
             type="text"
             placeholder="Your name"
             value={name}
@@ -130,6 +131,7 @@ export function ContactForm() {
 
         <FormField label="Email">
           <Input
+            autoComplete="email"
             type="email"
             placeholder="you@example.com"
             value={email}

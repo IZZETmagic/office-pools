@@ -172,7 +172,7 @@ export function SharePredictionModal({
           <h2 className="text-lg font-bold text-ink">
             Share a Prediction
           </h2>
-          <button
+          <button aria-label="Close"
             onClick={onClose}
             className="p-1.5 text-muted hover:text-muted hover:bg-mist rounded-control transition-colors"
           >

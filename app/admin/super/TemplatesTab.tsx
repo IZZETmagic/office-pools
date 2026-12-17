@@ -586,7 +586,7 @@ export function TemplatesTab() {
                             className="inline-flex items-center gap-1 px-2 py-1 sp-radius-sm sp-bg-primary-light text-primary-700  text-xs"
                           >
                             {user?.name || user?.email || id}
-                            <button
+                            <button aria-label="Close"
                               onClick={() => toggleUser(id)}
                               className="text-primary-500 hover:text-primary-700 "
                             >
@@ -803,7 +803,7 @@ export function TemplatesTab() {
                               className="inline-flex items-center gap-1 px-2 py-1 sp-radius-sm sp-bg-primary-light text-primary-700  text-xs"
                             >
                               {user?.name || user?.email || id}
-                              <button
+                              <button aria-label="Close"
                                 onClick={() => toggleUser(id)}
                                 className="text-primary-500 hover:text-primary-700 "
                               >
@@ -943,7 +943,7 @@ export function TemplatesTab() {
                     <span className="text-xs text-neutral-400 ml-2">— {previewSubject}</span>
                   )}
                 </div>
-                <button
+                <button aria-label="Close"
                   onClick={() => { setPreviewHtml(null); setPreviewSubject(null) }}
                   className="text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-300"
                 >

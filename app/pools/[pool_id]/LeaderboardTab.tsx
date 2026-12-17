@@ -108,6 +108,30 @@ function toTournamentTeams(teams: TeamData[]): Team[] {
 // COMPONENT
 // =============================================
 
+/**
+ * A member's name as a real button: the way into their breakdown for keyboard and screen-reader
+ * users (accessibility A1, 2026-12-16). The row, card and podium spot around it stay clickable for
+ * the mouse, but stay plain boxes on purpose: a box given role="button" is read as one long label,
+ * which would hide its rank, points and form from a screen reader. So the row is read as it is,
+ * and the name is the one thing you tab to. Its own text is its name ("label in name").
+ */
+function NameButton({ name, onOpen, className }: { name: string; onOpen: () => void; className: string }) {
+  return (
+    <button
+      type="button"
+      aria-haspopup="dialog"
+      onClick={(e) => {
+        // The row's own click would open the same breakdown; one is enough.
+        e.stopPropagation()
+        onOpen()
+      }}
+      className={`${className} rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600/40`}
+    >
+      {name}
+    </button>
+  )
+}
+
 export function LeaderboardTab({
   members,
   poolId,
@@ -1386,9 +1410,11 @@ export function LeaderboardTab({
                         )}
                       </div>
 
-                      <div className="text-[11px] sm:text-sm font-bold text-center truncate w-full text-ink">
-                        {getDisplayName(entry)}
-                      </div>
+                      <NameButton
+                        name={getDisplayName(entry)}
+                        onOpen={() => setSelectedEntry(entry)}
+                        className="block text-[11px] sm:text-sm font-bold text-center truncate w-full text-ink"
+                      />
                       <div className="text-[10px] sm:text-xs text-muted text-center truncate w-full">
                         @{getUsername(entry)}
                       </div>
@@ -1575,9 +1601,11 @@ export function LeaderboardTab({
                 <PersonFace person={faceOf(entry)} size={36} />
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <span className="text-sm font-bold text-ink truncate">
-                      {getDisplayName(entry)}
-                    </span>
+                    <NameButton
+                      name={getDisplayName(entry)}
+                      onOpen={() => setSelectedEntry(entry)}
+                      className="min-w-0 text-left text-sm font-bold text-ink truncate"
+                    />
                     {isCurrentUser && (
                       <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-primary-100 text-primary-600 dark:bg-primary-500/20 dark:text-primary-800">
                         YOU
@@ -1727,9 +1755,11 @@ export function LeaderboardTab({
                 <div className="flex-1 min-w-0">
                   {/* Name row */}
                   <div className="flex items-center gap-1.5">
-                    <span className="text-sm font-bold text-ink truncate">
-                      {getDisplayName(entry)}
-                    </span>
+                    <NameButton
+                      name={getDisplayName(entry)}
+                      onOpen={() => setSelectedEntry(entry)}
+                      className="min-w-0 text-left text-sm font-bold text-ink truncate"
+                    />
                     {isCurrentUser && (
                       <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-primary-100 text-primary-600 dark:bg-primary-500/20 dark:text-primary-800">
                         YOU

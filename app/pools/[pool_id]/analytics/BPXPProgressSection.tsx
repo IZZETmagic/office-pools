@@ -195,7 +195,7 @@ function BadgeDetailModal({ badge, earned, onClose }: { badge: BadgeDefinition; 
         style={{ animation: 'modal-slide-up 0.4s cubic-bezier(0.16, 1, 0.3, 1) both' }}
         onClick={(e) => e.stopPropagation()}
       >
-        <button
+        <button aria-label="Close"
           onClick={onClose}
           className="absolute top-3 right-3 w-8 h-8 rounded-full flex items-center justify-center text-muted hover:text-muted hover:bg-mist dark:hover:bg-mist transition-colors z-10"
         >
@@ -631,7 +631,7 @@ function BPLevelRoadmapModal({ breakdown, onClose }: { breakdown: BPXPBreakdown;
             <span>🗺️</span>
             <span>Level Roadmap</span>
           </h3>
-          <button
+          <button aria-label="Close"
             onClick={onClose}
             className="w-8 h-8 rounded-full flex items-center justify-center text-muted hover:text-muted hover:bg-mist dark:hover:bg-mist transition-colors"
           >

@@ -419,12 +419,14 @@ export function PoolsClient({ user, pools, stats }: PoolsClientProps) {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search by name or code..."
+                  aria-label="Search your pools"
                 />
               </div>
               <div className="flex gap-2">
                 <Select
                   value={statusFilter}
                   onChange={(e) => setStatusFilter(e.target.value)}
+                  aria-label="Status"
                                   >
                   <option value="all">All Statuses</option>
                   {availableStatuses.map((s) => (
@@ -436,6 +438,7 @@ export function PoolsClient({ user, pools, stats }: PoolsClientProps) {
                 <Select
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value)}
+                  aria-label="Sort by"
                                   >
                   <option value="newest">Newest Joined</option>
                   <option value="oldest">Oldest Joined</option>
@@ -524,11 +527,13 @@ export function PoolsClient({ user, pools, stats }: PoolsClientProps) {
                   value={discoverQuery}
                   onChange={(e) => setDiscoverQuery(e.target.value)}
                   placeholder="Search public pools by name, code, or description..."
+                  aria-label="Search public pools"
                 />
               </div>
               <Select
                 value={discoverSort}
                 onChange={(e) => setDiscoverSort(e.target.value as 'newest' | 'members' | 'deadline')}
+                aria-label="Sort by"
                               >
                 <option value="newest">Newest</option>
                 <option value="members">Most Players</option>

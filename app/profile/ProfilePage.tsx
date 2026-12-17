@@ -1201,8 +1201,9 @@ function PredictionHistoryTab({
       <Card>
         <div className="flex flex-wrap gap-4">
           <div>
-            <label className="block text-xs font-medium text-muted mb-1.5 uppercase tracking-wider">Pool</label>
+            <label htmlFor="history-pool-filter" className="block text-xs font-medium text-muted mb-1.5 uppercase tracking-wider">Pool</label>
             <select
+              id="history-pool-filter"
               value={poolFilter}
               onChange={e => handleFilterChange(setPoolFilter, e.target.value)}
               className="border border-border-default rounded-control px-3 py-2 text-sm text-ink bg-surface focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition"
@@ -1215,11 +1216,14 @@ function PredictionHistoryTab({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-muted mb-1.5 uppercase tracking-wider">Status</label>
-            <div className="flex gap-1">
+            {/* Not a <label>: it names a row of buttons, not one field. */}
+            <span id="history-status-filter" className="block text-xs font-medium text-muted mb-1.5 uppercase tracking-wider">Status</span>
+            <div className="flex gap-1" role="group" aria-labelledby="history-status-filter">
               {(['all', 'correct', 'incorrect', 'pending'] as const).map(status => (
                 <button
                   key={status}
+                  type="button"
+                  aria-pressed={statusFilter === status}
                   onClick={() => handleFilterChange(setStatusFilter, status)}
                   className={`px-3 py-2 text-sm rounded-control font-medium transition-colors ${
                     statusFilter === status
@@ -1234,8 +1238,9 @@ function PredictionHistoryTab({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-muted mb-1.5 uppercase tracking-wider">Stage</label>
+            <label htmlFor="history-stage-filter" className="block text-xs font-medium text-muted mb-1.5 uppercase tracking-wider">Stage</label>
             <select
+              id="history-stage-filter"
               value={stageFilter}
               onChange={e => handleFilterChange(setStageFilter, e.target.value)}
               className="border border-border-default rounded-control px-3 py-2 text-sm text-ink bg-surface focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition"
@@ -1950,7 +1955,7 @@ function AccountSettingsTab({
           <div className="bg-surface rounded-t-2xl sm:rounded-card shadow-xl dark:shadow-none dark:border dark:border-border-default sm:max-w-md w-full max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between px-4 sm:px-6 py-4 border-b border-border-subtle">
               <h3 className="text-lg font-bold text-ink">Change Password</h3>
-              <button
+              <button aria-label="Close"
                 onClick={() => {
                   setShowPasswordModal(false)
                   setNewPassword('')
@@ -1968,6 +1973,7 @@ function AccountSettingsTab({
               <div className="space-y-4">
                 <FormField label="New Password *" helperText="Must be at least 8 characters">
                   <Input
+                    autoComplete="new-password"
                     type="password"
                     value={newPassword}
                     onChange={e => setNewPassword(e.target.value)}
@@ -1976,6 +1982,7 @@ function AccountSettingsTab({
                 </FormField>
                 <FormField label="Confirm New Password *">
                   <Input
+                    autoComplete="new-password"
                     type="password"
                     value={confirmPassword}
                     onChange={e => setConfirmPassword(e.target.value)}
@@ -2016,7 +2023,7 @@ function AccountSettingsTab({
           <div className="bg-surface rounded-t-2xl sm:rounded-card shadow-xl dark:shadow-none dark:border dark:border-border-default sm:max-w-md w-full max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between px-4 sm:px-6 py-4 border-b border-border-subtle">
               <h3 className="text-lg font-bold text-danger-600">Delete Account</h3>
-              <button
+              <button aria-label="Close"
                 onClick={() => {
                   setShowDeleteModal(false)
                   setDeleteConfirmation('')

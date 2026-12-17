@@ -257,7 +257,7 @@ function BadgeDetailModal({ badge, earned, onClose }: { badge: BadgeDefinition; 
         onClick={(e) => e.stopPropagation()}
       >
         {/* Close button */}
-        <button
+        <button aria-label="Close"
           onClick={onClose}
           className="absolute top-3 right-3 w-8 h-8 rounded-full flex items-center justify-center text-muted hover:text-muted hover:bg-mist dark:hover:text-neutral-300 dark:hover:bg-neutral-800 transition-colors z-10"
         >
@@ -1186,7 +1186,7 @@ function LevelRoadmapModal({ xpBreakdown, onClose }: { xpBreakdown: XPBreakdown;
             <span>🗺️</span>
             <span>Level Roadmap</span>
           </h3>
-          <button
+          <button aria-label="Close"
             onClick={onClose}
             className="w-8 h-8 rounded-full flex items-center justify-center text-muted hover:text-muted hover:bg-mist dark:hover:text-neutral-300 dark:hover:bg-neutral-800 transition-colors"
           >
