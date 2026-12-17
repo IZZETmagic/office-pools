@@ -3,6 +3,8 @@ import { readPoolCards, type CardMembership, type CardPoolRow } from '@/lib/pool
 import { toWebPoolCards } from '@/lib/pools/webCardRead'
 import { readLeagueDashboardFixtures } from '@/lib/league/read'
 import { redirect } from 'next/navigation'
+import { headers } from 'next/headers'
+import { dayPartForHour, hourIn } from '@/lib/greeting'
 import { DashboardClient } from './DashboardClient'
 
 /** The pool columns Home selects below, beyond what the card read needs. */
@@ -411,6 +413,9 @@ export default async function DashboardPage() {
     }
   }
 
+  // The greeting's word in the VISITOR's time zone, not the server's UTC — see lib/greeting.ts.
+  const greetingDayPart = dayPartForHour(hourIn(new Date(), (await headers()).get('x-vercel-ip-timezone')))
+
   const activities = allActivities
     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
     .slice(0, 15)
@@ -425,6 +430,7 @@ export default async function DashboardPage() {
       totalPools={totalPools}
       totalPoints={totalPoints}
       bestRank={bestRank}
+      greetingDayPart={greetingDayPart}
     />
   )
 }

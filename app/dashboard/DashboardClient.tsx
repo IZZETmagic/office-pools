@@ -14,6 +14,8 @@ import { getLiveClock } from '@/lib/matchStatus'
 import { LocalTime } from '@/components/LocalTime'
 import { useSlideIndicator } from '@/hooks/useSlideIndicator'
 import { useUnreadBanter } from '@/hooks/useUnreadBanter'
+import { useDayPart } from '@/hooks/useDayPart'
+import type { DayPart } from '@/lib/greeting'
 import type { PredictionMode } from '@/lib/predictionMode'
 import type { ShowdownCardFacts, LmsCardFacts, TableCardFacts } from '@/lib/league/poolCards'
 import { shortClubName } from '@/lib/league/clubName'
@@ -147,6 +149,8 @@ type DashboardClientProps = {
   totalPools: number
   totalPoints: number
   bestRank: number | null
+  /** The greeting's time of day as the server rendered it, in the visitor's zone (`lib/greeting.ts`). */
+  greetingDayPart: DayPart
 }
 
 // =====================
@@ -468,8 +472,10 @@ export function DashboardClient({
   totalPools,
   totalPoints,
   bestRank,
+  greetingDayPart,
 }: DashboardClientProps) {
   const router = useRouter()
+  const dayPart = useDayPart(greetingDayPart)
 
   // Unread banter badges
   const poolIds = useMemo(() => pools.map(p => p.pool_id), [pools])
@@ -513,7 +519,7 @@ export function DashboardClient({
             </div>
             <div className="min-w-0">
               <h2 className="text-lg sm:text-3xl font-bold text-white truncate">
-                Good {new Date().getHours() < 12 ? 'Morning' : new Date().getHours() < 17 ? 'Afternoon' : 'Evening'}, {user.full_name || user.username || 'Player'}!
+                Good {dayPart}, {user.full_name || user.username || 'Player'}!
               </h2>
               <p className="text-primary-100 dark:text-white/60 text-xs sm:text-base">@{user.username}</p>
             </div>
