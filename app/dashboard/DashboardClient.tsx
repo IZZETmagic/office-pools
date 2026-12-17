@@ -334,14 +334,14 @@ function ActivityIcon({ type }: { type: ActivityItem['type'] }) {
 function activityIconColor(type: ActivityItem['type']): string {
   switch (type) {
     case 'joined': return 'text-primary-text bg-primary-50'
-    case 'submitted': return 'text-success-600 bg-success-50'
-    case 'auto_submitted': return 'text-warning-600 bg-warning-50'
+    case 'submitted': return 'text-green-text bg-success-50'
+    case 'auto_submitted': return 'text-amber-text bg-warning-50'
     case 'entry_created': return 'text-primary-text bg-primary-50'
     case 'deadline_passed': return 'text-muted bg-mist'
-    case 'rank_up': return 'text-success-600 bg-success-50'
+    case 'rank_up': return 'text-green-text bg-success-50'
     case 'rank_down': return 'text-muted bg-mist'
     case 'mentioned': return 'text-primary-text bg-primary-50'
-    case 'points_adjusted': return 'text-warning-600 bg-warning-50'
+    case 'points_adjusted': return 'text-amber-text bg-warning-50'
   }
 }
 
@@ -731,7 +731,7 @@ export function DashboardClient({
                         <div className="flex items-center justify-between mb-1.5">
                           <p className="text-[10px] text-muted">{matchCaption(match)}</p>
                           <div className="flex items-center gap-1.5">
-                            <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-danger-600">
+                            <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-red-text">
                               <span className="relative flex h-1.5 w-1.5">
                                 <span className="animate-ping absolute inline-flex h-full w-full rounded-pill bg-danger-400 opacity-75" />
                                 <span className="relative inline-flex rounded-pill h-1.5 w-1.5 bg-danger-500" />
@@ -739,7 +739,7 @@ export function DashboardClient({
                               LIVE
                             </span>
                             {clock && (
-                              <span className="text-[10px] font-semibold text-danger-600">{clock}</span>
+                              <span className="text-[10px] font-semibold text-red-text">{clock}</span>
                             )}
                           </div>
                         </div>
@@ -880,7 +880,7 @@ export function DashboardClient({
                   <Card key={match.match_id} className="border-danger-200 dark:border-danger-800/50 bg-surface">
                     <div className="flex items-center justify-between mb-3">
                       <p className="text-xs text-muted">{matchCaption(match)}</p>
-                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-danger-600 px-2 py-0.5 rounded-pill">
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-red-text px-2 py-0.5 rounded-pill">
                         <span className="relative flex h-2 w-2">
                           <span className="animate-ping absolute inline-flex h-full w-full rounded-pill bg-danger-400 opacity-75" />
                           <span className="relative inline-flex rounded-pill h-2 w-2 bg-danger-500" />
@@ -908,7 +908,7 @@ export function DashboardClient({
                       </div>
                     </div>
                     {clock && (
-                      <p className="text-sm font-semibold text-danger-600 mt-3 text-center">
+                      <p className="text-sm font-semibold text-red-text mt-3 text-center">
                         {clock}
                       </p>
                     )}

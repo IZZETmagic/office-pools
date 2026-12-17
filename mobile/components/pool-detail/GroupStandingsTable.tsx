@@ -130,7 +130,7 @@ function StandingRow({ rank, standing }: { rank: number; standing: GroupStanding
             style={{
               fontFamily: fontFamilies.bold,
               fontSize: 9,
-              color: advances ? theme.colors.green : theme.colors.slate,
+              color: advances ? theme.colors.greenText : theme.colors.slate,
             }}
           >
             {rank}

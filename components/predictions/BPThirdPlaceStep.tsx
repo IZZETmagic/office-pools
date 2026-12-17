@@ -110,7 +110,7 @@ function SortableThirdPlaceItem({ team, rank }: SortableThirdPlaceItemProps) {
       <span
         className={`shrink-0 text-[10px] sm:text-xs font-semibold px-2 py-0.5 rounded-lg whitespace-nowrap
           ${qualifies
-            ? 'bg-success-100 text-success-700'
+            ? 'bg-success-100 text-green-text'
             : 'bg-red-100 text-red-700'
           }`}
       >

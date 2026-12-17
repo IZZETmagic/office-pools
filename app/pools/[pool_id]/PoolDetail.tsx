@@ -3080,14 +3080,14 @@ export function PoolDetail({
                         {/* Status badge + save status (right-aligned) */}
                         <div className="ml-auto flex items-center gap-1.5 shrink-0 text-xs">
                           {hasSubmitted ? (
-                            <span className="px-1.5 py-0.5 rounded-full font-semibold bg-success-100 text-success-700">Submitted</span>
+                            <span className="px-1.5 py-0.5 rounded-full font-semibold bg-success-100 text-green-text">Submitted</span>
                           ) : predictionStatus.predictedCount > 0 ? (
                             <span className="px-1.5 py-0.5 rounded-full font-semibold bg-warning-100 text-warning-700">Draft</span>
                           ) : null}
                           <span className="text-neutral-400 whitespace-nowrap" suppressHydrationWarning>
                             {predictionStatus.saveStatus === 'saving' && 'Saving...'}
                             {predictionStatus.saveStatus === 'saved' && '\u2713 Saved'}
-                            {predictionStatus.saveStatus === 'error' && <span className="text-danger-600">Failed</span>}
+                            {predictionStatus.saveStatus === 'error' && <span className="text-red-text">Failed</span>}
                             {(predictionStatus.saveStatus === 'idle') && predictionStatus.lastSavedAt && !hasSubmitted && `Saved ${formatTimeAgo(predictionStatus.lastSavedAt)}`}
                             {hasSubmitted && submittedAt && formatTimeAgo(submittedAt)}
                           </span>

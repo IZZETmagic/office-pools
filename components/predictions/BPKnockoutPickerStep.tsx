@@ -165,7 +165,7 @@ function TeamButton({
 
       {/* Checkmark for selected */}
       {isSelected && (
-        <Icon name="checkmark" size={20} className="text-success-600 shrink-0 ml-auto" />
+        <Icon name="checkmark" size={20} className="text-green-text shrink-0 ml-auto" />
       )}
     </button>
   )
@@ -203,7 +203,7 @@ function MatchCard({
           Match {match.match_number}
         </span>
         {pick && (
-          <span className="text-[10px] font-medium text-success-600 bg-success-50 px-2 py-0.5 rounded-full">
+          <span className="text-[10px] font-medium text-green-text bg-success-50 px-2 py-0.5 rounded-full">
             Picked
           </span>
         )}
@@ -477,7 +477,7 @@ export function BPKnockoutPickerStep({
             matches picked
           </p>
           {totalPicked === totalVisibleMatches && totalVisibleMatches > 0 && (
-            <span className="text-xs font-medium text-success-600 bg-success-50 px-2 py-0.5 rounded-full">
+            <span className="text-xs font-medium text-green-text bg-success-50 px-2 py-0.5 rounded-full">
               All picked
             </span>
           )}
@@ -508,7 +508,7 @@ export function BPKnockoutPickerStep({
                   const total = counts?.total ?? 0
                   const isComplete = total > 0 && picked === total
                   return isComplete ? (
-                    <span className="text-xs font-medium text-success-600 bg-success-50 px-2 py-0.5 rounded-full flex items-center gap-1">
+                    <span className="text-xs font-medium text-green-text bg-success-50 px-2 py-0.5 rounded-full flex items-center gap-1">
                       <Icon name="checkmark" size={14} />
                       Picked
                     </span>

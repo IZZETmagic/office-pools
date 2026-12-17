@@ -96,10 +96,10 @@ export const RosterReviewSheet = forwardRef<
               backgroundColor: problem ? theme.colors.redLight : withOpacity(theme.colors.primary, 0.08),
             }}
           >
-            <RNText style={{ flex: 1, fontFamily: fontFamilies.medium, fontSize: 13, lineHeight: 18, color: problem ? theme.colors.red : theme.colors.ink }}>
+            <RNText style={{ flex: 1, fontFamily: fontFamilies.medium, fontSize: 13, lineHeight: 18, color: problem ? theme.colors.redText : theme.colors.ink }}>
               {problem ?? `A Free pool holds ${spots + 1}, so ${spots} can have a saved spot. Anyone else can still join with the link while there’s room.`}
             </RNText>
-            <RNText style={{ fontFamily: fontFamilies.black, fontSize: 14, color: problem ? theme.colors.red : theme.colors.green }}>
+            <RNText style={{ fontFamily: fontFamilies.black, fontSize: 14, color: problem ? theme.colors.redText : theme.colors.greenText }}>
               {chosen.size} of {spots}
             </RNText>
           </View>
@@ -134,7 +134,7 @@ export const RosterReviewSheet = forwardRef<
                         {personName(r)}
                       </RNText>
                       {r.reasons.length ? (
-                        <RNText style={{ fontFamily: fontFamilies.medium, fontSize: 11.5, color: theme.colors.amber }}>{r.reasons.join(' · ')}</RNText>
+                        <RNText style={{ fontFamily: fontFamilies.medium, fontSize: 11.5, color: theme.colors.amberText }}>{r.reasons.join(' · ')}</RNText>
                       ) : null}
                     </View>
                   </View>

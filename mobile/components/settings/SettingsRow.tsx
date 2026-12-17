@@ -34,9 +34,9 @@ export function SettingsRow({
 }) {
   const theme = useTheme();
   const danger = tone === 'danger';
-  const tint = danger ? theme.colors.red : theme.colors.primary;
+  const tint = danger ? theme.colors.redText : theme.colors.primary;
   const tileBg = danger ? theme.colors.redLight : theme.colors.primaryLight;
-  const titleColor = danger ? theme.colors.red : theme.colors.ink;
+  const titleColor = danger ? theme.colors.redText : theme.colors.ink;
 
   return (
     <Pressable

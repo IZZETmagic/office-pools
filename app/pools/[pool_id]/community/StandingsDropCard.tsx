@@ -85,7 +85,7 @@ export function StandingsDropCard({
                 {/* Name */}
                 <span className={`text-sm flex-1 truncate ${
                   isFirst || isSender ? 'font-bold' : 'font-semibold'
-                } ${isSender ? 'text-accent-600' : 'text-ink'}`}>
+                } ${isSender ? 'text-gold-text' : 'text-ink'}`}>
                   {entry.full_name}
                   {isSender && isViewer && <span className="text-muted font-medium">{'  •  you'}</span>}
                 </span>
@@ -94,7 +94,7 @@ export function StandingsDropCard({
                     RN's rule. Ours painted all five primary blue, so nothing in
                     the column carried any meaning. */}
                 <span className={`t-num text-[13px] font-bold shrink-0 ${
-                  isFirst || isSender ? 'text-accent-600' : 'text-muted'
+                  isFirst || isSender ? 'text-gold-text' : 'text-muted'
                 }`}>
                   {entry.points.toLocaleString()} pts
                 </span>

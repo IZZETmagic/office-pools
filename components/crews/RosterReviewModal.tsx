@@ -69,7 +69,7 @@ export function RosterReviewModal({
               {problem ??
                 `A Free pool holds ${spots + 1}, so ${spots} can have a saved spot. Anyone else can still join with the link while there’s room.`}
             </p>
-            <span className={`text-sm font-black tabular-nums ${problem ? 'text-danger-700' : 'text-success-700'}`}>
+            <span className={`text-sm font-black tabular-nums ${problem ? 'text-danger-700' : 'text-green-text'}`}>
               {chosen.size} of {spots}
             </span>
           </div>

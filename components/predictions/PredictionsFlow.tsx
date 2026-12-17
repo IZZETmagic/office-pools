@@ -664,7 +664,7 @@ export default function PredictionsFlow({
                   isCurrent
                     ? 'bg-primary-fill text-on-primary'
                     : isComplete
-                    ? 'bg-success-100 text-success-700 hover:bg-success-200'
+                    ? 'bg-success-100 text-green-text hover:bg-success-200'
                     : stagePredCount > 0
                     ? 'bg-warning-100 text-warning-700 hover:bg-warning-200'
                     : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200'
@@ -853,7 +853,7 @@ export default function PredictionsFlow({
               <span className="text-[10px] text-neutral-400 whitespace-nowrap">Saving...</span>
             )}
             {saveStatus === 'saved' && (
-              <span className="text-[10px] text-success-600 whitespace-nowrap">{'\u2713'}</span>
+              <span className="text-[10px] text-green-text whitespace-nowrap">{'\u2713'}</span>
             )}
           </div>
         </div>
@@ -879,7 +879,7 @@ function StatusBanner({ type, message }: { type: 'submitted' | 'locked' | 'auto-
   }
   const icons = {
     submitted: (
-      <Icon name="checkmark.circle.fill" size={20} className="text-success-600 shrink-0" />
+      <Icon name="checkmark.circle.fill" size={20} className="text-green-text shrink-0" />
     ),
     locked: (
       <Icon name="lock.fill" size={20} className="text-neutral-600 shrink-0" />

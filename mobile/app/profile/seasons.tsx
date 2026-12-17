@@ -94,7 +94,7 @@ function Section({ section }: { section: SeasonSection<PoolSummary> }) {
               fontFamily: fontFamilies.black,
               fontSize: 9.5,
               letterSpacing: 0.6,
-              color: section.live ? theme.colors.green : theme.colors.slate,
+              color: section.live ? theme.colors.greenText : theme.colors.slate,
             }}
           >
             {section.live ? 'IN PROGRESS' : 'FINISHED'}

@@ -56,7 +56,7 @@ export default function SignInScreen() {
                   backgroundColor: theme.colors.redLight,
                 }}
               >
-                <Text variant="body" color="red" align="center">
+                <Text variant="body" color="redText" align="center">
                   {error}
                 </Text>
               </View>

@@ -195,6 +195,7 @@
   --sp-duel-tied:           #BB7808;
   --sp-gold-text:           #6F5608;
   --sp-sky-text:            #00729E;
+  --sp-red-text:            #D01212;
   --sp-tier-miss:      #A1A6A0;
   --sp-bronze:         #CD7F32;
 }
@@ -335,6 +336,7 @@ html.dark {
   --sp-duel-tied:           #F59E0B;
   --sp-gold-text:           #F5C518;
   --sp-sky-text:            #57D0FF;
+  --sp-red-text:            #F87171;
 }
 
 /* =============================================
@@ -468,6 +470,8 @@ html.dark {
   --color-green-text:           var(--sp-green-text);
   --color-gold-text:            var(--sp-gold-text);
   --color-sky-text:             var(--sp-sky-text);
+  --color-red-text:             var(--sp-red-text);
+  --color-amber-text:           var(--sp-amber-text);
   --color-primary-text:         var(--sp-primary-text);
 
   --color-primary-light:  var(--sp-primary-light);
@@ -935,6 +939,7 @@ html.dark .light-scope {
   --sp-duel-tied:           #BB7808;
   --sp-gold-text:           #6F5608;
   --sp-sky-text:            #00729E;
+  --sp-red-text:            #D01212;
 
   color-scheme: light;
 
@@ -1063,6 +1068,7 @@ html.dark .light-scope {
   --sp-duel-tied:           #F59E0B;
   --sp-gold-text:           #F5C518;
   --sp-sky-text:            #57D0FF;
+  --sp-red-text:            #F87171;
 
   color-scheme: dark;
   /* Re-applied for the same reason .light-scope does: `color` was already

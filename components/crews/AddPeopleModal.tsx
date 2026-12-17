@@ -145,7 +145,7 @@ export function AddPeopleModal({
         ) : null}
 
         {note ? (
-          <p className={`text-[12.5px] leading-[18px] font-medium text-center ${note.tone === 'ok' ? 'text-success-700' : 'text-danger-700'}`}>
+          <p className={`text-[12.5px] leading-[18px] font-medium text-center ${note.tone === 'ok' ? 'text-green-text' : 'text-danger-700'}`}>
             {note.text}
           </p>
         ) : null}
@@ -164,7 +164,7 @@ export function AddPeopleModal({
                     </p>
                   </div>
                   {st.kind === 'added' ? (
-                    <span className="flex items-center gap-1 text-xs font-bold text-success-700">
+                    <span className="flex items-center gap-1 text-xs font-bold text-green-text">
                       <Icon name="checkmark.circle.fill" size={16} />
                       Invited
                     </span>

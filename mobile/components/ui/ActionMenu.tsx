@@ -113,7 +113,7 @@ export function ActionMenu({
               onCancel() to close before opening the next one. */}
           <View style={{ gap: theme.spacing.xs }}>
             {items.map((item) => {
-              const tint = item.destructive ? theme.colors.red : theme.colors.ink;
+              const tint = item.destructive ? theme.colors.redText : theme.colors.ink;
               return (
                 <Pressable
                   key={item.key}
@@ -131,7 +131,7 @@ export function ActionMenu({
                     paddingHorizontal: theme.spacing.md,
                     borderRadius: theme.radii.md,
                     backgroundColor: withOpacity(
-                      item.destructive ? theme.colors.red : theme.colors.ink,
+                      item.destructive ? theme.colors.redText : theme.colors.ink,
                       0.06,
                     ),
                     opacity: item.disabled ? 0.4 : pressed ? 0.7 : 1,

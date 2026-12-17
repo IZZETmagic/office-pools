@@ -684,7 +684,7 @@ export default function BracketPickerFlow({
           because it is past its deadline by now anyway. */}
       {isReadOnly && isBracketComplete && (
         <div className="flex items-center gap-3 p-4 rounded-xl border bg-success-50 border-success-200 text-success-800 mb-4">
-          <Icon name="checkmark.circle.fill" size={20} className="text-success-600 shrink-0" />
+          <Icon name="checkmark.circle.fill" size={20} className="text-green-text shrink-0" />
           <p className="text-sm font-medium">Your bracket predictions are locked in. Good luck!</p>
         </div>
       )}
@@ -705,7 +705,7 @@ export default function BracketPickerFlow({
             ? 'bg-danger-50 border-danger-200 text-danger-800'
             : 'bg-primary-50 border-primary-200 text-primary-800'
         }`}>
-          <Icon name="clock" size={20} className={`shrink-0 ${deadlineInfo.isPast ? 'text-danger-600' : 'text-primary-text'}`} />
+          <Icon name="clock" size={20} className={`shrink-0 ${deadlineInfo.isPast ? 'text-red-text' : 'text-primary-text'}`} />
           <p className="text-sm font-medium">{deadlineInfo.text}</p>
         </div>
       )}
@@ -780,13 +780,13 @@ export default function BracketPickerFlow({
           </span>
         )}
         {saveStatus === 'saved' && (
-          <span className="text-xs text-success-600 flex items-center gap-1">
+          <span className="text-xs text-green-text flex items-center gap-1">
             <Icon name="checkmark" size={14} />
             Saved
           </span>
         )}
         {saveStatus === 'error' && (
-          <span className="text-xs text-danger-600">Save failed</span>
+          <span className="text-xs text-red-text">Save failed</span>
         )}
       </div>
 
@@ -931,7 +931,7 @@ export default function BracketPickerFlow({
           {bracket.champion ? (
             <div className="bg-gradient-to-r from-warning-50 to-warning-100 border-2 border-warning-300 rounded-2xl p-5 text-center">
               <div className="text-3xl mb-1">&#127942;</div>
-              <p className="text-[10px] font-semibold text-warning-600 uppercase tracking-wider mb-1">
+              <p className="text-[10px] font-semibold text-amber-text uppercase tracking-wider mb-1">
                 Your Predicted Champion
               </p>
               <div className="flex items-center justify-center gap-2.5 mb-3">
@@ -1012,7 +1012,7 @@ export default function BracketPickerFlow({
                           return (
                             <div key={teamId} className="flex items-center gap-1.5">
                               <span className={`text-[10px] font-bold w-3 text-right ${
-                                idx < 2 ? 'text-success-600' : idx === 2 ? 'text-warning-600' : 'text-neutral-400'
+                                idx < 2 ? 'text-green-text' : idx === 2 ? 'text-amber-text' : 'text-neutral-400'
                               }`}>
                                 {idx + 1}
                               </span>
@@ -1062,11 +1062,11 @@ export default function BracketPickerFlow({
                         key={teamId}
                         className={`flex items-center gap-2 py-1.5 px-2 rounded ${qualifies ? '' : 'opacity-45'}`}
                       >
-                        <span className={`text-[10px] font-bold w-4 text-right ${qualifies ? 'text-success-600' : 'text-red-400'}`}>
+                        <span className={`text-[10px] font-bold w-4 text-right ${qualifies ? 'text-green-text' : 'text-red-400'}`}>
                           {idx + 1}
                         </span>
                         {qualifies ? (
-                          <Icon name="checkmark" size={14} className="text-success-500 shrink-0" />
+                          <Icon name="checkmark" size={14} className="text-green-text shrink-0" />
                         ) : (
                           <Icon name="xmark" size={14} className="text-red-300 shrink-0" />
                         )}
@@ -1123,7 +1123,7 @@ export default function BracketPickerFlow({
                   <div key={round.stage}>
                     <div className="flex items-center gap-2 mb-2">
                       <h4 className="text-xs font-semibold text-neutral-700">{round.label}</h4>
-                      <span className={`text-[10px] font-medium ${isComplete ? 'text-success-600' : 'text-neutral-400'}`}>
+                      <span className={`text-[10px] font-medium ${isComplete ? 'text-green-text' : 'text-neutral-400'}`}>
                         {pickedCount}/{roundMatches.length}
                       </span>
                     </div>
@@ -1198,7 +1198,7 @@ export default function BracketPickerFlow({
             <div className="mt-4">
               {isBracketComplete ? (
                 <div className="flex items-center gap-3 p-4 rounded-xl border bg-success-50 border-success-200 text-success-800">
-                  <Icon name="checkmark.circle.fill" size={20} className="text-success-600 shrink-0" />
+                  <Icon name="checkmark.circle.fill" size={20} className="text-green-text shrink-0" />
                   <p className="text-sm font-medium">
                     Your bracket is complete and saved. You can still change it until the deadline.
                   </p>

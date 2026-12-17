@@ -134,7 +134,7 @@ function Content({
   if (query.isError) {
     return (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: theme.spacing.xl }}>
-        <Text variant="body" color="red" align="center">
+        <Text variant="body" color="redText" align="center">
           {query.error instanceof Error ? query.error.message : 'That table could not be loaded.'}
         </Text>
       </View>
@@ -223,7 +223,7 @@ function Content({
               fontFamily: fontFamilies.bold,
               fontSize: 10,
               letterSpacing: 0.4,
-              color: summary.isFinal ? theme.colors.green : theme.colors.slate,
+              color: summary.isFinal ? theme.colors.greenText : theme.colors.slate,
             }}
           >
             {summary.isFinal ? 'Final' : 'Provisional'}

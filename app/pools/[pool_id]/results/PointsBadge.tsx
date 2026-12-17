@@ -51,7 +51,7 @@ export function PointsValue({ result }: { result: PointsResult }) {
     <span className="inline-flex items-baseline gap-1.5 whitespace-nowrap">
       <span
         className={`t-num t-num-extrabold text-xs ${
-          ftPoints > 0 ? 'text-success-600' : 'text-muted'
+          ftPoints > 0 ? 'text-green-text' : 'text-muted'
         }`}
       >
         +{formatNumber(ftPoints)}

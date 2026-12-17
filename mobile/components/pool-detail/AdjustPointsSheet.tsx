@@ -317,9 +317,9 @@ export const AdjustPointsSheet = forwardRef<AdjustPointsSheetHandle, Props>(
                   fontFamily: fontFamilies.num,
                   fontSize: 24,
                   color: positive
-                    ? theme.colors.green
+                    ? theme.colors.greenText
                     : negative
-                      ? theme.colors.red
+                      ? theme.colors.redText
                       : theme.colors.ink,
                   paddingHorizontal: theme.spacing.md,
                   paddingVertical: theme.spacing.md,
@@ -391,7 +391,7 @@ export const AdjustPointsSheet = forwardRef<AdjustPointsSheetHandle, Props>(
                 style={{
                   fontFamily: fontFamilies.semibold,
                   fontSize: 12,
-                  color: theme.colors.red,
+                  color: theme.colors.redText,
                 }}
               >
                 {error}

@@ -494,7 +494,7 @@ function KnockoutStage({
               <View style={{ paddingHorizontal: theme.spacing.sm, paddingTop: theme.spacing.xs }}>
                 <Text
                   variant="caption"
-                  color="accent"
+                  color="goldText"
                   align="center"
                 >
                   Final

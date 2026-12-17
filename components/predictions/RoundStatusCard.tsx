@@ -162,11 +162,11 @@ function CountdownTimer({ deadline, emphasis = false }: { deadline: string; emph
    */
   const dayMs = 86400000
   const tone = isPast
-    ? 'text-danger-600'
+    ? 'text-red-text'
     : msLeft <= 3 * dayMs
-      ? 'text-danger-600'
+      ? 'text-red-text'
       : msLeft <= 7 * dayMs
-        ? 'text-warning-600'
+        ? 'text-amber-text'
         : 'text-ink'
 
   return <span className={`t-num t-num-extrabold text-base ${tone}`}>{timeLeft}</span>
@@ -320,7 +320,7 @@ export function RoundStatusCard({
             the empty state below the card, and open needs nothing beyond the
             countdown already on the strip. */}
         {submissionStatus.label === 'Missed' && (
-          <p className="t-body text-danger-600 mt-2.5">
+          <p className="t-body text-red-text mt-2.5">
             You missed the deadline for this matchweek. You scored 0 points for it, and the
             next one is already open.
           </p>
@@ -422,7 +422,7 @@ function CompletionRing({ made, total }: { made: number; total: number }) {
       </svg>
       <span className="absolute inset-0 flex items-center justify-center">
         {done ? (
-          <Icon name="checkmark" size={13} className="text-success-500" />
+          <Icon name="checkmark" size={13} className="text-green-text" />
         ) : (
           <span className="t-num text-[10px] text-ink">{made}</span>
         )}

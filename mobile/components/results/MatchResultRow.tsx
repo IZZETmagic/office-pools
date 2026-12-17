@@ -188,7 +188,7 @@ export function MatchResultRow({ match, onPress }: Props) {
   const isLive = match.status === 'live';
   const isFinished = match.status === 'completed';
   const badge = getMatchStatusBadge(match);
-  const statusColor = badge ? (badge.tone === 'red' ? theme.colors.red : theme.colors.amber) : null;
+  const statusColor = badge ? (badge.tone === 'red' ? theme.colors.redText : theme.colors.amberText) : null;
   const liveClock = isLive ? getLiveClock(match) : null;
 
   return (
@@ -221,7 +221,7 @@ export function MatchResultRow({ match, onPress }: Props) {
               style={{
                 fontFamily: MONO_BOLD,
                 fontSize: 12,
-                color: theme.colors.red,
+                color: theme.colors.redText,
                 fontVariant: ['tabular-nums'],
               }}
             >

@@ -149,7 +149,7 @@ export function toneToBadgeVariantSolid(tone: PoolStatusTone): BadgeVariant {
 export function toneToTagClass(tone: PoolStatusTone): string {
   switch (tone) {
     case 'green':
-      return 'bg-success-600/12 text-success-700'
+      return 'bg-success-600/12 text-green-text'
     case 'amber':
       return 'bg-warning-500/15 text-warning-700'
     case 'blue':

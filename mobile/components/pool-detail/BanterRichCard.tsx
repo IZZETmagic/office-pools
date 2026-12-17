@@ -341,7 +341,7 @@ function BadgeBody({
             style={{
               fontFamily: fontFamilies.bold,
               fontSize: 13,
-              color: theme.colors.accent,
+              color: theme.colors.goldText,
               fontVariant: ['tabular-nums'],
             }}
           >

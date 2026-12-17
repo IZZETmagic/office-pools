@@ -19,7 +19,7 @@ describe('FormField connects its label to its field', () => {
     expect(field).toMatch(/<label htmlFor=\{connected \? id : undefined\}/)
     expect(field).toMatch(/<FormFieldContext\.Provider value=\{a11y\}>/)
     // The helper or error line is what aria-describedby points at.
-    expect(field).toMatch(/<p id=\{noteId\} className="t-detail text-danger-600/)
+    expect(field).toMatch(/<p id=\{noteId\} className="t-detail text-red-text/)
     expect(field).toMatch(/<p id=\{noteId\} className="t-detail text-muted/)
   })
 

@@ -179,10 +179,10 @@ export function SignupForm() {
               <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted">Checking...</span>
             )}
             {usernameStatus === 'available' && (
-              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-success-600 font-medium">Available ✓</span>
+              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-green-text font-medium">Available ✓</span>
             )}
             {usernameStatus === 'taken' && (
-              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-danger-600 font-medium">Taken</span>
+              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-red-text font-medium">Taken</span>
             )}
           </div>
         </FormField>

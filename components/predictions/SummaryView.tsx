@@ -80,7 +80,7 @@ export function SummaryView({
       {champion && (
         <div className="mb-8 text-center p-6 rounded-2xl bg-gradient-to-br from-primary-50 via-accent-50 to-accent-100 border border-accent-100 shadow-sm">
           <div className="text-4xl mb-2">&#127942;</div>
-          <p className="text-xs font-semibold text-accent-500 uppercase tracking-wide mb-1">Your Predicted Champion</p>
+          <p className="text-xs font-semibold text-gold-text uppercase tracking-wide mb-1">Your Predicted Champion</p>
           <h2 className="text-3xl font-bold text-neutral-900">{champion.country_name}</h2>
           <p className="text-sm text-neutral-500 mt-1">Group {champion.group_letter}</p>
         </div>
@@ -142,7 +142,7 @@ export function SummaryView({
                       <Card key={match.match_id} padding="md">
                         <div className="flex items-center justify-between">
                           <div className="flex-1 text-right min-w-0">
-                            <span className={`text-xs sm:text-sm font-medium truncate block ${winner?.team_id === homeTeam?.team_id ? 'text-success-700 font-bold' : 'text-neutral-700'}`}>
+                            <span className={`text-xs sm:text-sm font-medium truncate block ${winner?.team_id === homeTeam?.team_id ? 'text-green-text font-bold' : 'text-neutral-700'}`}>
                               {homeTeam?.country_name || 'TBD'}
                             </span>
                           </div>
@@ -162,7 +162,7 @@ export function SummaryView({
                             )}
                           </div>
                           <div className="flex-1 text-left min-w-0">
-                            <span className={`text-xs sm:text-sm font-medium truncate block ${winner?.team_id === awayTeam?.team_id ? 'text-success-700 font-bold' : 'text-neutral-700'}`}>
+                            <span className={`text-xs sm:text-sm font-medium truncate block ${winner?.team_id === awayTeam?.team_id ? 'text-green-text font-bold' : 'text-neutral-700'}`}>
                               {awayTeam?.country_name || 'TBD'}
                             </span>
                           </div>

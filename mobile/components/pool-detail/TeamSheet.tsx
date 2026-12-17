@@ -187,7 +187,7 @@ function PickChip({
   align?: 'left' | 'right';
 }) {
   const theme = useTheme();
-  const colour = tone === 'primary' ? theme.colors.primary : theme.colors.red;
+  const colour = tone === 'primary' ? theme.colors.primary : theme.colors.redText;
 
   if (label === null) {
     return (
@@ -403,7 +403,7 @@ function Centre({ row }: { row: SheetRow }) {
           and the row already fades the losing club to say so. The one thing
           this slot is worth keeping for is a clock that is actually running.
         */}
-        {row.clock ? <SubLine tone={theme.colors.red}>{row.clock}</SubLine> : null}
+        {row.clock ? <SubLine tone={theme.colors.redText}>{row.clock}</SubLine> : null}
       </View>
     );
   }
@@ -515,7 +515,7 @@ export function Scoreline({
     );
   }
 
-  const tint = tone ?? (live ? theme.colors.red : theme.colors.ink);
+  const tint = tone ?? (live ? theme.colors.redText : theme.colors.ink);
   const digit: TextStyle = {
     fontFamily: fontFamilies.black,
     fontSize: size,

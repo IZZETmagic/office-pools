@@ -1276,7 +1276,7 @@ export function CommunityTab({
           return (
             <div key="new-divider" ref={newDividerRef} className="flex items-center gap-3 my-4">
               <div className="flex-1 border-t border-danger-400" />
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-danger-500">
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-red-text">
                 New messages
               </span>
               <div className="flex-1 border-t border-danger-400" />

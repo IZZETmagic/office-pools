@@ -47,9 +47,9 @@ export function GroupCollapsibleSection({
   const progress = total > 0 ? completed / total : 0;
   const ringColor =
     completed === total && total > 0
-      ? theme.colors.green
+      ? theme.colors.greenText
       : completed > 0
-        ? theme.colors.amber
+        ? theme.colors.amberText
         : theme.colors.silver;
 
   function toggle() {

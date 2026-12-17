@@ -159,7 +159,7 @@ function DetailRow({ item }: { item: ActivityItem }) {
       const m = md as unknown as RankChangeMeta;
       if (typeof m.delta !== 'number') return null;
       const positive = m.delta > 0;
-      const color = positive ? theme.colors.green : theme.colors.red;
+      const color = positive ? theme.colors.greenText : theme.colors.redText;
       const abs = Math.abs(m.delta);
       return (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -206,7 +206,7 @@ function DetailRow({ item }: { item: ActivityItem }) {
       const m = md as unknown as StreakMilestoneMeta;
       if (!m.streak_length) return null;
       const isHot = m.streak_type === 'hot';
-      const color = isHot ? theme.colors.amber : theme.colors.primary;
+      const color = isHot ? theme.colors.amberText : theme.colors.primary;
       return (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
           {Array.from({ length: m.streak_length }).map((_, i) => (
@@ -272,7 +272,7 @@ function DetailRow({ item }: { item: ActivityItem }) {
       return (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
           <RNText
-            style={{ fontFamily: fontFamilies.bold, fontSize: 12, color: theme.colors.accent }}
+            style={{ fontFamily: fontFamilies.bold, fontSize: 12, color: theme.colors.goldText }}
           >
             {m.match_points.toLocaleString()} pts
           </RNText>
@@ -311,8 +311,8 @@ function DetailRow({ item }: { item: ActivityItem }) {
       const m = md as unknown as MatchdayRecapMeta;
       if (m.matches == null) return null;
       const chips: Array<{ label: string; color: string }> = [];
-      if (m.exact > 0) chips.push({ label: `${m.exact} Exact`, color: theme.colors.accent });
-      if (m.winner_gd > 0) chips.push({ label: `${m.winner_gd} GD`, color: theme.colors.green });
+      if (m.exact > 0) chips.push({ label: `${m.exact} Exact`, color: theme.colors.goldText });
+      if (m.winner_gd > 0) chips.push({ label: `${m.winner_gd} GD`, color: theme.colors.greenText });
       if (m.winner > 0) chips.push({ label: `${m.winner} Winner`, color: theme.colors.primaryText });
       if (m.miss > 0) chips.push({ label: `${m.miss} Miss`, color: theme.colors.slate });
       return (
@@ -348,7 +348,7 @@ function DetailRow({ item }: { item: ActivityItem }) {
             style={{
               fontFamily: fontFamilies.bold,
               fontSize: 12,
-              color: positive ? theme.colors.green : theme.colors.red,
+              color: positive ? theme.colors.greenText : theme.colors.redText,
             }}
           >
             {positive ? '+' : ''}
@@ -378,7 +378,7 @@ function DetailRow({ item }: { item: ActivityItem }) {
             style={{
               fontFamily: fontFamilies.bold,
               fontSize: 12,
-              color: positive ? theme.colors.green : theme.colors.red,
+              color: positive ? theme.colors.greenText : theme.colors.redText,
             }}
           >
             {positive ? '+' : ''}
@@ -405,11 +405,11 @@ function OutcomeChip({ outcome }: { outcome: string }) {
   switch (outcome) {
     case 'exact':
       label = 'Exact';
-      color = theme.colors.accent;
+      color = theme.colors.goldText;
       break;
     case 'winner_gd':
       label = 'Winner + GD';
-      color = theme.colors.green;
+      color = theme.colors.greenText;
       break;
     case 'winner':
       label = 'Winner';
@@ -604,26 +604,26 @@ function iconFg(theme: ThemeShape, key: ActivityColorKey): string {
     case 'primary':
       return theme.colors.primary;
     case 'success':
-      return theme.colors.green;
+      return theme.colors.greenText;
     case 'warning':
-      return theme.colors.amber;
+      return theme.colors.amberText;
     case 'error':
-      return theme.colors.red;
+      return theme.colors.redText;
     case 'accent':
-      return theme.colors.accent;
+      return theme.colors.goldText;
   }
 }
 
 function rarityColor(theme: ThemeShape, rarity: string): string {
   switch (rarity) {
     case 'Uncommon':
-      return theme.colors.green;
+      return theme.colors.greenText;
     case 'Rare':
       return theme.colors.primary;
     case 'Very Rare':
       return '#6D28D9';
     case 'Legendary':
-      return theme.colors.accent;
+      return theme.colors.goldText;
     case 'Common':
     default:
       return theme.colors.slate;

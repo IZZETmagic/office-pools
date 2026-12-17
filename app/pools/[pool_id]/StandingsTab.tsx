@@ -170,7 +170,7 @@ function BracketCell({
       <div
         className={`flex items-center justify-between px-1.5 text-[11px] leading-[14px] border-b border-border-subtle ${
           match.winnerSide === 'home'
-            ? 'bg-success-600/12 font-semibold text-success-700'
+            ? 'bg-success-600/12 font-semibold text-green-text'
             : 'text-ink'
         }`}
         style={{ height: CELL_H / 2 - 0.5 }}
@@ -194,7 +194,7 @@ function BracketCell({
       <div
         className={`flex items-center justify-between px-1.5 text-[11px] leading-[14px] ${
           match.winnerSide === 'away'
-            ? 'bg-success-600/12 font-semibold text-success-700'
+            ? 'bg-success-600/12 font-semibold text-green-text'
             : 'text-ink'
         }`}
         style={{ height: CELL_H / 2 - 0.5 }}
@@ -218,10 +218,10 @@ function BracketCell({
       {(match.isLive || match.isCompleted) && (
         <div className="absolute top-0 right-0">
           {match.isLive && (
-            <span className="text-[7px] font-bold text-danger-600 bg-danger-50 px-0.5 rounded-bl animate-pulse">LIVE</span>
+            <span className="text-[7px] font-bold text-red-text bg-danger-50 px-0.5 rounded-bl animate-pulse">LIVE</span>
           )}
           {match.isCompleted && !match.isLive && (
-            <span className="text-[7px] font-medium text-success-600 bg-success-50 px-0.5 rounded-bl">FT</span>
+            <span className="text-[7px] font-medium text-green-text bg-success-50 px-0.5 rounded-bl">FT</span>
           )}
         </div>
       )}
@@ -378,7 +378,7 @@ function KnockoutBracket({
               key={i}
               className={`absolute text-center font-bold uppercase tracking-wider ${
                 h.label === 'Final'
-                  ? 'text-[10px] text-warning-600'
+                  ? 'text-[10px] text-amber-text'
                   : 'text-[10px] text-muted'
               }`}
               style={{ left: h.x, top: 0, width: CELL_W }}

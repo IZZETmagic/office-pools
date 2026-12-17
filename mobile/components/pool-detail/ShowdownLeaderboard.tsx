@@ -286,7 +286,7 @@ function Row({
               width: positionWidth,
               textAlign: 'right',
               fontFamily: fontFamilies.black,
-              color: leader ? theme.colors.accent : theme.colors.slate,
+              color: leader ? theme.colors.goldText : theme.colors.slate,
               fontVariant: ['tabular-nums'],
             }}
           >
@@ -482,7 +482,7 @@ function Movement({ current, previous }: { current: number | null; previous: num
       />
       <Text
         variant="detail"
-        style={{ color: climbed ? theme.colors.green : theme.colors.red }}
+        style={{ color: climbed ? theme.colors.greenText : theme.colors.redText }}
       >
         {Math.abs(previous - current)}
       </Text>
@@ -510,7 +510,7 @@ function Moved({ places }: { places: number }) {
         size={10}
         weight="semibold"
       />
-      <Text variant="detail" style={{ color: climbed ? theme.colors.green : theme.colors.red }}>
+      <Text variant="detail" style={{ color: climbed ? theme.colors.greenText : theme.colors.redText }}>
         {Math.abs(places)}
       </Text>
     </View>
@@ -548,11 +548,11 @@ function Form({ form }: { form: DuelRecordRow['form'] }) {
   const theme = useTheme();
   const tint = (r: DuelRecordRow['form'][number]) =>
     r === 'won'
-      ? theme.colors.green
+      ? theme.colors.greenText
       : r === 'lost'
-        ? theme.colors.red
+        ? theme.colors.redText
         : r === 'tied'
-          ? theme.colors.accent
+          ? theme.colors.goldText
           : theme.colors.silver;
 
   const slots: (DuelRecordRow['form'][number] | null)[] = [

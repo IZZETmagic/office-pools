@@ -475,10 +475,10 @@ function ActionModals({
           <p className="text-sm text-danger-700 font-medium mb-2">
             WARNING: This action is PERMANENT and cannot be undone!
           </p>
-          <p className="text-sm text-danger-600">
+          <p className="text-sm text-red-text">
             Deleting &quot;{actionModal.poolName}&quot; will permanently remove:
           </p>
-          <ul className="list-disc list-inside text-sm text-danger-600 mt-2 space-y-1">
+          <ul className="list-disc list-inside text-sm text-red-text mt-2 space-y-1">
             <li>All pool memberships</li>
             <li>All predictions made by members</li>
             <li>All calculated scores and rankings</li>
@@ -840,7 +840,7 @@ function DropdownMenu({
                   item.onClick()
                 }}
                 className={`w-full text-left px-3 py-2 text-sm sp-body transition-colors sp-hover-snow ${
-                  item.danger ? 'text-danger-600' : 'sp-text-ink'
+                  item.danger ? 'text-red-text' : 'sp-text-ink'
                 }`}
               >
                 {item.label}

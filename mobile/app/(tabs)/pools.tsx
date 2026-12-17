@@ -337,7 +337,7 @@ function FilteredSummary({
         Showing {shown} of {total} {total === 1 ? 'pool' : 'pools'}
       </Text>
       <Pressable onPress={onClear} hitSlop={10} accessibilityRole="button" accessibilityLabel="Clear filters">
-        <Text style={{ fontFamily: fontFamilies.black, fontSize: 13, color: theme.colors.red }}>Clear</Text>
+        <Text style={{ fontFamily: fontFamilies.black, fontSize: 13, color: theme.colors.redText }}>Clear</Text>
       </Pressable>
     </View>
   );

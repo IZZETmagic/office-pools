@@ -150,7 +150,7 @@ export default function CrewScreen() {
         </Card>
         {problem ? (
           <View style={{ padding: theme.spacing.md, borderRadius: theme.radii.md, backgroundColor: theme.colors.redLight }}>
-            <RNText style={{ fontFamily: fontFamilies.medium, fontSize: 13, color: theme.colors.red, textAlign: 'center' }}>{problem}</RNText>
+            <RNText style={{ fontFamily: fontFamilies.medium, fontSize: 13, color: theme.colors.redText, textAlign: 'center' }}>{problem}</RNText>
           </View>
         ) : null}
       </Shell>
@@ -212,7 +212,7 @@ export default function CrewScreen() {
 
       {problem ? (
         <View style={{ padding: theme.spacing.md, borderRadius: theme.radii.md, backgroundColor: theme.colors.redLight }}>
-          <RNText style={{ fontFamily: fontFamilies.medium, fontSize: 13, color: theme.colors.red, textAlign: 'center' }}>{problem}</RNText>
+          <RNText style={{ fontFamily: fontFamilies.medium, fontSize: 13, color: theme.colors.redText, textAlign: 'center' }}>{problem}</RNText>
         </View>
       ) : null}
 
@@ -288,7 +288,7 @@ export default function CrewScreen() {
                     {shortName(m)}
                   </RNText>
                   {label ? (
-                    <RNText style={{ fontFamily: fontFamilies.black, fontSize: 8.5, letterSpacing: 0.5, color: theme.colors.amber }}>
+                    <RNText style={{ fontFamily: fontFamilies.black, fontSize: 8.5, letterSpacing: 0.5, color: theme.colors.amberText }}>
                       {label.toUpperCase()}
                     </RNText>
                   ) : null}
@@ -314,7 +314,7 @@ export default function CrewScreen() {
                   accessibilityRole="button"
                   hitSlop={8}
                 >
-                  <RNText style={{ fontFamily: fontFamilies.bold, fontSize: 12.5, color: theme.colors.red }}>Withdraw</RNText>
+                  <RNText style={{ fontFamily: fontFamilies.bold, fontSize: 12.5, color: theme.colors.redText }}>Withdraw</RNText>
                 </Pressable>
               </Row>
             ))}
@@ -418,13 +418,13 @@ export default function CrewScreen() {
       {v.active ? (
         <View style={{ alignItems: 'center', gap: 4, paddingTop: theme.spacing.sm }}>
           <Pressable onPress={() => setConfirmLeave(true)} accessibilityRole="button" hitSlop={8}>
-            <RNText style={{ fontFamily: fontFamilies.bold, fontSize: 14, color: theme.colors.red }}>Leave crew</RNText>
+            <RNText style={{ fontFamily: fontFamilies.bold, fontSize: 14, color: theme.colors.redText }}>Leave crew</RNText>
           </Pressable>
           {/* The captain alone (157). Below Leave, and only ever behind a confirmation that says
               what it does to everyone else. */}
           {v.canDisband ? (
             <Pressable onPress={() => setConfirmDisband(true)} accessibilityRole="button" hitSlop={8} style={{ paddingTop: theme.spacing.md }}>
-              <RNText style={{ fontFamily: fontFamilies.bold, fontSize: 14, color: theme.colors.red }}>Disband crew</RNText>
+              <RNText style={{ fontFamily: fontFamilies.bold, fontSize: 14, color: theme.colors.redText }}>Disband crew</RNText>
             </Pressable>
           ) : null}
         </View>

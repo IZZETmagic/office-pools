@@ -110,7 +110,7 @@ type ComputedGroupBonus = {
 }
 
 const GROUP_BONUS_CONFIG: Record<string, { bg: string; label: string }> = {
-  group_winner_and_runnerup: { bg: 'bg-success-100 text-success-700 dark:bg-success-900/30 dark:text-success-900', label: 'WINNER & RU' },
+  group_winner_and_runnerup: { bg: 'bg-success-100 text-green-text dark:bg-success-900/30 dark:text-success-900', label: 'WINNER & RU' },
   both_qualify_swapped: { bg: 'bg-primary-100 text-primary-700 dark:bg-primary-900/30 dark:text-primary-800', label: 'SWAPPED' },
   group_winner_only: { bg: 'bg-primary-100 text-primary-700 dark:bg-primary-900/30 dark:text-primary-800', label: 'WINNER' },
   group_runnerup_only: { bg: 'bg-primary-100 text-primary-700 dark:bg-primary-900/30 dark:text-primary-800', label: 'RUNNER-UP' },

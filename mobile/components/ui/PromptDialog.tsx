@@ -131,7 +131,7 @@ export function PromptDialog({
     return () => clearTimeout(t);
   }, [visible, defaultValue]);
 
-  const confirmTint = destructive ? theme.colors.red : theme.colors.primary;
+  const confirmTint = destructive ? theme.colors.redText : theme.colors.primary;
 
   /**
    * ⚠ A PRESS, NOT AN OUTCOME. `onSubmit` hands the typed value to a caller

@@ -208,7 +208,7 @@ function Status({ card }: { card: WebPoolCard }) {
   }
   return (
     <>
-      <span className="text-success-500 inline-flex"><Icon name="checkmark.circle.fill" size={14} solid /></span>
+      <span className="text-green-text inline-flex"><Icon name="checkmark.circle.fill" size={14} solid /></span>
       <span className={`${STATUS_TEXT} text-muted`}>Submitted</span>
     </>
   )

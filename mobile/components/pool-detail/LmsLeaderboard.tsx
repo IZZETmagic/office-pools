@@ -251,8 +251,8 @@ function StateDot({ lms }: { lms: LeagueLeaderboardEntry['lms'] }) {
   const color = !lms?.in_round
     ? theme.colors.slate
     : lms.eliminated_matchweek === null
-      ? theme.colors.green
-      : theme.colors.red;
+      ? theme.colors.greenText
+      : theme.colors.redText;
 
   return (
     <View
@@ -285,7 +285,7 @@ function RoundsWon({ count }: { count: number }) {
           style={{
             fontFamily: fontFamilies.bold,
             fontSize: 11,
-            color: theme.colors.accent,
+            color: theme.colors.goldText,
           }}
         >
           ×{count}
@@ -317,7 +317,7 @@ function StateChip({ lms, isCurrentUser }: { lms: LeagueLeaderboardEntry['lms'];
 
   if (!lms.in_round) return <Chip label="NEXT ROUND" color={theme.colors.slate} />;
   if (lms.eliminated_matchweek !== null) {
-    return <Chip label={`OUT · MW${lms.eliminated_matchweek}`} color={theme.colors.red} />;
+    return <Chip label={`OUT · MW${lms.eliminated_matchweek}`} color={theme.colors.redText} />;
   }
 
   // Still in — the club is the chip.
@@ -350,7 +350,7 @@ function StateChip({ lms, isCurrentUser }: { lms: LeagueLeaderboardEntry['lms'];
 
   // Nothing picked, and nothing hiding it. On your own row that is a real nudge;
   // on somebody else's it is a fact the whole pool can already see.
-  return <Chip label="NO PICK" color={isCurrentUser ? theme.colors.red : theme.colors.slate} />;
+  return <Chip label="NO PICK" color={isCurrentUser ? theme.colors.redText : theme.colors.slate} />;
 }
 
 /** The pick as the contract carries it — see `LeagueLeaderboardEntry.lms`. */

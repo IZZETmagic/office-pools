@@ -531,7 +531,7 @@ function EntryRow({
   const statusBg = isSubmitted
     ? withOpacity(theme.colors.green, 0.12)
     : withOpacity(theme.colors.amber, 0.12);
-  const statusFg = isSubmitted ? theme.colors.green : theme.colors.amber;
+  const statusFg = isSubmitted ? theme.colors.greenText : theme.colors.amberText;
   // "Complete", not "Submitted" — nothing is submitted any more, and the badge
   // should say what is actually true: every pick is in, and saved.
   const statusLabel = progressiveStatus

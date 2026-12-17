@@ -71,7 +71,7 @@ export function NeedsYouCard({ item, onPress }: { item: NeedsYouItem; onPress: (
               style={{
                 fontFamily: fontFamilies.bold,
                 fontSize: 11,
-                color: urgent ? theme.colors.red : theme.colors.amber,
+                color: urgent ? theme.colors.redText : theme.colors.amberText,
               }}
             >
               {deadlineLabel(item.deadline_at)}

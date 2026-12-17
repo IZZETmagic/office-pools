@@ -95,8 +95,8 @@ const BONUS_CATEGORY_CONFIG: Record<string, { label: string }> = {
    own label colour over the same colour at 12%. Whole strings so Tailwind's
    scanner sees them. */
 const BP_STATUS_CHIP: Record<string, string> = {
-  correct: 'text-success-600 bg-success-600/12',
-  pending: 'text-warning-500 bg-warning-500/12',
+  correct: 'text-green-text bg-success-600/12',
+  pending: 'text-amber-text bg-warning-500/12',
   miss: 'text-muted bg-muted/12',
 }
 
@@ -577,14 +577,14 @@ export function PointsBreakdownModal({
               tone="text-primary-text"
             />
             <SummaryDivider />
-            <SummaryCell label="Bonus" value={bonusPoints} tone="text-warning-500" />
+            <SummaryCell label="Bonus" value={bonusPoints} tone="text-amber-text" />
             {(entry.point_adjustment ?? 0) !== 0 && (
               <>
                 <SummaryDivider />
                 <SummaryCell
                   label="Adj."
                   value={entry.point_adjustment ?? 0}
-                  tone={(entry.point_adjustment ?? 0) > 0 ? 'text-success-600' : 'text-danger-600'}
+                  tone={(entry.point_adjustment ?? 0) > 0 ? 'text-green-text' : 'text-red-text'}
                   signed
                 />
               </>
@@ -600,7 +600,7 @@ export function PointsBreakdownModal({
             <div>
               <h3 className="bg-surface rounded-card shadow-card dark:shadow-none dark:border dark:border-border-default px-4 py-2.5 t-section-header text-ink mb-3">
                 Point Adjustments
-                <span className={`ml-2 text-sm font-bold ${(entry.point_adjustment ?? 0) > 0 ? 'text-success-600' : 'text-danger-600'}`}>
+                <span className={`ml-2 text-sm font-bold ${(entry.point_adjustment ?? 0) > 0 ? 'text-green-text' : 'text-red-text'}`}>
                   {(entry.point_adjustment ?? 0) > 0 ? '+' : ''}{formatNumber(entry.point_adjustment ?? 0)}
                 </span>
               </h3>
@@ -610,12 +610,12 @@ export function PointsBreakdownModal({
                     <div key={adj.id} className="rounded-chip bg-warning-50 dark:bg-warning-500/10 overflow-hidden">
                       <div className="flex items-center justify-between px-4 py-2.5">
                         <span className="text-xs font-medium text-warning-800">{adj.reason}</span>
-                        <span className={`text-xs font-bold ${adj.amount > 0 ? 'text-success-600' : 'text-danger-600'}`}>
+                        <span className={`text-xs font-bold ${adj.amount > 0 ? 'text-green-text' : 'text-red-text'}`}>
                           {adj.amount > 0 ? '+' : ''}{formatNumber(adj.amount)} pts
                         </span>
                       </div>
                       <div className="px-3 pb-2 -mt-1">
-                        <span className="text-[10px] text-warning-600">
+                        <span className="text-[10px] text-amber-text">
                           {new Date(adj.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' })}
                         </span>
                       </div>
@@ -625,7 +625,7 @@ export function PointsBreakdownModal({
                   <div className="rounded-chip bg-warning-50 dark:bg-warning-500/10 overflow-hidden">
                     <div className="flex items-center justify-between px-4 py-2.5">
                       <span className="text-xs font-medium text-warning-800">Manual Adjustment</span>
-                      <span className={`text-xs font-bold ${(entry.point_adjustment ?? 0) > 0 ? 'text-success-600' : 'text-danger-600'}`}>
+                      <span className={`text-xs font-bold ${(entry.point_adjustment ?? 0) > 0 ? 'text-green-text' : 'text-red-text'}`}>
                         {(entry.point_adjustment ?? 0) > 0 ? '+' : ''}{formatNumber(entry.point_adjustment ?? 0)} pts
                       </span>
                     </div>
@@ -713,11 +713,11 @@ export function PointsBreakdownModal({
                                     >
                                       {BP_TYPE_LABELS[status]}
                                     </span>
-                                    <span className={`leading-snug truncate ${status === 'correct' ? 'text-muted' : status === 'pending' ? 'text-warning-600' : 'text-muted'}`}>
+                                    <span className={`leading-snug truncate ${status === 'correct' ? 'text-muted' : status === 'pending' ? 'text-amber-text' : 'text-muted'}`}>
                                       {formatBonusDescription(bs, bonusMatchContext(bs.related_match_id))}
                                     </span>
                                   </div>
-                                  <span className={`font-semibold flex-shrink-0 ml-2 ${bs.points_earned > 0 ? 'text-success-600' : 'text-muted'}`}>
+                                  <span className={`font-semibold flex-shrink-0 ml-2 ${bs.points_earned > 0 ? 'text-green-text' : 'text-muted'}`}>
                                     {bs.points_earned > 0 ? `+${formatNumber(bs.points_earned)}` : '0'}
                                   </span>
                                 </div>
@@ -820,8 +820,8 @@ export function PointsBreakdownModal({
                     {totalPsoPoints > 0 && (
                       <div className="bg-accent-50 rounded-chip px-3 py-2">
                         <div className="flex justify-between items-center">
-                          <span className="text-xs font-medium text-accent-700">Penalty Shootout Bonus (included above)</span>
-                          <span className="text-xs font-bold text-accent-700">+{formatNumber(totalPsoPoints)} pts</span>
+                          <span className="text-xs font-medium text-gold-text">Penalty Shootout Bonus (included above)</span>
+                          <span className="text-xs font-bold text-gold-text">+{formatNumber(totalPsoPoints)} pts</span>
                         </div>
                       </div>
                     )}
@@ -874,7 +874,7 @@ export function PointsBreakdownModal({
                                 <span className="text-muted pr-3 leading-snug">
                                   {formatBonusDescription(bs, bonusMatchContext(bs.related_match_id))}
                                 </span>
-                                <span className={`t-num t-num-extrabold text-xs shrink-0 ${bs.points_earned > 0 ? 'text-warning-500' : 'text-muted'}`}>
+                                <span className={`t-num t-num-extrabold text-xs shrink-0 ${bs.points_earned > 0 ? 'text-amber-text' : 'text-muted'}`}>
                                   {bs.points_earned > 0 ? `+${formatNumber(bs.points_earned)}` : '0'}
                                 </span>
                               </div>
@@ -911,7 +911,7 @@ export function PointsBreakdownModal({
                             </div>
                             <div className="mt-0.5 pl-6 text-[11px]">
                               {row.hit ? (
-                                <span className="font-medium text-success-600">✓ You called it</span>
+                                <span className="font-medium text-green-text">✓ You called it</span>
                               ) : (
                                 <span className="text-muted">
                                   Your pick: <span className="text-muted">{row.predicted?.country_name ?? 'no pick'}</span>
@@ -919,7 +919,7 @@ export function PointsBreakdownModal({
                               )}
                             </div>
                           </div>
-                          <span className={`flex-shrink-0 font-semibold ${row.hit ? 'text-success-600' : 'text-muted'}`}>
+                          <span className={`flex-shrink-0 font-semibold ${row.hit ? 'text-green-text' : 'text-muted'}`}>
                             {row.hit ? `+${formatNumber(row.earned)}` : '0'}
                           </span>
                         </div>
@@ -1101,7 +1101,7 @@ export function PointsBreakdownModal({
               </span>
 
               <span
-                className={`shrink-0 t-num t-num-extrabold text-xs ${d.points > 0 ? 'text-success-600' : 'text-muted'}`}
+                className={`shrink-0 t-num t-num-extrabold text-xs ${d.points > 0 ? 'text-green-text' : 'text-muted'}`}
               >
                 {d.points > 0 ? `+${formatNumber(d.points)}` : '0'}
                 </span>
@@ -1120,8 +1120,8 @@ export function PointsBreakdownModal({
                 <div className="flex items-center gap-2 min-w-0">
                   <span className="w-16 shrink-0" aria-hidden="true" />
                   <div className="flex items-center gap-1 min-w-0 pl-2">
-                    <Icon name="arrow.triangle.branch" size={11} weight="medium" className="shrink-0 text-warning-500" />
-                    <span className="t-detail text-warning-500 truncate">
+                    <Icon name="arrow.triangle.branch" size={11} weight="medium" className="shrink-0 text-amber-text" />
+                    <span className="t-detail text-amber-text truncate">
                       You predicted: {d.predictedHomeTeam} v {d.predictedAwayTeam}
                     </span>
                   </div>

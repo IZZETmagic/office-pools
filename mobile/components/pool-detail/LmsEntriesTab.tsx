@@ -385,8 +385,8 @@ function PicksWall({ state, currentUserId }: { state: LmsState; currentUserId: s
                     backgroundColor: !m.in_round
                       ? theme.colors.slate
                       : m.eliminated_matchweek === null
-                        ? theme.colors.green
-                        : theme.colors.red,
+                        ? theme.colors.greenText
+                        : theme.colors.redText,
                   }}
                 />
                 <LeaderboardAvatar
@@ -499,9 +499,9 @@ function WallCell({ cell }: { cell: CellState }) {
   const colour = clubColorFromCrestUrl(pick.crest_url);
   const stroke =
     pick.result === 'survived'
-      ? theme.colors.green
+      ? theme.colors.greenText
       : pick.result === 'eliminated'
-        ? theme.colors.red
+        ? theme.colors.redText
         : null;
 
   // ⚠ THE ABBREVIATION, AND A LAST-RESORT SLICE. The feed's `abbreviation` is

@@ -219,7 +219,7 @@ export const JoinPoolSheet = forwardRef<JoinPoolSheetHandle>(function JoinPoolSh
                   backgroundColor: theme.colors.redLight,
                 }}
               >
-                <Text variant="body" color="red" align="center">
+                <Text variant="body" color="redText" align="center">
                   {error}
                 </Text>
               </View>
@@ -474,7 +474,7 @@ function QRScanView({
             alignSelf: 'stretch',
           }}
         >
-          <Text variant="body" color="red" align="center">
+          <Text variant="body" color="redText" align="center">
             {error}
           </Text>
         </View>

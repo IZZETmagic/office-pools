@@ -198,7 +198,7 @@ export function ActionSheet<T extends string>({
           {options.map((option, index) => {
             const isSelected = selectedValue === option.value;
             const labelColor = option.destructive
-              ? theme.colors.red
+              ? theme.colors.redText
               : option.disabled
                 ? withOpacity(theme.colors.slate, 0.4)
                 : isSelected

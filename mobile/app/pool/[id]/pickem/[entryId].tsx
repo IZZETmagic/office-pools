@@ -438,7 +438,7 @@ function SaveError({ message }: { message: string }) {
       }}
     >
       <Icon name="exclamationmark.triangle.fill" color="red" size={13} />
-      <Text variant="detail" style={{ flex: 1, color: theme.colors.red }}>
+      <Text variant="detail" style={{ flex: 1, color: theme.colors.redText }}>
         {message}
       </Text>
     </View>
@@ -470,7 +470,7 @@ function WeekBar({
   hasNext: boolean;
 }) {
   const theme = useTheme();
-  const tone = state === 'open' ? theme.colors.green : theme.colors.slate;
+  const tone = state === 'open' ? theme.colors.greenText : theme.colors.slate;
   const label =
     state === 'open'
       ? lockAt

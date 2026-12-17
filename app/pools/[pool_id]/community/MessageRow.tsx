@@ -229,7 +229,7 @@ export function MessageRow({
                   type="button"
                   role="menuitem"
                   onClick={() => { setMenuOpen(false); onBlock() }}
-                  className="w-full flex items-center gap-2 px-3 py-2 t-body text-danger-600 hover:bg-snow transition-colors whitespace-nowrap"
+                  className="w-full flex items-center gap-2 px-3 py-2 t-body text-red-text hover:bg-snow transition-colors whitespace-nowrap"
                 >
                   <Icon name="person.crop.circle.badge.xmark" size={14} weight="semibold" />
                   Block {name}
@@ -240,7 +240,7 @@ export function MessageRow({
                   type="button"
                   role="menuitem"
                   onClick={() => { setMenuOpen(false); onDelete() }}
-                  className="w-full flex items-center gap-2 px-3 py-2 t-body text-danger-600 hover:bg-snow transition-colors whitespace-nowrap"
+                  className="w-full flex items-center gap-2 px-3 py-2 t-body text-red-text hover:bg-snow transition-colors whitespace-nowrap"
                 >
                   <Icon name="trash" size={14} weight="semibold" />
                   Delete

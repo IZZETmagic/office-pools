@@ -26,7 +26,7 @@ export const Input = forwardRef<TextInput, InputProps>(function Input(
   const [focused, setFocused] = useState(false);
 
   const borderColor = error
-    ? theme.colors.red
+    ? theme.colors.redText
     : focused
       ? theme.colors.primary
       : 'transparent';
@@ -75,7 +75,7 @@ export const Input = forwardRef<TextInput, InputProps>(function Input(
         {rightSlot}
       </View>
       {error ? (
-        <Text variant="detail" color="red">
+        <Text variant="detail" color="redText">
           {error}
         </Text>
       ) : helperText ? (

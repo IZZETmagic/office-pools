@@ -838,8 +838,8 @@ function StatisticsTab({ pools }: { pools: ProfilePool[] }) {
                     <span>{pool.predicted}/{pool.predictable} predictions</span>
                     {pool.accuracy !== null ? (
                       <span className={`font-semibold ${
-                        pool.accuracy >= 70 ? 'text-success-600' :
-                        pool.accuracy >= 40 ? 'text-warning-600' :
+                        pool.accuracy >= 70 ? 'text-green-text' :
+                        pool.accuracy >= 40 ? 'text-amber-text' :
                         'text-ink'
                       }`}>{pool.accuracy}% acc</span>
                     ) : (
@@ -898,8 +898,8 @@ function StatisticsTab({ pools }: { pools: ProfilePool[] }) {
                       <td className="text-center py-3 px-6">
                         {pool.accuracy !== null ? (
                           <span className={`font-semibold ${
-                            pool.accuracy >= 70 ? 'text-success-600' :
-                            pool.accuracy >= 40 ? 'text-warning-600' :
+                            pool.accuracy >= 70 ? 'text-green-text' :
+                            pool.accuracy >= 40 ? 'text-amber-text' :
                             'text-ink'
                           }`}>{pool.accuracy}%</span>
                         ) : (
@@ -930,8 +930,8 @@ function StatisticsTab({ pools }: { pools: ProfilePool[] }) {
               <div className="flex items-center justify-between">
                 <p className="text-sm text-muted">Overall Accuracy</p>
                 <p className={`text-xl font-bold ${
-                  totals.accuracy >= 70 ? 'text-success-600' :
-                  totals.accuracy >= 40 ? 'text-warning-600' :
+                  totals.accuracy >= 70 ? 'text-green-text' :
+                  totals.accuracy >= 40 ? 'text-amber-text' :
                   'text-ink'
                 }`}>{totals.accuracy}%</p>
               </div>
@@ -1173,10 +1173,10 @@ function PredictionHistoryTab({
   // well under contrast at this size.
   const pointsColor = (classification: string) => {
     switch (classification) {
-      case 'exact': return 'text-accent-600 font-bold'
-      case 'winner_gd': return 'text-success-700 font-semibold'
+      case 'exact': return 'text-gold-text font-bold'
+      case 'winner_gd': return 'text-green-text font-semibold'
       case 'winner': return 'text-primary-700 font-semibold'
-      case 'incorrect': return 'text-danger-600'
+      case 'incorrect': return 'text-red-text'
       default: return 'text-muted'
     }
   }
@@ -1296,7 +1296,7 @@ function PredictionHistoryTab({
                     {classificationBadge(pred.classification)}
                   </div>
                   {hasPredictedTeams && !teamsMatch && (
-                    <p className="text-[11px] text-warning-600 mb-1.5">
+                    <p className="text-[11px] text-amber-text mb-1.5">
                       Your matchup: {predictedHome} vs {predictedAway}
                     </p>
                   )}
@@ -1357,7 +1357,7 @@ function PredictionHistoryTab({
                             {m.group_letter ? ` (Group ${m.group_letter})` : ''}
                           </p>
                           {hasPredictedTeams && !teamsMatch && (
-                            <p className="text-xs text-warning-600 mt-0.5">Your matchup: {predictedHome} vs {predictedAway}</p>
+                            <p className="text-xs text-amber-text mt-0.5">Your matchup: {predictedHome} vs {predictedAway}</p>
                           )}
                         </td>
                         <td className="text-center py-3 px-3">
@@ -1748,10 +1748,10 @@ function AccountSettingsTab({
                 <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted">Checking...</span>
               )}
               {profileEditing && usernameStatus === 'available' && (
-                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-success-600 font-medium">Available</span>
+                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-green-text font-medium">Available</span>
               )}
               {profileEditing && usernameStatus === 'taken' && (
-                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-danger-600 font-medium">Taken</span>
+                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-red-text font-medium">Taken</span>
               )}
             </div>
           </FormField>
@@ -1776,7 +1776,7 @@ function AccountSettingsTab({
               disabled={!profileEditing}
             />
             {profileEditing && emailChanged && (
-              <p className="text-xs text-warning-600 mt-1">
+              <p className="text-xs text-amber-text mt-1">
                 You will need to verify your new email address.
               </p>
             )}
@@ -1849,7 +1849,7 @@ function AccountSettingsTab({
       <Card>
         <div className="flex items-center gap-3 mb-4">
           <div className="w-8 h-8 rounded-control bg-accent-50 flex items-center justify-center">
-            <Icon name="moon" size={16} weight="semibold" className="text-accent-500" />
+            <Icon name="moon" size={16} weight="semibold" className="text-gold-text" />
           </div>
           <h4 className="text-base font-semibold text-ink">Appearance</h4>
         </div>
@@ -1890,7 +1890,7 @@ function AccountSettingsTab({
       <Card>
         <div className="flex items-center gap-3 mb-4">
           <div className="w-8 h-8 rounded-control bg-warning-50 flex items-center justify-center">
-            <Icon name="bell.fill" size={16} weight="semibold" className="text-warning-600" />
+            <Icon name="bell.fill" size={16} weight="semibold" className="text-amber-text" />
           </div>
           <h4 className="text-base font-semibold text-ink">Email Notifications</h4>
         </div>
@@ -2022,7 +2022,7 @@ function AccountSettingsTab({
         <div className="fixed inset-0 bg-black/50 flex items-end sm:items-center justify-center z-50 sm:p-4">
           <div className="bg-surface rounded-t-2xl sm:rounded-card shadow-xl dark:shadow-none dark:border dark:border-border-default sm:max-w-md w-full max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between px-4 sm:px-6 py-4 border-b border-border-subtle">
-              <h3 className="text-lg font-bold text-danger-600">Delete Account</h3>
+              <h3 className="text-lg font-bold text-red-text">Delete Account</h3>
               <button aria-label="Close"
                 onClick={() => {
                   setShowDeleteModal(false)

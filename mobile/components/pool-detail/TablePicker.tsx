@@ -272,7 +272,7 @@ function StatusLine({
 }) {
   if (locked || error) {
     return (
-      <Text variant="detail" color="red">
+      <Text variant="detail" color="redText">
         {error ?? 'The deadline has passed.'}
       </Text>
     );

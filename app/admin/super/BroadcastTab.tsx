@@ -411,7 +411,7 @@ export function BroadcastTab() {
               </Button>
             ) : (
               <div className="flex items-center gap-3">
-                <span className="text-xs text-warning-600  font-medium sp-body">
+                <span className="text-xs text-amber-text  font-medium sp-body">
                   Send to all {SEGMENTS[segment].label.toLowerCase()}?
                 </span>
                 <Button

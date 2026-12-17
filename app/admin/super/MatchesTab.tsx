@@ -929,7 +929,7 @@ export function MatchesTab({
           return (
             <span className="font-bold text-warning-700">
               {match.home_score_ft} - {match.away_score_ft}
-              <span className="text-xs text-warning-500 block">provisional</span>
+              <span className="text-xs text-amber-text block">provisional</span>
             </span>
           )
         }
@@ -963,7 +963,7 @@ export function MatchesTab({
             </Button>
           )}
           {match.is_completed && (
-            <Button size="xs" className="min-w-[100px] !text-danger-600 !border-danger-200 hover:!bg-danger-50 dark:!text-danger-400 dark:!border-danger-800 dark:hover:!bg-danger-950" onClick={() => openResetModal(match)}>
+            <Button size="xs" className="min-w-[100px] !text-red-text !border-danger-200 hover:!bg-danger-50 dark:!text-danger-400 dark:!border-danger-800 dark:hover:!bg-danger-950" onClick={() => openResetModal(match)}>
               Reset
             </Button>
           )}
@@ -1195,7 +1195,7 @@ export function MatchesTab({
                     </Button>
                   )}
                   {match.is_completed && (
-                    <Button size="xs" className="min-w-[100px] !text-danger-600 !border-danger-200 hover:!bg-danger-50 dark:!text-danger-400 dark:!border-danger-800 dark:hover:!bg-danger-950" onClick={() => openResetModal(match)}>Reset</Button>
+                    <Button size="xs" className="min-w-[100px] !text-red-text !border-danger-200 hover:!bg-danger-50 dark:!text-danger-400 dark:!border-danger-800 dark:hover:!bg-danger-950" onClick={() => openResetModal(match)}>Reset</Button>
                   )}
                   {match.data_source === 'manual' && match.external_match_id && (
                     <Button size="xs" className="min-w-[100px]" variant="outline" onClick={() => handleRelinquish(match)}>Re-enable sync</Button>
@@ -1307,7 +1307,7 @@ export function MatchesTab({
                       value="ft"
                       checked={resultType === 'ft'}
                       onChange={() => setResultType('ft')}
-                      className="text-danger-600"
+                      className="text-red-text"
                     />
                     <span className="text-sm text-neutral-700">
                       Full Time (90 minutes)
@@ -1320,7 +1320,7 @@ export function MatchesTab({
                       value="et"
                       checked={resultType === 'et'}
                       onChange={() => setResultType('et')}
-                      className="text-danger-600"
+                      className="text-red-text"
                     />
                     <span className="text-sm text-neutral-700">
                       Extra Time (120 minutes)
@@ -1333,7 +1333,7 @@ export function MatchesTab({
                       value="pso"
                       checked={resultType === 'pso'}
                       onChange={() => setResultType('pso')}
-                      className="text-danger-600"
+                      className="text-red-text"
                     />
                     <span className="text-sm text-neutral-700">
                       Penalty Shootout
@@ -1560,12 +1560,12 @@ export function MatchesTab({
               <p className="text-sm text-danger-700 font-medium mb-2">
                 WARNING: This is a destructive action!
               </p>
-              <p className="text-sm text-danger-600">
+              <p className="text-sm text-red-text">
                 Resetting Match #{modal.match.match_number} (
                 {modal.match.home_team?.country_name || 'TBD'} vs{' '}
                 {modal.match.away_team?.country_name || 'TBD'}) will:
               </p>
-              <ul className="list-disc list-inside text-sm text-danger-600 mt-2 space-y-1">
+              <ul className="list-disc list-inside text-sm text-red-text mt-2 space-y-1">
                 <li>Clear the match score ({modal.match.home_score_ft}-{modal.match.away_score_ft}
                   {modal.match.home_score_pso !== null && ` PSO: ${modal.match.home_score_pso}-${modal.match.away_score_pso}`})
                 </li>
@@ -1592,7 +1592,7 @@ export function MatchesTab({
 
             <div className="mb-6">
               <label className="block text-sm font-medium text-neutral-700 mb-1">
-                Type <span className="font-bold text-danger-600">RESET</span> to confirm
+                Type <span className="font-bold text-red-text">RESET</span> to confirm
               </label>
               <input
                 type="text"

@@ -35,8 +35,8 @@ type BPXPProgressSectionProps = {
 const TIER_BG_COLORS: Record<string, string> = {
   Bronze: 'bg-warning-100 text-warning-800',
   Silver: 'bg-mist text-muted',
-  Gold: 'bg-accent-100 text-accent-700',
-  Platinum: 'bg-accent-100 text-accent-700',
+  Gold: 'bg-accent-100 text-gold-text',
+  Platinum: 'bg-accent-100 text-gold-text',
 }
 
 // =============================================
@@ -74,7 +74,7 @@ function BPXPHeroCard({ breakdown, onOpenRoadmap }: { breakdown: BPXPBreakdown; 
                 {currentLevel.name}
               </h3>
               {isMaxLevel && (
-                <span className="flex-shrink-0 text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-chip bg-accent-100 text-accent-700">
+                <span className="flex-shrink-0 text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-chip bg-accent-100 text-gold-text">
                   MAX
                 </span>
               )}
@@ -89,7 +89,7 @@ function BPXPHeroCard({ breakdown, onOpenRoadmap }: { breakdown: BPXPBreakdown; 
 
           <div className="flex-shrink-0 flex items-center gap-2">
             <div className="text-right hidden sm:block">
-              <div className="t-num t-num-black text-2xl text-accent-500">{formatNumber(totalXP)}</div>
+              <div className="t-num t-num-black text-2xl text-gold-text">{formatNumber(totalXP)}</div>
               <div className="t-caption text-muted">Total XP</div>
             </div>
             <Icon name="chevron.right" size={20} className="text-muted" />
@@ -222,7 +222,7 @@ function BadgeDetailModal({ badge, earned, onClose }: { badge: BadgeDefinition; 
           </p>
           {earned ? (
             <div className="inline-flex items-center gap-1.5 px-4 py-2 rounded-control bg-success-50 dark:bg-success-900/20 border border-success-200 dark:border-success-800">
-              <Icon name="checkmark" size={16} className="text-success-500" />
+              <Icon name="checkmark" size={16} className="text-green-text" />
               <span className="text-sm font-semibold text-success-900">Earned · +{badge.xpBonus} XP</span>
             </div>
           ) : (
@@ -473,7 +473,7 @@ function BPYouVsPoolSection({ comparison }: { comparison: BPPoolComparison }) {
             <div className="flex items-start gap-2 rounded-chip px-3.5 py-2.5 bg-success-600/8 border border-success-600/15">
               <span className="shrink-0 text-primary-text"><Icon name="chart.line.uptrend.xyaxis" size={18} /></span>
               <div>
-                <div className="t-body font-bold text-success-700">
+                <div className="t-body font-bold text-green-text">
                   Outperforming the pool by {accuracyDiff}%
                 </div>
                 {contrarianCount > 0 && contrarianAdv > 0 && (
@@ -554,7 +554,7 @@ function BPPoolWideStatsSection({ comparison, teams }: { comparison: BPPoolCompa
                     {Math.round(mostPopularChampion.pct * 100)}% of brackets
                   </div>
                 </div>
-                <span className="shrink-0 text-accent-500"><Icon name="crown.fill" size={20} /></span>
+                <span className="shrink-0 text-gold-text"><Icon name="crown.fill" size={20} /></span>
               </div>
             </div>
           )
@@ -584,7 +584,7 @@ function BonusEventsSection({ bonusEvents }: { bonusEvents: BonusXPEvent[] }) {
             <Icon name="target" size={16} />
             <span>Bonus Events</span>
           </h4>
-          <span className="t-num t-num-extrabold text-xs text-accent-500">{formatNumber(totalBonusXP)} XP</span>
+          <span className="t-num t-num-extrabold text-xs text-gold-text">{formatNumber(totalBonusXP)} XP</span>
         </div>
       </div>
       <div className="p-4 sm:p-5 space-y-2">
@@ -600,7 +600,7 @@ function BonusEventsSection({ bonusEvents }: { bonusEvents: BonusXPEvent[] }) {
                 <div className="t-detail text-muted truncate">{event.detail}</div>
               )}
             </div>
-            <span className="t-num t-num-extrabold text-xs text-accent-500 flex-shrink-0">+{formatNumber(event.xp)} XP</span>
+            <span className="t-num t-num-extrabold text-xs text-gold-text flex-shrink-0">+{formatNumber(event.xp)} XP</span>
           </div>
         ))}
       </div>
@@ -669,7 +669,7 @@ function BPLevelRoadmapModal({ breakdown, onClose }: { breakdown: BPXPBreakdown;
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className={`text-sm font-semibold ${
-                      isCurrent ? 'text-accent-700 dark:text-accent-500'
+                      isCurrent ? 'text-gold-text dark:text-accent-500'
                         : isReached ? 'text-ink'
                           : 'text-muted dark:text-muted'
                     }`}>
@@ -682,7 +682,7 @@ function BPLevelRoadmapModal({ breakdown, onClose }: { breakdown: BPXPBreakdown;
                     )}
                   </div>
                   <span className={`t-num t-num-medium text-xs flex-shrink-0 ${
-                    isCurrent ? 'text-accent-700 dark:text-accent-500'
+                    isCurrent ? 'text-gold-text dark:text-accent-500'
                       : isReached ? 'text-success-900'
                         : 'text-muted dark:text-muted'
                   }`}>
@@ -694,7 +694,7 @@ function BPLevelRoadmapModal({ breakdown, onClose }: { breakdown: BPXPBreakdown;
           </div>
 
           <div className="mt-4 pt-4 border-t border-border-subtle text-center">
-            <div className="t-num t-num-black text-2xl text-accent-500">{formatNumber(breakdown.totalXP)} XP</div>
+            <div className="t-num t-num-black text-2xl text-gold-text">{formatNumber(breakdown.totalXP)} XP</div>
             <div className="text-xs text-muted mt-0.5">
               {breakdown.nextLevel
                 ? `${formatNumber(breakdown.xpToNextLevel)} XP to ${breakdown.nextLevel.name}`

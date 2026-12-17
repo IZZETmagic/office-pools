@@ -88,7 +88,7 @@ export default function JoinPoolModal() {
                     backgroundColor: theme.colors.redLight,
                   }}
                 >
-                  <Text variant="body" color="red" align="center">
+                  <Text variant="body" color="redText" align="center">
                     {error}
                   </Text>
                 </View>

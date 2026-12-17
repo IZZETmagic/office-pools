@@ -113,7 +113,7 @@ export function SyncStatusPanel() {
       </div>
 
       {error && (
-        <p className="mt-2 text-xs text-danger-600">Sync status error: {error}</p>
+        <p className="mt-2 text-xs text-red-text">Sync status error: {error}</p>
       )}
 
       {expanded && data && (

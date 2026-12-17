@@ -32,13 +32,13 @@ function rarityColorFor(theme: ReturnType<typeof useTheme>, rarity: string): str
     case 'Common':
       return theme.colors.slate;
     case 'Uncommon':
-      return theme.colors.green;
+      return theme.colors.greenText;
     case 'Rare':
       return theme.colors.primary;
     case 'Very Rare':
       return '#1281E2';
     case 'Legendary':
-      return theme.colors.accent;
+      return theme.colors.goldText;
     default:
       return theme.colors.slate;
   }
@@ -282,7 +282,7 @@ export const BadgeDetailSheet = forwardRef<BadgeDetailSheetHandle>(
                 style={{
                   fontFamily: fontFamilies.num,
                   fontSize: 14,
-                  color: theme.colors.accent,
+                  color: theme.colors.goldText,
                   fontVariant: ['tabular-nums'],
                 }}
               >

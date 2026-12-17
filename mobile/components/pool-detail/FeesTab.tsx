@@ -392,7 +392,7 @@ function MemberCard({
           style={{
             fontFamily: fontFamilies.medium,
             fontSize: 11,
-            color: allPaid ? theme.colors.green : theme.colors.slate,
+            color: allPaid ? theme.colors.greenText : theme.colors.slate,
           }}
         >
           {memberPaid}/{totalEntries} paid
@@ -417,7 +417,7 @@ function MemberCard({
             style={{
               fontFamily: fontFamilies.bold,
               fontSize: 12,
-              color: theme.colors.green,
+              color: theme.colors.greenText,
             }}
           >
             Mark All Paid
@@ -512,7 +512,7 @@ function EntryRow({
           style={{
             fontFamily: fontFamilies.bold,
             fontSize: 12,
-            color: entry.feePaid ? theme.colors.slate : theme.colors.green,
+            color: entry.feePaid ? theme.colors.slate : theme.colors.greenText,
           }}
         >
           {entry.feePaid ? 'Mark Unpaid' : 'Mark Paid'}

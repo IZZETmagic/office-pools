@@ -975,7 +975,7 @@ function CentreFigure({ match }: { match: ResultsMatch }) {
           // ⚠ A FIGURE, NOT A CAPTION — it is a second scoreline, and a match
           // decided on penalties is not described by the one above it.
           <RNText
-            style={{ fontFamily: fontFamilies.medium, fontSize: 11, color: theme.colors.accent }}
+            style={{ fontFamily: fontFamilies.medium, fontSize: 11, color: theme.colors.goldText }}
           >
             ({match.homeScorePso}-{match.awayScorePso} PSO)
           </RNText>

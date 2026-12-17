@@ -227,7 +227,7 @@ export const AddPeopleSheet = forwardRef<
               fontFamily: fontFamilies.medium,
               fontSize: 12.5,
               lineHeight: 18,
-              color: note.tone === 'ok' ? theme.colors.green : theme.colors.red,
+              color: note.tone === 'ok' ? theme.colors.greenText : theme.colors.redText,
               textAlign: 'center',
             }}
           >
@@ -248,14 +248,14 @@ export const AddPeopleSheet = forwardRef<
                       <RNText numberOfLines={1} style={{ fontFamily: fontFamilies.bold, fontSize: 14, color: theme.colors.ink }}>
                         {personName(p)}
                       </RNText>
-                      <RNText numberOfLines={1} style={{ fontFamily: fontFamilies.medium, fontSize: 11.5, color: st.kind === 'error' ? theme.colors.red : theme.colors.slate }}>
+                      <RNText numberOfLines={1} style={{ fontFamily: fontFamilies.medium, fontSize: 11.5, color: st.kind === 'error' ? theme.colors.redText : theme.colors.slate }}>
                         {st.kind === 'error' ? st.message : `@${p.username ?? ''}`}
                       </RNText>
                     </View>
                     {st.kind === 'added' ? (
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                         <Icon name="checkmark.circle.fill" size={16} tint={theme.colors.green} />
-                        <RNText style={{ fontFamily: fontFamilies.bold, fontSize: 12, color: theme.colors.green }}>Invited</RNText>
+                        <RNText style={{ fontFamily: fontFamilies.bold, fontSize: 12, color: theme.colors.greenText }}>Invited</RNText>
                       </View>
                     ) : (
                       <Pressable

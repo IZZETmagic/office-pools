@@ -376,7 +376,7 @@ export function AvatarQuickBuild({
   if (error) {
     return (
       <View style={{ padding: theme.spacing.xl, alignItems: 'center', gap: theme.spacing.sm }}>
-        <Text variant="cardTitle" color="red" align="center">
+        <Text variant="cardTitle" color="redText" align="center">
           The avatar art didn’t load
         </Text>
         <Text variant="body" color="slate" align="center">

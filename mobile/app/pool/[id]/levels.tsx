@@ -92,8 +92,8 @@ function normalizeScoreXP(
     levels: xp.levels,
     summary_pills: [
       { label: 'Match XP', value: xp.total_base_xp, color: theme.colors.primaryText },
-      { label: 'Bonus XP', value: xp.total_bonus_xp, color: theme.colors.amber },
-      { label: 'Badge XP', value: xp.total_badge_xp, color: theme.colors.accent },
+      { label: 'Bonus XP', value: xp.total_bonus_xp, color: theme.colors.amberText },
+      { label: 'Badge XP', value: xp.total_badge_xp, color: theme.colors.goldText },
     ],
   };
 }
@@ -125,8 +125,8 @@ function normalizeBPXP(
     levels: xp.levels,
     summary_pills: [
       { label: 'Group XP', value: groupTotal, color: theme.colors.primaryText },
-      { label: 'Knockout XP', value: knockoutTotal, color: theme.colors.green },
-      { label: 'Badge XP', value: xp.total_badge_xp, color: theme.colors.accent },
+      { label: 'Knockout XP', value: knockoutTotal, color: theme.colors.greenText },
+      { label: 'Badge XP', value: xp.total_badge_xp, color: theme.colors.goldText },
     ],
   };
 }

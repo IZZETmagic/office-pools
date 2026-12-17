@@ -390,7 +390,7 @@ function RoundInfoBanner({
   const spec = useMemo(() => {
     if (isSubmitted) {
       return {
-        color: theme.colors.green,
+        color: theme.colors.greenText,
         iosIcon: 'checkmark.seal.fill',
         emoji: '✓',
         text: submission?.submittedAt
@@ -400,7 +400,7 @@ function RoundInfoBanner({
     }
     if (state === 'open' && round?.deadline) {
       return {
-        color: theme.colors.amber,
+        color: theme.colors.amberText,
         iosIcon: 'clock',
         emoji: '⏰',
         text: `Deadline: ${formatLong(round.deadline)}`,
@@ -547,7 +547,7 @@ function KnockoutStageContent({
           >
             {isFinalsRound && isFinal ? (
               <View style={{ paddingHorizontal: theme.spacing.sm, paddingTop: theme.spacing.xs }}>
-                <Text variant="caption" color="accent" align="center">
+                <Text variant="caption" color="goldText" align="center">
                   Final
                 </Text>
               </View>
@@ -621,7 +621,7 @@ function ProgressBar({
   // Two forms of the same colour: `tintName` for <Icon>, which takes a theme
   // colour NAME, and `tint` for style values, which take the resolved string.
   const tintName = complete ? 'green' : 'primary';
-  const tint = complete ? theme.colors.green : theme.colors.primary;
+  const tint = complete ? theme.colors.greenText : theme.colors.primary;
 
   return (
     <View

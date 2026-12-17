@@ -24,11 +24,11 @@ export const EVENT_ICON: Record<SystemEvent['event_type'], { name: string; tint:
   // Only ever emitted for a climb (helpers.tsx pushes when delta > 0), so an
   // up-arrow in success green is always the truth. Was a bar chart beside an
   // inline red triangle: two glyphs, one of them saying the opposite.
-  rank_movement: { name: 'arrow.up', tint: 'text-success-600' },
+  rank_movement: { name: 'arrow.up', tint: 'text-green-text' },
   // 🔥 — a streak is running
-  streak_alert: { name: 'flame.fill', tint: 'text-danger-500' },
+  streak_alert: { name: 'flame.fill', tint: 'text-red-text' },
   // 🏆 — a badge was unlocked
-  badge_unlock: { name: 'trophy.fill', tint: 'text-accent-400' },
+  badge_unlock: { name: 'trophy.fill', tint: 'text-gold-text' },
 }
 
 export function SystemEventCard({ event }: SystemEventCardProps) {

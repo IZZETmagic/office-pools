@@ -176,7 +176,7 @@ export default function DuelDecisionScreen() {
 
   const verdict = bye ? 'Bye week' : result === 'won' ? 'Won' : result === 'lost' ? 'Lost' : 'Drawn';
   const tint =
-    result === 'won' ? theme.colors.green : result === 'lost' ? theme.colors.red : theme.colors.slate;
+    result === 'won' ? theme.colors.greenText : result === 'lost' ? theme.colors.redText : theme.colors.slate;
 
   return (
     <Frame>
@@ -290,7 +290,7 @@ export default function DuelDecisionScreen() {
               <Text
                 variant="caption"
                 numberOfLines={1}
-                style={{ flex: 1, textAlign: 'right', color: theme.colors.red }}
+                style={{ flex: 1, textAlign: 'right', color: theme.colors.redText }}
               >
                 {bout.them?.name}
               </Text>
@@ -584,7 +584,7 @@ function Moved({
           {moved ? (
             <Text
               variant="detail"
-              style={{ color: up ? theme.colors.green : theme.colors.red }}
+              style={{ color: up ? theme.colors.greenText : theme.colors.redText }}
             >
               {up ? '▲' : '▼'} from {ordinal(before as number)}
             </Text>

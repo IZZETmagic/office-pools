@@ -150,7 +150,7 @@ const PLATFORM_PROMISE = [
 function Cell({ value }: { value: string | boolean }) {
   if (value === true) {
     return (
-      <span className="text-success-700 font-bold" aria-label="Included">
+      <span className="text-green-text font-bold" aria-label="Included">
         &#10003;
       </span>
     )
@@ -229,7 +229,7 @@ export default function PricingPage() {
                 <ul className="mt-6 space-y-2.5 flex-1">
                   {tier.points.map((point) => (
                     <li key={point} className="flex gap-2.5 text-sm text-neutral-700 leading-relaxed">
-                      <span className="text-success-600 font-bold shrink-0" aria-hidden="true">
+                      <span className="text-green-text font-bold shrink-0" aria-hidden="true">
                         &#10003;
                       </span>
                       <span>{point}</span>

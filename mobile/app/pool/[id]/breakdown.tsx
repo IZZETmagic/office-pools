@@ -318,7 +318,7 @@ function SummaryCard({ data, isBP }: { data: BreakdownResponse; isBP: boolean })
       <SummaryCell
         label="BONUS"
         value={data.summary.bonus_points}
-        color={theme.colors.amber}
+        color={theme.colors.amberText}
       />
       {hasAdjustment ? (
         <>
@@ -326,7 +326,7 @@ function SummaryCard({ data, isBP }: { data: BreakdownResponse; isBP: boolean })
           <SummaryCell
             label="ADJ."
             value={adjustment}
-            color={adjustment > 0 ? theme.colors.green : theme.colors.red}
+            color={adjustment > 0 ? theme.colors.greenText : theme.colors.redText}
             signed
           />
         </>
@@ -407,7 +407,7 @@ function AdjustmentsSection({
 }) {
   const theme = useTheme();
   const positive = amount > 0;
-  const totalColor = positive ? theme.colors.green : theme.colors.red;
+  const totalColor = positive ? theme.colors.greenText : theme.colors.redText;
   const hasLedger = adjustments.length > 0;
 
   return (
@@ -499,7 +499,7 @@ function AdjustmentsSection({
 function AdjustmentRow({ adjustment }: { adjustment: EntryAdjustment }) {
   const theme = useTheme();
   const positive = adjustment.amount > 0;
-  const color = positive ? theme.colors.green : theme.colors.red;
+  const color = positive ? theme.colors.greenText : theme.colors.redText;
   const dateLabel = formatAdjustmentDate(adjustment.createdAt);
 
   return (
@@ -794,7 +794,7 @@ function MatchRow({ result }: { result: BreakdownMatchResult }) {
           style={{
             fontFamily: MONO_BOLD,
             fontSize: 12,
-            color: result.total_points > 0 ? theme.colors.green : theme.colors.slate,
+            color: result.total_points > 0 ? theme.colors.greenText : theme.colors.slate,
             fontVariant: ['tabular-nums'],
           }}
         >
@@ -808,7 +808,7 @@ function MatchRow({ result }: { result: BreakdownMatchResult }) {
           <RNText
             style={{
               ...typography.detail,
-              color: theme.colors.amber,
+              color: theme.colors.amberText,
             }}
             numberOfLines={1}
           >
@@ -847,8 +847,8 @@ function CountPill({ label, color }: { label: string; color: string }) {
 // MARK: - Bonus Points
 
 function statusColor(theme: ReturnType<typeof useTheme>, status: BPPickStatus): string {
-  if (status === 'correct') return theme.colors.green;
-  if (status === 'pending') return theme.colors.amber;
+  if (status === 'correct') return theme.colors.greenText;
+  if (status === 'pending') return theme.colors.amberText;
   return theme.colors.slate;
 }
 
@@ -971,7 +971,7 @@ function PodiumSection({ data }: { data: BreakdownResponse }) {
             style={{
               fontFamily: MONO_BOLD,
               fontSize: 14,
-              color: theme.colors.amber,
+              color: theme.colors.amberText,
               fontVariant: ['tabular-nums'],
             }}
           >
@@ -1003,7 +1003,7 @@ function PodiumSection({ data }: { data: BreakdownResponse }) {
                     fontFamily: fontFamilies.medium,
                     fontSize: 12,
                     marginTop: 2,
-                    color: r.hit ? theme.colors.green : theme.colors.slate,
+                    color: r.hit ? theme.colors.greenText : theme.colors.slate,
                   }}
                 >
                   {r.hit ? '✓ You called it' : `Your pick: ${r.predicted?.country_name ?? 'no pick'}`}
@@ -1013,7 +1013,7 @@ function PodiumSection({ data }: { data: BreakdownResponse }) {
                 style={{
                   fontFamily: MONO_BOLD,
                   fontSize: 12,
-                  color: r.hit ? theme.colors.green : theme.colors.slate,
+                  color: r.hit ? theme.colors.greenText : theme.colors.slate,
                   fontVariant: ['tabular-nums'],
                 }}
               >
@@ -1132,7 +1132,7 @@ function BonusCategoryCard({
           style={{
             fontFamily: MONO_BOLD,
             fontSize: 14,
-            color: theme.colors.amber,
+            color: theme.colors.amberText,
             fontVariant: ['tabular-nums'],
           }}
         >
@@ -1187,7 +1187,7 @@ function BonusCategoryCard({
               style={{
                 fontFamily: MONO_BOLD,
                 fontSize: 12,
-                color: e.points_earned > 0 ? theme.colors.amber : theme.colors.slate,
+                color: e.points_earned > 0 ? theme.colors.amberText : theme.colors.slate,
                 fontVariant: ['tabular-nums'],
               }}
             >
@@ -1465,7 +1465,7 @@ function EmptyPlaceholder({ title, subtitle }: { title: string; subtitle: string
 }
 
 function rankColor(theme: ReturnType<typeof useTheme>, rank: number): string {
-  if (rank === 1) return theme.colors.accent;
+  if (rank === 1) return theme.colors.goldText;
   if (rank === 2) return theme.colors.silver;
   if (rank === 3) return theme.colors.bronze;
   return theme.colors.slate;

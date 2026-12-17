@@ -21,7 +21,7 @@ export function MatchStatusBadge({ match, style }: Props) {
   const badge = getMatchStatusBadge(match);
   if (!badge) return null;
 
-  const color = badge.tone === 'red' ? theme.colors.red : theme.colors.amber;
+  const color = badge.tone === 'red' ? theme.colors.redText : theme.colors.amberText;
 
   return (
     <View

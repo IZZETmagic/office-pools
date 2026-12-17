@@ -76,7 +76,7 @@ export function KnockoutStageForm({ stage, resolvedMatches, predictions, onUpdat
                   <div className="h-px flex-1 bg-neutral-200" />
                   <span className={`text-xs font-bold uppercase tracking-wider ${
                     match.stage === 'final'
-                      ? 'text-warning-600'
+                      ? 'text-amber-text'
                       : 'text-neutral-500'
                   }`}>
                     {match.stage === 'final' ? 'Final' : 'Third Place Match'}
@@ -324,10 +324,10 @@ function KnockoutMatchCard({
                   <span className="text-xs text-neutral-600 w-16 sm:w-20 truncate">{awayName}</span>
                 </div>
                 {psoTied && (
-                  <p className="text-xs text-danger-600 mt-2 text-center">PSO scores cannot be equal - one team must win</p>
+                  <p className="text-xs text-red-text mt-2 text-center">PSO scores cannot be equal - one team must win</p>
                 )}
                 {(prediction?.homePso == null || prediction?.awayPso == null) && (
-                  <p className="text-xs text-warning-600 mt-2 text-center">PSO score is required for tied knockout matches</p>
+                  <p className="text-xs text-amber-text mt-2 text-center">PSO score is required for tied knockout matches</p>
                 )}
               </>
             ) : (
@@ -361,7 +361,7 @@ function KnockoutMatchCard({
                   </label>
                 </div>
                 {!prediction?.winnerTeamId && (
-                  <p className="text-xs text-warning-600 mt-2 text-center">Please select a winner for tied knockout matches</p>
+                  <p className="text-xs text-amber-text mt-2 text-center">Please select a winner for tied knockout matches</p>
                 )}
               </>
             )}

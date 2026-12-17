@@ -1007,9 +1007,9 @@ export function ScoringTab({
                   onClick={resetDefaults}
                   className="w-full flex items-center gap-3 py-2 text-left transition-opacity hover:opacity-70"
                 >
-                  <Icon name="arrow.uturn.left" size={16} weight="semibold" className="shrink-0 text-danger-600" />
+                  <Icon name="arrow.uturn.left" size={16} weight="semibold" className="shrink-0 text-red-text" />
                   <span className="flex-1 min-w-0 flex flex-col gap-0.5">
-                    <span className="t-card-title text-danger-600">Reset to Defaults</span>
+                    <span className="t-card-title text-red-text">Reset to Defaults</span>
                     <span className="t-detail text-muted">
                       Put every scoring value back to how the pool was created. Takes effect when you save.
                     </span>
@@ -1033,7 +1033,7 @@ export function ScoringTab({
                 <SliderInput label="Exact Score Match:" value={groupExact} onChange={setGroupExact} min={5} max={100} step={5} field="group_exact_score" />
                 <SliderInput label="Correct Winner + Goal Difference:" value={groupDiff} onChange={setGroupDiff} min={5} max={100} step={5} field="group_correct_difference" />
                 <SliderInput label="Correct Winner Only:" value={groupResult} onChange={setGroupResult} min={5} max={100} step={5} field="group_correct_result" />
-                {groupWarning && <p className="text-sm text-warning-500">{groupWarning}</p>}
+                {groupWarning && <p className="text-sm text-amber-text">{groupWarning}</p>}
               </div>
             </SectionCard>
 
@@ -1062,7 +1062,7 @@ export function ScoringTab({
                       <p className="t-detail text-muted">
                         A Final called exactly is worth {groupExact} x {finalMult} = {groupExact * finalMult} points.
                       </p>
-                      {multiplierWarning && <p className="text-sm text-danger-500">{multiplierWarning}</p>}
+                      {multiplierWarning && <p className="text-sm text-red-text">{multiplierWarning}</p>}
                   </div>
                 </div>
               </div>
@@ -1112,7 +1112,7 @@ export function ScoringTab({
                     </div>
                   </div>
                   {psoWarning && (
-                    <p className="text-sm text-warning-500">{psoWarning}</p>
+                    <p className="text-sm text-amber-text">{psoWarning}</p>
                   )}
                 </div>
             </SectionCard>
@@ -1283,9 +1283,9 @@ export function ScoringTab({
                   onClick={resetDefaults}
                   className="w-full flex items-center gap-3 py-2 text-left transition-opacity hover:opacity-70"
                 >
-                  <Icon name="arrow.uturn.left" size={16} weight="semibold" className="shrink-0 text-danger-600" />
+                  <Icon name="arrow.uturn.left" size={16} weight="semibold" className="shrink-0 text-red-text" />
                   <span className="flex-1 min-w-0 flex flex-col gap-0.5">
-                    <span className="t-card-title text-danger-600">Reset to Defaults</span>
+                    <span className="t-card-title text-red-text">Reset to Defaults</span>
                     <span className="t-detail text-muted">
                       Put every scoring value back to how the pool was created. Takes effect when you save.
                     </span>

@@ -743,7 +743,7 @@ function KnockoutStage({
                 style={{
                   fontFamily: fontFamilies.semibold,
                   fontSize: 12,
-                  color: theme.colors.green,
+                  color: theme.colors.greenText,
                 }}
               >
                 All picked
@@ -882,7 +882,7 @@ function KnockoutMatchCard({
               style={{
                 fontFamily: fontFamilies.semibold,
                 fontSize: 10,
-                color: theme.colors.green,
+                color: theme.colors.greenText,
                 letterSpacing: 0.2,
               }}
             >
@@ -1118,7 +1118,7 @@ function Header({
           style={{
             fontFamily: fontFamilies.semibold,
             fontSize: 11,
-            color: submitted ? theme.colors.green : theme.colors.slate,
+            color: submitted ? theme.colors.greenText : theme.colors.slate,
           }}
         >
           {submitted ? 'Submitted' : saving ? 'Saving…' : 'Auto-saving'}
@@ -1240,7 +1240,7 @@ function SubmittedBanner() {
         style={{
           fontFamily: fontFamilies.semibold,
           fontSize: 12,
-          color: theme.colors.green,
+          color: theme.colors.greenText,
         }}
       >
         Bracket locked
@@ -1276,7 +1276,7 @@ function CompleteBanner() {
         style={{
           fontFamily: fontFamilies.semibold,
           fontSize: 12,
-          color: theme.colors.green,
+          color: theme.colors.greenText,
         }}
       >
         Bracket complete and saved \u2014 editable until the deadline
@@ -1806,7 +1806,7 @@ function GroupRankingCard({
               style={{
                 fontFamily: fontFamilies.semibold,
                 fontSize: 11,
-                color: theme.colors.green,
+                color: theme.colors.greenText,
               }}
             >
               Ranked
@@ -2070,7 +2070,7 @@ function ThirdPlaceRow({
   const theme = useTheme();
   const drag = useReorderableDrag();
   const qualifies = rank <= 8;
-  const rankColor = qualifies ? theme.colors.green : theme.colors.red;
+  const rankColor = qualifies ? theme.colors.greenText : theme.colors.redText;
   const rankBg = qualifies ? theme.colors.greenLight : theme.colors.redLight;
 
   return (
@@ -2202,7 +2202,7 @@ function QualificationLine() {
         style={{
           fontFamily: fontFamilies.bold,
           fontSize: 10,
-          color: theme.colors.red,
+          color: theme.colors.redText,
           letterSpacing: 0.6,
         }}
       >
@@ -2284,8 +2284,8 @@ function Flag({ url }: { url: string | null | undefined }) {
 }
 
 function positionColor(theme: ReturnType<typeof useTheme>, position: number): string {
-  if (position === 1 || position === 2) return theme.colors.green;
-  if (position === 3) return theme.colors.amber;
+  if (position === 1 || position === 2) return theme.colors.greenText;
+  if (position === 3) return theme.colors.amberText;
   return theme.colors.slate;
 }
 

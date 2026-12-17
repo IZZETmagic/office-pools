@@ -319,8 +319,8 @@ function XPHeroCard({ xp }: { xp: XPData }) {
 
       <View style={{ flexDirection: 'row' }}>
         <XPStatColumn label="Match" value={xp.total_base_xp} color={theme.colors.primary} />
-        <XPStatColumn label="Bonus" value={xp.total_bonus_xp} color={theme.colors.amber} />
-        <XPStatColumn label="Badges" value={xp.total_badge_xp} color={theme.colors.accent} />
+        <XPStatColumn label="Bonus" value={xp.total_bonus_xp} color={theme.colors.amberText} />
+        <XPStatColumn label="Badges" value={xp.total_badge_xp} color={theme.colors.goldText} />
       </View>
     </View>
   );
@@ -513,13 +513,13 @@ function useRarityColor(rarity: string): string {
     case 'Common':
       return theme.colors.slate;
     case 'Uncommon':
-      return theme.colors.green;
+      return theme.colors.greenText;
     case 'Rare':
       return theme.colors.primary;
     case 'Very Rare':
       return '#1281E2';
     case 'Legendary':
-      return theme.colors.accent;
+      return theme.colors.goldText;
     default:
       return theme.colors.slate;
   }
@@ -1324,7 +1324,7 @@ function PerformanceCallout({
   showContrarian: boolean;
 }) {
   const theme = useTheme();
-  const accent = isOutperforming ? theme.colors.green : theme.colors.primary;
+  const accent = isOutperforming ? theme.colors.greenText : theme.colors.primary;
   const iosIcon = isOutperforming ? 'chart.line.uptrend.xyaxis' : 'target';
   const emoji = isOutperforming ? '📈' : '🎯';
   const message = isOutperforming
@@ -1419,7 +1419,7 @@ function PoolStatsSection({ stats }: { stats: PoolStatsData }) {
         <PredictableBlock
           icon={{ ios: 'trophy.fill', emoji: '🏆' }}
           title="Most Predictable"
-          color={theme.colors.green}
+          color={theme.colors.greenText}
           matches={topPredictable}
         />
       ) : null}
@@ -1428,7 +1428,7 @@ function PoolStatsSection({ stats }: { stats: PoolStatsData }) {
         <PredictableBlock
           icon={{ ios: 'exclamationmark.triangle.fill', emoji: '⚠️' }}
           title="Biggest Upsets"
-          color={theme.colors.red}
+          color={theme.colors.redText}
           matches={topUpsets}
         />
       ) : null}

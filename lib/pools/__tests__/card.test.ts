@@ -193,8 +193,9 @@ describe('deadlineChip — the clock', () => {
   })
 
   it('reddens inside a day and greys beyond a week', () => {
-    expect(deadlineChip(inHours(12), NOW).className).toContain('danger')
-    expect(deadlineChip(inHours(72), NOW).className).toContain('warning')
+    // The word shades (design system v2 step 2b): red-text and amber-text, which pass 4.5:1 as text.
+    expect(deadlineChip(inHours(12), NOW).className).toContain('red-text')
+    expect(deadlineChip(inHours(72), NOW).className).toContain('amber-text')
     expect(deadlineChip(inHours(24 * 30), NOW).className).toContain('muted')
   })
 })

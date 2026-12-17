@@ -497,7 +497,7 @@ function Header({
           style={{
             fontFamily: fontFamilies.bold,
             fontSize: 14,
-            color: theme.colors.red,
+            color: theme.colors.redText,
           }}
         >
           Reset
@@ -734,7 +734,7 @@ function SaveBar({
             paddingVertical: 10,
             borderRadius: theme.radii.md,
             backgroundColor: withOpacity(
-              message.isError ? theme.colors.red : theme.colors.green,
+              message.isError ? theme.colors.redText : theme.colors.greenText,
               0.12,
             ),
           }}
@@ -750,7 +750,7 @@ function SaveBar({
               flex: 1,
               fontFamily: fontFamilies.semibold,
               fontSize: 13,
-              color: message.isError ? theme.colors.red : theme.colors.green,
+              color: message.isError ? theme.colors.redText : theme.colors.greenText,
             }}
           >
             {message.text}

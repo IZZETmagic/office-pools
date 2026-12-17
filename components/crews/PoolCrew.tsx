@@ -43,7 +43,7 @@ export function PoolCrewCard({ poolId }: { poolId: string }) {
       </span>
       {data.saved > 0 ? (
         <span className="mt-1 block text-[13px] font-semibold text-muted">
-          <span className="font-black text-success-700 dark:text-success-400">{data.inPool} in</span> · {data.saved}{' '}
+          <span className="font-black text-green-text dark:text-success-400">{data.inPool} in</span> · {data.saved}{' '}
           {data.saved === 1 ? 'spot' : 'spots'} saved until picks lock
         </span>
       ) : null}

@@ -169,7 +169,7 @@ function Delta({ delta, zeroAt }: { delta: number | null; zeroAt: number }) {
   }
   if (delta === 0) {
     return (
-      <RNText style={{ fontFamily: fontFamilies.bold, fontSize: 12, color: theme.colors.green }}>
+      <RNText style={{ fontFamily: fontFamilies.bold, fontSize: 12, color: theme.colors.greenText }}>
         exact
       </RNText>
     );
@@ -179,9 +179,9 @@ function Delta({ delta, zeroAt }: { delta: number | null; zeroAt: number }) {
   const ratio = zeroAt > 0 ? Math.min(1, Math.abs(delta) / zeroAt) : 0;
   const color =
     zeroAt <= 0 ? theme.colors.slate
-      : ratio <= 0.34 ? theme.colors.green
-      : ratio <= 0.67 ? theme.colors.amber
-      : theme.colors.red;
+      : ratio <= 0.34 ? theme.colors.greenText
+      : ratio <= 0.67 ? theme.colors.amberText
+      : theme.colors.redText;
 
   return (
     <RNText style={{ fontFamily: fontFamilies.bold, fontSize: 12, color }}>

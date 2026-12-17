@@ -145,7 +145,7 @@ export function ShowdownRecapSheet({
    * "unlucky!", no "so close!", and no softening adverb anywhere in this file.
    */
   const tint =
-    result === 'won' ? theme.colors.green : result === 'lost' ? theme.colors.red : theme.colors.slate;
+    result === 'won' ? theme.colors.greenText : result === 'lost' ? theme.colors.redText : theme.colors.slate;
 
   return (
     <Modal transparent animationType="fade" visible onRequestClose={onSkip}>

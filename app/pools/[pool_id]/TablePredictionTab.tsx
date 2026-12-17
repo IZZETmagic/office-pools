@@ -749,7 +749,7 @@ function SaveStatus({
     >
       {message?.kind === 'error' ? (
         <>
-          <span className="text-danger-600 font-medium">Not saved</span>
+          <span className="text-red-text font-medium">Not saved</span>
           <button
             type="button"
             onClick={onRetry}
@@ -773,7 +773,7 @@ function SaveStatus({
           Not saved yet
         </span>
       ) : (
-        <span className="flex items-center gap-1.5 text-success-700">
+        <span className="flex items-center gap-1.5 text-green-text">
           <Icon name="checkmark" size={13} />
           {savedAt ? (
             <>

@@ -33,8 +33,8 @@ type XPProgressSectionProps = {
 const TIER_BG_COLORS: Record<string, string> = {
   Bronze: 'bg-warning-100 dark:bg-warning-900/20 text-warning-800',
   Silver: 'bg-neutral-200 dark:bg-neutral-700 text-muted',
-  Gold: 'bg-accent-100 dark:bg-accent-900/20 text-accent-700 dark:text-accent-500',
-  Platinum: 'bg-accent-100 dark:bg-accent-900/20 text-accent-700 dark:text-accent-500',
+  Gold: 'bg-accent-100 dark:bg-accent-900/20 text-gold-text dark:text-accent-500',
+  Platinum: 'bg-accent-100 dark:bg-accent-900/20 text-gold-text dark:text-accent-500',
 }
 
 // Rarity colours live in lib/design/badges.ts, shared with the app's
@@ -126,7 +126,7 @@ function XPHeroCard({ xpBreakdown, onOpenRoadmap }: { xpBreakdown: XPBreakdown; 
             <div className="flex items-center gap-2">
               <h3 className="t-section-header text-ink truncate">{currentLevel.name}</h3>
               {isMaxLevel && (
-                <span className="shrink-0 t-caption px-2 py-0.5 rounded-pill bg-accent-400/15 text-accent-600">
+                <span className="shrink-0 t-caption px-2 py-0.5 rounded-pill bg-accent-400/15 text-gold-text">
                   Max
                 </span>
               )}
@@ -293,7 +293,7 @@ function BadgeDetailModal({ badge, earned, onClose }: { badge: BadgeDefinition; 
           {/* Status pill */}
           {earned ? (
             <div className="inline-flex items-center gap-1.5 px-4 py-2 rounded-control bg-success-50 dark:bg-success-900/20 border border-success-200 dark:border-success-800">
-              <Icon name="checkmark" size={16} className="text-success-500" />
+              <Icon name="checkmark" size={16} className="text-green-text" />
               <span className="text-sm font-semibold text-success-900">Earned · +{badge.xpBonus} XP</span>
             </div>
           ) : (
@@ -1228,7 +1228,7 @@ function LevelRoadmapModal({ xpBreakdown, onClose }: { xpBreakdown: XPBreakdown;
                   {/* Level info */}
                   <div className="flex-1 min-w-0">
                     <div className={`text-sm font-semibold ${
-                      isCurrent ? 'text-accent-700 dark:text-accent-500'
+                      isCurrent ? 'text-gold-text dark:text-accent-500'
                         : isReached ? 'text-ink'
                           : 'text-muted dark:text-muted'
                     }`}>
@@ -1243,7 +1243,7 @@ function LevelRoadmapModal({ xpBreakdown, onClose }: { xpBreakdown: XPBreakdown;
 
                   {/* XP required */}
                   <span className={`text-xs font-medium tabular-nums flex-shrink-0 ${
-                    isCurrent ? 'text-accent-700 dark:text-accent-500'
+                    isCurrent ? 'text-gold-text dark:text-accent-500'
                       : isReached ? 'text-success-900'
                         : 'text-muted dark:text-muted'
                   }`}>
@@ -1256,7 +1256,7 @@ function LevelRoadmapModal({ xpBreakdown, onClose }: { xpBreakdown: XPBreakdown;
 
           {/* Current XP summary at bottom */}
           <div className="mt-4 pt-4 border-t border-border-subtle text-center">
-            <div className="text-2xl font-black text-accent-500">{xpBreakdown.totalXP.toLocaleString()} XP</div>
+            <div className="text-2xl font-black text-gold-text">{xpBreakdown.totalXP.toLocaleString()} XP</div>
             <div className="text-xs text-muted mt-0.5">
               {xpBreakdown.nextLevel
                 ? `${xpBreakdown.xpToNextLevel.toLocaleString()} XP to ${xpBreakdown.nextLevel.name}`

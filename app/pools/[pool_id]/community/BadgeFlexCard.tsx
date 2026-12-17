@@ -74,12 +74,12 @@ export function BadgeFlexCard({
             </span>
             <div className="flex items-center gap-2">
               {badge.rarity && (
-                <span className="text-[10px] font-bold uppercase tracking-[0.4px] text-accent-600">
+                <span className="text-[10px] font-bold uppercase tracking-[0.4px] text-gold-text">
                   {badge.rarity}
                 </span>
               )}
               {badge.xpBonus > 0 && (
-                <span className="t-num text-[13px] font-bold text-accent-600">
+                <span className="t-num text-[13px] font-bold text-gold-text">
                   +{badge.xpBonus} XP
                 </span>
               )}

@@ -118,7 +118,7 @@ export function MatchesTab({
 
       {/* Stats */}
       <div className="flex gap-3 mb-6 text-sm">
-        <span className="px-3 py-1 bg-success-100 text-success-700 rounded-full font-medium">
+        <span className="px-3 py-1 bg-success-100 text-green-text rounded-full font-medium">
           {completedCount} Completed
         </span>
         <span className="px-3 py-1 bg-primary-100 text-primary-700 rounded-full font-medium">
@@ -456,7 +456,7 @@ export function MatchesTab({
                               {modal.match.home_score_pso !== null &&
                                 pred.predicted_home_pso != null &&
                                 pred.predicted_away_pso != null && (
-                                  <span className="t-num t-num-regular text-xs text-accent-500 ml-1">
+                                  <span className="t-num t-num-regular text-xs text-gold-text ml-1">
                                     (PSO: {pred.predicted_home_pso}-{pred.predicted_away_pso})
                                   </span>
                                 )}
@@ -465,10 +465,10 @@ export function MatchesTab({
                               <span
                                 className={`text-xs font-medium px-2 py-0.5 rounded ${
                                   pointsInfo.label === 'Exact'
-                                    ? 'bg-success-100 text-success-700'
+                                    ? 'bg-success-100 text-green-text'
                                     : pointsInfo.points > 0
                                       ? 'bg-warning-100 text-warning-700'
-                                      : 'bg-danger-100 text-danger-600'
+                                      : 'bg-danger-100 text-red-text'
                                 }`}
                               >
                                 {pointsInfo.icon} +{pointsInfo.points}
@@ -482,13 +482,13 @@ export function MatchesTab({
 
                   {modal.match.is_completed && (
                     <div className="flex gap-4 text-sm border-t pt-3">
-                      <span className="text-success-600">
+                      <span className="text-green-text">
                         🎯 Exact: {exactCount}
                       </span>
-                      <span className="text-warning-600">
+                      <span className="text-amber-text">
                         ✓ Winner: {winnerCount}
                       </span>
-                      <span className="text-danger-500">
+                      <span className="text-red-text">
                         ✗ Wrong: {wrongCount}
                       </span>
                     </div>

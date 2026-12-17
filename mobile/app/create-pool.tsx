@@ -450,7 +450,7 @@ export default function CreatePoolModal() {
                 backgroundColor: theme.colors.redLight,
               }}
             >
-              <Text variant="body" color="red">
+              <Text variant="body" color="redText">
                 {error}
               </Text>
             </View>
@@ -1041,7 +1041,7 @@ function DetailsStep({
           )}
           {crewId && seatLine ? (
             <Pressable onPress={onReviewSeats} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 4 }}>
-              <Text style={{ flex: 1, fontFamily: fontFamilies.semibold, fontSize: 13, color: seatProblem ? theme.colors.red : theme.colors.ink }}>
+              <Text style={{ flex: 1, fontFamily: fontFamilies.semibold, fontSize: 13, color: seatProblem ? theme.colors.redText : theme.colors.ink }}>
                 {seatProblem ?? seatLine}
               </Text>
               <Text style={{ fontFamily: fontFamilies.bold, fontSize: 13, color: theme.colors.primaryText }}>Review</Text>

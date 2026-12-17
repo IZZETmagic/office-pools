@@ -9,7 +9,7 @@ export default function ResetSuccessPage() {
 
         {/* Success icon */}
         <div className="mx-auto w-16 h-16 bg-success-100 rounded-full flex items-center justify-center">
-          <Icon name="checkmark" size={32} className="text-success-600" />
+          <Icon name="checkmark" size={32} className="text-green-text" />
         </div>
 
         <div>

@@ -102,7 +102,7 @@ export function Scoreline({
 }: { left: number | null; right: number | null; live?: boolean }) {
   return (
     <span className={`inline-grid grid-cols-[1fr_auto_1fr] items-baseline t-num t-num-extrabold text-sm whitespace-nowrap
-      ${live ? 'text-danger-600' : 'text-ink'}`}>
+      ${live ? 'text-red-text' : 'text-ink'}`}>
       <span className="text-right">{left}</span>
       <span className="text-muted/40 font-normal px-0.5">&ndash;</span>
       <span className="text-left">{right}</span>
@@ -250,7 +250,7 @@ export function TeamSheetRows({
                     live clock is red and ticking; a kickoff is blue and
                     quiet. */}
                 <span className={`t-detail uppercase tracking-wider rounded-full px-2.5 py-1
-                  ${b.clock ? 'bg-danger-500/15 text-danger-600' : 'bg-primary-500/12 text-primary-text'}`}>
+                  ${b.clock ? 'bg-danger-500/15 text-red-text' : 'bg-primary-500/12 text-primary-text'}`}>
                   {b.clock ?? <LocalTime iso={b.kickoffAt} format={formatKickoff} />}
                 </span>
               </span>

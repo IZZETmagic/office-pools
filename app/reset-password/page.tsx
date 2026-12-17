@@ -81,7 +81,7 @@ export default function ResetPasswordPage() {
         <div className="bg-mist border border-border-default rounded-chip p-4">
           <p className="text-sm font-medium text-muted mb-2">Password requirements:</p>
           <ul className="text-sm text-muted space-y-1">
-            <li className={password.length >= 8 ? 'text-success-600' : ''}>
+            <li className={password.length >= 8 ? 'text-green-text' : ''}>
               {password.length >= 8 ? '\u2713' : '\u2022'} At least 8 characters
             </li>
             <li>{'\u2022'} Mix of letters and numbers recommended</li>

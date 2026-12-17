@@ -312,7 +312,7 @@ function ChangePasswordModal({ open, onClose }: { open: boolean; onClose: () => 
                     flex: 1,
                     fontFamily: fontFamilies.medium,
                     fontSize: 12,
-                    color: theme.colors.red,
+                    color: theme.colors.redText,
                   }}
                 >
                   {error}

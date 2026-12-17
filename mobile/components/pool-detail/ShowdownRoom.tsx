@@ -339,9 +339,9 @@ function DuelRow({
 
   const tint =
     aResult === 'won'
-      ? theme.colors.green
+      ? theme.colors.greenText
       : aResult === 'lost'
-        ? theme.colors.red
+        ? theme.colors.redText
         : theme.colors.ink;
 
   const standingA = standings.get(duel.entry_a) ?? null;

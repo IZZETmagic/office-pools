@@ -21,10 +21,10 @@ import { avatarBackgroundFor, avatarIndexFor, groundInkFor } from '@/lib/design/
 
 const CHIP: Record<ColorKey, string> = {
   primary: 'bg-primary-50 text-primary-text',
-  success: 'bg-success-50 text-success-600',
-  warning: 'bg-warning-50 text-warning-600',
-  error: 'bg-danger-50 text-danger-600',
-  accent: 'bg-accent-50 text-accent-600',
+  success: 'bg-success-50 text-green-text',
+  warning: 'bg-warning-50 text-amber-text',
+  error: 'bg-danger-50 text-red-text',
+  accent: 'bg-accent-50 text-gold-text',
 }
 
 /**
@@ -107,7 +107,7 @@ function Detail({ item }: { item: FeedItem }) {
       const up = m.delta > 0
       const abs = Math.abs(m.delta)
       return (
-        <p className={`flex items-center gap-1.5 text-xs font-medium ${up ? 'text-success-600' : 'text-danger-600'}`}>
+        <p className={`flex items-center gap-1.5 text-xs font-medium ${up ? 'text-green-text' : 'text-red-text'}`}>
           <Icon name={up ? 'arrow.up' : 'arrow.down'} size={10} />
           {abs} position{abs === 1 ? '' : 's'}
           <span className="text-[11px] text-muted line-through">#{String(m.old_rank)}</span>
@@ -121,7 +121,7 @@ function Detail({ item }: { item: FeedItem }) {
       const up = m.adjustment > 0
       return (
         <p className="flex items-center gap-1.5 text-xs">
-          <span className={`font-bold ${up ? 'text-success-600' : 'text-danger-600'}`}>{up ? '+' : ''}{m.adjustment} pts</span>
+          <span className={`font-bold ${up ? 'text-green-text' : 'text-red-text'}`}>{up ? '+' : ''}{m.adjustment} pts</span>
           {typeof m.reason === 'string' ? <span className="min-w-0 truncate font-medium text-muted">{m.reason}</span> : null}
         </p>
       )
@@ -132,7 +132,7 @@ function Detail({ item }: { item: FeedItem }) {
         <p className="flex items-center gap-1.5 text-xs">
           {typeof m.entry_name === 'string' ? <span className="font-semibold text-ink">{m.entry_name}</span> : null}
           {typeof m.match_count === 'number' ? <span className="font-medium text-muted">{m.match_count} matches</span> : null}
-          <Icon name="checkmark.seal.fill" size={12} className="text-success-600" />
+          <Icon name="checkmark.seal.fill" size={12} className="text-green-text" />
         </p>
       )
     }

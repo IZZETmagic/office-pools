@@ -55,11 +55,11 @@ export default function RefundPolicyPage() {
             <h2 className="font-bold text-neutral-900">The short version</h2>
             <ul className="mt-3 space-y-2 text-neutral-700 leading-relaxed">
               <li className="flex gap-2.5">
-                <span className="text-success-600 font-bold shrink-0" aria-hidden="true">&#10003;</span>
+                <span className="text-green-text font-bold shrink-0" aria-hidden="true">&#10003;</span>
                 <span>Full refund within <strong>14 days</strong>, as long as your pool has not started.</span>
               </li>
               <li className="flex gap-2.5">
-                <span className="text-success-600 font-bold shrink-0" aria-hidden="true">&#10003;</span>
+                <span className="text-green-text font-bold shrink-0" aria-hidden="true">&#10003;</span>
                 <span>Full refund at <strong>any time</strong> if the competition never starts or we cannot deliver what you paid for.</span>
               </li>
               <li className="flex gap-2.5">

@@ -98,7 +98,7 @@ function EliminatedDivider() {
           fontFamily: fontFamilies.bold,
           fontSize: 10,
           letterSpacing: 0.6,
-          color: theme.colors.red,
+          color: theme.colors.redText,
           textTransform: 'uppercase',
         }}
       >
@@ -197,7 +197,7 @@ function ThirdPlaceRow({ rank, team }: { rank: number; team: ThirdPlaceTeam }) {
             style={{
               fontFamily: fontFamilies.bold,
               fontSize: 9,
-              color: advances ? theme.colors.green : theme.colors.slate,
+              color: advances ? theme.colors.greenText : theme.colors.slate,
             }}
           >
             {rank}

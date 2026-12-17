@@ -577,7 +577,7 @@ function TeamSheetCard({
         <Text
           variant="caption"
           numberOfLines={1}
-          style={{ flex: 1, textAlign: 'right', color: theme.colors.red }}
+          style={{ flex: 1, textAlign: 'right', color: theme.colors.redText }}
         >
           {themName ?? '—'}
         </Text>
@@ -1253,11 +1253,11 @@ function FormPip({ result }: { result: 'won' | 'tied' | 'lost' | 'bye' }) {
   const theme = useTheme();
   const color =
     result === 'won'
-      ? theme.colors.green
+      ? theme.colors.greenText
       : result === 'lost'
-        ? theme.colors.red
+        ? theme.colors.redText
         : result === 'tied'
-          ? theme.colors.accent
+          ? theme.colors.goldText
           : theme.colors.silver;
   return (
     <View

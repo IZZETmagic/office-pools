@@ -181,7 +181,7 @@ function Content({
   if (query.isError || !query.data) {
     return (
       <Centered>
-        <Text variant="body" color="red" align="center">
+        <Text variant="body" color="redText" align="center">
           {query.error instanceof Error ? query.error.message : 'That round could not be loaded.'}
         </Text>
       </Centered>

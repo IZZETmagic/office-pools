@@ -121,8 +121,8 @@ function GroupComparison({
                 >
                   <span className="t-num t-num-regular text-[10px] text-muted w-3">{idx + 1}</span>
                   <span className="truncate flex-1 font-medium">{team.country_name}</span>
-                  {isCorrect && <span className="text-success-600 text-xs flex-shrink-0">&#10003;</span>}
-                  {isWrong && <span className="text-danger-500 text-xs flex-shrink-0">&#10007;</span>}
+                  {isCorrect && <span className="text-green-text text-xs flex-shrink-0">&#10003;</span>}
+                  {isWrong && <span className="text-red-text text-xs flex-shrink-0">&#10007;</span>}
                 </div>
               )
             })}
@@ -250,9 +250,9 @@ function ThirdPlaceComparison({
                       {team?.country_name ?? 'Unknown'}
                     </span>
                     <span className="t-detail text-muted">{pick.group_letter}</span>
-                    {(isCorrectQualifier || isCorrectlyEliminated) && <span className="text-success-600 text-xs flex-shrink-0">&#10003;</span>}
-                    {(isMissedQualifier || isWrongTeam) && <span className="text-danger-500 text-xs flex-shrink-0">&#10007;</span>}
-                    {isWronglyEliminated && <span className="text-warning-600 text-xs flex-shrink-0">!</span>}
+                    {(isCorrectQualifier || isCorrectlyEliminated) && <span className="text-green-text text-xs flex-shrink-0">&#10003;</span>}
+                    {(isMissedQualifier || isWrongTeam) && <span className="text-red-text text-xs flex-shrink-0">&#10007;</span>}
+                    {isWronglyEliminated && <span className="text-amber-text text-xs flex-shrink-0">!</span>}
                   </div>
                 </Fragment>
               )

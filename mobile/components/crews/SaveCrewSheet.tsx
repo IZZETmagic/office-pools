@@ -176,7 +176,7 @@ export const SaveCrewSheet = forwardRef<SaveCrewSheetHandle, { onSaved: () => vo
 
         {error ? (
           <View style={{ padding: theme.spacing.md, borderRadius: theme.radii.md, backgroundColor: theme.colors.redLight }}>
-            <Text variant="body" color="red" align="center">
+            <Text variant="body" color="redText" align="center">
               {error}
             </Text>
           </View>

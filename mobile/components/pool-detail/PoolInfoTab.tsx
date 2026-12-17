@@ -463,7 +463,7 @@ export function PoolInfoTab({ pool, matchweekDeadline = null }: Props) {
           style={{
             fontFamily: fontFamilies.bold,
             fontSize: 11,
-            color: theme.colors.red,
+            color: theme.colors.redText,
             letterSpacing: 0.5,
             textTransform: 'uppercase',
           }}
@@ -658,7 +658,7 @@ function LeaveRow({
   onPress: () => void;
 }) {
   const theme = useTheme();
-  const tint = disabled ? theme.colors.slate : theme.colors.red;
+  const tint = disabled ? theme.colors.slate : theme.colors.redText;
   const subtitle = disabled && disabledReason
     ? disabledReason
     : 'Remove yourself from this pool entirely';

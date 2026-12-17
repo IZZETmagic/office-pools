@@ -591,7 +591,7 @@ function EntryRow({
             label="Adjust points"
             iconIos="plus.forwardslash.minus"
             iconEmoji="±"
-            color={theme.colors.amber}
+            color={theme.colors.amberText}
             onPress={onAdjustPoints}
           />
           {effectivelySubmitted ? (
@@ -599,7 +599,7 @@ function EntryRow({
               label="Unlock"
               iconIos="lock.open.fill"
               iconEmoji="🔓"
-              color={theme.colors.red}
+              color={theme.colors.redText}
               onPress={onUnlock}
             />
           ) : null}
@@ -608,7 +608,7 @@ function EntryRow({
               label="Delete"
               iconIos="trash.fill"
               iconEmoji="🗑️"
-              color={theme.colors.red}
+              color={theme.colors.redText}
               onPress={onDelete}
             />
           ) : null}
@@ -725,7 +725,7 @@ function AdminActionsCard({
         subtitle="Deletes their entries and predictions. Cannot be undone."
         iosIcon="person.crop.circle.badge.xmark"
         emoji="🗑️"
-        color={theme.colors.red}
+        color={theme.colors.redText}
         onPress={onRemove}
         disabled={busy}
       />

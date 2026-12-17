@@ -268,7 +268,7 @@ function Row({
           has not moved, or their avatar would sit left of everybody else's. */}
       <span className="flex items-center gap-1 shrink-0">
         <span className={`t-num t-num-black text-base w-6 text-right tabular-nums
-          ${leader ? 'text-accent-500' : 'text-muted'}`}>
+          ${leader ? 'text-gold-text' : 'text-muted'}`}>
           {position}
         </span>
         <span className="w-6 flex justify-center">
@@ -350,7 +350,7 @@ function Movement({ current, previous }: { current: number | null; previous: num
   const climbed = current < previous
   return (
     <span className={`inline-flex items-center gap-0.5 t-detail
-      ${climbed ? 'text-success-600' : 'text-danger-600'}`}>
+      ${climbed ? 'text-green-text' : 'text-red-text'}`}>
       <Icon name={climbed ? 'arrow.up' : 'arrow.down'} size={10} weight="semibold" />
       {Math.abs(previous - current)}
     </span>
@@ -370,7 +370,7 @@ function Moved({ places }: { places: number }) {
   const climbed = places > 0
   return (
     <span className={`inline-flex items-center gap-0.5 t-detail
-      ${climbed ? 'text-success-600' : 'text-danger-600'}`}>
+      ${climbed ? 'text-green-text' : 'text-red-text'}`}>
       <Icon name={climbed ? 'arrow.up' : 'arrow.down'} size={10} weight="semibold" />
       {Math.abs(places)}
     </span>

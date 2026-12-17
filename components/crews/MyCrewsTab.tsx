@@ -100,7 +100,7 @@ function CrewCardRow({ crew, viewerId }: { crew: CrewCard; viewerId: string }) {
     crew.status.kind === 'seat'
       ? 'bg-primary-600/10 text-primary-text'
       : crew.status.kind === 'live'
-        ? 'bg-success-600/10 text-success-700 dark:text-success-400'
+        ? 'bg-success-600/10 text-green-text dark:text-success-400'
         : 'bg-mist text-muted'
   const leader = leaderText(crew, viewerId)
   const me = meText(crew)
@@ -125,7 +125,7 @@ function CrewCardRow({ crew, viewerId }: { crew: CrewCard; viewerId: string }) {
         <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold text-ink">
           {leader ? (
             <span className="inline-flex items-center gap-1.5">
-              <Icon name="trophy.fill" size={12} className="text-warning-600" />
+              <Icon name="trophy.fill" size={12} className="text-amber-text" />
               {leader}
             </span>
           ) : null}

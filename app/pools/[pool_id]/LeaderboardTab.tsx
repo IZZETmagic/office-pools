@@ -1152,7 +1152,7 @@ export function LeaderboardTab({
 
   function getAwardBadgeClasses(type: string): string {
     switch (type) {
-      case 'mvp': return 'bg-accent-400/15 text-accent-600'
+      case 'mvp': return 'bg-accent-400/15 text-gold-text'
       // `contrarian` used to be a one-off violet (#f3e8ff/#7c3aed) with no
       // counterpart anywhere else in the product. It joins `crowd` on primary.
       case 'contrarian': return 'bg-primary-600/12 text-primary-700'
@@ -1164,7 +1164,7 @@ export function LeaderboardTab({
   }
 
   function getRankClasses(rank: number): string {
-    if (rank === 1) return 'text-accent-400'
+    if (rank === 1) return 'text-gold-text'
     if (rank === 2) return 'text-muted'
     if (rank === 3) return 'text-bronze'
     if (rank <= 10) return 'text-ink'
@@ -1324,7 +1324,7 @@ export function LeaderboardTab({
         >
           <span className="text-base">⭐</span>
           <div className="flex-1 min-w-0">
-            <span className="text-[11px] font-semibold text-accent-700 dark:text-accent-500">Matchday MVP</span>
+            <span className="text-[11px] font-semibold text-gold-text dark:text-accent-500">Matchday MVP</span>
             <span className="text-[11px] text-muted"> — </span>
             <span className="text-[11px] font-bold text-ink">{matchdayMVP.entryName}</span>
             <span className="text-[11px] text-muted">
@@ -1496,7 +1496,7 @@ export function LeaderboardTab({
           {showAwards && (
           <div className="flex flex-wrap items-center justify-center gap-x-2.5 sm:gap-x-4 gap-y-1">
             {([
-              { type: 'hot', label: 'Hot Streak', tint: 'text-danger-500' },
+              { type: 'hot', label: 'Hot Streak', tint: 'text-red-text' },
               { type: 'cold', label: 'Cold Streak', tint: 'text-primary-text' },
               { type: 'contrarian', label: 'Contrarian King', tint: 'text-primary-700' },
               { type: 'crowd', label: 'Crowd Follower', tint: 'text-primary-text' },
@@ -1590,7 +1590,7 @@ export function LeaderboardTab({
                   {anyoneHasScored ? `#${rank}` : '—'}
                 </span>
                 {anyoneHasScored && delta !== null && delta !== 0 && (
-                  <span className={`text-[10px] font-bold ${delta > 0 ? 'text-success-500' : 'text-danger-500'}`}>
+                  <span className={`text-[10px] font-bold ${delta > 0 ? 'text-green-text' : 'text-red-text'}`}>
                     {delta > 0 ? '▲' : '▼'}{Math.abs(delta)}
                   </span>
                 )}
@@ -1641,10 +1641,10 @@ export function LeaderboardTab({
                             name={AWARD_ICON[stats.currentStreak.type === 'hot' ? 'hot' : 'cold']}
                             size={11}
                             className={`inline-block align-[-1px] mr-0.5 ${
-                              stats.currentStreak.type === 'hot' ? 'text-danger-500' : 'text-primary-400'
+                              stats.currentStreak.type === 'hot' ? 'text-red-text' : 'text-primary-400'
                             }`}
                           />
-                          <span className={`font-bold ${stats.currentStreak.type === 'hot' ? 'text-danger-500' : 'text-primary-400'}`}>
+                          <span className={`font-bold ${stats.currentStreak.type === 'hot' ? 'text-red-text' : 'text-primary-400'}`}>
                             {stats.currentStreak.length}
                           </span>
                         </span>
@@ -1740,7 +1740,7 @@ export function LeaderboardTab({
                   </span>
                   <div className="mt-0.5">
                     {anyoneHasScored && delta !== null && delta !== 0 && (
-                      <span className={`inline-flex items-center gap-0.5 text-[10px] font-bold ${delta > 0 ? 'text-success-500' : 'text-danger-500'}`}>
+                      <span className={`inline-flex items-center gap-0.5 text-[10px] font-bold ${delta > 0 ? 'text-green-text' : 'text-red-text'}`}>
                         {delta > 0 ? '▲' : '▼'}{Math.abs(delta)}
                       </span>
                     )}
@@ -1811,10 +1811,10 @@ export function LeaderboardTab({
                             name={AWARD_ICON[stats.currentStreak.type === 'hot' ? 'hot' : 'cold']}
                             size={11}
                             className={`inline-block align-[-1px] mr-0.5 ${
-                              stats.currentStreak.type === 'hot' ? 'text-danger-500' : 'text-primary-400'
+                              stats.currentStreak.type === 'hot' ? 'text-red-text' : 'text-primary-400'
                             }`}
                           />
-                          <span className={`font-bold ${stats.currentStreak.type === 'hot' ? 'text-danger-500' : 'text-primary-400'}`}>
+                          <span className={`font-bold ${stats.currentStreak.type === 'hot' ? 'text-red-text' : 'text-primary-400'}`}>
                             {stats.currentStreak.length}
                           </span>
                         </span>

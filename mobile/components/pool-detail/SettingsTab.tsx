@@ -838,7 +838,7 @@ export function SettingsTab({ pool, onSaved, onOpenScoring }: Props) {
           style={{
             fontFamily: fontFamilies.bold,
             fontSize: 11,
-            color: theme.colors.red,
+            color: theme.colors.redText,
             letterSpacing: 0.5,
             textTransform: 'uppercase',
           }}
@@ -856,7 +856,7 @@ export function SettingsTab({ pool, onSaved, onOpenScoring }: Props) {
             icon="person.crop.circle.badge.minus"
             title="Stop Participating"
             subtitle="Delete your entries; stay on as admin"
-            color={theme.colors.amber}
+            color={theme.colors.amberText}
             onPress={() => setShowStopConfirm(true)}
           />
         ) : null}
@@ -864,7 +864,7 @@ export function SettingsTab({ pool, onSaved, onOpenScoring }: Props) {
           icon="archivebox"
           title="Archive Pool"
           subtitle="Files it away for everyone; you can restore it"
-          color={theme.colors.amber}
+          color={theme.colors.amberText}
           onPress={handleArchive}
         />
       </Card>
@@ -1163,7 +1163,7 @@ function ShareButton({
   onPress: () => void;
 }) {
   const theme = useTheme();
-  const color = active ? theme.colors.green : theme.colors.primary;
+  const color = active ? theme.colors.greenText : theme.colors.primary;
   return (
     <Pressable
       onPress={onPress}
@@ -1205,7 +1205,7 @@ function SaveBar({
   onSave: () => void;
 }) {
   const theme = useTheme();
-  const color = flashSaved ? theme.colors.green : theme.colors.primary;
+  const color = flashSaved ? theme.colors.greenText : theme.colors.primary;
   return (
     <View
       style={{
@@ -1691,7 +1691,7 @@ function DeadlineCountdown({ deadline }: { deadline: string | null }) {
     : absDays > 0
       ? `${absDays}d ${remainHours}h until lock`
       : `${remainHours}h until lock`;
-  const color = passed ? theme.colors.red : theme.colors.green;
+  const color = passed ? theme.colors.redText : theme.colors.greenText;
   return (
     <View
       style={{

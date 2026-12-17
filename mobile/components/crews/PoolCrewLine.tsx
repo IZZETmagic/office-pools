@@ -46,7 +46,7 @@ export function PoolCrewCard({ poolId }: { poolId: string }) {
       </View>
       {data.saved > 0 ? (
         <RNText style={{ fontFamily: fontFamilies.semibold, fontSize: 13, color: theme.colors.slate }}>
-          <RNText style={{ fontFamily: fontFamilies.black, color: theme.colors.green }}>{data.inPool} in</RNText> ·{' '}
+          <RNText style={{ fontFamily: fontFamilies.black, color: theme.colors.greenText }}>{data.inPool} in</RNText> ·{' '}
           {data.saved} {data.saved === 1 ? 'spot' : 'spots'} saved until picks lock
         </RNText>
       ) : null}

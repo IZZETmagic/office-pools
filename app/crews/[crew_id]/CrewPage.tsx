@@ -184,7 +184,7 @@ export function CrewPage({
             onClick={() => setChoosingCo(true)}
             className="flex items-center gap-2 rounded-control bg-warning-100 dark:bg-warning-500/15 p-4 text-left hover:opacity-80 transition-opacity"
           >
-            <Icon name="star.fill" size={15} className="text-warning-600 shrink-0" />
+            <Icon name="star.fill" size={15} className="text-amber-text shrink-0" />
             <span className="flex-1 text-[13px] leading-[18px] text-ink">
               <strong className="font-bold">Pick a co-captain</strong>, so the crew isn’t stuck if you’re away.
             </span>
@@ -285,7 +285,7 @@ export function CrewPage({
                       onClick={() =>
                         void act(() => crewRequest(`/api/crews/invites/${encodeURIComponent(inv.inviteId)}`, { method: 'DELETE' }))
                       }
-                      className="text-[12.5px] font-bold text-danger-600 hover:text-danger-700 disabled:opacity-50"
+                      className="text-[12.5px] font-bold text-red-text hover:text-danger-700 disabled:opacity-50"
                     >
                       Withdraw
                     </button>
@@ -399,7 +399,7 @@ export function CrewPage({
             <button
               type="button"
               onClick={() => setConfirmLeave(true)}
-              className="text-sm font-bold text-danger-600 hover:text-danger-700 px-2 py-1 rounded-control"
+              className="text-sm font-bold text-red-text hover:text-danger-700 px-2 py-1 rounded-control"
             >
               Leave crew
             </button>
@@ -411,7 +411,7 @@ export function CrewPage({
             <button
               type="button"
               onClick={() => setConfirmDisband(true)}
-              className="text-sm font-bold text-danger-600 hover:text-danger-700 px-2 py-1 rounded-control"
+              className="text-sm font-bold text-red-text hover:text-danger-700 px-2 py-1 rounded-control"
             >
               Disband crew
             </button>
@@ -461,7 +461,7 @@ export function CrewPage({
                 <Button
                   key={o.id}
                   variant={o.id === 'remove' ? 'secondary' : 'primary'}
-                  className={o.id === 'remove' ? 'text-danger-600' : ''}
+                  className={o.id === 'remove' ? 'text-red-text' : ''}
                   onClick={() => {
                     const m = selected
                     setSelected(null)

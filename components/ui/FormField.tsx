@@ -101,7 +101,7 @@ export function FormField({ label, helperText, error, children, className }: For
       </label>
       {connected ? <FormFieldContext.Provider value={a11y}>{content}</FormFieldContext.Provider> : children}
       {error ? (
-        <p id={noteId} className="t-detail text-danger-600 mt-1.5">{error}</p>
+        <p id={noteId} className="t-detail text-red-text mt-1.5">{error}</p>
       ) : helperText ? (
         <p id={noteId} className="t-detail text-muted mt-1.5">{helperText}</p>
       ) : null}

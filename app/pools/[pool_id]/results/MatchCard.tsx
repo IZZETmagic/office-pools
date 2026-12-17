@@ -360,14 +360,14 @@ export function MatchCard({
             <span
               className={`t-caption px-2 py-0.5 rounded-pill ${
                 statusBadge.tone === 'red'
-                  ? 'bg-danger-600/12 text-danger-600'
-                  : 'bg-warning-500/12 text-warning-600'
+                  ? 'bg-danger-600/12 text-red-text'
+                  : 'bg-warning-500/12 text-amber-text'
               }`}
             >
               {statusBadge.label}
             </span>
           ) : isLive ? (
-            <span className="inline-flex items-center gap-1 t-caption px-2 py-0.5 rounded-pill bg-danger-600/12 text-danger-600">
+            <span className="inline-flex items-center gap-1 t-caption px-2 py-0.5 rounded-pill bg-danger-600/12 text-red-text">
               <span className="relative flex h-1.5 w-1.5">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-pill bg-danger-400 opacity-75" />
                 <span className="relative inline-flex rounded-pill h-1.5 w-1.5 bg-danger-500" />
@@ -375,7 +375,7 @@ export function MatchCard({
               {liveClock ?? 'LIVE'}
             </span>
           ) : isUpcoming ? (
-            <span className="t-caption px-2 py-0.5 rounded-pill bg-warning-500/12 text-warning-600">
+            <span className="t-caption px-2 py-0.5 rounded-pill bg-warning-500/12 text-amber-text">
               Pending
             </span>
           ) : (isCompleted && !hasPrediction && !bracketPick) ? (
@@ -413,7 +413,7 @@ export function MatchCard({
                   </span>
                 </div>
                 {hasPsoScores && (
-                  <p className="t-detail font-bold text-accent-600 mt-0.5">
+                  <p className="t-detail font-bold text-gold-text mt-0.5">
                     PSO: {match.home_score_pso} - {match.away_score_pso}
                   </p>
                 )}
@@ -453,7 +453,7 @@ export function MatchCard({
               )}
               <span className="font-bold text-ink">{bracketPick.teamName || '—'}</span>
               {bracketPick.isCorrect !== null && (
-                <span className={bracketPick.isCorrect ? 'text-success-600' : 'text-danger-600'}>
+                <span className={bracketPick.isCorrect ? 'text-green-text' : 'text-red-text'}>
                   <Icon name={bracketPick.isCorrect ? "checkmark" : "xmark"} size={13} weight="bold" />
                 </span>
               )}
@@ -604,9 +604,9 @@ export function MatchTableRow({
       title="Your pick"
       className={`shrink-0 text-sm font-bold leading-none ${
         bracketPick!.isCorrect === false
-          ? 'text-danger-600'
+          ? 'text-red-text'
           : bracketPick!.isCorrect
-            ? 'text-success-600'
+            ? 'text-green-text'
             : 'text-muted'
       }`}
     >
@@ -653,7 +653,7 @@ export function MatchTableRow({
           <span className="t-body text-muted block h-6 leading-6">vs</span>
         )}
         {hasPsoScores && (
-          <span className="t-detail font-bold text-accent-600 block">
+          <span className="t-detail font-bold text-gold-text block">
             PSO {match.home_score_pso}-{match.away_score_pso}
           </span>
         )}
@@ -704,14 +704,14 @@ export function MatchTableRow({
           <span
             className={`t-caption px-2 py-0.5 rounded-pill ${
               statusBadge.tone === 'red'
-                ? 'bg-danger-600/12 text-danger-600'
-                : 'bg-warning-500/12 text-warning-600'
+                ? 'bg-danger-600/12 text-red-text'
+                : 'bg-warning-500/12 text-amber-text'
             }`}
           >
             {statusBadge.label}
           </span>
         ) : isLive ? (
-          <span className="inline-flex items-center gap-1 t-caption px-2 py-0.5 rounded-pill bg-danger-600/12 text-danger-600">
+          <span className="inline-flex items-center gap-1 t-caption px-2 py-0.5 rounded-pill bg-danger-600/12 text-red-text">
             <span className="relative flex h-1.5 w-1.5">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-pill bg-danger-400 opacity-75" />
               <span className="relative inline-flex rounded-pill h-1.5 w-1.5 bg-danger-500" />

@@ -178,7 +178,7 @@ export function FeesTab({ pool, members, setMembers, currentUserId }: FeesTabPro
             </div>
             <div>
               <p className="text-xs text-neutral-500 uppercase tracking-wide">Paid</p>
-              <p className="text-xl font-bold text-success-700">{paidEntries}</p>
+              <p className="text-xl font-bold text-green-text">{paidEntries}</p>
             </div>
             <div>
               <p className="text-xs text-neutral-500 uppercase tracking-wide">Unpaid</p>
@@ -233,7 +233,7 @@ export function FeesTab({ pool, members, setMembers, currentUserId }: FeesTabPro
             {filter === 'unpaid' ? (
               <div className="space-y-2">
                 <span className="text-3xl">&#10003;</span>
-                <p className="text-success-700 font-medium">All entries are paid!</p>
+                <p className="text-green-text font-medium">All entries are paid!</p>
               </div>
             ) : (
               <p className="text-neutral-500">No entries have been marked as paid yet.</p>

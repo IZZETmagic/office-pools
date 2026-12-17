@@ -268,7 +268,7 @@ function RoundActions({
             label="Extend"
             iosIcon="clock.arrow.circlepath"
             emoji="⏳"
-            color={theme.colors.amber}
+            color={theme.colors.amberText}
             onPress={onExtend}
             disabled={busy}
           />
@@ -276,7 +276,7 @@ function RoundActions({
             label="Close"
             iosIcon="lock"
             emoji="🔒"
-            color={theme.colors.red}
+            color={theme.colors.redText}
             onPress={onClose}
             disabled={busy}
           />
@@ -284,7 +284,7 @@ function RoundActions({
             label="Complete"
             iosIcon="checkmark.circle"
             emoji="✓"
-            color={theme.colors.green}
+            color={theme.colors.greenText}
             onPress={onComplete}
             disabled={busy}
           />
@@ -295,7 +295,7 @@ function RoundActions({
           label="Complete Round"
           iosIcon="checkmark.circle"
           emoji="✓"
-          color={theme.colors.green}
+          color={theme.colors.greenText}
           onPress={onComplete}
           disabled={busy}
         />
@@ -356,8 +356,8 @@ function StateBadge({ state }: { state: PoolRound['state'] }) {
   const theme = useTheme();
   const map: Record<PoolRound['state'], { label: string; color: string }> = {
     locked: { label: 'Locked', color: theme.colors.silver },
-    open: { label: 'Open', color: theme.colors.green },
-    in_progress: { label: 'In Progress', color: theme.colors.amber },
+    open: { label: 'Open', color: theme.colors.greenText },
+    in_progress: { label: 'In Progress', color: theme.colors.amberText },
     completed: { label: 'Completed', color: theme.colors.primaryText },
   };
   const { label, color } = map[state];

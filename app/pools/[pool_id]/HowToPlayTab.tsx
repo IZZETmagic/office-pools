@@ -134,11 +134,11 @@ export function HowToPlayTab({ poolName, maxEntries, isPastDeadline, predictionM
         {isProgressive ? (
           <div className="space-y-3 text-sm text-neutral-700">
             <div className="flex items-start gap-2">
-              <span className="shrink-0 text-warning-600 mt-0.5">&#9888;</span>
+              <span className="shrink-0 text-amber-text mt-0.5">&#9888;</span>
               <p>Each round has its own <strong>deadline</strong> set by the pool administrator. Deadlines are typically before the first match of each round.</p>
             </div>
             <div className="flex items-start gap-2">
-              <span className="shrink-0 text-success-600 mt-0.5">&#10003;</span>
+              <span className="shrink-0 text-green-text mt-0.5">&#10003;</span>
               <p>You can edit predictions for the current open round right up to its deadline &mdash; completing them does not close them. The deadline is the only thing that locks a round.</p>
             </div>
             <div className="flex items-start gap-2">
@@ -149,11 +149,11 @@ export function HowToPlayTab({ poolName, maxEntries, isPastDeadline, predictionM
         ) : (
           <div className="space-y-3 text-sm text-neutral-700">
             <div className="flex items-start gap-2">
-              <span className="shrink-0 text-warning-600 mt-0.5">&#9888;</span>
+              <span className="shrink-0 text-amber-text mt-0.5">&#9888;</span>
               <p>The pool administrator sets a <strong>prediction deadline</strong>. Once the deadline passes, all predictions are locked and no further changes can be made.</p>
             </div>
             <div className="flex items-start gap-2">
-              <span className="shrink-0 text-success-600 mt-0.5">&#10003;</span>
+              <span className="shrink-0 text-green-text mt-0.5">&#10003;</span>
               <p>You can change your predictions as many times as you like <strong>before the deadline</strong>. Every change saves itself.</p>
             </div>
             <div className="flex items-start gap-2">

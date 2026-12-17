@@ -1127,7 +1127,7 @@ export function SettingsTab({ pool, setPool, members, currentUserId, onDirtyChan
                 </p>
               )}
               {timeUntilDeadline !== null && timeUntilDeadline <= 0 && (
-                <p className="text-sm text-danger-500 font-medium">
+                <p className="text-sm text-red-text font-medium">
                   Deadline has passed
                 </p>
               )}

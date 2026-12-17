@@ -110,7 +110,7 @@ export function TableEntryModal({
             </p>
           </div>
         ) : error ? (
-          <p className="text-sm text-danger-600 py-6 text-center">{error}</p>
+          <p className="text-sm text-red-text py-6 text-center">{error}</p>
         ) : rows === null ? (
           <p className="text-sm text-neutral-500 py-6 text-center">Loading…</p>
         ) : rows.length === 0 ? (

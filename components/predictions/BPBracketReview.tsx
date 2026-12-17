@@ -52,7 +52,7 @@ function countryCodeToEmoji(code: string): string {
 }
 
 function getPositionColor(position: number): string {
-  if (position <= 1) return 'text-success-700'
+  if (position <= 1) return 'text-green-text'
   if (position === 2) return 'text-warning-700'
   return 'text-neutral-400'
 }
@@ -262,7 +262,7 @@ export function BPBracketReview({
       {champion ? (
         <div className="bg-success-50 border border-success-200 rounded-2xl p-5 text-center">
           <div className="text-3xl mb-1">&#127942;</div>
-          <p className="text-[10px] font-semibold text-success-600 uppercase tracking-wider mb-1">
+          <p className="text-[10px] font-semibold text-green-text uppercase tracking-wider mb-1">
             Your Predicted Champion
           </p>
           <div className="flex items-center justify-center gap-2.5 mb-3">
@@ -381,11 +381,11 @@ export function BPBracketReview({
                   key={teamId}
                   className={`flex items-center gap-2 py-1.5 px-2 rounded ${qualifies ? '' : 'opacity-45'}`}
                 >
-                  <span className={`text-[10px] font-bold w-4 text-right ${qualifies ? 'text-success-600' : 'text-red-400'}`}>
+                  <span className={`text-[10px] font-bold w-4 text-right ${qualifies ? 'text-green-text' : 'text-red-400'}`}>
                     {idx + 1}
                   </span>
                   {qualifies ? (
-                    <Icon name="checkmark" size={14} className="text-success-500 shrink-0" />
+                    <Icon name="checkmark" size={14} className="text-green-text shrink-0" />
                   ) : (
                     <Icon name="xmark" size={14} className="text-red-300 shrink-0" />
                   )}
@@ -434,7 +434,7 @@ export function BPBracketReview({
                 <span className={
                   (knockoutRoundData.get(round.key) ?? []).length > 0 &&
                   (knockoutRoundData.get(round.key) ?? []).every(e => e.winner)
-                    ? 'text-success-600'
+                    ? 'text-green-text'
                     : ''
                 }>
                   {round.label}
@@ -455,7 +455,7 @@ export function BPBracketReview({
               <div key={round.key}>
                 <div className="flex items-center gap-2 mb-2">
                   <h4 className="text-xs font-semibold text-neutral-700">{round.label}</h4>
-                  <span className={`text-[10px] font-medium ${isRoundComplete ? 'text-success-600' : 'text-neutral-400'}`}>
+                  <span className={`text-[10px] font-medium ${isRoundComplete ? 'text-green-text' : 'text-neutral-400'}`}>
                     {pickedCount}/{entries.length}
                   </span>
                 </div>

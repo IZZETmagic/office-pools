@@ -80,7 +80,7 @@ export function LeaderboardRow({ entry, rank, unranked = false, isCurrentUser, a
               style={{
                 fontFamily: fontFamilies.bold,
                 fontSize: 9,
-                color: rankDelta > 0 ? theme.colors.green : theme.colors.red,
+                color: rankDelta > 0 ? theme.colors.greenText : theme.colors.redText,
               }}
             >
               {Math.abs(rankDelta)}

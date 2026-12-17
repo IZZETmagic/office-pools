@@ -94,7 +94,7 @@ export function BracketSpectatorView({
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600" />
         </div>
       ) : state.status === 'error' ? (
-        <p className="text-sm text-danger-600 py-8 text-center">{state.error}</p>
+        <p className="text-sm text-red-text py-8 text-center">{state.error}</p>
       ) : (
         <BracketPickerFlow
           key={entryId}

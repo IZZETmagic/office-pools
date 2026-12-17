@@ -378,7 +378,7 @@ function ResultsStep({
               <RNText
                 style={{
                   width: 38, textAlign: 'right', fontFamily: fontFamilies.black, fontSize: 14,
-                  color: right ? theme.colors.green : theme.colors.slate,
+                  color: right ? theme.colors.greenText : theme.colors.slate,
                 }}
               >
                 {right ? `+${POINTS_PER_CORRECT}` : '0'}

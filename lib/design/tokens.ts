@@ -82,6 +82,9 @@ export const palette = {
   // As fills they were 1.6 and 2.1:1 on white; these pass 4.5 (light) and keep the bright hue in dark.
   goldText: { light: '#6F5608', dark: '#F5C518' },
   skyText: { light: '#00729E', dark: '#57D0FF' },
+  // Red as WORDS (v2 step 2b): errors, losses, "Taken". `red` is 3.76:1 on white and 3.33 on tiles;
+  // this passes 4.5 on tiles and on the pale red tint error boxes use. Dark keeps today's red.
+  redText: { light: '#D01212', dark: '#F87171' },
 
   // Prediction tiers and streaks (design system v2 step 2, D5). They were the same in both modes,
   // and in light far too pale to see on white: 1.4–2.3:1 for a dot that carries meaning (3:1 is

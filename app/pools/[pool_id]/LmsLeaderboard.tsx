@@ -118,7 +118,7 @@ function RoundStrip({ round }: { round: LeagueLeaderboard['lms'] }) {
         <Icon
           name={isOver ? 'checkmark.seal.fill' : 'flame.fill'}
           size={12}
-          className={isOver ? 'text-success-600' : 'text-primary-text'}
+          className={isOver ? 'text-green-text' : 'text-primary-text'}
         />
         {isOver
           ? `Round ${round.round_number} is over`
@@ -217,7 +217,7 @@ function RoundsWon({ count }: { count: number }) {
 
   return (
     <span
-      className="shrink-0 flex items-center gap-0.5 text-accent-600"
+      className="shrink-0 flex items-center gap-0.5 text-gold-text"
       title={`${count} round${count === 1 ? '' : 's'} won`}
     >
       <Icon name="trophy.fill" size={13} />
@@ -246,7 +246,7 @@ function StateChip({ lms, isMe }: { lms: LeagueLeaderboardRow['lms']; isMe: bool
 
   if (!lms.in_round) return <Chip label="NEXT ROUND" tone="text-neutral-500 bg-neutral-500/14" />
   if (lms.eliminated_matchweek !== null) {
-    return <Chip label={`OUT · MW${lms.eliminated_matchweek}`} tone="text-danger-600 bg-danger-600/14" />
+    return <Chip label={`OUT · MW${lms.eliminated_matchweek}`} tone="text-red-text bg-danger-600/14" />
   }
 
   // Still in — the club is the chip.
@@ -270,7 +270,7 @@ function StateChip({ lms, isMe }: { lms: LeagueLeaderboardRow['lms']; isMe: bool
   return (
     <Chip
       label="NO PICK"
-      tone={isMe ? 'text-danger-600 bg-danger-600/14' : 'text-neutral-500 bg-neutral-500/14'}
+      tone={isMe ? 'text-red-text bg-danger-600/14' : 'text-neutral-500 bg-neutral-500/14'}
     />
   )
 }

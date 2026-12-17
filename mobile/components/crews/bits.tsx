@@ -17,7 +17,7 @@ export function CrewStatusChip({ status }: { status: CrewCard['status'] }) {
     status.kind === 'seat'
       ? { bg: theme.colors.primaryLight, ink: theme.colors.primary }
       : status.kind === 'live'
-        ? { bg: theme.colors.greenLight, ink: theme.colors.green }
+        ? { bg: theme.colors.greenLight, ink: theme.colors.greenText }
         : { bg: theme.colors.mist, ink: theme.colors.slate };
   return (
     <View

@@ -97,7 +97,7 @@ export default function SignUpScreen() {
                   backgroundColor: theme.colors.redLight,
                 }}
               >
-                <Text variant="body" color="red">
+                <Text variant="body" color="redText">
                   {error}
                 </Text>
               </View>

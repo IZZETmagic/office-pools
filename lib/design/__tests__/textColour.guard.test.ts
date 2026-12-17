@@ -31,7 +31,7 @@ const grounds = (mode: (typeof MODES)[number]) => ({
 })
 
 describe('words pass 4.5:1 on every ground', () => {
-  const WORDS = ['slate', 'primaryText', 'greenText', 'goldText', 'skyText'] as const
+  const WORDS = ['slate', 'primaryText', 'greenText', 'goldText', 'skyText', 'redText'] as const
   it.each(MODES.flatMap((m) => WORDS.map((w) => [w, m] as const)))('%s in %s', (token, mode) => {
     for (const [ground, hex] of Object.entries(grounds(mode))) {
       expect(contrastRatio(palette[token][mode], hex), `${token} on ${ground}`).toBeGreaterThanOrEqual(4.5)
@@ -66,6 +66,21 @@ describe('words pass 4.5:1 on every ground', () => {
       expect(contrastRatio(palette[text][mode], chip)).toBeGreaterThanOrEqual(4.5)
     },
   )
+})
+
+// Status words on their own pale tints (error boxes, success chips): v2 step 2b.
+describe('status words on their own tints', () => {
+  const PAIRS = [
+    ['greenText', 'green'],
+    ['redText', 'red'],
+    ['goldText', 'accent'],
+  ] as const
+  it.each(MODES.flatMap((m) => PAIRS.map(([t, f]) => [t, f, m] as const)))('%s on a %s tint, %s', (text, fill, mode) => {
+    for (const alpha of [0.1, 0.15]) {
+      const chip = over(palette[fill][mode], alpha, palette.surface[mode])
+      expect(contrastRatio(palette[text][mode], chip), `${text} on ${alpha} ${fill}`).toBeGreaterThanOrEqual(4.5)
+    }
+  })
 })
 
 describe('dots and marks pass 3:1 on every ground', () => {
@@ -128,6 +143,40 @@ describe('website: blue words use primary-text', () => {
         const titleAccent = file === 'app/activity/ActivityPage.tsx' && source.slice(at, at + 40).includes('Activity</span>')
         if (LARGE.test(cls) || brand || titleAccent) continue
         offenders.push(`${file}:${lineOf(source, at)}`)
+      }
+    }
+    expect(offenders).toEqual([])
+  })
+})
+
+describe('website: status words use the word shades (v2 step 2b)', () => {
+  // Green, amber, gold and red ramp steps that fail 4.5:1 on white as words. Pages that sit on an
+  // always-dark band (the landing hero, Showdown's band and reveal, branded landing pages, demo, TV)
+  // keep the bright steps, which pass there.
+  const FAILING = /(?<![\w:/[-])text-(success-(?:500|600|700)|warning-(?:500|600)|danger-(?:500|600)|accent-(?:400|500|600|700))(?![\w/-])/g
+  const DARK_PAGES = /app\/tv\/|LiveBoard|DuelReveal|ShowdownBand|DuelDecision|DuelRecap|\/play\/|app\/dev\//
+  it('no failing status shade as a text class', () => {
+    const offenders: string[] = []
+    for (const file of files(['app', 'components', 'lib'], ['.tsx', '.ts'])) {
+      if (DARK_PAGES.test(file)) continue
+      const source = read(file)
+      for (const m of source.matchAll(FAILING)) offenders.push(`${file}:${lineOf(source, m.index)} ${m[0]}`)
+    }
+    expect(offenders).toEqual([])
+  })
+})
+
+describe('app: status words use the word shades (v2 step 2b)', () => {
+  it('no colors.green/amber/red/accent in a text colour', () => {
+    const offenders: string[] = []
+    for (const file of files(['mobile/app', 'mobile/components'], ['.tsx', '.ts'])) {
+      if (/NextKickoffCard|onboarding\/concepts/.test(file)) continue
+      const source = read(file)
+      for (const m of source.matchAll(/(?<![A-Za-z])color: ?([^,\n}]*)/g)) {
+        if (/\bcolors\.(green|amber|red|accent)\b(?!\w)/.test(m[1])) offenders.push(`${file}:${lineOf(source, m.index)}`)
+      }
+      for (const m of source.matchAll(/<Text\b[^>]*?\bcolor="(green|amber|red|accent)"/g)) {
+        offenders.push(`${file}:${lineOf(source, m.index)} <Text color="${m[1]}">`)
       }
     }
     expect(offenders).toEqual([])

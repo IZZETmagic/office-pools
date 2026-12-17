@@ -211,7 +211,7 @@ function Body({
   }
   if (query.isError) {
     return (
-      <Text variant="body" color="red" align="center" style={{ paddingVertical: theme.spacing.xl }}>
+      <Text variant="body" color="redText" align="center" style={{ paddingVertical: theme.spacing.xl }}>
         {query.error instanceof Error ? query.error.message : 'That table could not be loaded.'}
       </Text>
     );
@@ -262,7 +262,7 @@ function Body({
             paddingVertical: 3,
             borderRadius: theme.radii.pill,
             backgroundColor: withOpacity(
-              summary.isFinal ? theme.colors.green : theme.colors.slate,
+              summary.isFinal ? theme.colors.greenText : theme.colors.slate,
               0.15,
             ),
           }}
@@ -272,7 +272,7 @@ function Body({
               fontFamily: fontFamilies.bold,
               fontSize: 10,
               letterSpacing: 0.4,
-              color: summary.isFinal ? theme.colors.green : theme.colors.slate,
+              color: summary.isFinal ? theme.colors.greenText : theme.colors.slate,
             }}
           >
             {summary.isFinal ? 'Final' : 'Provisional'}

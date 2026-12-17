@@ -37,7 +37,7 @@ export function FormDots({
 }) {
   const theme = useTheme();
   const showStreak = streak && streak.type !== 'none' && streak.length >= 3;
-  const streakColor = streak?.type === 'hot' ? theme.colors.amber : theme.colors.primary;
+  const streakColor = streak?.type === 'hot' ? theme.colors.amberText : theme.colors.primary;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
       {results.map((r, i) => (
@@ -155,13 +155,13 @@ function awardPalette(type: string, theme: ReturnType<typeof useTheme>) {
     case 'mvp':
       return {
         bg: withOpacity(theme.colors.accent, 0.15),
-        fg: theme.colors.accent,
+        fg: theme.colors.goldText,
         iconToken: 'accent' as const,
       };
     case 'hot':
       return {
         bg: withOpacity(theme.colors.red, 0.12),
-        fg: theme.colors.red,
+        fg: theme.colors.redText,
         iconToken: 'red' as const,
       };
     case 'contrarian':
@@ -182,7 +182,7 @@ function awardPalette(type: string, theme: ReturnType<typeof useTheme>) {
 }
 
 export function rankColor(rank: number, theme: ReturnType<typeof useTheme>): string {
-  if (rank === 1) return theme.colors.accent;
+  if (rank === 1) return theme.colors.goldText;
   if (rank === 2) return theme.colors.slate;
   if (rank === 3) return theme.colors.bronze;
   return theme.colors.ink;
@@ -248,7 +248,7 @@ export function MovementPill({
         style={{
           fontFamily: fontFamilies.bold,
           fontSize: floating ? 8 : 9,
-          color: floating ? (up ? theme.colors.onSuccess : theme.colors.onDanger) : up ? theme.colors.green : theme.colors.red,
+          color: floating ? (up ? theme.colors.onSuccess : theme.colors.onDanger) : up ? theme.colors.greenText : theme.colors.redText,
         }}
       >
         {Math.abs(delta)}

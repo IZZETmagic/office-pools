@@ -73,7 +73,7 @@ export function EntryDetailView({
         <span className="ml-auto text-xs text-neutral-400" suppressHydrationWarning>
           {predictionStatus.saveStatus === 'saving' && 'Saving...'}
           {predictionStatus.saveStatus === 'saved' && '\u2713 Saved'}
-          {predictionStatus.saveStatus === 'error' && <span className="text-danger-600">Failed</span>}
+          {predictionStatus.saveStatus === 'error' && <span className="text-red-text">Failed</span>}
           {predictionStatus.saveStatus === 'idle' && predictionStatus.lastSavedAt && !hasSubmitted && `Saved ${formatTimeAgo(predictionStatus.lastSavedAt)}`}
           {hasSubmitted && entry.predictions_submitted_at && formatTimeAgo(entry.predictions_submitted_at)}
         </span>

@@ -458,10 +458,10 @@ function ActionModals({
           <p className="text-sm text-danger-700 font-medium mb-2">
             This action is permanent and cannot be undone!
           </p>
-          <p className="text-sm text-danger-600">
+          <p className="text-sm text-red-text">
             Deleting <strong>{username}</strong> will permanently remove:
           </p>
-          <ul className="list-disc list-inside text-sm text-danger-600 mt-2 space-y-1">
+          <ul className="list-disc list-inside text-sm text-red-text mt-2 space-y-1">
             <li>Their user account and auth credentials</li>
             <li>All pool memberships and entries</li>
             <li>All predictions, scores, and rankings</li>
@@ -766,7 +766,7 @@ function DropdownMenu({
                   item.onClick()
                 }}
                 className={`w-full text-left px-3 py-2 text-sm sp-body transition-colors sp-hover-snow ${
-                  item.danger ? 'text-danger-600' : 'sp-text-ink'
+                  item.danger ? 'text-red-text' : 'sp-text-ink'
                 }`}
               >
                 {item.label}
@@ -938,8 +938,8 @@ function UserDetailSheet({
               size="xs"
               variant="outline"
               className={user.is_active
-                ? '!text-danger-600 !border-danger-200 hover:!bg-danger-50'
-                : '!text-success-600 !border-success-200 hover:!bg-success-50'
+                ? '!text-red-text !border-danger-200 hover:!bg-danger-50'
+                : '!text-green-text !border-success-200 hover:!bg-success-50'
               }
               onClick={() => onToggleActive(user)}
             >
@@ -1749,10 +1749,10 @@ export function UsersTab({ users, setUsers, currentUserId, navigateToUserId, cle
             <p className="text-sm text-danger-700 font-medium mb-2">
               WARNING: This grants full system access!
             </p>
-            <p className="text-sm text-danger-600">
+            <p className="text-sm text-red-text">
               Promoting <strong>{modal.user.username}</strong> ({modal.user.email}) to Super Admin will give them:
             </p>
-            <ul className="list-disc list-inside text-sm text-danger-600 mt-2 space-y-1">
+            <ul className="list-disc list-inside text-sm text-red-text mt-2 space-y-1">
               <li>Access to enter and edit match results globally</li>
               <li>Ability to reset match scores</li>
               <li>Power to manage all users and pools</li>
@@ -1764,7 +1764,7 @@ export function UsersTab({ users, setUsers, currentUserId, navigateToUserId, cle
 
           <div className="mb-6">
             <label className="block text-sm font-medium text-neutral-700 mb-1">
-              Type <span className="font-bold text-danger-600">PROMOTE</span> to confirm
+              Type <span className="font-bold text-red-text">PROMOTE</span> to confirm
             </label>
             <input
               type="text"

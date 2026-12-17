@@ -49,7 +49,7 @@ export function ConfirmDialog({
   onCancel,
 }: ConfirmDialogProps) {
   const theme = useTheme();
-  const confirmTint = destructive ? theme.colors.red : theme.colors.primary;
+  const confirmTint = destructive ? theme.colors.redText : theme.colors.primary;
   const hasCancel = Boolean(cancelLabel);
 
   // Android back button: in two-button mode, treat back as Cancel

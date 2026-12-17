@@ -1298,7 +1298,7 @@ export default function DuelsTab({
                  line. A live score is white because it is a fact, not a
                  promise. */
               headline={sealedOpensAtLatest
-                ? <span className="text-accent-400"><Countdown to={sealedOpensAtLatest} onExpire={onBandClockExpired} /></span>
+                ? <span className="text-gold-text"><Countdown to={sealedOpensAtLatest} onExpire={onBandClockExpired} /></span>
                 : <span className="text-white/45">Sealed</span>}
               sub="Until your opponent is revealed"
               rank={(e) => (e ? totals.get(e)?.rank ?? null : null)}
@@ -1522,7 +1522,7 @@ export default function DuelsTab({
                     gaps), so 6xl ran into the "?" circle up to ~670px. 5xl is
                     311. At `md` the column is 448 and 6xl fits. */}
                 {sealedOpensAtLatest && (
-                  <p className="t-num t-num-black text-3xl sm:text-5xl md:text-6xl text-accent-400
+                  <p className="t-num t-num-black text-3xl sm:text-5xl md:text-6xl text-gold-text
                                 whitespace-nowrap">
                     <Countdown to={sealedOpensAtLatest} />
                   </p>
@@ -1541,7 +1541,7 @@ export default function DuelsTab({
                   line under it — so a centred V sat ~40px BELOW the two
                   circles it was meant to sit between. `self-start` plus half
                   an avatar puts it on their axis. */}
-              <span className="order-2 sm:hidden t-display text-xl text-accent-400
+              <span className="order-2 sm:hidden t-display text-xl text-gold-text
                                justify-self-center self-start mt-[22px] select-none"
                     aria-hidden="true">V</span>
 
@@ -2294,7 +2294,7 @@ function DuelPanel({
                   <span className="t-display text-4xl sm:text-5xl text-white">{live.them}</span>
                 </div>
               ) : (
-                <span className="t-display text-2xl sm:text-3xl text-accent-400 select-none">V</span>
+                <span className="t-display text-2xl sm:text-3xl text-gold-text select-none">V</span>
               )}
               <span className="flex justify-end">
                 <AvatarRing person={person(m.them.entry)} />
@@ -2376,7 +2376,7 @@ function DuelPanel({
         {decided && (
           <p className="t-caption text-sm text-center mt-6 pt-5 border-t border-white/10">
             <span className={duelResult(m.you.points) === 'won' ? 'text-success-400'
-              : duelResult(m.you.points) === 'tied' ? 'text-accent-400' : 'text-white/40'}>
+              : duelResult(m.you.points) === 'tied' ? 'text-gold-text' : 'text-white/40'}>
               {duelResult(m.you.points) === 'won' ? `You won this duel — ${DUEL_WIN} points`
                 : duelResult(m.you.points) === 'tied' ? `A tie — ${DUEL_TIE} each`
                 : 'They took this one'}

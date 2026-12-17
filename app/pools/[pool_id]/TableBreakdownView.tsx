@@ -59,7 +59,7 @@ export function deltaHeatColor(delta: number, zeroAt: number): string {
 
 export function Delta({ delta, zeroAt }: { delta: number | null; zeroAt: number }) {
   if (delta === null) return <span className="text-neutral-300">—</span>
-  if (delta === 0) return <span className="text-success-600 font-semibold">exact</span>
+  if (delta === 0) return <span className="text-green-text font-semibold">exact</span>
   // The arrow still says WHICH way — that is real information, and a member
   // wants it. It just no longer decides the colour.
   return (

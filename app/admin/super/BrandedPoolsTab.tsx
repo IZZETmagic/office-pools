@@ -1134,7 +1134,7 @@ export function BrandedPoolsTab({ pools, setPools, onNavigateToPool }: BrandedPo
             className="p-1.5 rounded-lg sp-hover-snow transition-colors"
             title="Remove branding"
           >
-            <Icon name="trash" size={16} className="text-danger-600" />
+            <Icon name="trash" size={16} className="text-red-text" />
           </button>
         </div>
       ),

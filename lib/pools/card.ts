@@ -312,11 +312,11 @@ export function deadlineChip(deadline: string | null, now: number = Date.now()):
   const left = at - now
 
   if (left <= 0) {
-    return { show: true, className: 'text-danger-600', fallback: 'Closed', format: () => 'Closed' }
+    return { show: true, className: 'text-red-text', fallback: 'Closed', format: () => 'Closed' }
   }
 
   const className =
-    left < DAY ? 'text-danger-600' : left < 7 * DAY ? 'text-warning-600' : 'text-muted'
+    left < DAY ? 'text-red-text' : left < 7 * DAY ? 'text-amber-text' : 'text-muted'
 
   if (left < HOUR) {
     const mins = Math.max(1, Math.round(left / MINUTE))

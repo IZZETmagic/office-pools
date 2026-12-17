@@ -882,7 +882,7 @@ function TimelineRow({ event, match }: { event: TimelineEvent; match: ResultsMat
         style={{
           fontFamily: fontFamilies.semibold,
           fontSize: 13,
-          color: isSub ? theme.colors.red : muted ? theme.colors.slate : theme.colors.ink,
+          color: isSub ? theme.colors.redText : muted ? theme.colors.slate : theme.colors.ink,
           textDecorationLine: event.kind === 'var_goal_cancelled' ? 'line-through' : 'none',
           textAlign: isHome ? 'right' : 'left',
         }}
@@ -895,7 +895,7 @@ function TimelineRow({ event, match }: { event: TimelineEvent; match: ResultsMat
           style={{
             fontFamily: isSub ? fontFamilies.semibold : fontFamilies.medium,
             fontSize: isSub ? 13 : 11,
-            color: isSub ? theme.colors.green : theme.colors.slate,
+            color: isSub ? theme.colors.greenText : theme.colors.slate,
             textAlign: isHome ? 'right' : 'left',
           }}
         >
@@ -1055,7 +1055,7 @@ function GroupStandingsCard({
         {standings.map((s, i) => {
           const position = i + 1;
           const positionColor =
-            position <= 2 ? theme.colors.green : position === 3 ? theme.colors.amber : theme.colors.slate;
+            position <= 2 ? theme.colors.greenText : position === 3 ? theme.colors.amberText : theme.colors.slate;
           const rowBg =
             position <= 2
               ? withOpacity(theme.colors.green, 0.04)
@@ -1138,9 +1138,9 @@ function GroupStandingsCard({
                     fontSize: 12,
                     color:
                       s.goalDifference > 0
-                        ? theme.colors.green
+                        ? theme.colors.greenText
                         : s.goalDifference < 0
-                          ? theme.colors.red
+                          ? theme.colors.redText
                           : theme.colors.slate,
                   }}
                 >
@@ -1262,7 +1262,7 @@ function ResultDistributionCard({
         <ResultLabel
           team={match.awayTeam?.countryName ?? stats.away_team ?? 'Away'}
           pct={stats.away_win_pct}
-          color={theme.colors.red}
+          color={theme.colors.redText}
           align="flex-end"
         />
       </View>
@@ -1638,7 +1638,7 @@ function AccuracyCard({ stats }: { stats: MatchStatsResponse }) {
         <AccuracyStat
           label="Exact Score"
           pct={stats.exact_correct_pct}
-          color={theme.colors.accent}
+          color={theme.colors.goldText}
         />
       ) : null}
       {stats.result_correct_pct !== null ? (
@@ -1815,7 +1815,7 @@ function PredictionRow({ match, info }: { match: ResultsMatch; info: MatchPredic
                 style={{
                   fontFamily: MONO_BOLD,
                   fontSize: 12,
-                  color: pts > 0 ? theme.colors.green : theme.colors.slate,
+                  color: pts > 0 ? theme.colors.greenText : theme.colors.slate,
                 }}
               >
                 +{pts.toLocaleString()} pts
@@ -1941,7 +1941,7 @@ function BracketPickerRow({ match, info }: { match: ResultsMatch; info: MatchPre
         bp.isCorrectWinner !== null ? (
           <Badge
             label={bp.isCorrectWinner ? 'Correct' : 'Miss'}
-            color={bp.isCorrectWinner ? theme.colors.green : theme.colors.red}
+            color={bp.isCorrectWinner ? theme.colors.greenText : theme.colors.redText}
           />
         ) : null}
       </View>
@@ -2119,7 +2119,7 @@ function resolveResultType(
   // Server-provided breakdown wins for knockout (handles team mismatch).
   if (info.breakdownResultType && isKnockout) {
     if (info.teamsMatch === false) {
-      return { label: 'Wrong Teams', color: theme.colors.amber };
+      return { label: 'Wrong Teams', color: theme.colors.amberText };
     }
     return breakdownResultLabel(info.breakdownResultType, theme);
   }
@@ -2128,10 +2128,10 @@ function resolveResultType(
   const homeActual = match.homeScoreFt;
   const awayActual = match.awayScoreFt;
   if (!pred || homeActual === null || awayActual === null) {
-    return { label: 'Pending', color: theme.colors.amber };
+    return { label: 'Pending', color: theme.colors.amberText };
   }
   if (pred.predictedHomeScore === homeActual && pred.predictedAwayScore === awayActual) {
-    return { label: 'Exact', color: theme.colors.accent };
+    return { label: 'Exact', color: theme.colors.goldText };
   }
   const actualOutcome =
     homeActual === awayActual ? 0 : homeActual > awayActual ? 1 : -1;
@@ -2144,10 +2144,10 @@ function resolveResultType(
   if (actualOutcome === predOutcome) {
     const actualGD = homeActual - awayActual;
     const predGD = pred.predictedHomeScore - pred.predictedAwayScore;
-    if (actualGD === predGD) return { label: 'Winner+GD', color: theme.colors.green };
+    if (actualGD === predGD) return { label: 'Winner+GD', color: theme.colors.greenText };
     return { label: 'Winner', color: theme.colors.primaryText };
   }
-  return { label: 'Miss', color: theme.colors.red };
+  return { label: 'Miss', color: theme.colors.redText };
 }
 
 function breakdownResultLabel(
@@ -2156,15 +2156,15 @@ function breakdownResultLabel(
 ): { label: string; color: string } {
   switch (type) {
     case 'exact':
-      return { label: 'Exact', color: theme.colors.accent };
+      return { label: 'Exact', color: theme.colors.goldText };
     case 'winner_gd':
-      return { label: 'Winner+GD', color: theme.colors.green };
+      return { label: 'Winner+GD', color: theme.colors.greenText };
     case 'winner':
       return { label: 'Winner', color: theme.colors.primaryText };
     case 'miss':
-      return { label: 'Miss', color: theme.colors.red };
+      return { label: 'Miss', color: theme.colors.redText };
     case 'wrong_teams':
-      return { label: 'Wrong Teams', color: theme.colors.amber };
+      return { label: 'Wrong Teams', color: theme.colors.amberText };
     default:
       return {
         label: type.charAt(0).toUpperCase() + type.slice(1),

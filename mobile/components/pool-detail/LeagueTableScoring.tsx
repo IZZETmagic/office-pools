@@ -47,7 +47,7 @@ export function LeagueTableScoring({ poolId, entryId }: Props) {
   if (query.isError) {
     return (
       <View style={{ paddingVertical: theme.spacing.hero, paddingHorizontal: theme.spacing.xl }}>
-        <Text variant="body" color="red" align="center">
+        <Text variant="body" color="redText" align="center">
           {query.error instanceof Error ? query.error.message : 'Scoring rules unavailable.'}
         </Text>
       </View>

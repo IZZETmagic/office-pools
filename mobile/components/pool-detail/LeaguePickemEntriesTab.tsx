@@ -314,8 +314,8 @@ function EntryCard({
 function StateChip({ state }: { state: OwnWeekState }) {
   const theme = useTheme();
   const spec: Record<OwnWeekState, { label: string; tone: string; icon: string }> = {
-    open: { label: 'Open for predictions', tone: theme.colors.green, icon: 'lock.open' },
-    in_progress: { label: 'In progress', tone: theme.colors.amber, icon: 'sportscourt' },
+    open: { label: 'Open for predictions', tone: theme.colors.greenText, icon: 'lock.open' },
+    in_progress: { label: 'In progress', tone: theme.colors.amberText, icon: 'sportscourt' },
     closed: { label: 'Matchweek closed', tone: theme.colors.slate, icon: 'lock' },
     not_open: { label: 'Not open yet', tone: theme.colors.slate, icon: 'clock' },
   };

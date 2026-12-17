@@ -478,7 +478,7 @@ export default function SurvivorTab({
       )}
 
       {message && (
-        <p className={`text-sm ${message.kind === 'ok' ? 'text-success-700' : 'text-danger-600'}`} role="status">
+        <p className={`text-sm ${message.kind === 'ok' ? 'text-green-text' : 'text-red-text'}`} role="status">
           {message.text}
         </p>
       )}
@@ -520,8 +520,8 @@ export default function SurvivorTab({
                     </span>
                   </span>
                   <span className={`text-xs shrink-0 font-semibold ${
-                    p.result === 'survived' ? 'text-success-700'
-                      : p.result === 'eliminated' ? 'text-danger-600'
+                    p.result === 'survived' ? 'text-green-text'
+                      : p.result === 'eliminated' ? 'text-red-text'
                         : 'text-neutral-400'
                   }`}>
                     {p.result === 'survived' ? 'Survived' : p.result === 'eliminated' ? 'Out' : 'Not settled'}
@@ -730,7 +730,7 @@ function PicksWall({
                     round ever happened. */}
                 {(roundsWon.get(m.entry_id) ?? m.roundsWon) > 0 && (
                   <span
-                    className="shrink-0 flex items-center gap-0.5 text-accent-600"
+                    className="shrink-0 flex items-center gap-0.5 text-gold-text"
                     title={`${roundsWon.get(m.entry_id) ?? m.roundsWon} round(s) won`}
                   >
                     <Icon name="trophy.fill" size={10} />

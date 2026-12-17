@@ -353,10 +353,10 @@ export default function LeagueTableTab({ rows, fetchedAt, nextByClub }: Props) {
 
 function Movement({ direction }: { direction: 'up' | 'down' | 'same' | null }) {
   if (direction === 'up') {
-    return <span className="text-success-600 text-[9px] leading-none" aria-label="up">▲</span>
+    return <span className="text-green-text text-[9px] leading-none" aria-label="up">▲</span>
   }
   if (direction === 'down') {
-    return <span className="text-danger-600 text-[9px] leading-none" aria-label="down">▼</span>
+    return <span className="text-red-text text-[9px] leading-none" aria-label="down">▼</span>
   }
   // `same` and unknown both render an empty slot of the SAME WIDTH, so the
   // position column does not jitter between clubs.
@@ -374,7 +374,7 @@ function Form({ form }: { form: string | null }) {
           key={i}
           aria-hidden="true"
           className={`w-4 h-4 rounded-[3px] text-[9px] font-bold flex items-center justify-center ${
-            c === 'W' ? 'bg-success-100 text-success-700'
+            c === 'W' ? 'bg-success-100 text-green-text'
               : c === 'L' ? 'bg-danger-100 text-danger-700'
               : 'bg-neutral-100 text-neutral-600'
           }`}

@@ -2588,7 +2588,7 @@ const BanterBubble = memo(function BanterBubble({
               mention: true,
               linkStyle: {
                 left: {
-                  color: theme.colors.accent,
+                  color: theme.colors.goldText,
                   fontFamily: fontFamilies.bold,
                   textDecorationLine: 'none',
                 },

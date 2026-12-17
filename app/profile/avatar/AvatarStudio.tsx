@@ -184,7 +184,7 @@ export default function AvatarStudio({
   if (assetsError || accessError) {
     return (
       <div className="max-w-5xl mx-auto p-6">
-        <p className="text-sm text-danger-600">{assetsError ?? accessError}</p>
+        <p className="text-sm text-red-text">{assetsError ?? accessError}</p>
       </div>
     )
   }
@@ -206,7 +206,7 @@ export default function AvatarStudio({
       </div>
 
       {saveError && (
-        <p className="text-[13px] text-danger-600 mb-4">{saveError}</p>
+        <p className="text-[13px] text-red-text mb-4">{saveError}</p>
       )}
 
       {!assets || !access ? (

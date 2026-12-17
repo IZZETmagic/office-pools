@@ -84,7 +84,7 @@ export function CrewNeedsCard({
               backgroundColor: urgent ? theme.colors.redLight : theme.colors.amberLight,
             }}
           >
-            <RNText style={{ fontFamily: fontFamilies.bold, fontSize: 11, color: urgent ? theme.colors.red : theme.colors.amber }}>
+            <RNText style={{ fontFamily: fontFamilies.bold, fontSize: 11, color: urgent ? theme.colors.redText : theme.colors.amberText }}>
               {deadlineLabel(item.deadline_at)}
             </RNText>
           </View>

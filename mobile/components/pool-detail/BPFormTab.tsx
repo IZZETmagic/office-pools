@@ -206,9 +206,9 @@ function BPHeroCard({ xp }: { xp: BPXPData }) {
         <XPStatColumn
           label="Knockout"
           value={xp.total_knockout_base_xp + xp.total_knockout_bonus_xp}
-          color={theme.colors.green}
+          color={theme.colors.greenText}
         />
-        <XPStatColumn label="Badges" value={xp.total_badge_xp} color={theme.colors.accent} />
+        <XPStatColumn label="Badges" value={xp.total_badge_xp} color={theme.colors.goldText} />
       </View>
     </View>
   );
@@ -386,13 +386,13 @@ function useRarityColor(rarity: string): string {
     case 'Common':
       return theme.colors.slate;
     case 'Uncommon':
-      return theme.colors.green;
+      return theme.colors.greenText;
     case 'Rare':
       return theme.colors.primary;
     case 'Very Rare':
       return '#1281E2';
     case 'Legendary':
-      return theme.colors.accent;
+      return theme.colors.goldText;
     default:
       return theme.colors.slate;
   }
@@ -839,7 +839,7 @@ function PerformanceCallout({
   contrarianCount: number;
 }) {
   const theme = useTheme();
-  const color = isOutperforming ? theme.colors.green : theme.colors.slate;
+  const color = isOutperforming ? theme.colors.greenText : theme.colors.slate;
   const bg = isOutperforming
     ? withOpacity(theme.colors.green, 0.1)
     : withOpacity(theme.colors.ink, 0.04);
@@ -1127,7 +1127,7 @@ function BonusEventsSection({ events }: { events: BPBonusEvent[] }) {
                 style={{
                   fontFamily: fontFamilies.bold,
                   fontSize: 12,
-                  color: theme.colors.accent,
+                  color: theme.colors.goldText,
                   fontVariant: ['tabular-nums'],
                 }}
               >

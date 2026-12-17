@@ -32,7 +32,7 @@ import { Icon } from './Icon'
  * quiet to carry that job.
  *
  * The two variants this file used to ship both failed AA in light mode —
- * `success` was text-success-700 at 2.96:1 and `error` was 4.42:1. Do not
+ * `success` was text-green-text at 2.96:1 and `error` was 4.42:1. Do not
  * "brighten" these back toward the 600 step: 600 is the brand colour, it lands
  * at 2.0–3.7:1 on its own tint, and that is exactly why these banners were
  * reported as hard to read.

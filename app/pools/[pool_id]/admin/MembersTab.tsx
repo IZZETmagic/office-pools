@@ -823,7 +823,7 @@ export function MembersTab({
       {modal.type === 'remove' && (
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50">
           <div className="bg-surface rounded-t-sheet sm:rounded-card shadow-card-elevated sm:max-w-md w-full sm:mx-4 p-4 sm:p-6 dark:shadow-none dark:border dark:border-border-default">
-            <h3 className="text-lg font-bold text-danger-600 mb-3">
+            <h3 className="text-lg font-bold text-red-text mb-3">
               Remove Member
             </h3>
             <p className="text-sm text-muted mb-2">
@@ -1204,7 +1204,7 @@ function ViewPredictionsModal({
               {!isProgressive && champion && (
                 <div className="mt-2 text-center p-4 rounded-card bg-gradient-to-br from-primary-600/12 via-accent-400/12 to-accent-400/12 border border-accent-400/25">
                   <div className="text-3xl mb-1">&#127942;</div>
-                  <p className="text-xs font-semibold text-accent-500 uppercase tracking-wide mb-0.5">
+                  <p className="text-xs font-semibold text-gold-text uppercase tracking-wide mb-0.5">
                     Predicted Champion
                   </p>
                   <h4 className="text-xl font-bold text-ink">
@@ -1395,7 +1395,7 @@ function ViewBracketPickerPredictionsModal({
               {bracket?.champion && (
                 <div className="mb-5 text-center p-4 rounded-card bg-gradient-to-br from-warning-500/12 to-warning-500/20 border-2 border-warning-500/30">
                   <div className="text-3xl mb-1">&#127942;</div>
-                  <p className="text-xs font-semibold text-warning-600 uppercase tracking-wide mb-1">Predicted Champion</p>
+                  <p className="text-xs font-semibold text-amber-text uppercase tracking-wide mb-1">Predicted Champion</p>
                   <div className="flex items-center justify-center gap-2">
                     {bracket.champion.flag_url && (
                       <img src={bracket.champion.flag_url} alt="" className="w-8 h-6 rounded-[2px] object-cover" />
@@ -1439,7 +1439,7 @@ function ViewBracketPickerPredictionsModal({
                             return (
                               <div key={rank.team_id} className="flex items-center gap-1.5">
                                 <span className={`text-[10px] font-bold w-4 text-center ${
-                                  i === 0 ? 'text-success-600' : i === 1 ? 'text-primary-text' : 'text-muted'
+                                  i === 0 ? 'text-green-text' : i === 1 ? 'text-primary-text' : 'text-muted'
                                 }`}>{i + 1}</span>
                                 {team?.flag_url && (
                                   <img src={team.flag_url} alt="" className="w-5 h-3.5 rounded-[2px] object-cover" />
@@ -1467,7 +1467,7 @@ function ViewBracketPickerPredictionsModal({
                         const qualifies = i < 8
                         return (
                           <div key={ranking.team_id} className={`flex items-center gap-2 py-0.5 ${!qualifies ? 'opacity-40' : ''}`}>
-                            <span className={`text-[10px] font-bold w-5 text-center ${qualifies ? 'text-success-600' : 'text-muted'}`}>
+                            <span className={`text-[10px] font-bold w-5 text-center ${qualifies ? 'text-green-text' : 'text-muted'}`}>
                               {i + 1}
                             </span>
                             {team?.flag_url && (
@@ -1529,7 +1529,7 @@ function ViewBracketPickerPredictionsModal({
                                   {winnerTeam.flag_url && (
                                     <img src={winnerTeam.flag_url} alt="" className="w-5 h-3.5 rounded-[2px] object-cover" />
                                   )}
-                                  <span className="text-xs font-semibold text-success-700">{winnerTeam.country_name}</span>
+                                  <span className="text-xs font-semibold text-green-text">{winnerTeam.country_name}</span>
                                   {pick?.predicted_penalty && (
                                     <span className="text-[9px] text-primary-text font-medium">(PSO)</span>
                                   )}
@@ -1867,7 +1867,7 @@ function DeleteEntryModal({
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50">
       <div className="bg-surface rounded-t-sheet sm:rounded-card shadow-card-elevated sm:max-w-md w-full sm:mx-4 p-4 sm:p-6 dark:shadow-none dark:border dark:border-border-default">
-        <h3 className="text-lg font-bold text-danger-600 mb-1">Delete Entry</h3>
+        <h3 className="text-lg font-bold text-red-text mb-1">Delete Entry</h3>
         <p className="text-sm text-muted mb-3">
           Pick an entry to delete from{' '}
           <span className="font-bold">{member.users.username}</span>.
