@@ -17,7 +17,7 @@ import { useUnreadBanter } from '@/hooks/useUnreadBanter'
 import type { PredictionMode } from '@/lib/predictionMode'
 import type { ShowdownCardFacts, LmsCardFacts, TableCardFacts } from '@/lib/league/poolCards'
 import { shortClubName } from '@/lib/league/clubName'
-import { AppPoolCard } from '@/components/pools/AppPoolCard'
+import { DesktopHomeCard } from '@/components/pools/DesktopHomeCard'
 import { HomePoolCard } from '@/components/pools/HomePoolCard'
 import type { WebPoolCard } from '@/lib/pools/webCard'
 import { byAttention } from '@/lib/pools/card'
@@ -632,17 +632,14 @@ export function DashboardClient({
                 ))}
               </div>
 
-              {/* ⚠ FROM TABLET UP, THE APP'S POOLS-TAB CARD (design review Decision 22, Ryan
-                  2026-12-14: Home "should just look like what the pool card looks like on the Pools
-                  page"). This is the Pools page's own layout, so the card is the same width on both
-                  pages. Phones get the Home row above instead (2026-12-16). */}
-              <div className={
-                pools.length <= 3
-                  ? 'hidden md:block max-w-[540px] space-y-2.5'
-                  : 'hidden md:grid md:grid-cols-2 md:gap-4'
-              }>
+              {/* ⚠ FROM TABLET UP, THE APP'S HOME CARD IN A GRID (Ryan, 2026-12-17: option B, "just a
+                  little wider to fit three pools to a row" — Decision 22 amended again; plan
+                  drafts/2026-12-17_desktop_home_card_plan.md). Two across on a tablet, three from
+                  1024px. The columns are fixed fractions, so one or two pools keep a card's width
+                  rather than stretching. The Pools page keeps the Pools-tab card. */}
+              <div className="hidden md:grid md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {[...pools].sort(byAttention(unreadCounts)).map((pool, i) => (
-                  <AppPoolCard
+                  <DesktopHomeCard
                     key={pool.pool_id}
                     card={pool.appCard}
                     index={i}

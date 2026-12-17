@@ -3,6 +3,8 @@
 // =============================================================
 // Design review Decision 22 (Ryan, 2026-12-14: "Match exactly"): one card on the website, on Home
 // and the Pools page, and it is the app's Pools-tab card (mobile/components/pools/PoolListItem.tsx).
+// Amended since: Home draws the app's Home card (`home` below) — HomePoolCard on phones,
+// DesktopHomeCard from tablet up — and the Pools page keeps the Pools-tab card.
 //
 // Built on the SERVER from the app card itself (`toAppPoolCard`, the shape /api/me/pool-cards
 // sends the phone), through the shared rules (appCardBlocks, picksStatus). Every string the card

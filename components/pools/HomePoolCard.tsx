@@ -5,7 +5,8 @@
 // =============================================================
 // Ryan, 2026-12-16: "The pool cards on the mobile web view should be the same
 // cards used on the mobile app and scroll horizontally." An amendment to
-// Decision 22 for phone widths only: desktop and the Pools page keep the
+// Decision 22 for phone widths. From tablet up, Home draws DesktopHomeCard
+// (2026-12-17), built from this card's pieces; the Pools page keeps the
 // Pools-tab card (`AppPoolCard`).
 //
 // ⚠ A COPY OF mobile/components/home/PoolCard.tsx, MEASURE FOR MEASURE —
@@ -14,6 +15,9 @@
 // picks ring and the points. What it SHOWS is decided once in
 // lib/pools/homeCard.ts, whose test also reads the app card's source, so the
 // two cannot drift apart quietly.
+//
+// Its pieces are exported for DesktopHomeCard (Ryan, 2026-12-17: the same card, three across on
+// desktop), so the two Home cards draw the rank, the faces and the ring from one place.
 // =============================================================
 
 import Link from 'next/link'
@@ -21,7 +25,7 @@ import { CompetitionRail } from '@/components/competitions/CompetitionRail'
 import { PersonFace } from '@/components/avatar/PersonFace'
 import { ProgressRing } from '@/components/ui/ProgressRing'
 import { getCompetitionColor } from '@/lib/design/competitionColor'
-import type { HomeCardFace } from '@/lib/pools/homeCard'
+import type { HomeCardFace, HomeCardView } from '@/lib/pools/homeCard'
 import type { WebPoolCard } from '@/lib/pools/webCard'
 
 export function HomePoolCard({
@@ -33,7 +37,6 @@ export function HomePoolCard({
   unreadCount?: number
 }) {
   const accent = card.brand ? card.brand.color : getCompetitionColor(card.externalLeagueId)
-  const home = card.home
 
   return (
     <Link
@@ -47,51 +50,74 @@ export function HomePoolCard({
       {!card.brand && <CompetitionRail externalLeagueId={card.externalLeagueId} size="compact" />}
 
       <div className="flex flex-1 min-w-0 flex-col">
-        {card.brand && (
-          <div className="flex items-center gap-1 px-2.5 py-2" style={{ backgroundColor: card.brand.color }}>
-            {card.brand.logoUrl ? (
-              <img src={card.brand.logoUrl} alt="" className="w-4 h-4 rounded-[3px] object-cover" />
-            ) : card.brand.emoji ? (
-              <span className="text-xs leading-none" aria-hidden="true">{card.brand.emoji}</span>
-            ) : null}
-            <span className="text-[11px] font-bold text-white tracking-[0.3px] truncate">{card.brand.name}</span>
-          </div>
-        )}
+        {card.brand && <HomeCardBrandBanner brand={card.brand} />}
 
         <div className="flex flex-1 min-h-0 flex-col gap-2 p-3">
-          <div className="flex items-start gap-1.5">
-            <h4 className="flex-1 min-w-0 line-clamp-2 text-base leading-5 font-bold text-ink">{card.poolName}</h4>
-            {unreadCount > 0 && (
-              <span className="mt-0.5 min-w-[20px] h-[18px] px-[5px] rounded-[9px] bg-danger-fill text-on-danger text-[10px] font-bold flex items-center justify-center shrink-0">
-                {unreadCount > 99 ? '99+' : unreadCount}
-              </span>
-            )}
-          </div>
-
-          <div className="flex items-baseline gap-1">
-            <span className={`font-mono font-bold text-[32px] leading-9 ${home.rankMuted ? 'text-muted' : 'text-ink'}`}>
-              {home.rank}
-            </span>
-            {home.of && <span className="text-sm font-medium text-muted">{home.of}</span>}
-          </div>
-
+          <HomeCardTitle name={card.poolName} unreadCount={unreadCount} />
+          <HomeCardRank home={card.home} />
           <div className="flex-1" />
-
-          <div className="flex items-center justify-between">
-            <Faces faces={home.faces} more={home.more} />
-            <div className="flex items-center gap-1.5">
-              <ProgressRing
-                completed={card.ring.completed}
-                total={card.ring.total}
-                singleDecision={card.ring.singleDecision}
-                accent={accent}
-              />
-              <span className="text-[11px] leading-[14px] font-bold text-muted">{home.points}</span>
-            </div>
-          </div>
+          <HomeCardFooter card={card} accent={accent} />
         </div>
       </div>
     </Link>
+  )
+}
+
+/** A branded pool's banner, in place of the competition rail. */
+export function HomeCardBrandBanner({ brand }: { brand: NonNullable<WebPoolCard['brand']> }) {
+  return (
+    <div className="flex items-center gap-1 px-2.5 py-2" style={{ backgroundColor: brand.color }}>
+      {brand.logoUrl ? (
+        <img src={brand.logoUrl} alt="" className="w-4 h-4 rounded-[3px] object-cover" />
+      ) : brand.emoji ? (
+        <span className="text-xs leading-none" aria-hidden="true">{brand.emoji}</span>
+      ) : null}
+      <span className="text-[11px] font-bold text-white tracking-[0.3px] truncate">{brand.name}</span>
+    </div>
+  )
+}
+
+/** The pool's name on up to two lines, with the unread Banter count beside it. */
+export function HomeCardTitle({ name, unreadCount }: { name: string; unreadCount: number }) {
+  return (
+    <div className="flex items-start gap-1.5">
+      <h4 className="flex-1 min-w-0 line-clamp-2 text-base leading-5 font-bold text-ink">{name}</h4>
+      {unreadCount > 0 && (
+        <span className="mt-0.5 min-w-[20px] h-[18px] px-[5px] rounded-[9px] bg-danger-fill text-on-danger text-[10px] font-bold flex items-center justify-center shrink-0">
+          {unreadCount > 99 ? '99+' : unreadCount}
+        </span>
+      )}
+    </div>
+  )
+}
+
+/** The rank, large, with "of N" beside it. */
+export function HomeCardRank({ home }: { home: HomeCardView }) {
+  return (
+    <div className="flex items-baseline gap-1">
+      <span className={`font-mono font-bold text-[32px] leading-9 ${home.rankMuted ? 'text-muted' : 'text-ink'}`}>
+        {home.rank}
+      </span>
+      {home.of && <span className="text-sm font-medium text-muted">{home.of}</span>}
+    </div>
+  )
+}
+
+/** The faces and "+N", against the picks ring and the points. */
+export function HomeCardFooter({ card, accent }: { card: WebPoolCard; accent: string }) {
+  return (
+    <div className="flex items-center justify-between">
+      <Faces faces={card.home.faces} more={card.home.more} />
+      <div className="flex items-center gap-1.5">
+        <ProgressRing
+          completed={card.ring.completed}
+          total={card.ring.total}
+          singleDecision={card.ring.singleDecision}
+          accent={accent}
+        />
+        <span className="text-[11px] leading-[14px] font-bold text-muted">{card.home.points}</span>
+      </div>
+    </div>
   )
 }
 

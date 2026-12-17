@@ -1,8 +1,10 @@
 // =============================================================
 // THE POOL CARD — the app's Pools-tab card, on the website
 // =============================================================
-// Design review Decision 22 (Ryan, 2026-12-14): one card on the website, on Home and the Pools
-// page, and it matches the app's Pools-tab card exactly (mobile/components/pools/PoolListItem.tsx).
+// Design review Decision 22 (Ryan, 2026-12-14): the website's card matches the app's Pools-tab card
+// exactly (mobile/components/pools/PoolListItem.tsx). It is the Pools page's card. Home has its own
+// since 2026-12-16/17 (Decision 22 amended): HomePoolCard on phones, DesktopHomeCard from tablet up.
+// The chips row and status line live in ./cardParts.tsx, shared with DesktopHomeCard.
 // Ryan confirmed what the old website card lost: the lock time, the action button, the labels
 // above the numbers, the Showdown "You vs opponent" band, the face stack (now the member count) and
 // the admin invite nudge.
@@ -13,13 +15,12 @@
 // =============================================================
 
 import Link from 'next/link'
-import { Fragment, type CSSProperties } from 'react'
-import { Icon } from '@/components/ui/Icon'
+import { Fragment } from 'react'
 import { ProgressRing } from '@/components/ui/ProgressRing'
 import { CompetitionRail } from '@/components/competitions/CompetitionRail'
 import { getCompetitionColor } from '@/lib/design/competitionColor'
-import { getModeChip, getModeName } from '@/lib/design/poolMode'
 import type { WebCardCell, WebPoolCard } from '@/lib/pools/webCard'
+import { CardChips, CardStatusLine } from './cardParts'
 
 /** The app's result-dot colours (PoolListItem's FORM_COLOR), so a dot means the same on both. */
 const FORM_COLOR: Record<string, string> = {
@@ -87,21 +88,7 @@ export function AppPoolCard({
                 </span>
               )}
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              {card.isAdmin && <Chip tone="primary">ADMIN</Chip>}
-              {card.finishedLabel && <Chip tone="success">{card.finishedLabel.toUpperCase()}</Chip>}
-              <span
-                className="mode-pill rounded-pill px-2 py-0.5 text-[10px] font-bold tracking-[0.5px]"
-                style={getModeChip(card.predictionMode, card.leagueMode) as CSSProperties}
-              >
-                {getModeName(card.predictionMode, card.leagueMode)}
-              </span>
-              <span className="inline-flex items-center gap-1 text-[10px] font-medium text-muted">
-                <Icon name="person.2.fill" size={11} />
-                {card.memberCount}
-                <span className="sr-only"> members</span>
-              </span>
-            </div>
+            <CardChips card={card} />
           </div>
 
           {/* The stat strip — what it holds is the game's (lib/pools/appCardBlocks.ts) */}
@@ -116,7 +103,7 @@ export function AppPoolCard({
 
           {/* The status line */}
           <div className="mt-auto flex items-center gap-1">
-            <Status card={card} />
+            <CardStatusLine card={card} />
           </div>
         </div>
       </div>
@@ -172,56 +159,4 @@ function Cell({ cell, card, accent }: { cell: WebCardCell; card: WebPoolCard; ac
 
 function Caption({ children }: { children: React.ReactNode }) {
   return <span className="text-[10px] leading-[13px] font-medium text-muted truncate max-w-full">{children}</span>
-}
-
-/** The app's caption style: 11px, bold, uppercase, spaced. */
-const STATUS_TEXT = 'text-[11px] leading-[14px] font-bold uppercase tracking-[1.5px]'
-
-function Status({ card }: { card: WebPoolCard }) {
-  const s = card.status
-  if (card.finishedLabel) {
-    return (
-      <>
-        <span className="text-muted inline-flex"><Icon name="trophy.fill" size={14} /></span>
-        <span className={`${STATUS_TEXT} text-muted`}>{card.finishedLabel} &middot; final standings</span>
-      </>
-    )
-  }
-  if (s.kind === 'needed') {
-    return (
-      <>
-        <span aria-hidden="true" className="w-2 h-2 rounded-pill bg-warning-500" />
-        {/* ⚠ A READABLE AMBER (Decision 22's note): #F59E0B text on white is 2.15:1. warning-700 is
-            #B45309 in light (5.0:1); in dark it stays the app's #FBBF24 (warning-500 there). The app
-            makes the same change in the same release, so the two still match. */}
-        <span className={`${STATUS_TEXT} text-warning-700 dark:text-warning-500`}>Predictions needed</span>
-      </>
-    )
-  }
-  if (s.kind === 'open') {
-    return (
-      <>
-        <span aria-hidden="true" className="w-2 h-2 rounded-pill bg-muted" />
-        <span className={`${STATUS_TEXT} text-muted`}>Picks open</span>
-      </>
-    )
-  }
-  return (
-    <>
-      <span className="text-green-text inline-flex"><Icon name="checkmark.circle.fill" size={14} solid /></span>
-      <span className={`${STATUS_TEXT} text-muted`}>Submitted</span>
-    </>
-  )
-}
-
-function Chip({ tone, children }: { tone: 'primary' | 'success'; children: React.ReactNode }) {
-  return (
-    <span
-      className={`rounded-pill px-2 py-0.5 text-[10px] font-bold tracking-[0.5px] ${
-        tone === 'primary' ? 'bg-primary-600/12 text-primary-text' : 'bg-success-500/14 text-green-text'
-      }`}
-    >
-      {children}
-    </span>
-  )
 }
