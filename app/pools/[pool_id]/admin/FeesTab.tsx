@@ -194,9 +194,9 @@ export function FeesTab({ pool, members, setMembers, currentUserId }: FeesTabPro
             {formatFee(amountCollected, currency)} / {formatFee(amountExpected, currency)} collected
           </p>
 
-          <div className="h-2 rounded-full bg-neutral-200">
+          <div className="h-2 rounded-pill bg-neutral-200">
             <div
-              className="h-2 rounded-full bg-success-500 transition-all"
+              className="h-2 rounded-pill bg-success-500 transition-all"
               style={{ width: `${collectionRate}%` }}
             />
           </div>
@@ -209,7 +209,7 @@ export function FeesTab({ pool, members, setMembers, currentUserId }: FeesTabPro
           <button
             key={opt.key}
             onClick={() => setFilter(opt.key)}
-            className={`px-4 py-1.5 rounded-full text-sm font-medium transition ${
+            className={`px-4 py-1.5 rounded-pill text-sm font-medium transition ${
               filter === opt.key
                 ? 'bg-primary-fill text-on-primary'
                 : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200'

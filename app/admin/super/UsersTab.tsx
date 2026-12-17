@@ -454,7 +454,7 @@ function ActionModals({
           }
         }}
       >
-        <div className="bg-danger-50 border border-danger-200 rounded-xl p-4 mb-4">
+        <div className="bg-danger-50 border border-danger-200 rounded-chip p-4 mb-4">
           <p className="text-sm text-danger-700 font-medium mb-2">
             This action is permanent and cannot be undone!
           </p>
@@ -477,7 +477,7 @@ function ActionModals({
             value={deleteConfirm}
             onChange={(e) => setDeleteConfirm(e.target.value)}
             placeholder={username}
-            className="w-full px-3 py-2 border border-danger-300 rounded-xl text-sm text-neutral-900 focus:ring-2 focus:ring-danger-500 focus:border-transparent"
+            className="w-full px-3 py-2 border border-danger-300 rounded-chip text-sm text-neutral-900 focus:ring-2 focus:ring-danger-500 focus:border-transparent"
           />
         </div>
       </ModalShell>
@@ -710,7 +710,7 @@ function ActionModals({
           window.location.href = '/dashboard'
         }}
       >
-        <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-2">
+        <div className="bg-amber-50 border border-amber-200 rounded-chip p-4 mb-2">
           <p className="text-sm text-amber-800 font-medium mb-2">
             Warning: This will sign you out of your admin account!
           </p>
@@ -1739,13 +1739,13 @@ export function UsersTab({ users, setUsers, currentUserId, navigateToUserId, cle
         <div className="fixed inset-0 bg-black/50" />
         <div className="relative bg-surface rounded-t-2xl sm:rounded-2xl shadow-xl sm:max-w-lg w-full p-6">
           <div className="flex items-center gap-2 mb-4">
-            <span className="w-3 h-3 bg-danger-600 rounded-full animate-pulse" />
+            <span className="w-3 h-3 bg-danger-600 rounded-pill animate-pulse" />
             <h3 className="text-xl font-bold text-danger-700">
               Promote to Super Admin
             </h3>
           </div>
 
-          <div className="bg-danger-50 border border-danger-200 rounded-xl p-4 mb-4">
+          <div className="bg-danger-50 border border-danger-200 rounded-chip p-4 mb-4">
             <p className="text-sm text-danger-700 font-medium mb-2">
               WARNING: This grants full system access!
             </p>
@@ -1771,7 +1771,7 @@ export function UsersTab({ users, setUsers, currentUserId, navigateToUserId, cle
               value={promoteConfirm}
               onChange={(e) => setPromoteConfirm(e.target.value)}
               placeholder="PROMOTE"
-              className="w-full px-3 py-2 border border-danger-300 rounded-xl text-sm text-neutral-900 focus:ring-2 focus:ring-danger-500 focus:border-transparent"
+              className="w-full px-3 py-2 border border-danger-300 rounded-chip text-sm text-neutral-900 focus:ring-2 focus:ring-danger-500 focus:border-transparent"
             />
           </div>
 

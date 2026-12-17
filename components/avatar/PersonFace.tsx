@@ -32,7 +32,7 @@ export function PersonFace({
   const dim = typeof size === 'number' ? `${size}px` : size
   return (
     <span
-      className={`relative inline-block shrink-0 overflow-hidden rounded-full ${className}`}
+      className={`relative inline-block shrink-0 overflow-hidden rounded-pill ${className}`}
       style={{ width: dim, height: dim }}
     >
       <MemberFace

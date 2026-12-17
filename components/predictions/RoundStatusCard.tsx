@@ -357,9 +357,9 @@ export function RoundStatusCard({
             <span>Matches completed</span>
             <span>{completedMatchCount} / {matchCount}</span>
           </div>
-          <div className="w-full h-1.5 bg-neutral-100 rounded-full overflow-hidden">
+          <div className="w-full h-1.5 bg-neutral-100 rounded-pill overflow-hidden">
             <div
-              className="h-full bg-green-500 rounded-full transition-all duration-300"
+              className="h-full bg-green-500 rounded-pill transition-all duration-300"
               style={{ width: matchCount > 0 ? `${(completedMatchCount / matchCount) * 100}%` : '0%' }}
             />
           </div>
@@ -375,7 +375,7 @@ export function RoundStatusCard({
 
       {/* Missed round message */}
       {submissionStatus.label === 'Missed' && (
-        <div className="bg-red-50 border border-red-200 rounded-xl p-3">
+        <div className="bg-red-50 border border-red-200 rounded-chip p-3">
           <p className="text-xs text-red-700">
             You missed the deadline for this round. You scored 0 points but can still predict future rounds.
           </p>

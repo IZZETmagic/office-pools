@@ -8,7 +8,7 @@ export default function ResetSuccessPage() {
       <div className="text-center space-y-6">
 
         {/* Success icon */}
-        <div className="mx-auto w-16 h-16 bg-success-100 rounded-full flex items-center justify-center">
+        <div className="mx-auto w-16 h-16 bg-success-100 rounded-pill flex items-center justify-center">
           <Icon name="checkmark" size={32} className="text-green-text" />
         </div>
 
@@ -21,7 +21,7 @@ export default function ResetSuccessPage() {
 
         <Link
           href="/login"
-          className="inline-block px-8 py-3 bg-primary-fill text-on-primary rounded-xl hover:bg-primary-fill-pressed transition font-semibold"
+          className="inline-block px-8 py-3 bg-primary-fill text-on-primary rounded-chip hover:bg-primary-fill-pressed transition font-semibold"
         >
           Sign In
         </Link>

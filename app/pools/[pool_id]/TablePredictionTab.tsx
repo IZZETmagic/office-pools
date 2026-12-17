@@ -178,7 +178,7 @@ const HANDLE_BASE = 'shrink-0 flex items-center self-stretch -my-2.5 px-3 -mx-2.
 function ClubRowInner({ club, position, band, handle }: { club: SeasonClub; position: number; band: string | null; handle: ReactNode }) {
   return (
     <>
-      <span className={`w-[3px] h-7 rounded-full shrink-0 ${band ? BAND_STRIPE[band] : 'bg-transparent'}`} aria-hidden="true" />
+      <span className={`w-[3px] h-7 rounded-pill shrink-0 ${band ? BAND_STRIPE[band] : 'bg-transparent'}`} aria-hidden="true" />
       <span className="w-6 text-sm font-bold text-neutral-900 tabular-nums shrink-0">{position}</span>
       {club.crest_url && <img src={club.crest_url} alt="" className="w-6 h-6 object-contain shrink-0" />}
       <span className="flex-1 min-w-0 text-sm font-semibold text-neutral-900 truncate">{club.club_name}</span>
@@ -187,7 +187,7 @@ function ClubRowInner({ club, position, band, handle }: { club: SeasonClub; posi
   )
 }
 
-const ROW_BASE = 'flex items-center gap-2.5 px-2.5 py-2.5 rounded-xl border transition-colors'
+const ROW_BASE = 'flex items-center gap-2.5 px-2.5 py-2.5 rounded-chip border transition-colors'
 
 /**
  * The server-rendered row: identical to look at, inert.
@@ -791,7 +791,7 @@ function SaveStatus({
 function Legend({ stripe, label }: { stripe: string; label: string }) {
   return (
     <span className="flex items-center gap-1.5 text-xs text-neutral-500">
-      <span className={`w-[3px] h-3 rounded-full ${stripe}`} aria-hidden="true" />
+      <span className={`w-[3px] h-3 rounded-pill ${stripe}`} aria-hidden="true" />
       {label}
     </span>
   )

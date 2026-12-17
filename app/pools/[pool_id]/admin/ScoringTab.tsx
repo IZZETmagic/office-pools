@@ -789,7 +789,7 @@ export function ScoringTab({
           value={value}
           onChange={(e) => onChange(parseFloat(e.target.value))}
           aria-label={label}
-          className="hidden sm:block flex-1 h-2 bg-neutral-200 rounded-xl appearance-none cursor-pointer accent-primary-600 min-w-0"
+          className="hidden sm:block flex-1 h-2 bg-neutral-200 rounded-chip appearance-none cursor-pointer accent-primary-600 min-w-0"
         />
         <div className="flex items-center gap-1.5 shrink-0">
           <input

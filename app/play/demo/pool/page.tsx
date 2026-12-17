@@ -41,8 +41,8 @@ export default function PoolDemoPage() {
               <div className="flex items-center gap-2.5">
                 <span className="text-xl">{POOL_INFO.logoEmoji}</span>
                 <h1 className="text-lg font-bold text-neutral-900 truncate">{POOL_INFO.name}</h1>
-                <span className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                <span className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-pill text-[11px] font-bold bg-emerald-100 text-emerald-700">
+                  <span className="w-1.5 h-1.5 rounded-pill bg-emerald-500" />
                   Active
                 </span>
               </div>
@@ -118,14 +118,14 @@ function LeaderboardTab() {
       <div className="flex items-center justify-center gap-3 sm:gap-4 text-[11px] text-neutral-400">
         {Object.entries(FORM_LABELS).map(([key, label]) => (
           <span key={key} className="flex items-center gap-1">
-            <span className={`w-2 h-2 rounded-full ${FORM_COLORS[key]}`} />
+            <span className={`w-2 h-2 rounded-pill ${FORM_COLORS[key]}`} />
             {label}
           </span>
         ))}
       </div>
 
       {/* ── Table ── */}
-      <div className="bg-white rounded-xl border border-neutral-100 shadow-sm overflow-hidden">
+      <div className="bg-white rounded-chip border border-neutral-100 shadow-sm overflow-hidden">
         <table className="w-full">
           <thead>
             <tr className="border-b border-neutral-100 bg-neutral-50/50">
@@ -159,7 +159,7 @@ function LeaderboardTab() {
                 <td className="text-center px-3 py-2.5 hidden sm:table-cell">
                   <div className="flex items-center justify-center gap-1">
                     {p.form?.map((f, i) => (
-                      <span key={i} className={`w-2.5 h-2.5 rounded-full ${FORM_COLORS[f]}`} title={FORM_LABELS[f]} />
+                      <span key={i} className={`w-2.5 h-2.5 rounded-pill ${FORM_COLORS[f]}`} title={FORM_LABELS[f]} />
                     ))}
                   </div>
                 </td>
@@ -182,7 +182,7 @@ function LeaderboardTab() {
           { label: 'Matches Played', value: MOCK_MATCHES.length },
           { label: 'Exact Scores', value: ALL_PLAYERS.reduce((s, p) => s + p.exact, 0) },
         ].map((stat) => (
-          <div key={stat.label} className="bg-white rounded-xl border border-neutral-100 px-4 py-3 text-center">
+          <div key={stat.label} className="bg-white rounded-chip border border-neutral-100 px-4 py-3 text-center">
             <div className="text-xl font-black text-neutral-900 tabular-nums">{stat.value}</div>
             <div className="text-[11px] text-neutral-400 font-medium uppercase tracking-wider mt-0.5">{stat.label}</div>
           </div>
@@ -205,7 +205,7 @@ function ResultsTab() {
       {MOCK_MATCHES.map((m) => (
         <div
           key={m.matchNumber}
-          className={`bg-white rounded-xl border border-neutral-100 shadow-sm overflow-hidden border-l-4 ${RESULT_BORDER_COLORS[m.result]}`}
+          className={`bg-white rounded-chip border border-neutral-100 shadow-sm overflow-hidden border-l-4 ${RESULT_BORDER_COLORS[m.result]}`}
         >
           {/* Stage + match number */}
           <div className="px-4 py-2 bg-neutral-50 border-b border-neutral-100 flex items-center justify-between">
@@ -241,7 +241,7 @@ function ResultsTab() {
               <div className="text-sm text-neutral-500">
                 Your prediction: <span className="font-semibold text-neutral-700">{m.predictedHome} - {m.predictedAway}</span>
               </div>
-              <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${RESULT_POINT_COLORS[m.result]}`}>
+              <span className={`text-xs font-bold px-2.5 py-1 rounded-pill ${RESULT_POINT_COLORS[m.result]}`}>
                 {m.result === 'exact' && '✨ Exact Score'}
                 {m.result === 'gd' && '✅ Correct GD'}
                 {m.result === 'correct' && '👍 Correct Result'}
@@ -254,7 +254,7 @@ function ResultsTab() {
       ))}
 
       {/* Summary card */}
-      <div className="bg-white rounded-xl border border-neutral-100 shadow-sm p-5">
+      <div className="bg-white rounded-chip border border-neutral-100 shadow-sm p-5">
         <h3 className="text-sm font-bold text-neutral-900 mb-3">Your Summary</h3>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {[
@@ -288,7 +288,7 @@ function ResultsTab() {
 function RulesTab() {
   return (
     <div className="space-y-5">
-      <div className="bg-white rounded-xl border border-neutral-100 shadow-sm overflow-hidden">
+      <div className="bg-white rounded-chip border border-neutral-100 shadow-sm overflow-hidden">
         <div className="px-5 py-4 border-b border-neutral-100">
           <h3 className="text-base font-bold text-neutral-900">How Points Work</h3>
           <p className="text-sm text-neutral-500 mt-1">Earn points for each match by predicting the correct score</p>
@@ -335,14 +335,14 @@ function RulesTab() {
           ].map((rule) => (
             <div key={rule.label} className="px-5 py-4 flex items-start gap-4">
               <div className="shrink-0 flex flex-col items-center gap-1">
-                <div className={`w-3 h-3 rounded-full ${rule.color}`} />
+                <div className={`w-3 h-3 rounded-pill ${rule.color}`} />
                 <span className="text-xl font-black text-neutral-900 tabular-nums">{rule.points}</span>
                 <span className="text-[10px] font-semibold text-neutral-400 uppercase">pts</span>
               </div>
               <div className="flex-1 min-w-0">
                 <h4 className="text-sm font-bold text-neutral-900">{rule.label}</h4>
                 <p className="text-sm text-neutral-500 mt-0.5">{rule.desc}</p>
-                <div className={`mt-2 inline-block px-2.5 py-1 rounded-md text-xs font-medium ${rule.bgColor} ${rule.textColor}`}>
+                <div className={`mt-2 inline-block px-2.5 py-1 rounded-inset text-xs font-medium ${rule.bgColor} ${rule.textColor}`}>
                   {rule.example}
                 </div>
               </div>
@@ -352,7 +352,7 @@ function RulesTab() {
       </div>
 
       {/* Bonus points */}
-      <div className="bg-white rounded-xl border border-neutral-100 shadow-sm overflow-hidden">
+      <div className="bg-white rounded-chip border border-neutral-100 shadow-sm overflow-hidden">
         <div className="px-5 py-4 border-b border-neutral-100">
           <h3 className="text-base font-bold text-neutral-900">Bonus Points</h3>
           <p className="text-sm text-neutral-500 mt-1">Extra points for special achievements</p>
@@ -376,7 +376,7 @@ function RulesTab() {
       </div>
 
       {/* Deadline note */}
-      <div className="bg-amber-50 border border-amber-200 rounded-xl px-5 py-4">
+      <div className="bg-amber-50 border border-amber-200 rounded-chip px-5 py-4">
         <div className="flex items-start gap-3">
           <span className="text-xl shrink-0">⏰</span>
           <div>
@@ -405,7 +405,7 @@ function PodiumCard({ player, place }: { player: typeof PODIUM[0]; place: 1 | 2 
   }[place]
 
   return (
-    <div className={`text-center rounded-xl border ${config.border} ${config.bg} ${config.size} min-w-[100px] sm:min-w-[150px]`}>
+    <div className={`text-center rounded-chip border ${config.border} ${config.bg} ${config.size} min-w-[100px] sm:min-w-[150px]`}>
       <div className="text-xl sm:text-2xl mb-0.5">{config.medal}</div>
       <div className={`text-xs sm:text-sm font-bold ${config.nameColor} truncate`}>{player.name}</div>
       <div className="text-lg sm:text-xl font-black text-neutral-900 tabular-nums">{player.points.toLocaleString('en-US')}</div>
@@ -417,7 +417,7 @@ function PodiumCard({ player, place }: { player: typeof PODIUM[0]; place: 1 | 2 
       ))}
       <div className="flex items-center justify-center gap-0.5 mt-1.5">
         {player.form?.map((f, i) => (
-          <span key={i} className={`w-2 h-2 rounded-full ${FORM_COLORS[f]}`} />
+          <span key={i} className={`w-2 h-2 rounded-pill ${FORM_COLORS[f]}`} />
         ))}
       </div>
     </div>

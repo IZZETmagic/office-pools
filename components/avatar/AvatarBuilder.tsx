@@ -81,7 +81,7 @@ function ColourCard({
           title={names?.[i] ?? c}
           aria-label={names?.[i] ?? c}
           aria-pressed={value === c}
-          // ⚠ TOKENS, NOT TAILWIND'S OWN SCALE. `rounded-2xl`/`rounded-xl` are arbitrary here;
+          // ⚠ TOKENS, NOT TAILWIND'S OWN SCALE. `rounded-2xl`/`rounded-chip` are arbitrary here;
           // the house radii are named for what they wrap (app/globals.css: card 24, control 18,
           // chip 12, inset 6) and a tile IS a control. `border-primary-600` is SportPool blue
           // (#3B6EFF) and `bg-primary-100` its visible tint — `primary-50` is #F7F9FF and reads

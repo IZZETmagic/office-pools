@@ -1117,7 +1117,7 @@ function ViewPredictionsModal({
         <div className="overflow-y-auto flex-1 p-4 sm:px-6">
           {entryPicks.state === 'loading' ? (
             <div className="flex items-center justify-center py-8">
-              <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary-600" />
+              <div className="animate-spin rounded-pill h-6 w-6 border-b-2 border-primary-600" />
             </div>
           ) : entryPicks.state === 'error' ? (
             <p className="text-muted text-sm py-4">

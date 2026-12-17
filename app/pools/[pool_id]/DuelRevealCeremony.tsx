@@ -66,6 +66,7 @@ import dynamic from 'next/dynamic'
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 
 import { Avatar, type AvatarPerson } from '@/components/ui/Avatar'
+import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 import { avatarColor } from '@/lib/design/avatarGradient'
 
 /**
@@ -163,6 +164,13 @@ export function DuelRevealCeremony({
   const [revealed, setRevealed] = useState(false)
   const [flash, setFlash] = useState(false)
   const [started, setStarted] = useState(false)
+  /**
+   * REDUCE MOTION (accessibility A5, decision A-b: option B). The beats keep their timing — the
+   * clues still arrive one by one and the reveal still lands when it would — but as fades only:
+   * the corridor holds still, the figure does not zoom, and there is no white flash. The suspense
+   * is the draw itself, not the effects.
+   */
+  const reduced = usePrefersReducedMotion()
 
   /**
    * ⚠ THE FIRST PAINT HAS TO HAPPEN AT THE START VALUE. A CSS transition only
@@ -230,7 +238,7 @@ export function DuelRevealCeremony({
   // corridor and the clues advance together.
   const t = revealed ? 1 : started ? clue / CLUES : 0
   /** The figure's diameter right now, growing as they walk out. */
-  const disc = 130 + t * (discMax - 130)
+  const disc = reduced ? discMax : 130 + t * (discMax - 130)
 
   /**
    * The three clues, broad to narrow — EA's nationality → position → club.
@@ -273,7 +281,7 @@ export function DuelRevealCeremony({
       <DuelRevealCorridor
         accent={revealed ? accent : null}
         /* Cruises while the clues arrive, then settles once they have landed. */
-        speed={revealed ? 1.4 : 3.2 + clue * 1.6}
+        speed={reduced ? 0 : revealed ? 1.4 : 3.2 + clue * 1.6}
       />
 
       {/* The light at the far end, dying back as they arrive. */}
@@ -305,7 +313,7 @@ export function DuelRevealCeremony({
       <div className="absolute inset-0 flex items-center justify-center">
         {opponent ? (
           <div
-            className="rounded-full flex items-center justify-center transition-all duration-[1200ms] ease-out"
+            className="rounded-pill flex items-center justify-center transition-all duration-[1200ms] ease-out"
             style={{
               // Grows as they walk toward you.
               width: disc,
@@ -332,14 +340,14 @@ export function DuelRevealCeremony({
           </div>
         ) : (
           <div
-            className="rounded-full border-[6px] border-dashed border-white/15 transition-all duration-[1200ms] ease-out"
+            className="rounded-pill border-[6px] border-dashed border-white/15 transition-all duration-[1200ms] ease-out"
             style={{ width: disc, height: disc }}
           />
         )}
       </div>
 
       {/* One white pulse on the last pull — the flashbulbs, once. */}
-      {revealed && (
+      {revealed && !reduced && (
         <div
           className="absolute inset-0 bg-white pointer-events-none"
           style={{
@@ -377,7 +385,13 @@ export function DuelRevealCeremony({
               /* ⚠ KEYED ON THE CLUE so React remounts it — the fade has to
                  restart for each one. Reusing the node just swaps the text and
                  the third clue arrives with no animation at all. */
-              <div key={clue} className="animate-fade-up">
+              <div
+                key={clue}
+                className={reduced ? undefined : 'animate-fade-up'}
+                // With Reduce Motion: a plain fade, which the stylesheet's reduced-motion rule lets through.
+                data-motion={reduced ? 'fade' : undefined}
+                style={reduced ? { animation: 'fadeIn var(--motion-base) ease both' } : undefined}
+              >
                 {/* ⚠ IT SAYS WHOSE FACTS THESE ARE. "1W 0T 0L" with no subject
                     is a number flying at you, and at this point in the walk
                     nobody has been named — so the card has to carry it. */}

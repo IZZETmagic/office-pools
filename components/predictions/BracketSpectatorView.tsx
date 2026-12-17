@@ -91,7 +91,7 @@ export function BracketSpectatorView({
     <SpectatorFrame ownerName={ownerName} entryName={entryName} onBack={onBack}>
       {state.status === 'loading' ? (
         <div className="flex items-center justify-center py-12">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600" />
+          <div className="animate-spin rounded-pill h-8 w-8 border-b-2 border-primary-600" />
         </div>
       ) : state.status === 'error' ? (
         <p className="text-sm text-red-text py-8 text-center">{state.error}</p>

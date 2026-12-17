@@ -245,7 +245,7 @@ export function EntriesListView({
                 <span className="t-body text-muted shrink-0">Progress</span>
                 <div className="flex-1 h-1.5 bg-mist rounded-pill overflow-hidden">
                   <div
-                    className={`h-full rounded-full ${
+                    className={`h-full rounded-pill ${
                       status.variant === 'green' || status.variant === 'blue'
                         ? 'bg-success-600'
                         : predictedCount > 0
@@ -388,7 +388,7 @@ export function EntriesListView({
                       <span className="t-num text-sm text-ink">{predictedCount}/{totalMatches}</span>
                       <div className="w-20 h-1.5 bg-mist rounded-pill overflow-hidden">
                         <div
-                          className={`h-full rounded-full ${
+                          className={`h-full rounded-pill ${
                             status.variant === 'green' || status.variant === 'blue'
                               ? 'bg-success-600'
                               : predictedCount > 0

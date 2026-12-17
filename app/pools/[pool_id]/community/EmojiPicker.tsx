@@ -67,7 +67,7 @@ export function EmojiPicker({ onSelect, onClose, anchor = 'above', side = 'right
           <button
             key={cat.name}
             onClick={() => setActiveCategory(i)}
-            className={`text-[10px] font-medium px-2 py-1 rounded-md whitespace-nowrap transition-colors ${
+            className={`text-[10px] font-medium px-2 py-1 rounded-inset whitespace-nowrap transition-colors ${
               i === activeCategory
                 ? 'bg-primary-100 dark:bg-primary-900/20 text-primary-800'
                 : 'text-muted hover:bg-mist'
@@ -88,7 +88,7 @@ export function EmojiPicker({ onSelect, onClose, anchor = 'above', side = 'right
                 onSelect(emoji)
                 onClose()
               }}
-              className="w-8 h-8 flex items-center justify-center text-lg rounded-md hover:bg-mist active:scale-90 transition-all"
+              className="w-8 h-8 flex items-center justify-center text-lg rounded-inset hover:bg-mist active:scale-90 transition-all"
             >
               {emoji}
             </button>

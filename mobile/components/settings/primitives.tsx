@@ -17,6 +17,7 @@ import {
 import { Icon, Text, Pressable } from '@/components/ui';
 import { hapticToggle } from '@/lib/haptics';
 import { fontFamilies, useTheme, withOpacity } from '@/theme';
+import { layoutAnimate } from '@/lib/reduceMotion';
 
 // LayoutAnimation needs switching on once for Android (as GroupCollapsibleSection does).
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
@@ -124,7 +125,7 @@ export function NotificationRow({
   const sendsNothing = notices !== undefined && count === 0;
 
   const toggle = () => {
-    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    layoutAnimate(LayoutAnimation.Presets.easeInEaseOut);
     setOpen((o) => !o);
   };
 

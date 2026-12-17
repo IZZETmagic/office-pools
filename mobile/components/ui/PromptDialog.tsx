@@ -46,6 +46,7 @@ import {
 
 import { hapticPress, hapticWarning } from '@/lib/haptics';
 import { fontFamilies, useTheme, withOpacity } from '@/theme';
+import { travel } from '@/lib/reduceMotion';
 
 const IOS = Platform.OS === 'ios';
 /** Close to the iOS keyboard's own curve, so the card and the keyboard move as one. */
@@ -98,7 +99,7 @@ export function PromptDialog({
   useEffect(() => {
     if (!IOS) return;
     const move = (toValue: number, duration: number) =>
-      Animated.timing(lift, { toValue, duration: duration || 250, easing: KEYBOARD_EASING, useNativeDriver: true }).start();
+      Animated.timing(lift, { toValue, duration: travel(duration || 250), easing: KEYBOARD_EASING, useNativeDriver: true }).start();
     const show = Keyboard.addListener('keyboardWillShow', (e) => {
       if (visibleRef.current) move(-e.endCoordinates.height / 2, e.duration);
     });

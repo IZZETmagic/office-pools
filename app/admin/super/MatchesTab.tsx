@@ -131,7 +131,7 @@ function CardInput({
 
   return (
     <div className="flex items-center gap-2">
-      <span className={`w-3 h-4 rounded-md ${colorMap[color]} flex-shrink-0`} />
+      <span className={`w-3 h-4 rounded-inset ${colorMap[color]} flex-shrink-0`} />
       <label className="text-xs text-neutral-600 flex-1 min-w-0">{label}</label>
       <input
         type="number"
@@ -1074,7 +1074,7 @@ export function MatchesTab({
               <div className="flex gap-0.5">
                 <button
                   onClick={() => setGroupFilter('all')}
-                  className={`px-3 py-1 text-xs font-medium sp-body rounded-l-lg rounded-r-md transition-colors ${
+                  className={`px-3 py-1 text-xs font-medium sp-body rounded-l-lg rounded-r-inset transition-colors ${
                     groupFilter === 'all'
                       ? 'sp-bg-primary-light sp-text-primary'
                       : 'sp-bg-mist sp-text-slate sp-hover-snow'
@@ -1087,7 +1087,7 @@ export function MatchesTab({
                     key={g}
                     onClick={() => setGroupFilter(g)}
                     className={`w-8 h-7 text-xs font-medium sp-body transition-colors ${
-                      i === groups.length - 1 ? 'rounded-r-lg rounded-l-md' : 'rounded-md'
+                      i === groups.length - 1 ? 'rounded-r-lg rounded-l-inset' : 'rounded-inset'
                     } ${
                       groupFilter === g
                         ? 'sp-bg-primary-light sp-text-primary'
@@ -1223,7 +1223,7 @@ export function MatchesTab({
           <div className="fixed inset-0 bg-black/50" />
           <div className="relative bg-surface rounded-t-2xl sm:rounded-2xl shadow-xl sm:max-w-lg w-full p-6 dark:shadow-none dark:border dark:border-border-default">
             <div className="flex items-center gap-2 mb-1">
-              <span className="w-2 h-2 bg-danger-500 rounded-full" />
+              <span className="w-2 h-2 bg-danger-500 rounded-pill" />
               <h3 className="text-xl font-bold text-neutral-900">
                 {modal.match.is_completed ? 'Edit' : 'Enter'} Match Result
               </h3>
@@ -1251,7 +1251,7 @@ export function MatchesTab({
               })}
             </p>
 
-            <div className="flex items-start gap-3 bg-warning-50 border border-warning-200 rounded-xl px-4 py-2 mb-4">
+            <div className="flex items-start gap-3 bg-warning-50 border border-warning-200 rounded-chip px-4 py-2 mb-4">
               <Icon name="exclamationmark.triangle.fill" size={20} className="text-warning-700 shrink-0 mt-0.5" />
               <p className="text-xs text-warning-700 leading-5">
                 This will calculate/recalculate points for ALL pools linked to this tournament.
@@ -1273,7 +1273,7 @@ export function MatchesTab({
                   min="0"
                   value={homeScore}
                   onChange={(e) => setHomeScore(e.target.value)}
-                  className="w-20 h-14 text-center text-2xl font-bold border border-neutral-300 rounded-xl focus:ring-2 focus:ring-danger-500 focus:border-transparent text-neutral-900"
+                  className="w-20 h-14 text-center text-2xl font-bold border border-neutral-300 rounded-chip focus:ring-2 focus:ring-danger-500 focus:border-transparent text-neutral-900"
                 />
               </div>
               <span className="text-2xl font-bold text-neutral-500 mt-6">-</span>
@@ -1288,7 +1288,7 @@ export function MatchesTab({
                   min="0"
                   value={awayScore}
                   onChange={(e) => setAwayScore(e.target.value)}
-                  className="w-20 h-14 text-center text-2xl font-bold border border-neutral-300 rounded-xl focus:ring-2 focus:ring-danger-500 focus:border-transparent text-neutral-900"
+                  className="w-20 h-14 text-center text-2xl font-bold border border-neutral-300 rounded-chip focus:ring-2 focus:ring-danger-500 focus:border-transparent text-neutral-900"
                 />
               </div>
             </div>
@@ -1343,7 +1343,7 @@ export function MatchesTab({
 
                 {/* PSO score inputs */}
                 {resultType === 'pso' && (
-                  <div className="flex items-center justify-center gap-4 mt-4 p-4 bg-neutral-50 dark:bg-neutral-800 rounded-xl">
+                  <div className="flex items-center justify-center gap-4 mt-4 p-4 bg-neutral-50 dark:bg-neutral-800 rounded-chip">
                     <div className="text-center">
                       <p className="text-xs text-neutral-600 mb-1">PSO</p>
                       <input
@@ -1351,7 +1351,7 @@ export function MatchesTab({
                         min="0"
                         value={psoHome}
                         onChange={(e) => setPsoHome(e.target.value)}
-                        className="w-16 h-10 text-center text-lg font-bold border border-neutral-300 rounded-xl focus:ring-2 focus:ring-danger-500 focus:border-transparent text-neutral-900"
+                        className="w-16 h-10 text-center text-lg font-bold border border-neutral-300 rounded-chip focus:ring-2 focus:ring-danger-500 focus:border-transparent text-neutral-900"
                       />
                     </div>
                     <span className="text-lg font-bold text-neutral-500 mt-4">
@@ -1364,7 +1364,7 @@ export function MatchesTab({
                         min="0"
                         value={psoAway}
                         onChange={(e) => setPsoAway(e.target.value)}
-                        className="w-16 h-10 text-center text-lg font-bold border border-neutral-300 rounded-xl focus:ring-2 focus:ring-danger-500 focus:border-transparent text-neutral-900"
+                        className="w-16 h-10 text-center text-lg font-bold border border-neutral-300 rounded-chip focus:ring-2 focus:ring-danger-500 focus:border-transparent text-neutral-900"
                       />
                     </div>
                   </div>
@@ -1385,7 +1385,7 @@ export function MatchesTab({
                 </button>
 
                 {showConductFields && (
-                  <div className="mt-3 bg-neutral-50 dark:bg-neutral-800 rounded-xl p-4">
+                  <div className="mt-3 bg-neutral-50 dark:bg-neutral-800 rounded-chip p-4">
                     <p className="text-xs text-neutral-500 mb-4">
                       Enter card counts per team. Each count represents distinct player incidents.
                       Used as FIFA tiebreaker in group standings.
@@ -1452,7 +1452,7 @@ export function MatchesTab({
           <div className="fixed inset-0 bg-black/50" />
           <div className="relative bg-surface rounded-t-2xl sm:rounded-2xl shadow-xl sm:max-w-lg w-full p-6 dark:shadow-none dark:border dark:border-border-default">
             <div className="flex items-center gap-2 mb-1">
-              <span className="w-3 h-3 bg-warning-500 rounded-full animate-pulse" />
+              <span className="w-3 h-3 bg-warning-500 rounded-pill animate-pulse" />
               <h3 className="text-xl font-bold text-neutral-900">
                 Update Live Score
               </h3>
@@ -1480,7 +1480,7 @@ export function MatchesTab({
               })}
             </p>
 
-            <div className="flex items-start gap-3 bg-warning-50 border border-warning-200 rounded-xl px-4 py-2 mb-4">
+            <div className="flex items-start gap-3 bg-warning-50 border border-warning-200 rounded-chip px-4 py-2 mb-4">
               <Icon name="exclamationmark.triangle.fill" size={20} className="text-warning-700 shrink-0 mt-0.5" />
               <p className="text-xs text-warning-700 leading-5">
                 This updates the provisional score and recalculates leaderboards in real time.
@@ -1503,7 +1503,7 @@ export function MatchesTab({
                   min="0"
                   value={homeScore}
                   onChange={(e) => setHomeScore(e.target.value)}
-                  className="w-20 h-14 text-center text-2xl font-bold border border-warning-300 rounded-xl focus:ring-2 focus:ring-warning-500 focus:border-transparent text-neutral-900"
+                  className="w-20 h-14 text-center text-2xl font-bold border border-warning-300 rounded-chip focus:ring-2 focus:ring-warning-500 focus:border-transparent text-neutral-900"
                 />
               </div>
               <span className="text-2xl font-bold text-neutral-500 mt-6">-</span>
@@ -1518,7 +1518,7 @@ export function MatchesTab({
                   min="0"
                   value={awayScore}
                   onChange={(e) => setAwayScore(e.target.value)}
-                  className="w-20 h-14 text-center text-2xl font-bold border border-warning-300 rounded-xl focus:ring-2 focus:ring-warning-500 focus:border-transparent text-neutral-900"
+                  className="w-20 h-14 text-center text-2xl font-bold border border-warning-300 rounded-chip focus:ring-2 focus:ring-warning-500 focus:border-transparent text-neutral-900"
                 />
               </div>
             </div>
@@ -1550,13 +1550,13 @@ export function MatchesTab({
           <div className="fixed inset-0 bg-black/50" />
           <div className="relative bg-surface rounded-t-2xl sm:rounded-2xl shadow-xl sm:max-w-lg w-full p-6 dark:shadow-none dark:border dark:border-border-default">
             <div className="flex items-center gap-2 mb-4">
-              <span className="w-3 h-3 bg-danger-600 rounded-full animate-pulse" />
+              <span className="w-3 h-3 bg-danger-600 rounded-pill animate-pulse" />
               <h3 className="text-xl font-bold text-danger-700">
                 Reset Match Result
               </h3>
             </div>
 
-            <div className="bg-danger-50 border border-danger-200 rounded-xl p-4 mb-4">
+            <div className="bg-danger-50 border border-danger-200 rounded-chip p-4 mb-4">
               <p className="text-sm text-danger-700 font-medium mb-2">
                 WARNING: This is a destructive action!
               </p>
@@ -1586,7 +1586,7 @@ export function MatchesTab({
                 value={resetReason}
                 onChange={(e) => setResetReason(e.target.value)}
                 placeholder="e.g., Incorrect score entered"
-                className="w-full px-3 py-2 border border-neutral-300 rounded-xl text-sm text-neutral-900 focus:ring-2 focus:ring-danger-500 focus:border-transparent"
+                className="w-full px-3 py-2 border border-neutral-300 rounded-chip text-sm text-neutral-900 focus:ring-2 focus:ring-danger-500 focus:border-transparent"
               />
             </div>
 
@@ -1599,7 +1599,7 @@ export function MatchesTab({
                 value={resetConfirmText}
                 onChange={(e) => setResetConfirmText(e.target.value)}
                 placeholder="RESET"
-                className="w-full px-3 py-2 border border-danger-300 rounded-xl text-sm text-neutral-900 focus:ring-2 focus:ring-danger-500 focus:border-transparent"
+                className="w-full px-3 py-2 border border-danger-300 rounded-chip text-sm text-neutral-900 focus:ring-2 focus:ring-danger-500 focus:border-transparent"
               />
             </div>
 

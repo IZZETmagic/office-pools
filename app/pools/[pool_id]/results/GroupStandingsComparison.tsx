@@ -206,7 +206,7 @@ function GroupComparisonCard({
         <h3 className="t-card-title text-ink">Group {groupLetter}</h3>
         {computedBonus ? (
           <div className="flex items-center gap-1.5">
-            <span className={`inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-md ${computedBonus.bg}`}>
+            <span className={`inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-inset ${computedBonus.bg}`}>
               {computedBonus.label}
             </span>
             <span className="text-xs font-bold tabular-nums text-success-900">
@@ -215,7 +215,7 @@ function GroupComparisonCard({
           </div>
         ) : groupComplete ? (
           <div className="flex items-center gap-1.5">
-            <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-md bg-danger-100 text-danger-700 dark:bg-danger-900/30 dark:text-danger-800">
+            <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-inset bg-danger-100 text-danger-700 dark:bg-danger-900/30 dark:text-danger-800">
               MISS
             </span>
             <span className="t-num text-xs text-muted">

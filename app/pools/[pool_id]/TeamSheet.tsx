@@ -70,7 +70,7 @@ export function PickChip({
           ...(won || outcome === 'same' ? {}
             : { borderColor: 'color-mix(in srgb, currentColor 40%, transparent)' }),
         } as React.CSSProperties}
-        className={`inline-flex items-center justify-center gap-1 t-detail uppercase tracking-wider rounded-md px-1.5 sm:px-2 py-1 w-full sm:w-auto sm:min-w-[3.25rem] ${tone}`}
+        className={`inline-flex items-center justify-center gap-1 t-detail uppercase tracking-wider rounded-inset px-1.5 sm:px-2 py-1 w-full sm:w-auto sm:min-w-[3.25rem] ${tone}`}
         title={won ? 'Took this one'
           : outcome === 'same' ? 'Same pick — cannot separate you'
             : outcome === 'neither' ? 'Different picks, neither scored'
@@ -130,7 +130,7 @@ export function DuelSide({
 }) {
   const face = person
     ? <span className="shrink-0"><Avatar person={person} size={28} /></span>
-    : <span className="w-7 h-7 rounded-full bg-mist shrink-0" aria-hidden="true" />
+    : <span className="w-7 h-7 rounded-pill bg-mist shrink-0" aria-hidden="true" />
   const label = (
     <span className={`t-body truncate ${leading ? 'text-ink font-bold' : 'text-muted'}`}>{name}</span>
   )
@@ -249,7 +249,7 @@ export function TeamSheetRows({
                     rather than a second line of the fixture itself. A
                     live clock is red and ticking; a kickoff is blue and
                     quiet. */}
-                <span className={`t-detail uppercase tracking-wider rounded-full px-2.5 py-1
+                <span className={`t-detail uppercase tracking-wider rounded-pill px-2.5 py-1
                   ${b.clock ? 'bg-danger-500/15 text-red-text' : 'bg-primary-500/12 text-primary-text'}`}>
                   {b.clock ?? <LocalTime iso={b.kickoffAt} format={formatKickoff} />}
                 </span>

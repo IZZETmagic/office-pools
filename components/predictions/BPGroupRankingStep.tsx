@@ -75,7 +75,7 @@ function SortableTeamItem({ team, position }: SortableTeamItemProps) {
     <div
       ref={setNodeRef}
       style={style}
-      className={`flex items-center gap-2 px-2.5 py-2.5 rounded-xl border transition-colors
+      className={`flex items-center gap-2 px-2.5 py-2.5 rounded-chip border transition-colors
         ${isDragging
           ? 'bg-primary-50 border-primary-300 shadow-lg opacity-90'
           : `border-transparent ${getRowHighlight(position)} hover:bg-neutral-50`

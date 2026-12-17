@@ -118,10 +118,10 @@ export function MatchesTab({
 
       {/* Stats */}
       <div className="flex gap-3 mb-6 text-sm">
-        <span className="px-3 py-1 bg-success-100 text-green-text rounded-full font-medium">
+        <span className="px-3 py-1 bg-success-100 text-green-text rounded-pill font-medium">
           {completedCount} Completed
         </span>
-        <span className="px-3 py-1 bg-primary-100 text-primary-700 rounded-full font-medium">
+        <span className="px-3 py-1 bg-primary-100 text-primary-700 rounded-pill font-medium">
           {matches.length - completedCount} Remaining
         </span>
       </div>
@@ -134,7 +134,7 @@ export function MatchesTab({
             setStageFilter(e.target.value)
             if (e.target.value !== 'group') setGroupFilter('all')
           }}
-          className="px-3 py-2 border border-neutral-300 rounded-xl text-sm text-neutral-700 bg-surface"
+          className="px-3 py-2 border border-neutral-300 rounded-chip text-sm text-neutral-700 bg-surface"
         >
           <option value="all">All Stages</option>
           {stages.map((s) => (
@@ -147,7 +147,7 @@ export function MatchesTab({
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="px-3 py-2 border border-neutral-300 rounded-xl text-sm text-neutral-700 bg-surface"
+          className="px-3 py-2 border border-neutral-300 rounded-chip text-sm text-neutral-700 bg-surface"
         >
           <option value="all">All Status</option>
           <option value="scheduled">Scheduled</option>
@@ -160,7 +160,7 @@ export function MatchesTab({
           <select
             value={groupFilter}
             onChange={(e) => setGroupFilter(e.target.value)}
-            className="px-3 py-2 border border-neutral-300 rounded-xl text-sm text-neutral-700 bg-surface"
+            className="px-3 py-2 border border-neutral-300 rounded-chip text-sm text-neutral-700 bg-surface"
           >
             <option value="all">All Groups</option>
             {groups.map((g) => (
@@ -183,7 +183,7 @@ export function MatchesTab({
             const matchPredCount = predictions.filter((p) => p.match_id === match.match_id).length
             const matchDate = new Date(match.match_date)
             return (
-              <div key={match.match_id} className="bg-surface border border-neutral-200 rounded-xl p-3">
+              <div key={match.match_id} className="bg-surface border border-neutral-200 rounded-chip p-3">
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex items-center gap-1.5">
                     <span className="t-num t-num-regular text-xs bg-neutral-100 px-1.5 py-0.5 rounded">#{match.match_number}</span>
@@ -222,7 +222,7 @@ export function MatchesTab({
       </div>
 
       {/* Matches table - Desktop */}
-      <div className="hidden sm:block bg-surface rounded-xl shadow overflow-hidden">
+      <div className="hidden sm:block bg-surface rounded-chip shadow overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead className="bg-neutral-50 border-b border-neutral-200">
@@ -444,7 +444,7 @@ export function MatchesTab({
                       return (
                         <div
                           key={pred.prediction_id}
-                          className="flex items-center justify-between bg-neutral-50 rounded-xl px-4 py-2"
+                          className="flex items-center justify-between bg-neutral-50 rounded-chip px-4 py-2"
                         >
                           <span className="text-sm text-neutral-700">{name}{entryLabel}</span>
                           <div className="flex items-center gap-3">

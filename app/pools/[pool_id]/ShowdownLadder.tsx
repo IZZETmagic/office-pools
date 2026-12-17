@@ -280,7 +280,7 @@ function Row({
 
       {entry.person
         ? <PersonFace person={{ ...entry.person, full_name: entry.name }} size={32} />
-        : <span className="w-8 h-8 rounded-full bg-mist shrink-0" aria-hidden="true" />}
+        : <span className="w-8 h-8 rounded-pill bg-mist shrink-0" aria-hidden="true" />}
 
       <span className="min-w-0 flex-1">
         <span className="t-body font-bold text-ink block truncate">{entry.name}</span>
@@ -413,7 +413,7 @@ function Form({ form }: { form: DuelFormResult[] }) {
       {slots.map((r, i) => (
         <span
           key={i}
-          className={`w-2 h-2 rounded-full ${r
+          className={`w-2 h-2 rounded-pill ${r
             ? tone(r)
             // An empty slot is a faint track, not a missing dot — it holds the
             // column open and reads as "no duel here" rather than as a result.

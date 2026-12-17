@@ -61,6 +61,7 @@ import { useCallback, useEffect } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 import Animated, {
   Easing,
+  ReduceMotion,
   cancelAnimation,
   runOnJS,
   useAnimatedReaction,
@@ -70,6 +71,8 @@ import Animated, {
 } from 'react-native-reanimated';
 import Svg, { Defs, Line, LinearGradient as SvgGradient, Rect, Stop } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { useReduceMotion } from '@/lib/reduceMotion';
 
 import { Text, Pressable } from '@/components/ui';
 import { MemberAvatar } from '@/components/avatar/MemberAvatar';
@@ -200,12 +203,25 @@ export function ShowdownWalkout({ matchweek, opponent, onClose }: Props) {
 
   /** The whole ceremony's clock, in milliseconds. Everything reads this. */
   const t = useSharedValue(0);
+  /**
+   * REDUCE MOTION (accessibility A5, decision A-b: option B). The clock still runs, so the clues,
+   * the haptics and the reveal arrive exactly when they would; what moves is taken out below —
+   * no dolly through the arch, no rise, no shake — and the glare holds at its ambient level
+   * instead of flaring. Before this, Reanimated's default jumped the clock to the end: no clues
+   * at all, and every haptic fired at once.
+   */
+  const reduced = useReduceMotion();
 
   useEffect(() => {
     // ⚠ LINEAR, and the beats do the shaping. Easing the CLOCK would ease every
     // curve twice — the climax would overshoot an already-overshot value, and
     // the clue windows would stop being the lengths they were measured to be.
-    t.value = withTiming(WALKOUT_MS, { duration: WALKOUT_MS, easing: Easing.linear });
+    t.value = withTiming(WALKOUT_MS, {
+      duration: WALKOUT_MS,
+      easing: Easing.linear,
+      // The timeline itself is not motion; see `reduced` above.
+      reduceMotion: ReduceMotion.Never,
+    });
     return () => cancelAnimation(t);
   }, [t]);
 
@@ -256,7 +272,7 @@ export function ShowdownWalkout({ matchweek, opponent, onClose }: Props) {
     const d = beatValue(t.value, dolly);
     return {
       // The arch rushes past the camera as the figures cross it.
-      transform: [{ scale: 0.55 + d * 2.4 }],
+      transform: [{ scale: reduced ? 1 : 0.55 + d * 2.4 }],
       opacity: d > 1 ? Math.max(0, 1 - (d - 1) * 12) : 1,
     };
   });
@@ -269,7 +285,10 @@ export function ShowdownWalkout({ matchweek, opponent, onClose }: Props) {
       { start: START[5], end: END[5], easing: EASE.climax, from: 0.6, to: 1 },
       { start: START[6], end: END[7], easing: EASE.settle, from: 1, to: 0.42 },
     ]);
-    return { opacity: glow, transform: [{ scale: 0.6 + glow * 1.5 }] };
+    // With Reduce Motion: no flare past the ambient 0.6, and no growth.
+    return reduced
+      ? { opacity: Math.min(glow, 0.6), transform: [{ scale: 1 }] }
+      : { opacity: glow, transform: [{ scale: 0.6 + glow * 1.5 }] };
   });
 
   /**
@@ -281,7 +300,7 @@ export function ShowdownWalkout({ matchweek, opponent, onClose }: Props) {
    */
   const shakeStyle = useAnimatedStyle(() => {
     const now = t.value;
-    if (now < THRESHOLD_AT || now > END[5]) return { transform: [{ translateX: 0 }] };
+    if (reduced || now < THRESHOLD_AT || now > END[5]) return { transform: [{ translateX: 0 }] };
     const k = (now - THRESHOLD_AT) / (END[5] - THRESHOLD_AT);
     // Decaying oscillation, so it settles instead of stopping dead.
     const amp = 3 * (1 - k);
@@ -297,7 +316,9 @@ export function ShowdownWalkout({ matchweek, opponent, onClose }: Props) {
     ]);
     return {
       opacity: appear,
-      transform: [{ scale: 0.7 + appear * 0.3 }, { translateY: (1 - appear) * 40 }],
+      transform: reduced
+        ? [{ scale: 1 }, { translateY: 0 }]
+        : [{ scale: 0.7 + appear * 0.3 }, { translateY: (1 - appear) * 40 }],
     };
   });
 
@@ -305,7 +326,7 @@ export function ShowdownWalkout({ matchweek, opponent, onClose }: Props) {
     const rise = beatValue(t.value, [
       { start: NAME_AT, end: END[7], easing: EASE.hero, from: 0, to: 1 },
     ]);
-    return { opacity: rise, transform: [{ translateY: (1 - rise) * 28 }] };
+    return { opacity: rise, transform: [{ translateY: reduced ? 0 : (1 - rise) * 28 }] };
   });
 
   const lockStyle = useAnimatedStyle(() => ({
@@ -689,6 +710,7 @@ function Clue({
 }) {
   const at = CLUE_AT[index];
   const out = CLUE_AT[index + 1] ?? THRESHOLD_AT;
+  const reduced = useReduceMotion(); // fades only (accessibility A5)
 
   const style = useAnimatedStyle(() => {
     const inn = beatValue(t.value, [
@@ -697,7 +719,7 @@ function Clue({
     ]);
     return {
       opacity: inn,
-      transform: [{ translateY: (1 - inn) * 14 }],
+      transform: [{ translateY: reduced ? 0 : (1 - inn) * 14 }],
     };
   });
 

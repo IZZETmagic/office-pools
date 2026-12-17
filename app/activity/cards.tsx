@@ -56,7 +56,7 @@ function NewMark({ show }: { show: boolean }) {
   return (
     <span
       aria-label={show ? 'New' : undefined}
-      className={`mt-3 h-2 w-2 shrink-0 rounded-full ${show ? 'bg-primary-600' : 'bg-transparent'}`}
+      className={`mt-3 h-2 w-2 shrink-0 rounded-pill ${show ? 'bg-primary-600' : 'bg-transparent'}`}
     />
   )
 }
@@ -82,7 +82,7 @@ export function ActivityRow({ item, href }: { item: FeedItem; href: string | nul
   return (
     <Opens href={href} className="flex items-start gap-3 rounded-card bg-surface py-3.5 pr-4 pl-1">
       <NewMark show={!item.is_read} />
-      <span className={`grid h-[38px] w-[38px] shrink-0 place-items-center rounded-full ${CHIP[resolveColorKey(item)]}`}>
+      <span className={`grid h-[38px] w-[38px] shrink-0 place-items-center rounded-pill ${CHIP[resolveColorKey(item)]}`}>
         <Icon name={resolveIcon(item) as never} size={16} />
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -243,7 +243,7 @@ export function StoryCard({ item, href }: { item: FeedItem; href: string | null 
 
   return (
     <div className="relative flex flex-col gap-2.5 rounded-card bg-surface p-4">
-      {!item.is_read ? <span aria-label="New" className="absolute top-5 left-1.5 h-1.5 w-1.5 rounded-full bg-primary-600" /> : null}
+      {!item.is_read ? <span aria-label="New" className="absolute top-5 left-1.5 h-1.5 w-1.5 rounded-pill bg-primary-600" /> : null}
       <div className="flex items-start justify-between gap-2">
         {/* No matchweek here: the group heading above already says it. */}
         <p className="min-w-0 truncate text-[11px] font-bold tracking-[0.6px] text-muted uppercase">{m.pool_name}</p>
@@ -315,9 +315,9 @@ export function MentionCard({ item, href }: { item: FeedItem; href: string | nul
       label={`${sender} mentioned you in ${m.pool_name ?? 'a pool'}: ${m.message_preview ?? ''}`}
       className="relative flex gap-3 rounded-card bg-surface py-3.5 pr-4 pl-5"
     >
-      {!item.is_read ? <span aria-label="New" className="absolute top-6 left-1.5 h-1.5 w-1.5 rounded-full bg-primary-600" /> : null}
+      {!item.is_read ? <span aria-label="New" className="absolute top-6 left-1.5 h-1.5 w-1.5 rounded-pill bg-primary-600" /> : null}
       <span
-        className="grid h-[38px] w-[38px] shrink-0 place-items-center rounded-full text-[13px] font-black"
+        className="grid h-[38px] w-[38px] shrink-0 place-items-center rounded-pill text-[13px] font-black"
         style={{ background: avatarBackgroundFor(idx), color: groundInkFor(idx) }}
         aria-hidden="true"
       >
@@ -357,7 +357,7 @@ export function PickNeedCard({ item, href }: { item: NeedItem; href: string | nu
         {item.deadline_at !== null ? <DeadlinePill iso={item.deadline_at} /> : null}
       </div>
       {progress !== null ? (
-        <div className="h-1.5 overflow-hidden rounded-full bg-mist">
+        <div className="h-1.5 overflow-hidden rounded-pill bg-mist">
           <div className="h-full bg-primary-600" style={{ width: `${Math.round(progress * 100)}%` }} />
         </div>
       ) : null}

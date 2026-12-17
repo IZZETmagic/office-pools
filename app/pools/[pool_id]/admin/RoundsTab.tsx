@@ -133,7 +133,7 @@ export function RoundsTab({ poolId, roundStates: initialRoundStates }: RoundsTab
   if (loading) {
     return (
       <div className="flex items-center justify-center py-12">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600" />
+        <div className="animate-spin rounded-pill h-8 w-8 border-b-2 border-primary-600" />
       </div>
     )
   }
@@ -168,9 +168,9 @@ export function RoundsTab({ poolId, roundStates: initialRoundStates }: RoundsTab
                   <div className="flex items-center justify-between">
                     <span className="text-muted">Matches</span>
                     <div className="flex items-center gap-2">
-                      <div className="w-16 h-1.5 bg-mist rounded-full overflow-hidden">
+                      <div className="w-16 h-1.5 bg-mist rounded-pill overflow-hidden">
                         <div
-                          className="h-full bg-primary-600 rounded-full"
+                          className="h-full bg-primary-600 rounded-pill"
                           style={{
                             width: round.match_count > 0
                               ? `${(round.completed_match_count / round.match_count) * 100}%`
@@ -292,9 +292,9 @@ export function RoundsTab({ poolId, roundStates: initialRoundStates }: RoundsTab
                           <span className="text-ink">
                             {round.completed_match_count} / {round.match_count}
                           </span>
-                          <div className="w-16 h-1.5 bg-neutral-100 rounded-full overflow-hidden">
+                          <div className="w-16 h-1.5 bg-neutral-100 rounded-pill overflow-hidden">
                             <div
-                              className="h-full bg-primary-600 rounded-full"
+                              className="h-full bg-primary-600 rounded-pill"
                               style={{
                                 width: round.match_count > 0
                                   ? `${(round.completed_match_count / round.match_count) * 100}%`
@@ -411,7 +411,7 @@ export function RoundsTab({ poolId, roundStates: initialRoundStates }: RoundsTab
                   type="date"
                   value={deadlineDate}
                   onChange={(e) => setDeadlineDate(e.target.value)}
-                  className="w-full px-3 py-2 border border-border-default rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
+                  className="w-full px-3 py-2 border border-border-default rounded-chip text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
                 />
               </div>
               <div>
@@ -420,7 +420,7 @@ export function RoundsTab({ poolId, roundStates: initialRoundStates }: RoundsTab
                   type="time"
                   value={deadlineTime}
                   onChange={(e) => setDeadlineTime(e.target.value)}
-                  className="w-full px-3 py-2 border border-border-default rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
+                  className="w-full px-3 py-2 border border-border-default rounded-chip text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
                 />
               </div>
             </div>

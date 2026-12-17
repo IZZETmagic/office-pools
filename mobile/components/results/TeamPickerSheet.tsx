@@ -13,6 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ClubMark, Icon, Pressable, SHEET_RADIUS } from '@/components/ui';
 import { fontFamilies, useTheme, withOpacity } from '@/theme';
+import { travel } from '@/lib/reduceMotion';
 
 export type TeamOption = {
   id: string;
@@ -68,7 +69,7 @@ export const TeamPickerSheet = forwardRef<TeamPickerSheetHandle, Props>(function
       }),
       Animated.timing(translateY, {
         toValue: 0,
-        duration: 280,
+        duration: travel(280),
         easing: Easing.out(Easing.cubic),
         useNativeDriver: true,
       }),
@@ -85,7 +86,7 @@ export const TeamPickerSheet = forwardRef<TeamPickerSheetHandle, Props>(function
       }),
       Animated.timing(translateY, {
         toValue: screenHeight,
-        duration: 220,
+        duration: travel(220),
         easing: Easing.in(Easing.cubic),
         useNativeDriver: true,
       }),

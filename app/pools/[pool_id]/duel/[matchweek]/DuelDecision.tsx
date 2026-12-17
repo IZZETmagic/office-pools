@@ -179,10 +179,10 @@ function FormRun({ form, streak }: {
         return (
           <span key={i} className="relative flex w-2.5 h-2.5" aria-hidden="true">
             {latest && (
-              <span className={`absolute inline-flex w-full h-full rounded-full opacity-75
+              <span className={`absolute inline-flex w-full h-full rounded-pill opacity-75
                                 animate-ping motion-reduce:hidden ${tone(r)}`} />
             )}
-            <span className={`relative inline-flex w-2.5 h-2.5 rounded-full ${tone(r)}`} />
+            <span className={`relative inline-flex w-2.5 h-2.5 rounded-pill ${tone(r)}`} />
           </span>
         )
       })}
@@ -194,12 +194,12 @@ function Face({ side, dim }: { side: Side; dim: boolean }) {
   const ring = side.person ? avatarColor(side.person.user_id, side.person.avatar_colour) : 'rgba(255,255,255,0.2)'
   return (
     <span
-      className={`w-14 h-14 sm:w-16 sm:h-16 rounded-full shrink-0 ${dim ? 'opacity-55' : ''}`}
+      className={`w-14 h-14 sm:w-16 sm:h-16 rounded-pill shrink-0 ${dim ? 'opacity-55' : ''}`}
       style={{ boxShadow: `0 0 0 3px color-mix(in srgb, ${ring} 45%, transparent)` }}
     >
       {side.person
         ? <Avatar person={side.person} size={64} />
-        : <span className="block w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-white/10" aria-hidden="true" />}
+        : <span className="block w-14 h-14 sm:w-16 sm:h-16 rounded-pill bg-white/10" aria-hidden="true" />}
     </span>
   )
 }

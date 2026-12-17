@@ -64,7 +64,7 @@ function BPXPHeroCard({ breakdown, onOpenRoadmap }: { breakdown: BPXPBreakdown; 
     >
       <div className="p-5 sm:p-6">
         <div className="flex items-center gap-4 sm:gap-5 mb-5">
-          <div className={`flex-shrink-0 w-16 h-16 sm:w-20 sm:h-20 rounded-full flex items-center justify-center ${getLevelTierStyle(currentLevel.level)}`}>
+          <div className={`flex-shrink-0 w-16 h-16 sm:w-20 sm:h-20 rounded-pill flex items-center justify-center ${getLevelTierStyle(currentLevel.level)}`}>
             <span className="t-num t-num-black text-2xl sm:text-3xl">{currentLevel.level}</span>
           </div>
 
@@ -197,7 +197,7 @@ function BadgeDetailModal({ badge, earned, onClose }: { badge: BadgeDefinition; 
       >
         <button aria-label="Close"
           onClick={onClose}
-          className="absolute top-3 right-3 w-8 h-8 rounded-full flex items-center justify-center text-muted hover:text-muted hover:bg-mist dark:hover:bg-mist transition-colors z-10"
+          className="absolute top-3 right-3 w-8 h-8 rounded-pill flex items-center justify-center text-muted hover:text-muted hover:bg-mist dark:hover:bg-mist transition-colors z-10"
         >
           <Icon name="xmark" size={20} />
         </button>
@@ -281,7 +281,7 @@ function BPBadgeGrid({ earnedBadges }: { earnedBadges: EarnedBadge[] }) {
         className="bg-surface rounded-card shadow-card dark:shadow-none dark:border dark:border-border-default"
         style={{ animation: 'fadeUp 0.3s ease 0.1s both' }}
       >
-        <div className="px-4 sm:px-5 py-3 border-b border-border-subtle rounded-t-xl">
+        <div className="px-4 sm:px-5 py-3 border-b border-border-subtle rounded-t-chip">
           <div className="flex items-center justify-between">
             <h4 className="t-section-header text-ink flex items-center gap-2">
               <Icon name="medal.fill" size={16} />
@@ -312,7 +312,7 @@ function BPBadgeGrid({ earnedBadges }: { earnedBadges: EarnedBadge[] }) {
               {badgePages.map((_, idx) => (
                 <button
                   key={idx}
-                  className={`w-2 h-2 rounded-full transition-colors ${
+                  className={`w-2 h-2 rounded-pill transition-colors ${
                     activePage === idx ? 'bg-accent-500' : 'bg-silver'
                   }`}
                   onClick={() => goToPage(idx)}
@@ -578,7 +578,7 @@ function BonusEventsSection({ bonusEvents }: { bonusEvents: BonusXPEvent[] }) {
       className="bg-surface rounded-card shadow-card dark:shadow-none dark:border dark:border-border-default"
       style={{ animation: 'fadeUp 0.3s ease 0.35s both' }}
     >
-      <div className="px-4 sm:px-5 py-3 border-b border-border-subtle rounded-t-xl">
+      <div className="px-4 sm:px-5 py-3 border-b border-border-subtle rounded-t-chip">
         <div className="flex items-center justify-between">
           <h4 className="t-section-header text-ink flex items-center gap-2">
             <Icon name="target" size={16} />
@@ -633,7 +633,7 @@ function BPLevelRoadmapModal({ breakdown, onClose }: { breakdown: BPXPBreakdown;
           </h3>
           <button aria-label="Close"
             onClick={onClose}
-            className="w-8 h-8 rounded-full flex items-center justify-center text-muted hover:text-muted hover:bg-mist dark:hover:bg-mist transition-colors"
+            className="w-8 h-8 rounded-pill flex items-center justify-center text-muted hover:text-muted hover:bg-mist dark:hover:bg-mist transition-colors"
           >
             <Icon name="xmark" size={20} />
           </button>
@@ -656,7 +656,7 @@ function BPLevelRoadmapModal({ breakdown, onClose }: { breakdown: BPXPBreakdown;
                         : 'bg-snow/30'
                   }`}
                 >
-                  <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0 ${
+                  <div className={`w-8 h-8 rounded-pill flex items-center justify-center text-sm font-bold flex-shrink-0 ${
                     isReached
                       ? 'bg-success-fill text-on-success'
                       : 'bg-mist text-muted'

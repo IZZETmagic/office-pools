@@ -1438,7 +1438,7 @@ export function LeaderboardTab({
                     </div>
 
                     <div
-                      className={`w-full rounded-t-xl bg-gradient-to-b ${gradientClass} flex flex-col items-center justify-start pt-3 sm:pt-4 ${pedestalClass}`}
+                      className={`w-full rounded-t-chip bg-gradient-to-b ${gradientClass} flex flex-col items-center justify-start pt-3 sm:pt-4 ${pedestalClass}`}
                     >
                       <div
                         className="t-num text-xl sm:text-2xl text-primary-600"

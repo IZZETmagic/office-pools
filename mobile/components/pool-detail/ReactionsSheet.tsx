@@ -20,6 +20,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, SHEET_RADIUS, useSheetHeight, Pressable } from '@/components/ui';
 import { fontFamilies, useTheme, withOpacity } from '@/theme';
+import { travel } from '@/lib/reduceMotion';
 
 // One person who reacted, pre-resolved by the caller (BanterSheet owns the
 // member roster + avatar helpers, so this sheet stays a pure renderer).
@@ -83,7 +84,7 @@ export const ReactionsSheet = forwardRef<ReactionsSheetHandle>(
         }),
         Animated.timing(translateY, {
           toValue: 0,
-          duration: 280,
+          duration: travel(280),
           easing: Easing.out(Easing.cubic),
           useNativeDriver: true,
         }),
@@ -100,7 +101,7 @@ export const ReactionsSheet = forwardRef<ReactionsSheetHandle>(
         }),
         Animated.timing(translateY, {
           toValue: screenHeight,
-          duration: 220,
+          duration: travel(220),
           easing: Easing.in(Easing.cubic),
           useNativeDriver: true,
         }),

@@ -660,7 +660,7 @@ export default function PredictionsFlow({
                 key={stage}
                 type="button"
                 onClick={() => goToStage(idx)}
-                className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition ${
+                className={`px-3 py-1.5 rounded-pill text-xs font-medium whitespace-nowrap transition ${
                   isCurrent
                     ? 'bg-primary-fill text-on-primary'
                     : isComplete
@@ -804,7 +804,7 @@ export default function PredictionsFlow({
               <strong>{recoveryTimestamp ? timeAgo(new Date(recoveryTimestamp).toISOString()) : 'earlier'}</strong>
               {' '}that weren&apos;t saved to the server. Would you like to recover them?
             </p>
-            <div className="bg-primary-50 border border-primary-200 rounded-xl p-3 mb-4">
+            <div className="bg-primary-50 border border-primary-200 rounded-chip p-3 mb-4">
               <p className="text-sm text-primary-800">
                 <strong>{Object.keys(recoveryData).length}</strong> predictions found in local backup.
               </p>
@@ -840,9 +840,9 @@ export default function PredictionsFlow({
       {stageName !== 'summary' && (
         <div className="fixed bottom-0 left-0 right-0 bg-surface border-t border-neutral-200 p-3 sm:hidden z-40">
           <div className="flex items-center gap-2">
-            <div className="h-2 flex-1 bg-neutral-200 rounded-full overflow-hidden">
+            <div className="h-2 flex-1 bg-neutral-200 rounded-pill overflow-hidden">
               <div
-                className={`h-full rounded-full transition-all duration-300 ${progressPercent === 100 ? 'bg-success-500' : 'bg-primary-600'}`}
+                className={`h-full rounded-pill transition-all duration-300 ${progressPercent === 100 ? 'bg-success-500' : 'bg-primary-600'}`}
                 style={{ width: `${progressPercent}%` }}
               />
             </div>
@@ -890,7 +890,7 @@ function StatusBanner({ type, message }: { type: 'submitted' | 'locked' | 'auto-
   }
 
   return (
-    <div className={`flex items-center gap-3 p-4 rounded-xl border ${styles[type]} mb-4`}>
+    <div className={`flex items-center gap-3 p-4 rounded-chip border ${styles[type]} mb-4`}>
       {icons[type]}
       <p className="text-sm font-medium">{message}</p>
     </div>

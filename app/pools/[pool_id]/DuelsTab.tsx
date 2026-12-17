@@ -351,7 +351,7 @@ function WeekBars({ series }: {
                 {/* Level with the room is a real result, not a gap in the data. */}
                 {r.gap === 0 && (
                   <span className="absolute inset-x-0 top-1/2 h-[3px] -translate-y-1/2
-                                   rounded-full bg-silver" />
+                                   rounded-pill bg-silver" />
                 )}
               </div>
             )
@@ -1488,7 +1488,7 @@ export default function DuelsTab({
                     `size` prop is inline pixels and cannot be responsive, so
                     the container must not be either. */}
                 <div
-                  className="w-16 h-16 rounded-full shrink-0"
+                  className="w-16 h-16 rounded-pill shrink-0"
                   style={{
                     boxShadow: `0 0 0 3px color-mix(in srgb, ${
                       youPerson ? avatarColor(youPerson.user_id, youPerson.avatar_colour) : 'rgba(255,255,255,0.20)'
@@ -1497,7 +1497,7 @@ export default function DuelsTab({
                 >
                   {youPerson
                     ? <Avatar person={youPerson} size={64} />
-                    : <div className="w-16 h-16 rounded-full bg-white/10" aria-hidden="true" />}
+                    : <div className="w-16 h-16 rounded-pill bg-white/10" aria-hidden="true" />}
                 </div>
                 {/* ⚠ THEIR NAME, NOT "YOU". The other side of this card is a
                     blank where a name will be, so the contrast only reads if
@@ -1547,7 +1547,7 @@ export default function DuelsTab({
 
               <div className="order-3 sm:order-none justify-self-end sm:justify-self-auto
                               flex flex-col items-center gap-2 min-w-0">
-                <div className="w-16 h-16 rounded-full shrink-0
+                <div className="w-16 h-16 rounded-pill shrink-0
                                 flex items-center justify-center border border-dashed
                                 border-white/25 t-display text-2xl text-white/35">
                   ?
@@ -2113,7 +2113,7 @@ function HeadToHead({
                     painting it with their hue would say the result belonged to
                     them. Green for a win, flat for a loss, neutral for a draw. */}
                 <span
-                  className={`t-detail uppercase tracking-wider rounded-full px-2.5 py-1 shrink-0
+                  className={`t-detail uppercase tracking-wider rounded-pill px-2.5 py-1 shrink-0
                     ${won ? 'bg-success-600/25 text-success-300'
                       : lost ? 'bg-white/[0.07] text-white/50'
                         : 'bg-white/10 text-white/70'}`}
@@ -2245,9 +2245,9 @@ function DuelPanel({
               the "1 game still to play" line under the score already covers. */}
           {liveNow && (
             <span className="relative flex w-2.5 h-2.5 shrink-0">
-              <span className="absolute inline-flex w-full h-full rounded-full bg-danger-500 opacity-75
+              <span className="absolute inline-flex w-full h-full rounded-pill bg-danger-500 opacity-75
                                animate-ping motion-reduce:hidden" aria-hidden="true" />
-              <span className="relative inline-flex w-2.5 h-2.5 rounded-full bg-danger-500" aria-hidden="true" />
+              <span className="relative inline-flex w-2.5 h-2.5 rounded-pill bg-danger-500" aria-hidden="true" />
               <span className="sr-only">Live</span>
             </span>
           )}
@@ -2354,7 +2354,7 @@ function DuelPanel({
             {strip.map(({ outcome: o, live: isLive }, i) => (
               <span
                 key={i}
-                className={`flex-1 rounded-full ${isLive ? 'duel-chip-live' : ''} ${
+                className={`flex-1 rounded-pill ${isLive ? 'duel-chip-live' : ''} ${
                   o === 'same' || o === 'neither' ? 'bg-white/15'
                     : o === 'pending' ? 'border border-dashed border-white/25' : ''}`}
                 style={o === 'you' ? { background: yourColour }
@@ -2407,7 +2407,7 @@ function AvatarRing({ person }: { person: AvatarPerson | null }) {
   const ring = person ? avatarColor(person.user_id, person.avatar_colour) : 'rgba(255,255,255,0.20)'
   return (
     <div
-      className="w-12 h-12 sm:w-14 sm:h-14 rounded-full shrink-0"
+      className="w-12 h-12 sm:w-14 sm:h-14 rounded-pill shrink-0"
       style={{
         boxShadow: `0 0 0 3px color-mix(in srgb, ${ring} 45%, transparent)`,
         borderRadius: '9999px',
@@ -2418,7 +2418,7 @@ function AvatarRing({ person }: { person: AvatarPerson | null }) {
           invented its own colour would make one person look like two. */}
       {person
         ? <Avatar person={person} size={56} />
-        : <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-white/10" aria-hidden="true" />}
+        : <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-pill bg-white/10" aria-hidden="true" />}
     </div>
   )
 }
@@ -2457,7 +2457,7 @@ function FormDots({ types, align = 'left' }: { types: string[]; align?: 'left' |
       {types.map((t, i) => (
         <span
           key={i}
-          className={`w-2 h-2 rounded-full ${
+          className={`w-2 h-2 rounded-pill ${
             t === 'miss' ? 'bg-danger-500'
               : t === 'none' ? 'bg-muted/30'
                 : 'bg-primary-500'}`}

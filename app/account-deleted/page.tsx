@@ -4,10 +4,10 @@ import { Icon } from '@/components/ui/Icon'
 export default function AccountDeletedPage() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-primary-50 to-accent-100 flex items-center justify-center px-4">
-      <div className="bg-surface p-8 rounded-xl shadow-lg max-w-md w-full text-center space-y-6 dark:shadow-none dark:border dark:border-border-default">
+      <div className="bg-surface p-8 rounded-chip shadow-lg max-w-md w-full text-center space-y-6 dark:shadow-none dark:border dark:border-border-default">
 
         {/* Success icon */}
-        <div className="mx-auto w-16 h-16 bg-success-100 rounded-full flex items-center justify-center">
+        <div className="mx-auto w-16 h-16 bg-success-100 rounded-pill flex items-center justify-center">
           <Icon name="checkmark" size={32} className="text-green-text" />
         </div>
 
@@ -20,7 +20,7 @@ export default function AccountDeletedPage() {
 
         <Link
           href="/"
-          className="inline-block px-8 py-2 bg-primary-fill text-on-primary rounded-xl hover:bg-primary-fill-pressed transition font-semibold"
+          className="inline-block px-8 py-2 bg-primary-fill text-on-primary rounded-chip hover:bg-primary-fill-pressed transition font-semibold"
         >
           Return to Home
         </Link>

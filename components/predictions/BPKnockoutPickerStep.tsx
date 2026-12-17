@@ -136,7 +136,7 @@ function TeamButton({
       disabled={isDisabled}
       onClick={onClick}
       className={`
-        flex-1 min-w-0 flex items-center gap-2 px-3 py-3 rounded-xl border-2 transition-all duration-150
+        flex-1 min-w-0 flex items-center gap-2 px-3 py-3 rounded-chip border-2 transition-all duration-150
         ${isSelected
           ? 'border-success-500 bg-success-50 ring-1 ring-success-200'
           : 'border-neutral-200 bg-white hover:border-neutral-300 hover:bg-neutral-50'
@@ -150,10 +150,10 @@ function TeamButton({
         <img
           src={flagUrl}
           alt={name}
-          className="w-7 h-5 rounded-md object-cover shrink-0"
+          className="w-7 h-5 rounded-inset object-cover shrink-0"
         />
       ) : (
-        <div className="w-7 h-5 rounded-md bg-neutral-200 shrink-0 flex items-center justify-center">
+        <div className="w-7 h-5 rounded-inset bg-neutral-200 shrink-0 flex items-center justify-center">
           <span className="text-[8px] text-neutral-400">?</span>
         </div>
       )}
@@ -203,7 +203,7 @@ function MatchCard({
           Match {match.match_number}
         </span>
         {pick && (
-          <span className="text-[10px] font-medium text-green-text bg-success-50 px-2 py-0.5 rounded-full">
+          <span className="text-[10px] font-medium text-green-text bg-success-50 px-2 py-0.5 rounded-pill">
             Picked
           </span>
         )}
@@ -271,7 +271,7 @@ function CascadeConfirmModal({
         <h3 className="text-lg font-bold text-neutral-900 mb-2">
           Change this pick?
         </h3>
-        <div className="bg-warning-50 border border-warning-200 rounded-xl p-3 mb-4">
+        <div className="bg-warning-50 border border-warning-200 rounded-chip p-3 mb-4">
           <p className="text-sm text-warning-800">
             Changing this pick will <strong>reset {affectedCount} downstream {affectedCount === 1 ? 'pick' : 'picks'}</strong> in
             later rounds because those matches depend on this result.
@@ -281,14 +281,14 @@ function CascadeConfirmModal({
           <button
             type="button"
             onClick={onCancel}
-            className="flex-1 px-4 py-2.5 rounded-xl border border-neutral-200 text-sm font-medium text-neutral-700 hover:bg-neutral-50 transition"
+            className="flex-1 px-4 py-2.5 rounded-chip border border-neutral-200 text-sm font-medium text-neutral-700 hover:bg-neutral-50 transition"
           >
             Cancel
           </button>
           <button
             type="button"
             onClick={onConfirm}
-            className="flex-1 px-4 py-2.5 rounded-xl bg-warning-500 text-on-accent text-sm font-medium hover:bg-warning-600 transition"
+            className="flex-1 px-4 py-2.5 rounded-chip bg-warning-500 text-on-accent text-sm font-medium hover:bg-warning-600 transition"
           >
             Change &amp; Reset
           </button>
@@ -477,14 +477,14 @@ export function BPKnockoutPickerStep({
             matches picked
           </p>
           {totalPicked === totalVisibleMatches && totalVisibleMatches > 0 && (
-            <span className="text-xs font-medium text-green-text bg-success-50 px-2 py-0.5 rounded-full">
+            <span className="text-xs font-medium text-green-text bg-success-50 px-2 py-0.5 rounded-pill">
               All picked
             </span>
           )}
         </div>
-        <div className="h-2 bg-neutral-200 rounded-full overflow-hidden">
+        <div className="h-2 bg-neutral-200 rounded-pill overflow-hidden">
           <div
-            className={`h-full rounded-full transition-all duration-300 ${
+            className={`h-full rounded-pill transition-all duration-300 ${
               progressPercent === 100 ? 'bg-success-500' : 'bg-primary-600'
             }`}
             style={{ width: `${progressPercent}%` }}
@@ -508,7 +508,7 @@ export function BPKnockoutPickerStep({
                   const total = counts?.total ?? 0
                   const isComplete = total > 0 && picked === total
                   return isComplete ? (
-                    <span className="text-xs font-medium text-green-text bg-success-50 px-2 py-0.5 rounded-full flex items-center gap-1">
+                    <span className="text-xs font-medium text-green-text bg-success-50 px-2 py-0.5 rounded-pill flex items-center gap-1">
                       <Icon name="checkmark" size={14} />
                       Picked
                     </span>

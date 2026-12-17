@@ -198,6 +198,19 @@
   --sp-red-text:            #D01212;
   --sp-tier-miss:      #A1A6A0;
   --sp-bronze:         #CD7F32;
+
+  /* Tint strengths and motion (design system v2 step 3): mobile/theme/tints.ts and motion.ts.
+     Use a tint as color-mix(in srgb, <colour> var(--tint-soft), transparent); a speed as
+     transition-duration: var(--motion-base). Screens move onto these in step 6. */
+  --tint-faint:  6%;
+  --tint-soft:   12%;
+  --tint-medium: 20%;
+  --tint-strong: 40%;
+  --motion-fast: 150ms;
+  --motion-base: 220ms;
+  --motion-slow: 300ms;
+  --motion-ease-enter: cubic-bezier(0.33, 1, 0.68, 1);
+  --motion-ease-exit:  cubic-bezier(0.32, 0, 0.67, 0);
 }
 
 /* =============================================
@@ -650,6 +663,20 @@ html.dark {
   --color-indigo-900: var(--primary-900);
   --color-indigo-950: var(--primary-900);
 
+  /* ---- Type scale ----
+     The type scale (design system v2 step 3, D6): mobile/theme/typography.ts
+     `textScale`. Gives text-10 … text-24, the sizes screens move onto in step 6
+     instead of text-[11px] and stock text-xs/sm. Display sizes (28+) stay out. */
+  --text-10: 10px;
+  --text-11: 11px;
+  --text-12: 12px;
+  --text-13: 13px;
+  --text-14: 14px;
+  --text-16: 16px;
+  --text-18: 18px;
+  --text-20: 20px;
+  --text-24: 24px;
+
   /* ---- Shape ----
      mobile/theme/radii.ts. Deliberately NOT bound to Tailwind's own
      --radius-lg / --radius-2xl, because that silently reshapes every existing
@@ -657,6 +684,7 @@ html.dark {
   --radius-card:    24px; /* radii.lg  — cards, list rows, dialogs */
   --radius-control: 18px; /* radii.md  — buttons, inputs, banners */
   --radius-chip:    12px; /* radii.sm */
+  --radius-tiny:     4px; /* radii.tiny — badges, bars, hairline chips (v2 step 3) */
   --radius-inset:    6px; /* radii.xs  — nested inside an already-rounded surface */
   --radius-sheet:   32px; /* radii.xl  — bottom-sheet top corners */
   --radius-pill:   999px; /* radii.pill */
@@ -692,6 +720,8 @@ html.dark {
    TYPOGRAPHY UTILITIES
    A 1:1 port of the seven variants in mobile/theme/typography.ts, so a web
    screen can be written against the same names as its RN counterpart.
+   lib/design/__tests__/typeScale.guard.test.ts reads both files and fails if
+   a size, line height, weight or the caption's tracking drifts apart.
    ============================================= */
 
 @utility t-page-title {
@@ -1609,3 +1639,43 @@ html.dark .mode-pill {
 @media (prefers-reduced-motion: reduce) {
   .sd-band .sd-m, .sd-band .sd-d { --p: 0 !important; }
 }
+
+/* =============================================
+   REDUCE MOTION (accessibility A5, 2026-12-16)
+   With the phone's or computer's Reduce Motion on, nothing travels, scales,
+   shakes, flashes or loops: every CSS animation and transition lands at its
+   end state at once. Before this, 2 blocks and a handful of classes honoured
+   the setting against 28 keyframes and ~70 animate-* uses.
+
+   Two exceptions:
+   - a loading spinner keeps turning: it is the only sign something is
+     happening, and it does not travel;
+   - an element marked data-motion="fade" may fade in, quickly. The Showdown
+     reveal uses it so its beats still arrive one by one (decision A-b).
+   Script-driven motion is not reached by this rule; those components read
+   hooks/usePrefersReducedMotion.ts.
+   ============================================= */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .animate-spin {
+    animation-duration: 1s !important;
+    animation-iteration-count: infinite !important;
+  }
+
+  [data-motion='fade'] {
+    animation-duration: var(--motion-base) !important;
+    transition-property: opacity !important;
+    transition-duration: var(--motion-base) !important;
+  }
+}
+

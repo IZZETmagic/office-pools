@@ -170,7 +170,7 @@ export function TableBreakdownView({
                     <td className="py-2 pl-2 pr-1 sm:pl-3">
                       <div className="flex items-center gap-1.5">
                         <span
-                          className={`w-[3px] h-5 rounded-full ${band ? bandStripe[band] : 'bg-transparent'}`}
+                          className={`w-[3px] h-5 rounded-pill ${band ? bandStripe[band] : 'bg-transparent'}`}
                           aria-hidden="true"
                         />
                         <span className="font-bold text-neutral-900">{r.predicted_position}</span>

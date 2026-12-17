@@ -187,7 +187,7 @@ export function SummaryView({
           (all matches predicted), not a flag anyone pressed. */}
       {hasSubmitted ? (
         <div className="mt-8">
-          <div className="bg-success-50 border border-success-200 rounded-xl p-4 text-center">
+          <div className="bg-success-50 border border-success-200 rounded-chip p-4 text-center">
             <p className="text-sm font-semibold text-success-800">
               {readOnly
                 ? 'Your predictions are locked in. Good luck!'
@@ -202,7 +202,7 @@ export function SummaryView({
         </div>
       ) : !readOnly ? (
         <div className="mt-8">
-          <div className="bg-neutral-50 border border-border-default rounded-xl p-4 text-center">
+          <div className="bg-neutral-50 border border-border-default rounded-chip p-4 text-center">
             <p className="text-sm text-neutral-700">
               Your picks save themselves as you make them. Anything still blank
               when the deadline passes earns 0 points.

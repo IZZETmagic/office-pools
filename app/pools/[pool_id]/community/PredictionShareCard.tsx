@@ -20,19 +20,19 @@ function OutcomeBadge({ outcome }: { outcome: 'exact' | 'correct' | 'miss' }) {
   switch (outcome) {
     case 'exact':
       return (
-        <span className="inline-flex items-center gap-0.5 text-[10px] font-bold px-2 py-0.5 rounded-md bg-accent-100 dark:bg-accent-900/20 text-accent-800">
+        <span className="inline-flex items-center gap-0.5 text-[10px] font-bold px-2 py-0.5 rounded-inset bg-accent-100 dark:bg-accent-900/20 text-accent-800">
           ★ EXACT
         </span>
       )
     case 'correct':
       return (
-        <span className="inline-flex items-center gap-0.5 text-[10px] font-bold px-2 py-0.5 rounded-md bg-success-100 dark:bg-success-900/20 text-success-900">
+        <span className="inline-flex items-center gap-0.5 text-[10px] font-bold px-2 py-0.5 rounded-inset bg-success-100 dark:bg-success-900/20 text-success-900">
           ✓ CORRECT
         </span>
       )
     case 'miss':
       return (
-        <span className="inline-flex items-center gap-0.5 text-[10px] font-bold px-2 py-0.5 rounded-md bg-danger-100 dark:bg-danger-900/20 text-danger-800">
+        <span className="inline-flex items-center gap-0.5 text-[10px] font-bold px-2 py-0.5 rounded-inset bg-danger-100 dark:bg-danger-900/20 text-danger-800">
           ✗ MISS
         </span>
       )

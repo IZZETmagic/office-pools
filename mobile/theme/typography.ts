@@ -67,3 +67,23 @@ export const typography = {
 } as const satisfies Record<string, TextStyle>;
 
 export type TypographyVariant = keyof typeof typography;
+
+/**
+ * The type scale (design system v2 step 3, decision D6): every size body text may take, on both
+ * platforms. The website declares the same sizes as `text-10` … `text-24` in `app/globals.css`, and
+ * `lib/design/__tests__/typeScale.guard.test.ts` holds the two to each other.
+ *
+ * Measured 2026-12-16, these nine cover 98% of the app's sizes and 99% of the website's within 1px.
+ * The variants above sit on it (10, 11, 14, 16, 20). Sizes of 28 and up are DISPLAY — page titles,
+ * hero numbers, Showdown — and live in `displaySizes`, not here.
+ *
+ * Nothing on screen moved when this was written: screens move onto the scale one at a time in step 6
+ * (15px goes by its job — row titles to 16, body to 14 — decision D7), and a ratchet test stops new
+ * off-scale sizes in the meantime.
+ */
+export const textScale = [10, 11, 12, 13, 14, 16, 18, 20, 24] as const;
+export type TextSize = (typeof textScale)[number];
+
+/** Display sizes: page titles (32 on both platforms, decision D8), hero numbers, Showdown. */
+export const displaySizes = [28, 32] as const;
+

@@ -147,7 +147,7 @@ function Cell({ cell, card, accent }: { cell: WebCardCell; card: WebPoolCard; ac
               <span
                 key={i}
                 aria-hidden="true"
-                className={`block w-[7px] h-[7px] rounded-full ${colour ? '' : 'bg-mist'}`}
+                className={`block w-[7px] h-[7px] rounded-pill ${colour ? '' : 'bg-mist'}`}
                 style={colour ? { backgroundColor: colour } : undefined}
               />
             )
@@ -190,7 +190,7 @@ function Status({ card }: { card: WebPoolCard }) {
   if (s.kind === 'needed') {
     return (
       <>
-        <span aria-hidden="true" className="w-2 h-2 rounded-full bg-warning-500" />
+        <span aria-hidden="true" className="w-2 h-2 rounded-pill bg-warning-500" />
         {/* ⚠ A READABLE AMBER (Decision 22's note): #F59E0B text on white is 2.15:1. warning-700 is
             #B45309 in light (5.0:1); in dark it stays the app's #FBBF24 (warning-500 there). The app
             makes the same change in the same release, so the two still match. */}
@@ -201,7 +201,7 @@ function Status({ card }: { card: WebPoolCard }) {
   if (s.kind === 'open') {
     return (
       <>
-        <span aria-hidden="true" className="w-2 h-2 rounded-full bg-muted" />
+        <span aria-hidden="true" className="w-2 h-2 rounded-pill bg-muted" />
         <span className={`${STATUS_TEXT} text-muted`}>Picks open</span>
       </>
     )

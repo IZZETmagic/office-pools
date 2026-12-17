@@ -38,9 +38,9 @@ export default function JoinDemoPage() {
     >
       {/* Decorative circles */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
-        <div className="absolute -top-24 -left-24 w-80 h-80 bg-white/[0.02] rounded-full" />
-        <div className="absolute top-1/3 -right-20 w-64 h-64 bg-white/[0.02] rounded-full" />
-        <div className="absolute -bottom-16 left-1/4 w-48 h-48 bg-white/[0.02] rounded-full" />
+        <div className="absolute -top-24 -left-24 w-80 h-80 bg-white/[0.02] rounded-pill" />
+        <div className="absolute top-1/3 -right-20 w-64 h-64 bg-white/[0.02] rounded-pill" />
+        <div className="absolute -bottom-16 left-1/4 w-48 h-48 bg-white/[0.02] rounded-pill" />
       </div>
 
       <div className="relative z-10 w-full max-w-md">
@@ -60,8 +60,8 @@ export default function JoinDemoPage() {
             className="px-6 py-8 text-center text-white relative overflow-hidden"
             style={{ background: POOL_INFO.primaryGradient }}
           >
-            <div className="absolute -top-10 -left-10 w-32 h-32 rounded-full bg-white/[0.04]" />
-            <div className="absolute -bottom-8 -right-8 w-24 h-24 rounded-full bg-white/[0.04]" />
+            <div className="absolute -top-10 -left-10 w-32 h-32 rounded-pill bg-white/[0.04]" />
+            <div className="absolute -bottom-8 -right-8 w-24 h-24 rounded-pill bg-white/[0.04]" />
             <div className="relative z-10">
               <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-white/10 text-4xl mb-4">
                 {POOL_INFO.logoEmoji}
@@ -127,7 +127,7 @@ export default function JoinDemoPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3 rounded-xl text-white font-bold text-base transition-opacity hover:opacity-90 disabled:opacity-50"
+              className="w-full py-3 rounded-chip text-white font-bold text-base transition-opacity hover:opacity-90 disabled:opacity-50"
               style={{ backgroundColor: POOL_INFO.accentColor }}
             >
               {loading ? (

@@ -259,7 +259,7 @@ function BadgeDetailModal({ badge, earned, onClose }: { badge: BadgeDefinition; 
         {/* Close button */}
         <button aria-label="Close"
           onClick={onClose}
-          className="absolute top-3 right-3 w-8 h-8 rounded-full flex items-center justify-center text-muted hover:text-muted hover:bg-mist dark:hover:text-neutral-300 dark:hover:bg-neutral-800 transition-colors z-10"
+          className="absolute top-3 right-3 w-8 h-8 rounded-pill flex items-center justify-center text-muted hover:text-muted hover:bg-mist dark:hover:text-neutral-300 dark:hover:bg-neutral-800 transition-colors z-10"
         >
           <Icon name="xmark" size={20} />
         </button>
@@ -277,7 +277,7 @@ function BadgeDetailModal({ badge, earned, onClose }: { badge: BadgeDefinition; 
 
           {/* Tier + Rarity pills */}
           <div className="flex items-center justify-center gap-2 mb-4">
-            <span className={`text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full ${TIER_BG_COLORS[badge.tier]}`}>
+            <span className={`text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-pill ${TIER_BG_COLORS[badge.tier]}`}>
               {badge.tier}
             </span>
             <span className="text-[10px] font-semibold" style={{ color: rarityColor(badge.rarity) }}>
@@ -386,7 +386,7 @@ function XPBadgeGrid({ earnedBadges }: { earnedBadges: EarnedBadge[] }) {
               {badgePages.map((_, idx) => (
                 <button
                   key={idx}
-                  className={`w-2 h-2 rounded-full transition-colors ${
+                  className={`w-2 h-2 rounded-pill transition-colors ${
                     activePage === idx
                       ? 'bg-accent-500'
                       : 'bg-neutral-300 dark:bg-neutral-600'
@@ -989,7 +989,7 @@ function MatchResultsSection({
             >
               {pill.label}
               <span
-                className="rounded-md px-1.5 py-px text-[10px] font-bold"
+                className="rounded-inset px-1.5 py-px text-[10px] font-bold"
                 style={{
                   background: isActive ? 'rgba(255,255,255,0.2)' : 'color-mix(in srgb, var(--sp-slate) 10%, transparent)',
                   color: isActive ? '#ffffff' : 'var(--neutral-400)',
@@ -1188,7 +1188,7 @@ function LevelRoadmapModal({ xpBreakdown, onClose }: { xpBreakdown: XPBreakdown;
           </h3>
           <button aria-label="Close"
             onClick={onClose}
-            className="w-8 h-8 rounded-full flex items-center justify-center text-muted hover:text-muted hover:bg-mist dark:hover:text-neutral-300 dark:hover:bg-neutral-800 transition-colors"
+            className="w-8 h-8 rounded-pill flex items-center justify-center text-muted hover:text-muted hover:bg-mist dark:hover:text-neutral-300 dark:hover:bg-neutral-800 transition-colors"
           >
             <Icon name="xmark" size={20} />
           </button>
@@ -1213,7 +1213,7 @@ function LevelRoadmapModal({ xpBreakdown, onClose }: { xpBreakdown: XPBreakdown;
                   }`}
                 >
                   {/* Check / number circle */}
-                  <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0 ${
+                  <div className={`w-8 h-8 rounded-pill flex items-center justify-center text-sm font-bold flex-shrink-0 ${
                     isReached
                       ? 'bg-success-fill text-on-success'
                       : 'bg-neutral-200 dark:bg-neutral-700 text-muted'

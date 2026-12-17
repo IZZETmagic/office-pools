@@ -1,4 +1,6 @@
 export const radii = {
+  // 4px corners (design system v2 step 3): 149 places on both platforms used 1–5px by hand.
+  tiny: 4,
   xs: 6,
   sm: 12,
   md: 18,

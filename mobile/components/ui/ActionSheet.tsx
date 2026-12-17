@@ -40,6 +40,7 @@ import { Text } from './Text';
 import { SHEET_RADIUS } from './sheetChrome';
 import { hapticSelection, hapticWarning } from '@/lib/haptics';
 import { fontFamilies, useTheme, withOpacity } from '@/theme';
+import { travel } from '@/lib/reduceMotion';
 
 export type ActionSheetOption<T extends string> = {
   /** Human-readable label rendered as the row title. */
@@ -90,14 +91,14 @@ export function ActionSheet<T extends string>({
     if (visible) {
       Animated.timing(progress, {
         toValue: 1,
-        duration: 280,
+        duration: travel(280),
         easing: Easing.out(Easing.cubic),
         useNativeDriver: true,
       }).start();
     } else {
       Animated.timing(progress, {
         toValue: 0,
-        duration: 200,
+        duration: travel(200),
         easing: Easing.in(Easing.cubic),
         useNativeDriver: true,
       }).start(({ finished }) => {

@@ -68,7 +68,7 @@ export default function TVDemoPage() {
           {/* ─── Header ─── */}
           <div className="flex items-center justify-between mb-5 pb-4 border-b border-white/[0.08]">
             <div className="flex items-center gap-5">
-              <div className="w-14 h-14 rounded-xl flex items-center justify-center text-3xl" style={{ backgroundColor: POOL_INFO.primaryColor }}>
+              <div className="w-14 h-14 rounded-chip flex items-center justify-center text-3xl" style={{ backgroundColor: POOL_INFO.primaryColor }}>
                 {POOL_INFO.logoEmoji}
               </div>
               <div>
@@ -77,9 +77,9 @@ export default function TVDemoPage() {
               </div>
             </div>
             <div className="text-right hidden sm:block">
-              <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider mb-1.5"
+              <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-pill text-xs font-bold uppercase tracking-wider mb-1.5"
                 style={{ backgroundColor: 'rgba(239,68,68,0.15)', color: '#ef4444' }}>
-                <span className="w-2 h-2 rounded-full bg-red-500 tv-live-dot" />
+                <span className="w-2 h-2 rounded-pill bg-red-500 tv-live-dot" />
                 Match Day 12
               </div>
               <div className="text-sm text-white/50">
@@ -103,7 +103,7 @@ export default function TVDemoPage() {
             {Array.from({ length: totalPages }).map((_, i) => (
               <div
                 key={i}
-                className={`h-2 rounded-full transition-all duration-300 ${
+                className={`h-2 rounded-pill transition-all duration-300 ${
                   i === currentPage
                     ? 'w-6 bg-white/60'
                     : 'w-2 bg-white/15'
@@ -113,7 +113,7 @@ export default function TVDemoPage() {
           </div>
 
           {/* ─── Table ─── */}
-          <div className="flex-1 overflow-hidden rounded-xl border border-white/[0.06] relative" style={{ backgroundColor: 'rgba(255,255,255,0.02)' }}>
+          <div className="flex-1 overflow-hidden rounded-chip border border-white/[0.06] relative" style={{ backgroundColor: 'rgba(255,255,255,0.02)' }}>
             {/* Fade overlay */}
             <div
               className="absolute inset-0 z-10 flex items-center justify-center transition-opacity duration-300 pointer-events-none"
@@ -171,7 +171,7 @@ export default function TVDemoPage() {
             <div className="flex items-center gap-2 text-sm text-white/30">
               Powered by <span className="font-bold text-white/50">SportPool</span> &middot; sportpool.io
             </div>
-            <div className="flex items-center gap-3 px-4 py-2 rounded-xl border border-white/[0.08]" style={{ backgroundColor: 'rgba(255,255,255,0.04)' }}>
+            <div className="flex items-center gap-3 px-4 py-2 rounded-chip border border-white/[0.08]" style={{ backgroundColor: 'rgba(255,255,255,0.04)' }}>
               {qrDataUrl ? (
                 <img src={qrDataUrl} alt="QR code" width={40} height={40} className="rounded" />
               ) : (

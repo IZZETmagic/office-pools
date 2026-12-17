@@ -26,6 +26,7 @@ export type BadgeDetailSheetHandle = {
 // maps and drifted — unlocked badges like lightning_rod / stadium_regular
 // rendered as a generic star here because the entries were missing.
 import { badgeIcon } from './badge-icons';
+import { travel } from '@/lib/reduceMotion';
 
 function rarityColorFor(theme: ReturnType<typeof useTheme>, rarity: string): string {
   switch (rarity) {
@@ -77,7 +78,7 @@ export const BadgeDetailSheet = forwardRef<BadgeDetailSheetHandle>(
         }),
         Animated.timing(translateY, {
           toValue: 0,
-          duration: 280,
+          duration: travel(280),
           easing: Easing.out(Easing.cubic),
           useNativeDriver: true,
         }),
@@ -94,7 +95,7 @@ export const BadgeDetailSheet = forwardRef<BadgeDetailSheetHandle>(
         }),
         Animated.timing(translateY, {
           toValue: screenHeight,
-          duration: 220,
+          duration: travel(220),
           easing: Easing.in(Easing.cubic),
           useNativeDriver: true,
         }),

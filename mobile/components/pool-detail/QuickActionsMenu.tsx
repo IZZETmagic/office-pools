@@ -4,6 +4,7 @@ import { Animated, Text as RNText, View } from 'react-native';
 import { Icon } from '@/components/ui/Icon';
 import { Pressable } from '@/components/ui';
 import { fontFamilies, useTheme, withOpacity } from '@/theme';
+import { isReduceMotion } from '@/lib/reduceMotion';
 
 export type QuickAction = {
   key: string;
@@ -25,6 +26,11 @@ export function QuickActionsMenu({ open, actions, onPick, onDismiss }: Props) {
   const progress = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
+    // Appears at once with Reduce Motion on (accessibility A5): no spring.
+    if (isReduceMotion()) {
+      progress.setValue(open ? 1 : 0);
+      return;
+    }
     Animated.spring(progress, {
       toValue: open ? 1 : 0,
       useNativeDriver: true,

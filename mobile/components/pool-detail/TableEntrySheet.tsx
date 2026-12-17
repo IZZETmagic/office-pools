@@ -16,6 +16,7 @@ import { TableBreakdownList } from './TableBreakdownList';
 import { Icon, SHEET_RADIUS, Text, Pressable } from '@/components/ui';
 import { fetchTablePrediction } from '@/lib/api';
 import { fontFamilies, useTheme, withOpacity } from '@/theme';
+import { travel } from '@/lib/reduceMotion';
 
 // =============================================================
 // SOMEBODY ELSE'S TABLE, AND HOW IT IS SCORING
@@ -80,12 +81,12 @@ export function TableEntrySheet({ poolId, target, isLocked, onClose }: Props) {
       setMounted(true);
       Animated.parallel([
         Animated.timing(backdropOpacity, { toValue: 1, duration: 220, easing: Easing.out(Easing.quad), useNativeDriver: true }),
-        Animated.timing(translateY, { toValue: 0, duration: 280, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+        Animated.timing(translateY, { toValue: 0, duration: travel(280), easing: Easing.out(Easing.cubic), useNativeDriver: true }),
       ]).start();
     } else if (mounted) {
       Animated.parallel([
         Animated.timing(backdropOpacity, { toValue: 0, duration: 180, easing: Easing.in(Easing.quad), useNativeDriver: true }),
-        Animated.timing(translateY, { toValue: screenHeight, duration: 220, easing: Easing.in(Easing.cubic), useNativeDriver: true }),
+        Animated.timing(translateY, { toValue: screenHeight, duration: travel(220), easing: Easing.in(Easing.cubic), useNativeDriver: true }),
       ]).start(() => setMounted(false));
     }
   }, [target]); // eslint-disable-line react-hooks/exhaustive-deps

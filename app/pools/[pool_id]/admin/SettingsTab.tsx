@@ -964,7 +964,7 @@ export function SettingsTab({ pool, setPool, members, currentUserId, onDirtyChan
         <Card padding="sm" className="flex flex-col">
           <Caption
             trailing={
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full t-detail font-bold bg-primary-600/12 text-primary-800">
+              <span className="inline-flex items-center px-2 py-0.5 rounded-pill t-detail font-bold bg-primary-600/12 text-primary-800">
                 {modeInfo.label}
               </span>
             }

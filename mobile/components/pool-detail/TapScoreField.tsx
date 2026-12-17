@@ -4,6 +4,7 @@ import { Animated, Easing, Text as RNText, View } from 'react-native';
 import { hapticSelection, hapticWarning } from '@/lib/haptics';
 import { Pressable } from '@/components/ui';
 import { fontFamilies, useTheme, withOpacity } from '@/theme';
+import { isReduceMotion } from '@/lib/reduceMotion';
 
 type Props = {
   value: number | null;
@@ -27,6 +28,12 @@ export function TapScoreField({ value, onChange, disabled, width = 48 }: Props) 
 
   useEffect(() => {
     if (filled || disabled) return;
+    // With Reduce Motion on (accessibility A5) the empty field holds still at full strength instead of
+    // pulsing for ever.
+    if (isReduceMotion()) {
+      pulse.setValue(0.9);
+      return;
+    }
     const anim = Animated.loop(
       Animated.sequence([
         Animated.timing(pulse, {

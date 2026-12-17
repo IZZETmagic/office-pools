@@ -116,7 +116,7 @@ function CollapsibleSection({
 function TeamFlag({ team, size = 'sm' }: { team: TeamData | GroupStanding | null; size?: 'sm' | 'md' | 'lg' }) {
   if (!team) {
     return (
-      <div className={`rounded-md bg-neutral-200 flex items-center justify-center ${
+      <div className={`rounded-inset bg-neutral-200 flex items-center justify-center ${
         size === 'lg' ? 'w-10 h-7' : size === 'md' ? 'w-7 h-5' : 'w-5 h-3.5'
       }`}>
         <span className="text-[6px] text-neutral-400">?</span>
@@ -322,7 +322,7 @@ export function BPBracketReview({
             const teamIds = groupRankings.get(letter)
             if (!teamIds || teamIds.length === 0) {
               return (
-                <div key={letter} className="rounded-xl border border-dashed border-neutral-200 p-2.5">
+                <div key={letter} className="rounded-chip border border-dashed border-neutral-200 p-2.5">
                   <p className="text-xs font-bold text-neutral-400 mb-1">Group {letter}</p>
                   <p className="text-[10px] text-neutral-300">Not ranked</p>
                 </div>
@@ -330,7 +330,7 @@ export function BPBracketReview({
             }
 
             return (
-              <div key={letter} className="rounded-xl border border-neutral-200 bg-neutral-50/50 p-2.5">
+              <div key={letter} className="rounded-chip border border-neutral-200 bg-neutral-50/50 p-2.5">
                 <p className="text-xs font-bold text-neutral-700 mb-1.5">Group {letter}</p>
                 <div className="space-y-1">
                   {teamIds.map((teamId, idx) => {
@@ -481,7 +481,7 @@ export function BPBracketReview({
                     return (
                       <div
                         key={match.match_id}
-                        className={`rounded-xl border px-2.5 py-2 ${
+                        className={`rounded-chip border px-2.5 py-2 ${
                           isChampionPath
                             ? 'border-success-300 bg-success-50/60'
                             : winner

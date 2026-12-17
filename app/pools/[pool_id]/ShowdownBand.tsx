@@ -321,7 +321,7 @@ function Face({
 }) {
   return (
     <span
-      className={`${className} rounded-full shrink-0 grid place-items-center overflow-hidden`}
+      className={`${className} rounded-pill shrink-0 grid place-items-center overflow-hidden`}
       style={unknown
         ? { ...style, border: '2px dashed rgba(255,255,255,0.28)' }
         /* ⚠ The ring thins as the face shrinks. A fixed 3px is a hairline on a
@@ -536,7 +536,7 @@ export function ShowdownBand({
         {liveNow && (
           <p className="sd-sub t-detail" style={L.sub}>
             <span className="inline-flex items-center gap-1.5 rounded-pill bg-danger-500/15 text-danger-500 px-2.5 py-1">
-              <span className="w-1.5 h-1.5 rounded-full bg-danger-500 motion-safe:animate-pulse" aria-hidden="true" />
+              <span className="w-1.5 h-1.5 rounded-pill bg-danger-500 motion-safe:animate-pulse" aria-hidden="true" />
               Live
             </span>
           </p>
@@ -596,7 +596,7 @@ export function ShowdownBand({
           {liveNow && (
             <p className="sd-sub-d t-detail">
               <span className="inline-flex items-center gap-1.5 rounded-pill bg-danger-500/15 text-danger-500 px-2.5 py-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-danger-500 motion-safe:animate-pulse" aria-hidden="true" />
+                <span className="w-1.5 h-1.5 rounded-pill bg-danger-500 motion-safe:animate-pulse" aria-hidden="true" />
                 Live
               </span>
             </p>
@@ -606,7 +606,7 @@ export function ShowdownBand({
               {strip.map(({ outcome: o, live: isLive }, i) => (
                 <span
                   key={i}
-                  className={`flex-1 rounded-full ${isLive ? 'duel-chip-live' : ''} ${
+                  className={`flex-1 rounded-pill ${isLive ? 'duel-chip-live' : ''} ${
                     o === 'same' || o === 'neither' ? 'bg-white/15'
                       : o === 'pending' ? 'border border-dashed border-white/25' : ''}`}
                   style={o === 'you' ? { background: youColour }

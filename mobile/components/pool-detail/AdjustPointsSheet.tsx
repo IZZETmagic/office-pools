@@ -23,6 +23,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, SHEET_RADIUS, Pressable } from '@/components/ui';
 import { supabase } from '@/lib/supabase';
 import { fontFamilies, useTheme, withOpacity } from '@/theme';
+import { travel } from '@/lib/reduceMotion';
 
 export type AdjustPointsSheetHandle = {
   open: (target: {
@@ -83,7 +84,7 @@ export const AdjustPointsSheet = forwardRef<AdjustPointsSheetHandle, Props>(
         }),
         Animated.timing(translateY, {
           toValue: 0,
-          duration: 280,
+          duration: travel(280),
           easing: Easing.out(Easing.cubic),
           useNativeDriver: true,
         }),
@@ -100,7 +101,7 @@ export const AdjustPointsSheet = forwardRef<AdjustPointsSheetHandle, Props>(
         }),
         Animated.timing(translateY, {
           toValue: screenHeight,
-          duration: 220,
+          duration: travel(220),
           easing: Easing.in(Easing.cubic),
           useNativeDriver: true,
         }),

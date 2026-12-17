@@ -471,7 +471,7 @@ function ActionModals({
           }
         }}
       >
-        <div className="bg-danger-50 border border-danger-200 rounded-xl p-4 mb-4">
+        <div className="bg-danger-50 border border-danger-200 rounded-chip p-4 mb-4">
           <p className="text-sm text-danger-700 font-medium mb-2">
             WARNING: This action is PERMANENT and cannot be undone!
           </p>
@@ -494,7 +494,7 @@ function ActionModals({
             value={deleteConfirm}
             onChange={(e) => setDeleteConfirm(e.target.value)}
             placeholder={actionModal.poolName}
-            className="w-full px-3 py-2 border border-danger-300 rounded-xl text-sm text-neutral-900 focus:ring-2 focus:ring-danger-500 focus:border-transparent"
+            className="w-full px-3 py-2 border border-danger-300 rounded-chip text-sm text-neutral-900 focus:ring-2 focus:ring-danger-500 focus:border-transparent"
           />
         </div>
       </ModalShell>
@@ -555,7 +555,7 @@ function ActionModals({
             </Badge>
           </p>
           {newRole === 'admin' && (
-            <div className="bg-amber-50 border border-amber-200 rounded-xl p-3">
+            <div className="bg-amber-50 border border-amber-200 rounded-chip p-3">
               <p className="text-sm text-amber-800">
                 This will demote the current admin to player and make{' '}
                 <strong>{actionModal.username}</strong> the new pool admin.
@@ -1092,7 +1092,7 @@ function PoolDetailSheet({
           style={{ backgroundColor: 'var(--sp-primary-light)', color: 'var(--sp-primary)' }}
         >
           {pool.brand_logo_url ? (
-            <img src={pool.brand_logo_url} alt={pool.brand_name || ''} className="w-full h-full rounded-md object-cover" />
+            <img src={pool.brand_logo_url} alt={pool.brand_name || ''} className="w-full h-full rounded-inset object-cover" />
           ) : (
             pool.brand_emoji || pool.pool_name.charAt(0).toUpperCase()
           )}

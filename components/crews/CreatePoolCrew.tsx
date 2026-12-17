@@ -90,7 +90,7 @@ export function CreatePoolCrewSection({ crew, onReview }: { crew: CreatePoolCrew
             role="radio"
             aria-checked={on}
             onClick={() => crew.pickCrew(o.id)}
-            className={`w-full flex items-center gap-3 p-3 rounded-xl border text-left transition ${
+            className={`w-full flex items-center gap-3 p-3 rounded-chip border text-left transition ${
               on ? 'border-primary-500 bg-primary-50' : 'border-neutral-200 hover:border-neutral-300'
             }`}
           >

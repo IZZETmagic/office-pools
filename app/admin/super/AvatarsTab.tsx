@@ -68,7 +68,7 @@ function Swatches({
             onClick={() => onChange(c)}
             title={c}
             aria-pressed={c === value}
-            className={`w-7 h-7 rounded-full border-2 border-white ${
+            className={`w-7 h-7 rounded-pill border-2 border-white ${
               c === value ? 'ring-2 ring-blue-600' : 'ring-1 ring-gray-200'
             }`}
             style={{ background: c }}
@@ -98,7 +98,7 @@ function Chips({
             type="button"
             onClick={() => onChange(o)}
             aria-pressed={o === value}
-            className={`px-2.5 py-1 rounded-full text-xs border ${
+            className={`px-2.5 py-1 rounded-pill text-xs border ${
               o === value
                 ? 'bg-ink text-surface border-ink'
                 : 'bg-surface text-gray-700 border-gray-200 dark:border-gray-400 hover:border-gray-300 dark:hover:border-gray-500'
@@ -162,7 +162,7 @@ function SelectorMock({ assets, cfg, set }: {
       <div className="lg:sticky lg:top-4 space-y-4">
         <div className="bg-surface border border-gray-200 dark:border-gray-400 rounded-2xl p-5">
           <div
-            className="w-full aspect-square rounded-xl overflow-hidden [&>svg]:w-full [&>svg]:h-full [&>svg]:block"
+            className="w-full aspect-square rounded-chip overflow-hidden [&>svg]:w-full [&>svg]:h-full [&>svg]:block"
             dangerouslySetInnerHTML={{ __html: me }}
           />
           <p className="text-center text-sm font-semibold text-gray-900 mt-3">Alex Mercer</p>
@@ -176,7 +176,7 @@ function SelectorMock({ assets, cfg, set }: {
           </p>
           <div className="flex items-center gap-2.5 mb-3">
             <div
-              className="w-9 h-9 rounded-full overflow-hidden shrink-0 [&>svg]:w-full [&>svg]:h-full [&>svg]:block"
+              className="w-9 h-9 rounded-pill overflow-hidden shrink-0 [&>svg]:w-full [&>svg]:h-full [&>svg]:block"
               dangerouslySetInnerHTML={{ __html: me }}
             />
             <div className="min-w-0 flex-1">
@@ -186,7 +186,7 @@ function SelectorMock({ assets, cfg, set }: {
             <span className="text-xs font-semibold text-gray-400">2nd</span>
           </div>
           <div
-            className="rounded-xl h-16 relative overflow-hidden"
+            className="rounded-chip h-16 relative overflow-hidden"
             style={{ background: '#0B0F1A' }}
           >
             <div className="absolute inset-0" style={{
@@ -211,7 +211,7 @@ function SelectorMock({ assets, cfg, set }: {
         <button
           type="button"
           disabled
-          className="w-full py-2.5 rounded-xl bg-ink text-surface text-sm font-semibold opacity-40 cursor-not-allowed"
+          className="w-full py-2.5 rounded-chip bg-ink text-surface text-sm font-semibold opacity-40 cursor-not-allowed"
         >
           Save
         </button>
@@ -328,7 +328,7 @@ export function AvatarsTab() {
         <div className="grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-5 items-start">
           <div className="bg-surface border border-gray-200 dark:border-gray-400 rounded-2xl p-5 lg:sticky lg:top-4">
             <div
-              className="w-full aspect-square rounded-xl overflow-hidden [&>svg]:w-full [&>svg]:h-full [&>svg]:block"
+              className="w-full aspect-square rounded-chip overflow-hidden [&>svg]:w-full [&>svg]:h-full [&>svg]:block"
               dangerouslySetInnerHTML={{ __html: svg }}
             />
             <div className="flex items-end gap-3 mt-4 pt-3 border-t border-gray-100">
@@ -342,7 +342,7 @@ export function AvatarsTab() {
               ))}
               <span className="text-[11px] text-gray-400 ml-auto">96 / 56 / 32px</span>
             </div>
-            <pre className="mt-4 bg-gray-900 text-gray-200 rounded-xl p-3 text-[11px] overflow-x-auto">
+            <pre className="mt-4 bg-gray-900 text-gray-200 rounded-chip p-3 text-[11px] overflow-x-auto">
               {JSON.stringify(cfg, null, 1)}
             </pre>
             <p className="text-[11px] text-gray-500 mt-2">

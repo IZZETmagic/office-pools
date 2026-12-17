@@ -36,7 +36,7 @@ type Props = {
 function Step({ number, title, children }: { number: number; title: string; children: React.ReactNode }) {
   return (
     <div className="flex items-start gap-3">
-      <span className="shrink-0 w-6 h-6 rounded-full bg-primary-600/12 text-primary-800 flex items-center justify-center text-xs font-bold">{number}</span>
+      <span className="shrink-0 w-6 h-6 rounded-pill bg-primary-600/12 text-primary-800 flex items-center justify-center text-xs font-bold">{number}</span>
       <p className="text-sm text-neutral-700"><strong>{title}:</strong> {children}</p>
     </div>
   )
@@ -68,7 +68,7 @@ export function LeagueHowToPlayTab({ poolName, maxEntries, mode, depth }: Props)
         <div className="mt-4 space-y-2">
           {info.points.map((point) => (
             <div key={point} className="flex items-start gap-3">
-              <span className="shrink-0 mt-1.5 w-1.5 h-1.5 rounded-full bg-primary-600" aria-hidden="true" />
+              <span className="shrink-0 mt-1.5 w-1.5 h-1.5 rounded-pill bg-primary-600" aria-hidden="true" />
               <p className="text-sm text-neutral-700">{point}</p>
             </div>
           ))}

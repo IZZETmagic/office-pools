@@ -3,6 +3,7 @@ import { Animated, Text as RNText } from 'react-native';
 
 import { Pressable } from '@/components/ui';
 import { useTheme, withOpacity } from '@/theme';
+import { isReduceMotion } from '@/lib/reduceMotion';
 
 export const REACTION_EMOJIS = ['👍', '❤️', '🔥', '😂', '🎉', '👀'];
 
@@ -16,6 +17,11 @@ export function ReactionPicker({ visible, onPick }: Props) {
   const progress = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
+    // Appears at once with Reduce Motion on (accessibility A5): no spring.
+    if (isReduceMotion()) {
+      progress.setValue(visible ? 1 : 0);
+      return;
+    }
     Animated.spring(progress, {
       toValue: visible ? 1 : 0,
       useNativeDriver: true,

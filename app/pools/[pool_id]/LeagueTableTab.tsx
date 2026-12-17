@@ -278,7 +278,7 @@ export default function LeagueTableTab({ rows, fetchedAt, nextByClub }: Props) {
                           gap. */}
                       {band && (
                         <span
-                          className={`absolute left-0 inset-y-0 w-[3px] rounded-r-full ${BAND_SWATCH[band]}`}
+                          className={`absolute left-0 inset-y-0 w-[3px] rounded-r-pill ${BAND_SWATCH[band]}`}
                           aria-hidden="true"
                         />
                       )}
@@ -336,7 +336,7 @@ export default function LeagueTableTab({ rows, fetchedAt, nextByClub }: Props) {
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           {bandsPresent.map((b) => (
             <span key={b} className="flex items-center gap-1.5 text-xs text-neutral-500">
-              <span className={`w-1 h-3 rounded-full ${BAND_SWATCH[b]}`} aria-hidden="true" />
+              <span className={`w-1 h-3 rounded-pill ${BAND_SWATCH[b]}`} aria-hidden="true" />
               {BAND_LABEL[b]}
             </span>
           ))}

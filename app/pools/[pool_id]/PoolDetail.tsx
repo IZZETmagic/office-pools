@@ -793,7 +793,7 @@ export function PoolDetail({
    */
   const spectatorPending: ReactNode = spectated.state === 'ready' ? null : (
     spectated.state === 'locked' || spectated.state === 'error' ? (
-      <div className="rounded-xl p-8 text-center bg-surface border border-border-default">
+      <div className="rounded-chip p-8 text-center bg-surface border border-border-default">
         <p className="text-neutral-500 dark:text-neutral-400 mb-3">
           {spectated.state === 'locked'
             ? 'These predictions unlock once the pool closes for everyone.'
@@ -808,7 +808,7 @@ export function PoolDetail({
       </div>
     ) : (
       <div className="flex items-center justify-center py-12">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600" />
+        <div className="animate-spin rounded-pill h-8 w-8 border-b-2 border-primary-600" />
       </div>
     )
   )
@@ -1773,14 +1773,14 @@ export function PoolDetail({
   // column of zeros would read as "your picks are gone".
   const ownPickCountsReady = ownPickCounts?.key === ownEntryIdsKey
   const entriesListPending: ReactNode = ownPickCountsReady ? null : ownPickCountsFailed === ownEntryIdsKey ? (
-    <div className="rounded-xl p-8 text-center bg-surface border border-border-default">
+    <div className="rounded-chip p-8 text-center bg-surface border border-border-default">
       <p className="text-neutral-500 dark:text-neutral-400">
         Couldn&apos;t load your entries&apos; progress — refresh the page to try again.
       </p>
     </div>
   ) : (
     <div className="flex items-center justify-center py-12">
-      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600" />
+      <div className="animate-spin rounded-pill h-8 w-8 border-b-2 border-primary-600" />
     </div>
   )
   const USER_TABS = useMemo(
@@ -2175,7 +2175,7 @@ export function PoolDetail({
                     <span className="inline-flex items-center gap-1.5">
                       {tab.label}
                       {tab.key === 'community' && hasUnreadBanter && (
-                        <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-danger-fill text-on-danger text-[10px] font-bold flex items-center justify-center">
+                        <span className="min-w-[18px] h-[18px] px-1 rounded-pill bg-danger-fill text-on-danger text-[10px] font-bold flex items-center justify-center">
                           {banterUnreadCount > 99 ? '99+' : banterUnreadCount}
                         </span>
                       )}
@@ -2256,13 +2256,13 @@ export function PoolDetail({
   const brandedDot = (link: { href: string }) =>
     link.href === '/activity' && activityDot ? (
       <>
-        <span aria-hidden="true" className="inline-block ml-1.5 w-2 h-2 rounded-full bg-danger-500 align-middle" />
+        <span aria-hidden="true" className="inline-block ml-1.5 w-2 h-2 rounded-pill bg-danger-500 align-middle" />
         <span className="sr-only"> — {ACTIVITY_DOT_LABEL}</span>
       </>
     ) : null
 
   const brandLogo = pool.brand_logo_url ? (
-    <img src={pool.brand_logo_url} alt={pool.brand_name || ''} className="w-8 h-8 rounded-md object-cover shrink-0" />
+    <img src={pool.brand_logo_url} alt={pool.brand_name || ''} className="w-8 h-8 rounded-inset object-cover shrink-0" />
   ) : (
     <span className="text-2xl shrink-0">{pool.brand_emoji}</span>
   )
@@ -2318,13 +2318,13 @@ export function PoolDetail({
                   )}
                   {/* Activity lives in this menu, so its dot shows on the button too. */}
                   {!brandedNavOpen && activityDot && (
-                    <span aria-hidden="true" className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-danger-500" />
+                    <span aria-hidden="true" className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-pill bg-danger-500" />
                   )}
                 </span>
               </button>
 
               {brandedNavOpen && (
-                <div className="absolute right-0 top-full mt-1 w-48 rounded-xl shadow-lg border border-white/10 py-1 z-50 overflow-hidden" style={{ backgroundColor: pool.brand_color! }}>
+                <div className="absolute right-0 top-full mt-1 w-48 rounded-chip shadow-lg border border-white/10 py-1 z-50 overflow-hidden" style={{ backgroundColor: pool.brand_color! }}>
                   {brandedNavLinks.map((link) => (
                     <Link
                       key={link.href}
@@ -2618,7 +2618,7 @@ export function PoolDetail({
                 than rendering an empty state that reads as "your picks are gone". */}
             {needsBulk && bulkState !== 'ready' && (
               bulkState === 'error' ? (
-                <div className="rounded-xl p-8 text-center bg-surface border border-border-default">
+                <div className="rounded-chip p-8 text-center bg-surface border border-border-default">
                   <p className="text-neutral-500 dark:text-neutral-400 mb-3">
                     Couldn&apos;t load this tab&apos;s data.
                   </p>
@@ -2631,7 +2631,7 @@ export function PoolDetail({
                 </div>
               ) : (
                 <div className="flex items-center justify-center py-12">
-                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600" />
+                  <div className="animate-spin rounded-pill h-8 w-8 border-b-2 border-primary-600" />
                 </div>
               )
             )}
@@ -2820,7 +2820,7 @@ export function PoolDetail({
                   </>
                 )) : loadingPredictions ? (
                   <div className="flex items-center justify-center py-12">
-                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600" />
+                    <div className="animate-spin rounded-pill h-8 w-8 border-b-2 border-primary-600" />
                   </div>
                 ) : (
                   <div>
@@ -2918,7 +2918,7 @@ export function PoolDetail({
                   </>
                 ) : loadingPredictions ? (
                   <div className="flex items-center justify-center py-12">
-                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600" />
+                    <div className="animate-spin rounded-pill h-8 w-8 border-b-2 border-primary-600" />
                   </div>
                 ) : (
                   <div>
@@ -3010,7 +3010,7 @@ export function PoolDetail({
                   </>
                 )) : loadingPredictions ? (
                   <div className="flex items-center justify-center py-12">
-                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600" />
+                    <div className="animate-spin rounded-pill h-8 w-8 border-b-2 border-primary-600" />
                   </div>
                 ) : (
                   <EntryDetailView
@@ -3042,14 +3042,14 @@ export function PoolDetail({
                             if (e.key === 'Enter') handleRenameEntry()
                             if (e.key === 'Escape') setEditingEntryName(false)
                           }}
-                          className="px-3 py-1.5 border border-primary-300 rounded-xl text-sm font-medium text-neutral-900 focus:outline-none focus:ring-2 focus:ring-primary-500 w-48"
+                          className="px-3 py-1.5 border border-primary-300 rounded-chip text-sm font-medium text-neutral-900 focus:outline-none focus:ring-2 focus:ring-primary-500 w-48"
                           maxLength={40}
                           placeholder="Entry name..."
                         />
                         <button
                           onClick={handleRenameEntry}
                           disabled={savingEntryName}
-                          className="px-3 py-1.5 text-sm font-medium text-on-primary bg-primary-fill rounded-xl hover:bg-primary-fill-pressed disabled:opacity-50"
+                          className="px-3 py-1.5 text-sm font-medium text-on-primary bg-primary-fill rounded-chip hover:bg-primary-fill-pressed disabled:opacity-50"
                         >
                           {savingEntryName ? '...' : 'Save'}
                         </button>
@@ -3080,9 +3080,9 @@ export function PoolDetail({
                         {/* Status badge + save status (right-aligned) */}
                         <div className="ml-auto flex items-center gap-1.5 shrink-0 text-xs">
                           {hasSubmitted ? (
-                            <span className="px-1.5 py-0.5 rounded-full font-semibold bg-success-100 text-green-text">Submitted</span>
+                            <span className="px-1.5 py-0.5 rounded-pill font-semibold bg-success-100 text-green-text">Submitted</span>
                           ) : predictionStatus.predictedCount > 0 ? (
-                            <span className="px-1.5 py-0.5 rounded-full font-semibold bg-warning-100 text-warning-700">Draft</span>
+                            <span className="px-1.5 py-0.5 rounded-pill font-semibold bg-warning-100 text-warning-700">Draft</span>
                           ) : null}
                           <span className="text-neutral-400 whitespace-nowrap" suppressHydrationWarning>
                             {predictionStatus.saveStatus === 'saving' && 'Saving...'}
@@ -3467,7 +3467,7 @@ export function PoolDetail({
           aria-label={hasUnreadBanter
             ? `Open banter, ${banterUnreadCount} unread`
             : 'Open banter'}
-          className="fixed right-4 z-30 w-14 h-14 rounded-full grid place-items-center
+          className="fixed right-4 z-30 w-14 h-14 rounded-pill grid place-items-center
                      bg-primary-fill text-on-primary shadow-lg
                      hover:bg-primary-700 active:bg-primary-800 transition-colors
                      bottom-[max(1rem,env(safe-area-inset-bottom))]"
@@ -3477,7 +3477,7 @@ export function PoolDetail({
             /* Same badge the tab strip used — same shape, same threshold, so
                the count does not change character when the layout does. */
             <span className="absolute -top-0.5 -right-0.5 min-w-[20px] h-[20px] px-1
-                             rounded-full bg-danger-fill text-on-danger text-[10px] font-bold
+                             rounded-pill bg-danger-fill text-on-danger text-[10px] font-bold
                              flex items-center justify-center ring-2 ring-surface-secondary">
               {banterUnreadCount > 99 ? '99+' : banterUnreadCount}
             </span>

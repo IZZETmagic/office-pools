@@ -105,7 +105,7 @@ export function TVLeaderboardClient({
               <img
                 src={poolConfig.logoUrl}
                 alt={poolConfig.brandName}
-                className="w-14 h-14 rounded-xl object-cover"
+                className="w-14 h-14 rounded-chip object-cover"
                 style={{ backgroundColor: poolConfig.primaryColor }}
               />
               <div>
@@ -114,12 +114,12 @@ export function TVLeaderboardClient({
               </div>
             </div>
             <div className="text-right hidden sm:block">
-              <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider"
+              <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-pill text-xs font-bold uppercase tracking-wider"
                 style={isMock
                   ? { backgroundColor: 'rgba(234,179,8,0.15)', color: '#eab308' }
                   : { backgroundColor: 'rgba(239,68,68,0.15)', color: '#ef4444' }
                 }>
-                {!isMock && <span className="w-2 h-2 rounded-full bg-red-500 tv-live-dot" />}
+                {!isMock && <span className="w-2 h-2 rounded-pill bg-red-500 tv-live-dot" />}
                 {isMock ? 'Preview' : 'Live'}
               </div>
             </div>
@@ -150,7 +150,7 @@ export function TVLeaderboardClient({
                   {Array.from({ length: totalPages }).map((_, i) => (
                     <div
                       key={i}
-                      className={`h-2 rounded-full transition-all duration-300 ${
+                      className={`h-2 rounded-pill transition-all duration-300 ${
                         i === currentPage ? 'w-6 bg-white/60' : 'w-2 bg-white/15'
                       }`}
                     />
@@ -160,7 +160,7 @@ export function TVLeaderboardClient({
 
               {/* Table */}
               {visiblePlayers.length > 0 && (
-                <div className="flex-1 overflow-hidden rounded-xl border border-white/[0.06] relative" style={{ backgroundColor: 'rgba(255,255,255,0.02)' }}>
+                <div className="flex-1 overflow-hidden rounded-chip border border-white/[0.06] relative" style={{ backgroundColor: 'rgba(255,255,255,0.02)' }}>
                   <div
                     className="absolute inset-0 z-10 flex items-center justify-center transition-opacity duration-300 pointer-events-none"
                     style={{ backgroundColor: 'rgba(10,15,10,0.6)', opacity: transitioning ? 1 : 0 }}
@@ -216,7 +216,7 @@ export function TVLeaderboardClient({
             <div className="flex items-center gap-2 text-sm text-white/30">
               Powered by <span className="font-bold text-white/50">SportPool</span>
             </div>
-            <div className="flex items-center gap-3 px-4 py-2 rounded-xl border border-white/[0.08]" style={{ backgroundColor: 'rgba(255,255,255,0.04)' }}>
+            <div className="flex items-center gap-3 px-4 py-2 rounded-chip border border-white/[0.08]" style={{ backgroundColor: 'rgba(255,255,255,0.04)' }}>
               {qrDataUrl ? (
                 <img src={qrDataUrl} alt="QR code" width={40} height={40} className="rounded" />
               ) : (

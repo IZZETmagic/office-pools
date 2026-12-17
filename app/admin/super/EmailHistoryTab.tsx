@@ -449,7 +449,7 @@ export function EmailHistoryTab() {
                     <h2 className="text-2xl font-extrabold sp-heading sp-text-ink truncate">
                       {email.subject}
                     </h2>
-                    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium shrink-0 ${eventStyle.color}`}>
+                    <span className={`inline-flex items-center px-2 py-0.5 rounded-pill text-xs font-medium shrink-0 ${eventStyle.color}`}>
                       {eventStyle.label}
                     </span>
                   </div>
@@ -498,7 +498,7 @@ export function EmailHistoryTab() {
                       {email.subject}
                     </h2>
                     {email.attachments.length > 0 && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium sp-bg-mist text-neutral-600  shrink-0">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-pill text-xs font-medium sp-bg-mist text-neutral-600  shrink-0">
                         <Icon name="paperclip" size={12} />
                         {email.attachments.length}
                       </span>
@@ -891,7 +891,7 @@ export function EmailHistoryTab() {
                         style={{ border: '0.5px solid var(--sp-silver, #C8CCD4)80' }}
                       >
                         <div className="flex items-center gap-2 px-3.5 py-2" style={{ backgroundColor: 'var(--sp-snow, #F7F8FA)', borderBottom: '0.5px solid var(--sp-silver, #C8CCD4)66' }}>
-                          <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${eventStyle.color}`}>
+                          <span className={`inline-flex items-center px-2 py-0.5 rounded-pill text-xs font-medium ${eventStyle.color}`}>
                             {eventStyle.label}
                           </span>
                           <span className="text-[11px] sp-text-slate ml-auto sp-body">
@@ -938,7 +938,7 @@ export function EmailHistoryTab() {
                                 <div className="max-w-[300px] truncate">{email.subject}</div>
                               </td>
                               <td className="px-4 py-4 whitespace-nowrap">
-                                <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${eventStyle.color}`}>
+                                <span className={`inline-flex items-center px-2 py-0.5 rounded-pill text-xs font-medium ${eventStyle.color}`}>
                                   {eventStyle.label}
                                 </span>
                               </td>

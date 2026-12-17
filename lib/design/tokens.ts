@@ -120,6 +120,8 @@ export function resolveColors(mode: ColorMode): Record<ColorToken, string> {
 
 /** mobile/theme/radii.ts */
 export const radii = {
+  // 4px corners (design system v2 step 3): 149 places on both platforms used 1–5px by hand.
+  tiny: 4,
   xs: 6,
   sm: 12,
   md: 18,
@@ -132,7 +134,11 @@ export const radii = {
 export const spacing = {
   xxs: 2,
   xs: 4,
+  // 6 and 10 joined the scale in design system v2 step 3 (decision D9): they were used 766
+  // times across both platforms, on no scale. Naming them changed nothing on screen.
+  xsPlus: 6,
   sm: 8,
+  smPlus: 10,
   md: 12,
   lg: 16,
   xl: 24,
@@ -140,6 +146,26 @@ export const spacing = {
   xxxl: 48,
   hero: 64,
   heroLg: 96,
+} as const
+
+/** mobile/theme/tints.ts — the four tint strengths (design system v2 step 3). */
+export const tints = {
+  faint: 0.06,
+  soft: 0.12,
+  medium: 0.2,
+  strong: 0.4,
+} as const
+
+/** mobile/theme/motion.ts — three speeds and two curves (design system v2 step 3). */
+export const durations = {
+  fast: 150,
+  base: 220,
+  slow: 300,
+} as const
+
+export const easings = {
+  enter: [0.33, 1, 0.68, 1],
+  exit: [0.32, 0, 0.67, 0],
 } as const
 
 /**

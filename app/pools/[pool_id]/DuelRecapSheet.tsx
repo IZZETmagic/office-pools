@@ -69,12 +69,12 @@ function Face({ person, dim = false }: { person: AvatarPerson | null; dim?: bool
   const ring = person ? avatarColor(person.user_id, person.avatar_colour) : 'rgba(255,255,255,0.2)'
   return (
     <span
-      className={`w-16 h-16 rounded-full shrink-0 ${dim ? 'opacity-45' : ''}`}
+      className={`w-16 h-16 rounded-pill shrink-0 ${dim ? 'opacity-45' : ''}`}
       style={{ boxShadow: `0 0 0 3px color-mix(in srgb, ${ring} 45%, transparent)` }}
     >
       {person
         ? <Avatar person={person} size={64} />
-        : <span className="block w-16 h-16 rounded-full bg-white/10" aria-hidden="true" />}
+        : <span className="block w-16 h-16 rounded-pill bg-white/10" aria-hidden="true" />}
     </span>
   )
 }

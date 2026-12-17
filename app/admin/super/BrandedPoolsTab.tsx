@@ -196,10 +196,10 @@ function BrandPreview({ form }: { form: BrandFormState }) {
     : 'linear-gradient(135deg, #1E3A8A 0%, #172554 100%)'
 
   return (
-    <div className="rounded-xl overflow-hidden border" style={{ borderColor: 'var(--sp-silver)' }}>
+    <div className="rounded-chip overflow-hidden border" style={{ borderColor: 'var(--sp-silver)' }}>
       <div className="text-white p-4 relative overflow-hidden" style={{ background: gradient }}>
-        <div className="absolute -top-8 -left-8 w-24 h-24 bg-white/[0.03] rounded-full" />
-        <div className="absolute -bottom-4 -right-4 w-16 h-16 bg-white/[0.03] rounded-full" />
+        <div className="absolute -top-8 -left-8 w-24 h-24 bg-white/[0.03] rounded-pill" />
+        <div className="absolute -bottom-4 -right-4 w-16 h-16 bg-white/[0.03] rounded-pill" />
         <div className="relative z-10 flex items-center gap-3">
           {form.logoPreview || form.brand_logo_url ? (
             <img
@@ -1060,11 +1060,11 @@ export function BrandedPoolsTab({ pools, setPools, onNavigateToPool }: BrandedPo
       header: '',
       render: (p) =>
         p.brand_logo_url ? (
-          <img src={p.brand_logo_url} alt="" className="w-8 h-8 rounded-md object-cover" />
+          <img src={p.brand_logo_url} alt="" className="w-8 h-8 rounded-inset object-cover" />
         ) : p.brand_emoji ? (
           <span className="text-xl">{p.brand_emoji}</span>
         ) : (
-          <div className="w-8 h-8 rounded-md bg-neutral-100" />
+          <div className="w-8 h-8 rounded-inset bg-neutral-100" />
         ),
     },
     {
@@ -1077,13 +1077,13 @@ export function BrandedPoolsTab({ pools, setPools, onNavigateToPool }: BrandedPo
             <span className="font-semibold sp-text-ink text-sm truncate">{p.brand_name}</span>
             {p.brand_color && (
               <span
-                className="inline-block w-3 h-3 rounded-full shrink-0"
+                className="inline-block w-3 h-3 rounded-pill shrink-0"
                 style={{ backgroundColor: p.brand_color }}
               />
             )}
             {p.brand_accent && (
               <span
-                className="inline-block w-3 h-3 rounded-full shrink-0"
+                className="inline-block w-3 h-3 rounded-pill shrink-0"
                 style={{ backgroundColor: p.brand_accent }}
               />
             )}
@@ -1198,7 +1198,7 @@ export function BrandedPoolsTab({ pools, setPools, onNavigateToPool }: BrandedPo
                   <div className="flex items-center gap-2">
                     <span className="font-semibold sp-text-ink text-sm truncate">{p.brand_name}</span>
                     {p.brand_color && (
-                      <span className="inline-block w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: p.brand_color }} />
+                      <span className="inline-block w-3 h-3 rounded-pill shrink-0" style={{ backgroundColor: p.brand_color }} />
                     )}
                   </div>
                   <div className="text-xs sp-text-slate">{p.pool_name}</div>

@@ -6,7 +6,7 @@ export function ActivityDot({ className = '' }: { className?: string }) {
   return (
     <span
       aria-hidden="true"
-      className={`block w-2.5 h-2.5 rounded-full bg-danger-500 ring-2 ring-surface ${className}`}
+      className={`block w-2.5 h-2.5 rounded-pill bg-danger-500 ring-2 ring-surface ${className}`}
     />
   )
 }

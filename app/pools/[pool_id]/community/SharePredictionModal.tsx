@@ -208,7 +208,7 @@ export function SharePredictionModal({
                   <span className="text-[10px] font-medium text-muted uppercase tracking-wider">
                     Match {match.match_number} · {formatStageLabel(match.stage)}
                   </span>
-                  <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md ${badge.classes}`}>
+                  <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-inset ${badge.classes}`}>
                     {badge.label}
                   </span>
                 </div>

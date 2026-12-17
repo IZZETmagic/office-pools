@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Pressable } from '@/components/ui';
 import { fontFamilies, useTheme, withOpacity } from '@/theme';
+import { isReduceMotion } from '@/lib/reduceMotion';
 
 type Props = {
   unreadCount: number;
@@ -19,7 +20,8 @@ export function BanterFab({ unreadCount, onPress }: Props) {
   const tapScale = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
-    if (unreadCount > 0) {
+    // No pulse with Reduce Motion on (accessibility A5): the badge's number says it.
+    if (unreadCount > 0 && !isReduceMotion()) {
       Animated.sequence([
         Animated.timing(pulse, { toValue: 1, duration: 250, useNativeDriver: true }),
         Animated.timing(pulse, { toValue: 0, duration: 250, useNativeDriver: true }),
@@ -28,9 +30,11 @@ export function BanterFab({ unreadCount, onPress }: Props) {
   }, [unreadCount, pulse]);
 
   function handlePressIn() {
+    if (isReduceMotion()) return; // no press bounce with Reduce Motion on
     Animated.spring(tapScale, { toValue: 0.92, useNativeDriver: true, speed: 40, bounciness: 6 }).start();
   }
   function handlePressOut() {
+    if (isReduceMotion()) return;
     Animated.spring(tapScale, { toValue: 1, useNativeDriver: true, speed: 30, bounciness: 12 }).start();
   }
 

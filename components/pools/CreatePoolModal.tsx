@@ -814,7 +814,7 @@ export function CreatePoolModal({ onClose, onSuccess }: CreatePoolModalProps) {
           <h2 id="create-pool-title" className="text-lg font-bold text-neutral-900">Create a Pool</h2>
           <button
             onClick={() => !loading && onClose()}
-            className="p-1.5 text-neutral-400 hover:text-neutral-600 hover:bg-neutral-100 rounded-xl transition-colors"
+            className="p-1.5 text-neutral-400 hover:text-neutral-600 hover:bg-neutral-100 rounded-chip transition-colors"
             aria-label="Close"
           >
             <Icon name="xmark" size={20} />
@@ -848,7 +848,7 @@ export function CreatePoolModal({ onClose, onSuccess }: CreatePoolModalProps) {
                   }`}
                 >
                   <span
-                    className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
+                    className={`w-6 h-6 rounded-pill flex items-center justify-center text-xs font-bold shrink-0 ${
                       step.key === currentStep
                         ? 'bg-primary-fill text-on-primary'
                         : idx < currentStepIndex
@@ -900,7 +900,7 @@ export function CreatePoolModal({ onClose, onSuccess }: CreatePoolModalProps) {
 
                   {tournamentsLoading ? (
                     <div className="flex items-center justify-center py-8">
-                      <div className="w-6 h-6 border-2 border-primary-600 border-t-transparent rounded-full animate-spin" />
+                      <div className="w-6 h-6 border-2 border-primary-600 border-t-transparent rounded-pill animate-spin" />
                     </div>
                   ) : tournaments.length === 0 ? (
                     <div className="text-center py-8">
@@ -964,7 +964,7 @@ export function CreatePoolModal({ onClose, onSuccess }: CreatePoolModalProps) {
                               // measured side by side that reads as a shrunken
                               // logo for no reason. So light mode keeps the crest
                               // at full size, exactly as before.
-                              <span className="w-11 h-11 rounded-xl grid place-items-center shrink-0 dark:bg-white">
+                              <span className="w-11 h-11 rounded-chip grid place-items-center shrink-0 dark:bg-white">
                                 <img
                                   src={t.logo_url}
                                   alt=""
@@ -1027,7 +1027,7 @@ export function CreatePoolModal({ onClose, onSuccess }: CreatePoolModalProps) {
                             <div
                               key={c.id}
                               aria-disabled="true"
-                              className="flex items-center gap-2.5 p-2.5 rounded-xl border border-dashed border-border-default"
+                              className="flex items-center gap-2.5 p-2.5 rounded-chip border border-dashed border-border-default"
                             >
                               {/* ⚠ A white plate, deliberately NOT a token. Several
                                   league marks are monochrome black on transparent —
@@ -1105,7 +1105,7 @@ export function CreatePoolModal({ onClose, onSuccess }: CreatePoolModalProps) {
                                 key={opt.value}
                                 type="button"
                                 onClick={() => setLeagueDepth(opt.value)}
-                                className={`text-left p-3 rounded-xl border-2 transition-all ${
+                                className={`text-left p-3 rounded-chip border-2 transition-all ${
                                   leagueDepth === opt.value
                                     ? 'border-primary-600 bg-primary-600/8'
                                     : 'border-neutral-200 hover:border-neutral-300 hover:bg-neutral-50'
@@ -1177,7 +1177,7 @@ export function CreatePoolModal({ onClose, onSuccess }: CreatePoolModalProps) {
                     ))}
                   </div>
 
-                  <div className="flex items-center gap-2.5 p-3 bg-amber-50 border border-amber-200 rounded-xl">
+                  <div className="flex items-center gap-2.5 p-3 bg-amber-50 border border-amber-200 rounded-chip">
                     <Icon name="exclamationmark.triangle.fill" size={16} className="text-amber-600 shrink-0" />
                     <p className="text-xs text-amber-800">
                       This cannot be changed after your pool is created.
@@ -1256,7 +1256,7 @@ export function CreatePoolModal({ onClose, onSuccess }: CreatePoolModalProps) {
                               type="button"
                               onClick={() => setStartMatchweek(o.number)}
                               aria-pressed={startMatchweek === o.number}
-                              className={`w-full p-3 rounded-xl border cursor-pointer transition text-left ${
+                              className={`w-full p-3 rounded-chip border cursor-pointer transition text-left ${
                                 startMatchweek === o.number
                                   ? 'border-primary-500 bg-primary-50'
                                   : 'border-neutral-200 hover:border-neutral-300'
@@ -1376,7 +1376,7 @@ export function CreatePoolModal({ onClose, onSuccess }: CreatePoolModalProps) {
                           type="button"
                           onClick={() => setIsPrivate(opt.value)}
                           aria-pressed={isPrivate === opt.value}
-                          className={`p-3 rounded-xl border cursor-pointer transition text-left ${
+                          className={`p-3 rounded-chip border cursor-pointer transition text-left ${
                             isPrivate === opt.value
                               ? 'border-primary-500 bg-primary-50'
                               : 'border-neutral-200 hover:border-neutral-300'
@@ -1422,7 +1422,7 @@ export function CreatePoolModal({ onClose, onSuccess }: CreatePoolModalProps) {
                           type="button"
                           onClick={() => setMaxEntries(String(n))}
                           aria-pressed={parseInt(maxEntries) === n}
-                          className={`w-9 h-9 text-sm font-medium border -ml-px first:ml-0 first:rounded-l-xl last:rounded-r-xl transition ${
+                          className={`w-9 h-9 text-sm font-medium border -ml-px first:ml-0 first:rounded-l-chip last:rounded-r-chip transition ${
                             parseInt(maxEntries) === n
                               ? 'bg-primary-fill text-on-primary border-primary-500 z-10'
                               : 'bg-surface text-neutral-700 border-neutral-200 hover:bg-neutral-100'
@@ -1438,7 +1438,7 @@ export function CreatePoolModal({ onClose, onSuccess }: CreatePoolModalProps) {
                   {/* Not a Section: it is not a setting, and giving it the same
                       chrome as the three above would imply there is something
                       here to decide. */}
-                  <div className="flex gap-3 p-3 bg-primary-50 border border-primary-200 rounded-xl">
+                  <div className="flex gap-3 p-3 bg-primary-50 border border-primary-200 rounded-chip">
                     <Icon name="info.circle.fill" size={20} className="text-primary-800 shrink-0 mt-0.5" />
                     <p className="text-xs text-primary-800 leading-relaxed">
                       <span className="font-medium">Scoring uses the defaults.</span>{' '}

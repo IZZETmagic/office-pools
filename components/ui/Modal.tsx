@@ -77,7 +77,7 @@ export function Modal({
       >
         {/* Grabber — sheet affordance on mobile only, as in the app's sheets. */}
         <div className="sm:hidden shrink-0 flex justify-center pt-2.5 pb-1">
-          <div className="h-1 w-9 rounded-full bg-silver/60" />
+          <div className="h-1 w-9 rounded-pill bg-silver/60" />
         </div>
 
         {/* Header — rendered when a title string is provided */}

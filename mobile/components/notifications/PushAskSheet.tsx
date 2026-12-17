@@ -32,6 +32,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Icon, SHEET_HANDLE_WIDTH, SHEET_RADIUS, Pressable } from '@/components/ui';
 import type { PushAskMode } from '@/lib/pushAsk';
 import { fontFamilies, useTheme, withOpacity } from '@/theme';
+import { travel } from '@/lib/reduceMotion';
 
 const GETS: { icon: string; title: string; body: string }[] = [
   { icon: 'calendar', title: 'A matchweek opens', body: 'When it’s time to pick in your pools.' },
@@ -80,7 +81,7 @@ export function PushAskSheet({
   useEffect(() => {
     Animated.timing(progress, {
       toValue: visible ? 1 : 0,
-      duration: visible ? 280 : 200,
+      duration: travel(visible ? 280 : 200),
       easing: visible ? Easing.out(Easing.cubic) : Easing.in(Easing.cubic),
       useNativeDriver: true,
     }).start(({ finished }) => {

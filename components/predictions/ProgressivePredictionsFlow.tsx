@@ -584,7 +584,7 @@ export default function ProgressivePredictionsFlow({
             <button
               key={key}
               onClick={() => setSelectedRound(key)}
-              className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-medium border transition-all ${pillColor} ${
+              className={`shrink-0 px-3 py-1.5 rounded-pill text-xs font-medium border transition-all ${pillColor} ${
                 state === 'locked' && !isSelected ? 'opacity-50 cursor-default' : 'cursor-pointer'
               }`}
             >

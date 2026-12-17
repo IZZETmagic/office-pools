@@ -113,7 +113,7 @@ function RoundStrip({ round }: { round: LeagueLeaderboard['lms'] }) {
   const isOver = round.last_matchweek !== null
 
   return (
-    <div className="rounded-xl bg-primary-600/7 px-3 py-2 text-center">
+    <div className="rounded-chip bg-primary-600/7 px-3 py-2 text-center">
       <p className="flex items-center justify-center gap-1.5 text-xs font-semibold text-neutral-900">
         <Icon
           name={isOver ? 'checkmark.seal.fill' : 'flame.fill'}
@@ -160,7 +160,7 @@ function SurvivorRow({ row, isMe, face }: { row: LeagueLeaderboardRow; isMe: boo
       // ⚠ `bg-surface`, NEVER `bg-white`. The token flips to #1C2030 under the
       // dark theme; a literal white shipped rows of pale-grey names on white and
       // was invisible until the harness was opened in dark mode.
-      className={`flex items-center gap-3 rounded-xl border p-3 ${
+      className={`flex items-center gap-3 rounded-chip border p-3 ${
         isMe ? 'border-primary-600/25 bg-primary-600/8' : 'border-border-default bg-surface'
       } ${
         // Eliminated rows recede rather than disappear. They are still part of
@@ -181,7 +181,7 @@ function SurvivorRow({ row, isMe, face }: { row: LeagueLeaderboardRow; isMe: boo
         <div className="flex items-center gap-1.5">
           <span className="text-sm font-bold text-neutral-900 truncate">{name}</span>
           {isMe && (
-            <span className="shrink-0 rounded-full bg-primary-600/15 px-1.5 py-0.5 text-[9px] font-bold tracking-wider text-primary-text">
+            <span className="shrink-0 rounded-pill bg-primary-600/15 px-1.5 py-0.5 text-[9px] font-bold tracking-wider text-primary-text">
               YOU
             </span>
           )}
@@ -202,7 +202,7 @@ function StateDot({ lms }: { lms: LeagueLeaderboardRow['lms'] }) {
     : lms.eliminated_matchweek === null
       ? 'bg-success-600'
       : 'bg-danger-600'
-  return <span className={`shrink-0 w-2.5 h-2.5 rounded-full ${tone}`} />
+  return <span className={`shrink-0 w-2.5 h-2.5 rounded-pill ${tone}`} />
 }
 
 /**
@@ -258,7 +258,7 @@ function StateChip({ lms, isMe }: { lms: LeagueLeaderboardRow['lms']; isMe: bool
   // let it be read as a member who has not bothered.
   if (lms.pick_sealed) {
     return (
-      <span className="shrink-0 flex items-center gap-1 rounded-full bg-neutral-500/12 px-2 py-0.5">
+      <span className="shrink-0 flex items-center gap-1 rounded-pill bg-neutral-500/12 px-2 py-0.5">
         <Icon name="lock.fill" size={9} className="text-neutral-500" />
         <span className="text-[9px] font-bold tracking-wider text-neutral-500">HIDDEN</span>
       </span>
@@ -311,7 +311,7 @@ function ClubChip({ club }: { club: { club_name: string; crest_url: string | nul
 
 function Chip({ label, tone }: { label: string; tone: string }) {
   return (
-    <span className={`shrink-0 rounded-full px-2 py-0.5 text-[9px] font-bold tracking-wider ${tone}`}>
+    <span className={`shrink-0 rounded-pill px-2 py-0.5 text-[9px] font-bold tracking-wider ${tone}`}>
       {label}
     </span>
   )

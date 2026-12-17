@@ -65,7 +65,7 @@ function SortableThirdPlaceItem({ team, rank }: SortableThirdPlaceItemProps) {
     <div
       ref={setNodeRef}
       style={style}
-      className={`flex items-center gap-2 sm:gap-3 px-3 py-2.5 sm:py-3 rounded-xl border transition-colors
+      className={`flex items-center gap-2 sm:gap-3 px-3 py-2.5 sm:py-3 rounded-chip border transition-colors
         ${isDragging
           ? 'bg-primary-50 border-primary-300 shadow-lg scale-[1.02] opacity-90'
           : `border-transparent ${qualifies ? 'hover:bg-success-50/30' : 'hover:bg-red-50/30'} hover:border-neutral-200`

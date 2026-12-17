@@ -456,7 +456,7 @@ export function StatsTab({ matches, users, pools }: StatsTabProps) {
                 {poolsByStatus.map((d) => (
                   <div key={d.name} className="flex items-center gap-1 text-[11px] sp-text-slate sp-body">
                     <span
-                      className="w-2.5 h-2.5 rounded-full"
+                      className="w-2.5 h-2.5 rounded-pill"
                       style={{ backgroundColor: STATUS_COLORS[d.name] || '#6b7280' }}
                     />
                     {d.name} ({d.value})
@@ -503,7 +503,7 @@ export function StatsTab({ matches, users, pools }: StatsTabProps) {
                 {poolsByMode.map((d) => (
                   <div key={d.name} className="flex items-center gap-1 text-[11px] sp-text-slate sp-body">
                     <span
-                      className="w-2.5 h-2.5 rounded-full"
+                      className="w-2.5 h-2.5 rounded-pill"
                       style={{ backgroundColor: MODE_COLORS[d.name] || '#6b7280' }}
                     />
                     {d.name} ({d.value})

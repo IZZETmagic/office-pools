@@ -102,7 +102,7 @@ function Faces({ faces, more }: { faces: HomeCardFace[]; more: number }) {
       {faces.map((f, i) => (
         <span
           key={f.userId}
-          className="inline-flex rounded-full border-[1.5px] border-surface"
+          className="inline-flex rounded-pill border-[1.5px] border-surface"
           style={{ marginLeft: i === 0 ? 0 : -6 }}
         >
           <PersonFace

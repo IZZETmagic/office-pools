@@ -430,7 +430,7 @@ export default function SurvivorTab({
                   type="button"
                   disabled={spent || notPlaying || saving !== null}
                   onClick={() => choose(c.club_id)}
-                  className={`flex items-center gap-2 p-2.5 rounded-xl border-2 text-left transition-all ${
+                  className={`flex items-center gap-2 p-2.5 rounded-chip border-2 text-left transition-all ${
                     isThisWeek
                       ? 'border-primary-600 bg-primary-600/8'
                       : spent || notPlaying
@@ -812,7 +812,7 @@ function StateDot({ member }: { member: LmsRosterEntry }) {
     : member.eliminatedMatchweek === null
       ? 'bg-success-600'
       : 'bg-danger-600'
-  return <span className={`shrink-0 w-[7px] h-[7px] rounded-full ${tone}`} />
+  return <span className={`shrink-0 w-[7px] h-[7px] rounded-pill ${tone}`} />
 }
 
 function WallCell({
@@ -863,7 +863,7 @@ function WallCell({
   return (
     <div className={base} style={{ width: CELL_W, height: ROW_H }}>
       <span
-        className={`w-[34px] h-[34px] rounded-full flex items-center justify-center ${tint}`}
+        className={`w-[34px] h-[34px] rounded-pill flex items-center justify-center ${tint}`}
         title={name}
       >
         {crest ? (

@@ -683,7 +683,7 @@ export default function BracketPickerFlow({
           entry that submitted under the old flow still reads correctly here
           because it is past its deadline by now anyway. */}
       {isReadOnly && isBracketComplete && (
-        <div className="flex items-center gap-3 p-4 rounded-xl border bg-success-50 border-success-200 text-success-800 mb-4">
+        <div className="flex items-center gap-3 p-4 rounded-chip border bg-success-50 border-success-200 text-success-800 mb-4">
           <Icon name="checkmark.circle.fill" size={20} className="text-green-text shrink-0" />
           <p className="text-sm font-medium">Your bracket predictions are locked in. Good luck!</p>
         </div>
@@ -691,7 +691,7 @@ export default function BracketPickerFlow({
 
       {/* Locked banner */}
       {isLocked && !isBracketComplete && (
-        <div className="flex items-center gap-3 p-4 rounded-xl border bg-neutral-50 border-neutral-200 text-neutral-800 mb-4">
+        <div className="flex items-center gap-3 p-4 rounded-chip border bg-neutral-50 border-neutral-200 text-neutral-800 mb-4">
           <Icon name="lock.fill" size={20} className="text-neutral-600 shrink-0" />
           <p className="text-sm font-medium">Your predictions have been locked by the pool admin.</p>
         </div>
@@ -700,7 +700,7 @@ export default function BracketPickerFlow({
       {/* Deadline info — now shown right up to the deadline, since a complete
           bracket is still editable and its owner still needs the countdown. */}
       {deadlineInfo && (
-        <div className={`flex items-center gap-3 p-4 rounded-xl border mb-4 ${
+        <div className={`flex items-center gap-3 p-4 rounded-chip border mb-4 ${
           deadlineInfo.isPast
             ? 'bg-danger-50 border-danger-200 text-danger-800'
             : 'bg-primary-50 border-primary-200 text-primary-800'
@@ -754,7 +754,7 @@ export default function BracketPickerFlow({
                 disabled={!canGo}
                 title={step.label}
                 className={`
-                  h-2 rounded-full transition-all duration-200 flex-1
+                  h-2 rounded-pill transition-all duration-200 flex-1
                   ${isActive
                     ? 'bg-success-500'
                     : isCompleted
@@ -775,7 +775,7 @@ export default function BracketPickerFlow({
       <div className="flex items-center justify-end mb-4 min-h-[20px]">
         {saveStatus === 'saving' && (
           <span className="text-xs text-neutral-400 flex items-center gap-1.5">
-            <span className="w-3 h-3 border-2 border-neutral-300 border-t-transparent rounded-full animate-spin" />
+            <span className="w-3 h-3 border-2 border-neutral-300 border-t-transparent rounded-pill animate-spin" />
             Saving...
           </span>
         )}
@@ -936,7 +936,7 @@ export default function BracketPickerFlow({
               </p>
               <div className="flex items-center justify-center gap-2.5 mb-3">
                 {bracket.champion.flag_url && (
-                  <img src={bracket.champion.flag_url} alt={bracket.champion.country_name} className="w-10 h-7 rounded-md object-cover" />
+                  <img src={bracket.champion.flag_url} alt={bracket.champion.country_name} className="w-10 h-7 rounded-inset object-cover" />
                 )}
                 <span className="text-xl font-bold text-neutral-900">{bracket.champion.country_name}</span>
               </div>
@@ -996,14 +996,14 @@ export default function BracketPickerFlow({
                   const ranking = groupRankings.get(letter) ?? []
                   if (ranking.length === 0) {
                     return (
-                      <div key={letter} className="rounded-xl border border-dashed border-neutral-200 p-2.5">
+                      <div key={letter} className="rounded-chip border border-dashed border-neutral-200 p-2.5">
                         <p className="text-xs font-bold text-neutral-400 mb-1">Group {letter}</p>
                         <p className="text-[10px] text-neutral-300">Not ranked</p>
                       </div>
                     )
                   }
                   return (
-                    <div key={letter} className="rounded-xl border border-neutral-200 bg-neutral-50/50 p-2.5">
+                    <div key={letter} className="rounded-chip border border-neutral-200 bg-neutral-50/50 p-2.5">
                       <p className="text-xs font-bold text-neutral-700 mb-1.5">Group {letter}</p>
                       <div className="space-y-1">
                         {ranking.map((teamId, idx) => {
@@ -1148,7 +1148,7 @@ export default function BracketPickerFlow({
                         return (
                           <div
                             key={match.match_id}
-                            className={`rounded-xl border px-2.5 py-2 ${
+                            className={`rounded-chip border px-2.5 py-2 ${
                               isChampionPath
                                 ? 'border-success-300 bg-success-50/60'
                                 : winnerTeam
@@ -1197,14 +1197,14 @@ export default function BracketPickerFlow({
           {!isReadOnly && (
             <div className="mt-4">
               {isBracketComplete ? (
-                <div className="flex items-center gap-3 p-4 rounded-xl border bg-success-50 border-success-200 text-success-800">
+                <div className="flex items-center gap-3 p-4 rounded-chip border bg-success-50 border-success-200 text-success-800">
                   <Icon name="checkmark.circle.fill" size={20} className="text-green-text shrink-0" />
                   <p className="text-sm font-medium">
                     Your bracket is complete and saved. You can still change it until the deadline.
                   </p>
                 </div>
               ) : (
-                <div className="flex items-center gap-3 p-4 rounded-xl border bg-neutral-50 border-border-default text-neutral-700">
+                <div className="flex items-center gap-3 p-4 rounded-chip border bg-neutral-50 border-border-default text-neutral-700">
                   <Icon name="clock" size={20} className="text-neutral-500 shrink-0" />
                   <p className="text-sm">
                     Your bracket saves as you build it. Finish every step before the

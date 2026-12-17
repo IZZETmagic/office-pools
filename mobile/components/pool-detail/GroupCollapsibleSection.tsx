@@ -7,6 +7,7 @@ import { Icon, Text, Pressable } from '@/components/ui';
 import type { Match, ScoreEntry, Team } from '@/lib/bracket/tournament';
 import { isPredictionComplete } from '@/lib/bracket/tournament';
 import { fontFamilies, useTheme, withOpacity } from '@/theme';
+import { layoutAnimate } from '@/lib/reduceMotion';
 
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
@@ -38,7 +39,7 @@ export function GroupCollapsibleSection({
 
   useEffect(() => {
     if (expandSignal === undefined) return;
-    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    layoutAnimate(LayoutAnimation.Presets.easeInEaseOut);
     setExpanded(expandSignal % 2 === 1);
   }, [expandSignal]);
 
@@ -53,7 +54,7 @@ export function GroupCollapsibleSection({
         : theme.colors.silver;
 
   function toggle() {
-    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    layoutAnimate(LayoutAnimation.Presets.easeInEaseOut);
     setExpanded((v) => !v);
   }
 
