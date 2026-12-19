@@ -64,7 +64,7 @@ export function brandedTemplate(params: {
 }): string {
   const { preheader, heading, body, ctaText, ctaUrl, headerLabel } = params
   const footer = params.footer ?? 'subscription'
-  const unsubscribeUrl = params.unsubscribeUrl || `${APP_URL}/profile?tab=settings`
+  const unsubscribeUrl = params.unsubscribeUrl || `${APP_URL}/profile/notifications`
 
   // `sportClass` matters: on the footer the "Sport" half sits on the card, so it needs a
   // dark hook or it stays near-black on a near-black surface. In the header it sits on the
@@ -126,7 +126,7 @@ export function brandedTemplate(params: {
             ${
               footer === 'support'
                 ? 'Need more help? Just reply to this email'
-                : `<a href="${APP_URL}/profile?tab=settings" class="${cls.link}" style="color:${color('muted')};">Notification Settings</a> &middot;
+                : `<a href="${APP_URL}/profile/notifications" class="${cls.link}" style="color:${color('muted')};">Notification Settings</a> &middot;
             <a href="${unsubscribeUrl}" class="${cls.link}" style="color:${color('muted')};">Unsubscribe</a>`
             }
           </p>`

@@ -26,11 +26,11 @@ describe('the website has one place to choose light or dark', () => {
       .filter((f) => /\bsetColorMode\b/.test(readFileSync(f, 'utf8')))
       .map((f) => path.relative(root, f))
       .sort()
-    expect(callers).toEqual(['app/profile/ProfilePage.tsx', 'components/ThemeProvider.tsx'])
+    expect(callers).toEqual(['app/profile/_doors/AccountSettings.tsx', 'components/ThemeProvider.tsx'])
   })
 
   it('offers Automatic, Light and Dark, in that order', () => {
-    const src = readFileSync(path.join(root, 'app/profile/ProfilePage.tsx'), 'utf8')
+    const src = readFileSync(path.join(root, 'app/profile/_doors/AccountSettings.tsx'), 'utf8')
     const at = ['Automatic', 'Light', 'Dark'].map((l) => src.indexOf(`label: '${l}'`))
     expect(at.every((i) => i > -1)).toBe(true)
     expect([...at].sort((a, b) => a - b)).toEqual(at)

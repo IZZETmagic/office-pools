@@ -21,19 +21,16 @@
 //     classification), not from re-comparing raw scorelines in the browser,
 //     which ignored knockout and penalty rules. They are the rows the app's
 //     accuracy counts (`entry_match_score_summary`), so the numbers agree.
-//   - Prediction History reads every chosen entry's picks, the fixtures and the
-//     teams in a few batched reads, not a pair per pool.
 //
-// ⚠ Prediction History is World Cup only (`predictions` + `match_scores`). A
-// league pool's picks live in other tables; it is listed and counted, but has
-// no history rows yet.
+// 2026-12-19: the Profile became the app's hub (app/profile/page.tsx) and Ryan
+// removed Statistics and Prediction History ("Remove both, like the app"). The
+// read no longer fetches every pick, fixture and team for a history nobody
+// shows; it keeps the pools and the stored-score counts the hub's Predictions
+// number is made of.
 // =============================================================
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 
-import { resolvePredictedBracket } from '@/lib/bracketResolver'
-import { readWorldCupFixtures, type WorldCupFixture } from '@/lib/fixtures/worldCupFixtures'
-import { readWorldCupPicks, type WorldCupPickRow } from '@/lib/predictions/entryPicks'
 import { readPoolCards, type CardMembership, type CardPoolRow, type PoolCardFields } from '@/lib/pools/cardRead'
 import {
   getShadowReadPools,
@@ -41,7 +38,6 @@ import {
   type MatchScoreClassification,
 } from '@/lib/scoring/readSource'
 import type { createAdminClient } from '@/lib/supabase/server'
-import type { PredictionMap, Team } from '@/lib/tournament'
 
 type AdminClient = ReturnType<typeof createAdminClient>
 
@@ -79,44 +75,12 @@ export type ProfilePool = {
   accuracy: ProfileAccuracy | null
 }
 
-/** One pick in Prediction History. */
-export type ProfilePrediction = {
-  prediction_id: string
-  entry_id: string
-  match_id: string
-  predicted_home_score: number
-  predicted_away_score: number
-  predicted_home_team_name?: string | null
-  predicted_away_team_name?: string | null
-  matches: {
-    match_id: string
-    match_number: number
-    stage: string
-    group_letter: string | null
-    match_date: string
-    status: string
-    home_score_ft: number | null
-    away_score_ft: number | null
-    home_team_placeholder: string | null
-    away_team_placeholder: string | null
-    home_team: { country_name: string } | null
-    away_team: { country_name: string } | null
-  }
-}
-
 export type ProfileData = {
   pools: ProfilePool[]
-  predictions: ProfilePrediction[]
-  /** `${entry_id}:${match_id}` → the stored result of that pick. */
-  matchScoresMap: Record<string, { score_type: string; total_points: number }>
 }
 
 type ProfilePoolRow = CardPoolRow & { pool_name: string }
 type ProfileCard = ProfilePoolRow & PoolCardFields
-
-type PredictionRow = WorldCupPickRow
-
-type TeamRow = Team & { tournament_id: string }
 
 /** Pools whose picks are World Cup `predictions` scored into `match_scores`. */
 const hasWorldCupPicks = (c: { league_season_id: string | null; prediction_mode: string }) =>
@@ -162,79 +126,8 @@ export function profilePools(cards: ProfileCard[], accuracyByEntry: Map<string, 
   })
 }
 
-/** Prediction History rows, newest match first, with predicted knockout teams named. Pure. */
-export function profilePredictions(
-  cards: Pick<ProfileCard, 'best_entry_id' | 'prediction_mode' | 'tournament_id'>[],
-  predictionRows: PredictionRow[],
-  matchRows: WorldCupFixture[],
-  teams: TeamRow[],
-): ProfilePrediction[] {
-  const matchById = new Map(matchRows.map((m) => [m.match_id, m]))
-  const out: ProfilePrediction[] = []
-  for (const p of predictionRows) {
-    const m = matchById.get(p.match_id)
-    if (!m) continue
-    out.push({
-      prediction_id: p.prediction_id,
-      entry_id: p.entry_id,
-      match_id: p.match_id,
-      predicted_home_score: p.predicted_home_score,
-      predicted_away_score: p.predicted_away_score,
-      matches: {
-        match_id: m.match_id,
-        match_number: m.match_number,
-        stage: m.stage,
-        group_letter: m.group_letter,
-        match_date: m.match_date,
-        status: m.status,
-        home_score_ft: m.home_score_ft ?? null,
-        away_score_ft: m.away_score_ft ?? null,
-        home_team_placeholder: m.home_team_placeholder,
-        away_team_placeholder: m.away_team_placeholder,
-        home_team: m.home_team ? { country_name: m.home_team.country_name } : null,
-        away_team: m.away_team ? { country_name: m.away_team.country_name } : null,
-      },
-    })
-  }
-
-  // A full-tournament entry picks the knockout teams too: name them as its
-  // own bracket resolves them. Display only, worked out from the picks alone.
-  for (const c of cards) {
-    if (c.prediction_mode !== 'full_tournament' || !c.best_entry_id) continue
-    const entryId = c.best_entry_id
-    const predictionMap: PredictionMap = new Map()
-    for (const p of predictionRows) {
-      if (p.entry_id !== entryId) continue
-      predictionMap.set(p.match_id, {
-        home: p.predicted_home_score,
-        away: p.predicted_away_score,
-        homePso: p.predicted_home_pso ?? null,
-        awayPso: p.predicted_away_pso ?? null,
-        winnerTeamId: p.predicted_winner_team_id ?? null,
-      })
-    }
-    if (predictionMap.size === 0) continue
-    const bracket = resolvePredictedBracket({
-      matches: matchRows.filter((m) => m.tournament_id === c.tournament_id),
-      predictionMap,
-      teams: teams.filter((t) => t.tournament_id === c.tournament_id),
-    })
-    for (const pred of out) {
-      if (pred.entry_id !== entryId || pred.matches.stage === 'group') continue
-      const resolved = bracket.knockoutTeamMap.get(pred.matches.match_number)
-      if (resolved) {
-        pred.predicted_home_team_name = resolved.home?.country_name ?? null
-        pred.predicted_away_team_name = resolved.away?.country_name ?? null
-      }
-    }
-  }
-
-  out.sort((a, b) => new Date(b.matches.match_date).getTime() - new Date(a.matches.match_date).getTime())
-  return out
-}
-
 /**
- * Everything the website Profile's statistics and history show, for one member.
+ * The website Profile's pools, for one member, with each World Cup entry's stored-score counts.
  *
  * `supabase` is the signed-in member's client: memberships and picks are read
  * under the normal access rules. `admin` reads the scoring tables (shadow
@@ -280,53 +173,20 @@ export async function readProfile(supabase: SupabaseClient, admin: AdminClient, 
     countFinishedPicks: true,
   })) as ProfileCard[]
 
-  // --- Prediction History + accuracy: World Cup scoring pools --------------
-  const historyCards = cards.filter((c) => hasWorldCupPicks(c) && c.best_entry_id)
-  const entryIds = historyCards.map((c) => c.best_entry_id as string)
-  const tournamentIds = Array.from(new Set(historyCards.map((c) => c.tournament_id)))
-  const needTeams = historyCards.some((c) => c.prediction_mode === 'full_tournament')
-
-  if (entryIds.length === 0) {
-    return { pools: profilePools(cards, new Map()), predictions: [], matchScoresMap: {} }
-  }
+  // --- Accuracy: World Cup scoring pools, from their stored scores ----------
+  const scoredCards = cards.filter((c) => hasWorldCupPicks(c) && c.best_entry_id)
+  if (scoredCards.length === 0) return { pools: profilePools(cards, new Map()) }
 
   // Each entry's stored scores come from the same source as its pool's
   // leaderboard: the shadow tables for a pool on the shadow flag.
   const shadowPools = await getShadowReadPools(admin)
   const shadowIds: string[] = []
   const prodIds: string[] = []
-  for (const c of historyCards) (shadowPools.has(c.pool_id) ? shadowIds : prodIds).push(c.best_entry_id as string)
+  for (const c of scoredCards) (shadowPools.has(c.pool_id) ? shadowIds : prodIds).push(c.best_entry_id as string)
 
-  const [predictionRows, matchRows, teamRows, shadowScores, prodScores] = await Promise.all([
-    readWorldCupPicks(supabase, entryIds, 'profile'),
-    readWorldCupFixtures(supabase, tournamentIds, 'profile'),
-    needTeams
-      ? supabase
-          .from('teams')
-          .select('team_id, tournament_id, country_name, country_code, group_letter, fifa_ranking_points, flag_url')
-          .in('tournament_id', tournamentIds)
-          .then(({ data, error: teamsError }) => {
-            if (teamsError) console.error('[profile] teams read failed:', teamsError.message)
-            return ((data ?? []) as TeamRow[]).map((t) => ({
-              ...t,
-              group_letter: t.group_letter?.trim() || '',
-              country_code: t.country_code?.trim() || '',
-            }))
-          })
-      : Promise.resolve([] as TeamRow[]),
+  const [shadowScores, prodScores] = await Promise.all([
     readMatchScoreClassification(admin, shadowIds, 'shadow'),
     readMatchScoreClassification(admin, prodIds, 'prod'),
   ])
-
-  const scores = [...shadowScores, ...prodScores]
-  const matchScoresMap: ProfileData['matchScoresMap'] = {}
-  for (const s of scores) {
-    matchScoresMap[`${s.entry_id}:${s.match_id}`] = { score_type: s.score_type, total_points: s.total_points }
-  }
-
-  return {
-    pools: profilePools(cards, countAccuracy(scores)),
-    predictions: profilePredictions(historyCards, predictionRows, matchRows, teamRows),
-    matchScoresMap,
-  }
+  return { pools: profilePools(cards, countAccuracy([...shadowScores, ...prodScores])) }
 }

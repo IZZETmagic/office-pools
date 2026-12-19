@@ -50,8 +50,8 @@ describe('resolveScheme', () => {
 describe('the choices shown', () => {
   it('are Automatic, Light, Dark — the website order and names', () => {
     expect(APPEARANCE_CHOICES.map((c) => c.label)).toEqual(['Automatic', 'Light', 'Dark']);
-    // The website's card (app/profile/ProfilePage.tsx) must say the same.
-    const web = readFileSync(path.resolve(__dirname, '../../../app/profile/ProfilePage.tsx'), 'utf8');
+    // The website's card (app/profile/_doors/AccountSettings.tsx, Profile → Account) must say the same.
+    const web = readFileSync(path.resolve(__dirname, '../../../app/profile/_doors/AccountSettings.tsx'), 'utf8');
     const order = ['Automatic', 'Light', 'Dark'].map((l) => web.indexOf(`label: '${l}'`));
     expect(order.every((i) => i > -1)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);

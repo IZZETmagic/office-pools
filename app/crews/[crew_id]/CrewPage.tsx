@@ -105,7 +105,7 @@ export function CrewPage({
     const when = monthYear(crew.crew.disbandedAt)
     return (
       <div className="min-h-screen bg-surface-secondary">
-        <AppHeader isSuperAdmin={isSuperAdmin} breadcrumbs={[{ label: 'Crews', href: '/profile?tab=crews' }, { label: crew.crew.name }]} />
+        <AppHeader isSuperAdmin={isSuperAdmin} breadcrumbs={[{ label: 'Crews', href: '/profile/crews' }, { label: crew.crew.name }]} />
         <main className="max-w-2xl mx-auto px-4 sm:px-6 py-6 sm:py-8 flex flex-col gap-6">
           <h1 className="text-[26px] font-black text-ink leading-tight break-words">{crew.crew.name}</h1>
           <Card>
@@ -133,7 +133,7 @@ export function CrewPage({
     <div className="min-h-screen bg-surface-secondary">
       <AppHeader
         isSuperAdmin={isSuperAdmin}
-        breadcrumbs={[{ label: 'Crews', href: '/profile?tab=crews' }, { label: crew.crew.name }]}
+        breadcrumbs={[{ label: 'Crews', href: '/profile/crews' }, { label: crew.crew.name }]}
       />
 
       <main className="max-w-2xl mx-auto px-4 sm:px-6 py-6 sm:py-8 flex flex-col gap-6">
@@ -604,7 +604,7 @@ export function CrewPage({
             (data) => {
               setConfirmLeave(false)
               // The last one out closes the crew, and a closed crew has no page.
-              if (data.closed === true) router.push('/profile?tab=crews')
+              if (data.closed === true) router.push('/profile/crews')
               else router.refresh()
             },
           )

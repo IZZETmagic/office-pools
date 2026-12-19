@@ -1,15 +1,15 @@
 // The website Profile's read (lib/profile/profileRead.ts), item 9 step 8. Pinned: accuracy is a
 // count of STORED score types; each pool row is its card's facts (leaderboard points, rank, entries
 // as the field); league and bracket pools have no accuracy; Last Man Standing is flagged so it shows
-// no points or rank; history names a full-tournament entry's predicted knockout teams. And the page
-// itself: no per-pool loops, archived pools left out, nothing re-scored in the browser.
+// no points or rank. And the page itself: no per-pool loops, archived pools left out, nothing
+// re-scored in the browser. (Prediction History went 2026-12-19, with Statistics: the app's hub.)
 
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
-import { countAccuracy, profilePools, profilePredictions } from '../profileRead'
+import { countAccuracy, profilePools } from '../profileRead'
 
 const ROOT = join(__dirname, '..', '..', '..')
 const read = (...p: string[]) => readFileSync(join(ROOT, ...p), 'utf8')
@@ -116,55 +116,12 @@ describe('profilePools', () => {
   })
 })
 
-describe('profilePredictions', () => {
-  const match = (match_id: string, match_number: number, match_date: string, stage = 'group') => ({
-    match_id,
-    tournament_id: 't',
-    match_number,
-    stage,
-    group_letter: stage === 'group' ? 'A' : null,
-    match_date,
-    venue: null,
-    status: 'completed',
-    home_team_id: null,
-    away_team_id: null,
-    home_team_placeholder: null,
-    away_team_placeholder: null,
-    home_score_ft: 1,
-    away_score_ft: 0,
-    home_team: { country_name: 'Home', flag_url: null },
-    away_team: { country_name: 'Away', flag_url: null },
-  })
-  const pick = (entry_id: string, match_id: string) => ({
-    prediction_id: `${entry_id}-${match_id}`,
-    entry_id,
-    match_id,
-    predicted_home_score: 2,
-    predicted_away_score: 1,
-    predicted_home_pso: null,
-    predicted_away_pso: null,
-    predicted_winner_team_id: null,
-  })
-
-  it('lists each pick with its fixture, newest match first, and drops picks with no fixture', () => {
-    const rows = profilePredictions(
-      [{ best_entry_id: 'e', prediction_mode: 'progressive', tournament_id: 't' }],
-      [pick('e', 'm1'), pick('e', 'm2'), pick('e', 'gone')],
-      [match('m1', 1, '2026-06-11T18:00:00Z'), match('m2', 2, '2026-06-12T18:00:00Z')],
-      [],
-    )
-    expect(rows.map((r) => r.match_id)).toEqual(['m2', 'm1'])
-    expect(rows[0].matches).toMatchObject({ match_number: 2, home_score_ft: 1, home_team: { country_name: 'Home' } })
-  })
-})
-
 describe('the Profile page', () => {
   const PAGE = read('app', 'profile', 'page.tsx')
-  const VIEW = read('app', 'profile', 'ProfilePage.tsx')
   const READ = read('lib', 'profile', 'profileRead.ts')
 
   it('reads through readProfile, with no per-pool loop of its own', () => {
-    expect(PAGE).toMatch(/readProfile\(supabase, createAdminClient\(\), profile\.user_id\)/)
+    expect(PAGE).toMatch(/readProfile\(supabase, admin, me\.user_id\)/)
     expect(PAGE).not.toMatch(/for \(const \w+ of /)
     expect(READ).not.toMatch(/for \(const \w+ of [^)]*\)\s*\{[^}]*await /)
   })
@@ -175,7 +132,11 @@ describe('the Profile page', () => {
   })
 
   it('re-scores nothing in the browser', () => {
-    // The old tab compared raw scorelines to decide exact/winner/miss.
-    expect(VIEW).not.toMatch(/getMatchWinner|predicted_home_score === m\.home_score_ft/)
+    // The old history tab compared raw scorelines to decide exact/winner/miss.
+    expect(PAGE).not.toMatch(/getMatchWinner|predicted_home_score === m\.home_score_ft/)
+  })
+
+  it('reads no prediction history: the hub shows none (2026-12-19)', () => {
+    expect(READ).not.toMatch(/readWorldCupPicks|readWorldCupFixtures|resolvePredictedBracket/)
   })
 })

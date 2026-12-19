@@ -92,7 +92,7 @@ export async function composePoolArchived(admin: SupabaseClient, rows: OutboxRow
       userName: f.names.get(row.user_id) || 'there',
       poolName: pool.pool_name,
       actorName,
-      archiveUrl: `${appUrl()}/profile?tab=archived`,
+      archiveUrl: `${appUrl()}/profile/archived`,
     })
     out.set(row.outbox_id, {
       emails: [{ key: 'archived', subject, html, tags: [{ name: 'category', value: 'admin' }] }],

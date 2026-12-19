@@ -141,7 +141,7 @@ export default function AvatarStudio({
    */
   async function handleDone() {
     if (!dirty) {
-      router.push('/profile?tab=account')
+      router.push('/profile')
       return
     }
     setSaving(true)
@@ -178,7 +178,7 @@ export default function AvatarStudio({
       return
     }
     setBuild(null)
-    router.push('/profile?tab=account')
+    router.push('/profile')
   }
 
   if (assetsError || accessError) {
@@ -196,7 +196,7 @@ export default function AvatarStudio({
           is just "where am I and how do I leave". */}
       <div className="flex items-center gap-3 mb-5">
         <Link
-          href="/profile?tab=account"
+          href="/profile"
           aria-label="Back to profile"
           className="w-9 h-9 -ml-1 rounded-control flex items-center justify-center text-muted hover:text-ink hover:bg-surface-tertiary transition-colors"
         >
