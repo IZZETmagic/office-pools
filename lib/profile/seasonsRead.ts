@@ -25,11 +25,15 @@ import { groupSeasons, type SeasonSection, type SeasonTournament } from './seaso
 
 type Admin = ReturnType<typeof createAdminClient>
 
-export async function readSeasons(
+/**
+ * The member's pools as the app's cards — every pool not archived, finished ones included — and
+ * the competitions they belong to. Seasons groups them; the Trophy Room finds its podium in them.
+ */
+export async function readMyAppCards(
   supabase: SupabaseClient,
   admin: Admin,
   userId: string,
-): Promise<SeasonSection<AppPoolCard>[]> {
+): Promise<{ cards: AppPoolCard[]; tournamentIds: string[] }> {
   const { data, error } = await supabase
     .from('pool_members')
     .select(`
@@ -47,16 +51,29 @@ export async function readSeasons(
     // ⚠ Archive is its own axis (migration 040): an archived pool is still `status = 'open'`.
     .is('pools.archived_at', null)
     .order('joined_at', { ascending: false })
-  if (error) throw new Error(`seasons memberships — ${error.message}`)
+  if (error) throw new Error(`profile memberships — ${error.message}`)
 
   const memberships = (data ?? []) as unknown as CardMembership<AppPoolRow>[]
-  const tournamentIds = [...new Set(memberships.map((m) => m.pools.tournament_id))]
+  const cards = await readPoolCards(supabase, admin, memberships, 'profile-cards', { countFinishedPicks: true })
+  return {
+    // `readPoolCards` returns one card per membership, in order.
+    cards: cards.map((card, i) =>
+      toAppPoolCard(card, { entryCount: (memberships[i].pool_entries ?? []).length, unreadBanterCount: 0 }),
+    ),
+    tournamentIds: [...new Set(memberships.map((m) => m.pools.tournament_id))],
+  }
+}
 
-  const [cards, tournaments] = await Promise.all([
-    readPoolCards(supabase, admin, memberships, 'seasons', { countFinishedPicks: true }),
+export async function readSeasons(
+  supabase: SupabaseClient,
+  admin: Admin,
+  userId: string,
+): Promise<SeasonSection<AppPoolCard>[]> {
+  const { cards, tournamentIds } = await readMyAppCards(supabase, admin, userId)
+  const tournaments =
     tournamentIds.length === 0
-      ? Promise.resolve([] as SeasonTournament[])
-      : supabase
+      ? []
+      : await supabase
           .from('tournaments')
           .select('tournament_id, name, start_date, end_date')
           .in('tournament_id', tournamentIds)
@@ -65,12 +82,6 @@ export async function readSeasons(
             return ((rows ?? []) as { tournament_id: string; name: string; start_date: string | null; end_date: string | null }[]).map(
               (t): SeasonTournament => ({ tournamentId: t.tournament_id, name: t.name, startDate: t.start_date, endDate: t.end_date }),
             )
-          }),
-  ])
-
-  // `readPoolCards` returns one card per membership, in order.
-  const appCards = cards.map((card, i) =>
-    toAppPoolCard(card, { entryCount: (memberships[i].pool_entries ?? []).length, unreadBanterCount: 0 }),
-  )
-  return groupSeasons(appCards, tournaments, new Set())
+          })
+  return groupSeasons(cards, tournaments, new Set())
 }

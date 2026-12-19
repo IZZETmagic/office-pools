@@ -7,6 +7,7 @@ import { DOORS, archivedTeaser, crewsTeaser, hubStats, legacyTabTarget, trophyTe
 import { readHubFacts } from '@/lib/profile/hubRead'
 import { readProfile } from '@/lib/profile/profileRead'
 import { groupSeasons, seasonsTeaser } from '@/lib/profile/seasons'
+import { podiumFinishes } from '@/lib/profile/trophies'
 import { createAdminClient } from '@/lib/supabase/server'
 import { readMe } from './_doors/readMe'
 
@@ -70,12 +71,27 @@ export default async function ProfileServerPage({
     new Set(),
   )
 
+  // Titles, as the app's tile counts them (`usePodium` → `podiumFinishes`): 1st places in finished
+  // pools, Last Man Standing never, 1st of 1 never. `field_size` is the card's entries-or-members.
+  const podium = podiumFinishes(
+    pools.map((p) => ({
+      poolId: p.pool_id,
+      poolName: p.pool_name,
+      status: p.status,
+      leagueMode: p.is_last_man_standing ? 'last_man_standing' : null,
+      currentRank: p.current_rank,
+      totalEntries: p.field_size,
+      memberCount: p.field_size,
+    })),
+    new Set(),
+  )
+
   const teaserFor = (d: Door): string => {
     switch (d.id) {
       case 'seasons':
         return seasonsTeaser(seasons) ?? d.teaser
       case 'trophies':
-        return trophyTeaser(facts.badges) ?? d.teaser
+        return trophyTeaser(facts.badges, podium.first) ?? d.teaser
       case 'crews':
         return crewsTeaser(facts.crewNames)
       case 'archived':

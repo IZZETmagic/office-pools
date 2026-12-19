@@ -90,7 +90,7 @@ export function legacyTabTarget(tab: string | null | undefined): string | null {
 
 // ---------------------------------------------------------------- the teasers, as the app words them
 
-/** mobile/lib/profileHub.ts `trophyTeaser`, word for word. Titles arrive with the podium shelf. */
+/** mobile/lib/profileHub.ts `trophyTeaser`, word for word: titles (podium 1sts) and badges. */
 export function trophyTeaser(badgeTotal: number | null, titles: number | null = 0): string | null {
   if (badgeTotal === null || titles === null) return null
   const parts: string[] = []
