@@ -346,6 +346,31 @@ describe('the copy matches the engine', () => {
   })
 })
 
+describe('the tie-break card describes the ranking 121 wrote (2026-12-19)', () => {
+  // The Scoring Rules tab's "Leaderboard tie-breakers" card mirrors league_finalize_ranks' ORDER BY.
+  // It kept the pre-121 cascade — "Duel points. Three a win, one a tie … everything below is the
+  // tiebreak" — for three and a half months after 121 made the duel rung a SUM. Both halves are held
+  // here: what the engine orders by, and what the card says about it.
+  const finalize = fnBody(read('lib/migrations/121_a_duel_is_worth_half_a_perfect_week.sql'), 'league_finalize_ranks')
+  const cardStart = rulesTab.indexOf('function TieBreakerCard(')
+  const card = prose(rulesTab.slice(cardStart, rulesTab.indexOf('\nexport function', cardStart)))
+
+  it('the engine ranks on picks + duels, then picks alone', () => {
+    expect(finalize).toMatch(/\(t\.total_points \+ t\.duel_points\)\s+DESC,\s+t\.total_points\s+DESC/)
+  })
+
+  it('so the card: the sum first, then points from your picks — never duel points alone', () => {
+    expect(card).toMatch(/What your picks scored plus your duel points/)
+    expect(card).toMatch(/Points from your picks/)
+    expect(card.indexOf('plus your duel points')).toBeLessThan(card.indexOf('Points from your picks'))
+    expect(card).not.toMatch(/Three a win|one a tie|<strong>Duel points\.<\/strong>/)
+  })
+
+  it('and the scale is the engine’s, imported, never typed', () => {
+    expect(card).toMatch(/\{DUEL_WIN\} for\s+a win, \{DUEL_TIE\} for a tie, \{DUEL_BYE\} for a week with no opponent, \{DUEL_LOSS\} for a loss/)
+  })
+})
+
 describe('the round order: fewest meetings first, then a per-pass hash', () => {
   it('never random() — a regeneration must not redraw a future nobody has seen', () => {
     // Under a sealed draw a member cannot audit this from the outside, which

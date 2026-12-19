@@ -309,15 +309,22 @@ function TableCard({ table }: { table: LeagueTablePrices }) {
  * How the leaderboard breaks a tie.
  *
  * ⚠ Not editorial. This mirrors the ORDER BY in `league_finalize_ranks`, which
- * migrations 059, 084 and 087 have each edited:
+ * migrations 059, 084, 087 and 121 have each edited:
  *
- *   rounds_won DESC, duel_points DESC, total_points DESC, exact_count DESC,
- *   correct_count DESC, bonus_points DESC, earliest league_predictions.created_at
+ *   rounds_won DESC, (total_points + duel_points) DESC, total_points DESC,
+ *   exact_count DESC, correct_count DESC, bonus_points DESC,
+ *   earliest league_predictions.created_at
+ *
+ * ⚠⚠ 121 (2026-08-31) MADE THE DUEL RUNG A SUM. Before it, `duel_points` alone
+ * ranked first and the picks were the tiebreak; since, a duel's 500 / 250 / 0 is
+ * ADDED to the picks and the sum ranks, with the picks alone as the next rung.
+ * This card kept describing the old cascade ("Three a win, one a tie … everything
+ * below is the tiebreak") until 2026-12-19 — twice wrong: the scale and the order.
+ * lib/league/__tests__/showdownLateJoiner.test.ts now holds it to migration 121.
  *
  * `rounds_won` and `duel_points` are 0 in every mode that does not use them, so
- * one ordering serves all four — but showing a Pick'em member a rung about
- * duels would be describing a rung that can never apply, so the leading two are
- * rendered only for the mode that owns them.
+ * one ordering serves all four — for Pick'em the sum IS the picks, and its second
+ * rung repeats the first — so the duel rungs are rendered only for Showdown.
  *
  * ⚠ Rung 5 is the earliest FIRST PICK, not `pool_entries.predictions_submitted_at`
  * — that column stays NULL for every league entry by design, and it is one of
@@ -350,9 +357,15 @@ function TieBreakerCard({ mode, depth }: { mode: LeagueScoringMode; depth: Props
   }
 
   if (mode === 'showdown') {
+    // The sum, then the picks alone: `(total_points + duel_points) DESC, total_points DESC`.
     rungs.push(
-      <><strong>Duel points.</strong> Three a win, one a tie. This is the competition;
-      everything below is the tiebreak.</>,
+      <><strong>Total points.</strong> What your picks scored plus your duel points — {DUEL_WIN} for
+      a win, {DUEL_TIE} for a tie, {DUEL_BYE} for a week with no opponent, {DUEL_LOSS} for a loss.
+      This is the table.</>,
+    )
+    rungs.push(
+      <><strong>Points from your picks.</strong> Level on total, the entry whose own predictions
+      scored more goes ahead — the duels are left out of this one.</>,
     )
   }
 
@@ -360,8 +373,11 @@ function TieBreakerCard({ mode, depth }: { mode: LeagueScoringMode; depth: Props
     rungs.push(<><strong>Total points.</strong> Your table, scored against the real one.</>)
   }
 
-  if (mode === 'pickem' || mode === 'showdown') {
+  if (mode === 'pickem') {
     rungs.push(<><strong>Total points.</strong> Everything you have scored across the season.</>)
+  }
+
+  if (mode === 'pickem' || mode === 'showdown') {
     // ⚠ `!== 'results'` — a NULL-depth pool IS scored at Scores (066), so it
     // does have an exact-scores tiebreak rung and must say so.
     if (depth !== 'results') {
