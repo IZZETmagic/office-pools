@@ -58,19 +58,20 @@ describe('poolCardBlocks — each mode shows what its engine writes', () => {
     expect(b).toMatchObject({ value: '5', sub: 'of 34' })
   })
 
-  it('Showdown leads on DUEL points, not accuracy', () => {
-    // ⚠ The mode is a layer over the weekly accuracy number, so accuracy is not
-    // what decides anything. `duel_points` leads `league_finalize_ranks`, so
-    // the headline block and the Rank beside it agree by construction.
+  it('Showdown shows the pool TOTAL beside the rank, not duel points alone', () => {
+    // ⚠ A duel's points are ADDED to the picks, and `league_finalize_ranks`
+    // ranks on the sum (since migration 121). `totalPoints` is that sum — the
+    // number the Home card and the leaderboard print — so it and the Rank
+    // beside it agree. Duel points alone did not: #2 had 3,000, #3 had 3,500.
     const p: BlockInput = {
-      ...base, leagueMode: 'showdown',
+      ...base, leagueMode: 'showdown', totalPoints: 2700,
       league: league({
         leagueMode: 'showdown',
         showdown: { duelPoints: 1500, won: 3, tied: 1, lost: 2, recentDuels: ['won', 'lost', 'tied'] },
       }),
     }
-    expect(labels(p)).toEqual(['Rank', 'Duel pts', 'Record', 'Form', 'Picks'])
-    expect(poolCardBlocks(p)[1]).toMatchObject({ value: '1,500' })
+    expect(labels(p)).toEqual(['Rank', 'Points', 'Record', 'Form', 'Picks'])
+    expect(poolCardBlocks(p)[1]).toMatchObject({ value: '2,700' })
     expect(poolCardBlocks(p)[2]).toMatchObject({ value: '3-1-2', sub: 'W-T-L' })
     // ⚠ THE DUEL PALETTE, not the accuracy one. Gold is the top accuracy tier
     // and would otherwise land on a draw.

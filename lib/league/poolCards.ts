@@ -252,12 +252,14 @@ export type LmsCardFacts = {
 /** Everything a Showdown card's four tiles need. */
 export type ShowdownCardFacts = {
   /**
-   * ⚠ THE STORED VALUE from `league_entry_totals.duel_points`, not `won*3+tied`
-   * recomputed here. It is what `league_finalize_ranks` leads its cascade on, so
-   * reading it is what makes the Duel pts tile and the Rank tile beside it agree
-   * by construction. (`DuelsTab` does recompute it — if the two ever disagree
-   * that is a real bug, and it should be visible rather than papered over by a
-   * second derivation.)
+   * ⚠ THE STORED VALUE from `league_entry_totals.duel_points`, not recomputed
+   * here from the record. (`DuelsTab` does recompute it — if the two ever
+   * disagree that is a real bug, and it should be visible rather than papered
+   * over by a second derivation.)
+   *
+   * ⚠ NOT WHAT THE RANK IS BUILT ON. `league_finalize_ranks` ranks on
+   * `total_points + duel_points` (since migration 121), so the pool card shows
+   * that sum beside the rank, not this. This is the duel's own figure.
    */
   duelPoints: number
   won: number

@@ -24,10 +24,23 @@ describe('poolCardBlocks', () => {
     expect(kinds(poolCardBlocks(base))).toEqual(['rank', 'Points', 'Matchweek', 'Form', 'ring'])
   })
 
-  it('Showdown leads on duel points with W-T-L and duel-coloured dots', () => {
-    const b = poolCardBlocks({ ...base, league: { ...base.league!, leagueMode: 'showdown', showdown: { duelPoints: 3000, won: 5, tied: 2, lost: 3, recentDuels: ['won'] } } })
-    expect(kinds(b)).toEqual(['rank', 'Duel pts', 'Record', 'Form', 'ring'])
+  it('Showdown shows the pool total beside the rank, with W-T-L and duel-coloured dots', () => {
+    // The Prem pool on 18 Dec 2026: 4,200 from picks + 3,000 from duels = 7,200, the number the
+    // leaderboard ranks on and the Home card prints.
+    const b = poolCardBlocks({ ...base, totalPoints: 7200, league: { ...base.league!, leagueMode: 'showdown', showdown: { duelPoints: 3000, won: 5, tied: 2, lost: 3, recentDuels: ['won'] } } })
+    expect(kinds(b)).toEqual(['rank', 'Points', 'Record', 'Form', 'ring'])
+    expect(b[1]).toMatchObject({ value: '7,200' })
+    expect(b[2]).toMatchObject({ value: '5-2-3', sub: 'W-T-L' })
     expect(b[3]).toMatchObject({ palette: 'duel' })
+  })
+
+  it('Showdown never puts duel points alone beside the rank', () => {
+    // ⚠ The rank is built on picks + duels (league_finalize_ranks, since migration 121). Duel
+    // points alone paired #2 with 3,000 while #3 had 3,500.
+    const b = poolCardBlocks({ ...base, totalPoints: 7200, league: { ...base.league!, leagueMode: 'showdown', showdown: { duelPoints: 3000, won: 5, tied: 2, lost: 3, recentDuels: [] } } })
+    const values = b.flatMap((x) => (x.kind === 'stat' ? [x.value] : []))
+    expect(values).not.toContain('3,000')
+    expect(b.some((x) => x.kind === 'stat' && x.label === 'Duel pts')).toBe(false)
   })
 
   it('Last Man Standing never shows a rank or points', () => {

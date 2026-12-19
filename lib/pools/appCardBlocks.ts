@@ -71,15 +71,23 @@ export function poolCardBlocks(p: BlockInput): PoolCardBlock[] {
   const mode = L?.leagueMode ?? p.leagueMode;
 
   // ── Showdown ───────────────────────────────────────────────────────────
-  // The mode is a LAYER over the weekly accuracy number, so accuracy is not
-  // what decides anything here — `duel_points` is, and it leads
-  // `league_finalize_ranks`. Putting it in the headline block means it and the
-  // Rank beside it can never disagree.
+  // The mode is a LAYER over the weekly accuracy number: a duel pays 500 for a
+  // win, 250 for a tie or a bye and 0 for a loss, and that is ADDED to the
+  // picks (migration 121). `league_finalize_ranks` ranks on the SUM,
+  // `total_points + duel_points`, so the number beside the Rank is the sum —
+  // `totalPoints`, the one the Home card and the leaderboard print. Ryan,
+  // 2026-12-18: "show the total".
+  //
+  // ⚠ NOT `duelPoints`. This block led on duel points alone until 18 Dec 2026,
+  // on the premise that they lead the ranking. They have not since 31 Aug: in
+  // the Prem pool #2 had 3,000 duel points and #3 had 3,500, so the card paired
+  // a rank with a number that does not produce it. The duel itself is still
+  // here, in Record and Form.
   if (mode === 'showdown' && L?.showdown) {
     const sd = L.showdown;
     return [
       rankBlock(p),
-      { kind: 'stat', label: 'Duel pts', value: fmt(sd.duelPoints) },
+      { kind: 'stat', label: 'Points', value: fmt(p.totalPoints) },
       // Byes are deliberately absent: a bye is not a result, and W/T/L is the
       // record a football follower already reads.
       { kind: 'stat', label: 'Record', value: `${sd.won}-${sd.tied}-${sd.lost}`, sub: 'W-T-L' },
