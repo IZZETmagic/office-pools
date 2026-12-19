@@ -36,6 +36,21 @@ describe('the doors are the app hub’s', () => {
   })
 })
 
+describe('every door page has a way back (Ryan, 2026-12-19: "there is no back navigation?")', () => {
+  it('DoorPage carries a back link to the hub', () => {
+    const frame = read('app', 'profile', '_doors', 'DoorPage.tsx')
+    expect(frame).toMatch(/<Link\s+href="\/profile"\s+aria-label="Back to Profile"/)
+  })
+
+  it('and every built door renders through DoorPage', () => {
+    for (const d of DOORS) {
+      if (!d.href) continue
+      const page = read('app', ...d.href.split('/').filter(Boolean), 'page.tsx')
+      expect(page, d.href).toMatch(/<DoorPage[\s>]/)
+    }
+  })
+})
+
 describe('old ?tab= links', () => {
   it('each lands on a page that exists', () => {
     for (const [tab, to] of Object.entries(LEGACY_TABS)) expect(pageExists(to), `?tab=${tab} → ${to}`).toBe(true)
