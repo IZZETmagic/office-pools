@@ -54,6 +54,7 @@ const fixture = (o: Record<string, unknown> = {}) => ({
   live_minute: null,
   live_period: null,
   live_added: null,
+  live_clock_at: null,
   ...o,
 })
 
@@ -119,13 +120,21 @@ describe('readLeagueSeasonMatches', () => {
 
   it('carries the live clock through unchanged', () => {
     const { matches } = readLeagueSeasonMatches(
-      season([fixture({ status: 'live', live_minute: 90, live_period: '2H', live_added: 8, home_goals: 1, away_goals: 1 })]),
+      season([fixture({ status: 'live', live_minute: 90, live_period: '2H', live_added: 8, live_clock_at: '2026-11-28T16:52:00+00:00', home_goals: 1, away_goals: 1 })]),
       't1',
     )
     expect(matches[0]).toMatchObject({
       status: 'live', live_minute: 90, live_period: '2H', live_added: 8,
       home_score_ft: 1, away_score_ft: 1,
     })
+    // 216. The minute's start rides along, or every clock falls back to
+    // counting from when its own screen opened — the reset Ryan reported.
+    expect(matches[0].live_clock_at).toBe('2026-11-28T16:52:00+00:00')
+  })
+
+  it('carries a null clock for a fixture that is not live', () => {
+    const { matches } = readLeagueSeasonMatches(season([fixture()]), 't1')
+    expect(matches[0].live_clock_at).toBeNull()
   })
 
   it('has no PSO scores — a regular-season fixture cannot go to penalties', () => {

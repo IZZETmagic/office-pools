@@ -47,6 +47,7 @@ const match = (o: Partial<ResultsMatch> = {}): ResultsMatch => ({
   liveMinute: null,
   livePeriod: null,
   liveAdded: null,
+  liveClockAt: null,
   homeTeamPlaceholder: null,
   awayTeamPlaceholder: null,
   homeTeam: null,

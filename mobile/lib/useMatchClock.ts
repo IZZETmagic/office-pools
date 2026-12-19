@@ -1,11 +1,20 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useSharedValue, type SharedValue } from 'react-native-reanimated';
+
+import { clockAnchorMs, clockSeconds, serverNow } from './serverClock';
 
 export type MatchClockInput = {
   status?: string | null;
   livePeriod?: string | null;
   liveMinute?: number | null;
   liveAdded?: number | null;
+  /**
+   * When the minute in `liveMinute` began, as the SERVER saw it (migration
+   * 216). The seconds count from this. Absent or null — a World Cup row, or a
+   * server older than 216 — falls back to counting from when this screen
+   * started showing the minute, which is the behaviour this field replaced.
+   */
+  liveClockAt?: string | null;
 };
 
 /**
@@ -19,15 +28,20 @@ export function pad2(n: number): string {
 }
 
 /**
- * Live match clock with locally-estimated seconds.
+ * Live match clock, with the seconds counted from the server's anchor.
  *
- * The feed (api-football) only reports a whole minute — `elapsed` — refreshed by
- * the sync roughly once a minute; there are no real seconds. So seconds are
- * interpolated on-device: they tick 00→59 from the moment a new minute/stoppage
- * value arrives, and clamp at :59 so we never overshoot into a minute the feed
- * hasn't confirmed (a late sync just stalls at :59 instead of showing a wrong
- * minute). Each real update re-anchors the count to :00. This is an estimate —
- * it can sit up to a minute behind and will snap when the sync lands.
+ * The feed (api-football) only reports a whole minute — `elapsed` — and no
+ * seconds. ⚠⚠ THE SECONDS USED TO START AT :00 WHEN THIS SCREEN OPENED, so
+ * leaving a match and coming back restarted them, two phones on one match
+ * showed two times, and opening at a real 67:40 showed 67:00. Ryan reported
+ * exactly that on 2026-12-19. They now count from `liveClockAt`, the moment the
+ * server first saw the minute (migration 216), on the server's clock
+ * (`serverClock.ts`), so every screen and every phone shows the same time.
+ *
+ * Still clamped at :59, so we never run into a minute the feed hasn't
+ * confirmed; a late update stalls at :59 and then snaps. How close the anchor
+ * is to the real minute is the sync's accuracy, not this hook's — see the
+ * realtime plan (drafts/2026-12-19_live_match_realtime_plan.md).
  *
  * Output:
  *   - 1H / 2H:        "67:23"        (running minute + estimated seconds)
@@ -82,23 +96,41 @@ export function useMatchClock(m: MatchClockInput): MatchClockParts {
   const frozen = period === 'HT' || period === 'PEN';
   const ticking = isLive && !frozen && minute != null;
 
-  const seconds = useSharedValue(0);
-  const anchorRef = useRef(0);
+  // A number, not the string: a refetch hands us a NEW string with the same
+  // value, and re-anchoring on that would be harmless but pointless.
+  const serverAnchor = clockAnchorMs(m.liveClockAt);
 
-  // Re-anchor to :00 whenever the feed advances the minute or stoppage (or the
-  // match transitions), so the local count restarts from each confirmed value.
-  useEffect(() => {
-    anchorRef.current = Date.now();
-    seconds.set(0);
-  }, [minute, added, period, isLive, seconds]);
+  const seconds = useSharedValue(0);
+  /**
+   * Where the count starts, and on whose clock. `server` anchors are read
+   * against `serverNow()`; the fallback is a device timestamp read against
+   * `Date.now()`, because it was taken with one.
+   */
+  const anchorRef = useRef<{ ms: number; server: boolean }>({ ms: 0, server: false });
+
+  // ⚠ A LAYOUT EFFECT, SO THE FIRST FRAME IS ALREADY RIGHT. With a plain effect
+  // the screen paints the shared value's initial :00 and corrects a frame
+  // later — a visible flash of exactly the reset this hook exists to remove.
+  //
+  // Re-anchors whenever the minute, stoppage, period or the server's anchor
+  // moves. With a server anchor that is a RE-READ, not a restart: reopening a
+  // screen lands on the same second it left.
+  useLayoutEffect(() => {
+    anchorRef.current =
+      serverAnchor !== null
+        ? { ms: serverAnchor, server: true }
+        : { ms: Date.now(), server: false };
+    const a = anchorRef.current;
+    seconds.set(clockSeconds(a.ms, a.server ? serverNow() : Date.now()));
+  }, [minute, added, period, isLive, serverAnchor, seconds]);
 
   useEffect(() => {
     if (!ticking) return;
     const tick = () => {
-      const elapsed = Math.floor((Date.now() - anchorRef.current) / 1000);
+      const a = anchorRef.current;
       // ⚠⚠ A SHARED-VALUE WRITE, NOT A `setState`. This line is the fix; turning
       // it back into state re-breaks every animation on the match screen.
-      seconds.set(elapsed < 0 ? 0 : elapsed > 59 ? 59 : elapsed);
+      seconds.set(clockSeconds(a.ms, a.server ? serverNow() : Date.now()));
     };
     tick();
     const id = setInterval(tick, 1000);

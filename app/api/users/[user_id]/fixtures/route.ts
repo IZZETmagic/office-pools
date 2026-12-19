@@ -310,7 +310,12 @@ async function handleGET(
     })
   }
 
-  return NextResponse.json({ seasons })
+  // ⚠ `server_now` IS STAMPED HERE, PER REQUEST, NEVER INSIDE THE SEASON CACHE.
+  // A phone measures how far its own clock is from ours with it, and counts a
+  // live match's seconds from `live_clock_at` (migration 216). A timestamp
+  // served from a 30 s cache would be wrong by up to 30 s, which is the whole
+  // error it exists to remove.
+  return NextResponse.json({ seasons, server_now: new Date().toISOString() })
 }
 
 export const GET = withPerfLogging('users/fixtures', handleGET)

@@ -115,6 +115,8 @@ type FixtureRow = {
   live_minute: number | null
   live_period: string | null
   live_added: number | null
+  // When that minute began, as the sync saw it (216). Null when not live.
+  live_clock_at: string | null
 }
 
 /**
@@ -251,6 +253,9 @@ function fixtureToMatch(
     live_minute: f.live_minute,
     live_period: f.live_period,
     live_added: f.live_added,
+    // 216. Carried so a client can count the seconds from the minute's real
+    // start instead of from when its own screen opened.
+    live_clock_at: f.live_clock_at,
     home_team: asEmbedded(f.home_club_id),
     away_team: asEmbedded(f.away_club_id),
   }

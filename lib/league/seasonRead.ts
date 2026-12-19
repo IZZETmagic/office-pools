@@ -58,6 +58,15 @@ export type SeasonFixtureRow = {
   live_minute: number | null
   live_period: string | null
   live_added: number | null
+  /**
+   * When the minute in `live_minute` began, as the sync first saw it (216).
+   * Null whenever the fixture is not live. A live clock counts its seconds
+   * from this, so every screen agrees and reopening one does not restart it.
+   *
+   * ⚠ SELECTED BY NAME BELOW, so this read fails outright on a database
+   * without migration 216. Apply the migration BEFORE deploying this.
+   */
+  live_clock_at: string | null
 }
 
 /** Re-exported so callers have one place to import it from. Declared in
@@ -100,7 +109,7 @@ export async function readLeagueSeasonUncached(
   for (let from = 0; ; from += 1000) {
     const { data, error } = await admin
       .from('league_fixtures')
-      .select('fixture_id, matchweek_id, fixture_number, home_club_id, away_club_id, kickoff_at, venue, status, status_detail, original_kickoff_at, home_goals, away_goals, is_completed, live_minute, live_period, live_added')
+      .select('fixture_id, matchweek_id, fixture_number, home_club_id, away_club_id, kickoff_at, venue, status, status_detail, original_kickoff_at, home_goals, away_goals, is_completed, live_minute, live_period, live_added, live_clock_at')
       .eq('season_id', seasonId)
       .order('fixture_number', { ascending: true })
       .range(from, from + 999)

@@ -215,6 +215,14 @@ export type MatchData = {
   /** Stoppage minutes on top of `live_minute` — the "+8" in "90+8'". */
   live_added: number | null
   /**
+   * When the minute in `live_minute` began, as the sync saw it (migration 216).
+   *
+   * ⚠ OPTIONAL BECAUSE ONLY THE LEAGUE ADAPTER FILLS IT. The World Cup's
+   * `matches` table has no such column, so a World Cup row carries
+   * `undefined`, and a clock reading it must fall back as it does for null.
+   */
+  live_clock_at?: string | null
+  /**
    * The embedded team, as the UI reads it positionally.
    *
    * ⚠ `short_name` IS OPTIONAL BECAUSE THE SOURCE DECIDES. The league adapter

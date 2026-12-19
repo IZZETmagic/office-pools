@@ -11,6 +11,7 @@ import {
 } from './fixturesBroadcast';
 import { useHomeData } from './HomeDataProvider';
 import { leaseBroadcast } from './realtimeLease';
+import { noteServerTime } from './serverClock';
 import { supabase } from './supabase';
 
 // Mirrors iOS `ResultsViewModel` + `Match` shape. Selects every field the
@@ -34,6 +35,12 @@ export type ResultsMatch = {
   liveMinute: number | null;
   livePeriod: string | null;
   liveAdded: number | null;
+  /**
+   * When `liveMinute` began, as the server saw it (migration 216); null when
+   * not live, and always null for a World Cup row. `useMatchClock` counts the
+   * seconds from it.
+   */
+  liveClockAt: string | null;
   homeTeamPlaceholder: string | null;
   awayTeamPlaceholder: string | null;
   homeTeam: ResultsTeam | null;
@@ -156,6 +163,11 @@ type LeagueFixturesResponse = {
     standings?: LeagueStandingRow[];
     standings_fetched_at?: string | null;
   }>;
+  /**
+   * The server's clock when it answered (216). Optional: a cached response, or
+   * one from an older server, has none — `noteServerTime` ignores that.
+   */
+  server_now?: string;
 };
 
 function normalizeTeam(raw: unknown): ResultsTeam | null {
@@ -196,6 +208,7 @@ function normalizeMatch(row: Record<string, unknown>): ResultsMatch {
     liveMinute: (row.live_minute as number | null) ?? null,
     livePeriod: (row.live_period as string | null) ?? null,
     liveAdded: (row.live_added as number | null) ?? null,
+    liveClockAt: (row.live_clock_at as string | null) ?? null,
     homeTeamPlaceholder: (row.home_team_placeholder as string | null) ?? null,
     awayTeamPlaceholder: (row.away_team_placeholder as string | null) ?? null,
     homeTeam: normalizeTeam(row.home_team),
@@ -361,6 +374,8 @@ export function useTournamentMatchesInternal() {
     // the app was opened daily, which is exactly when it is most wrong.
     queryFn: async () => {
       const data = await apiFetch<LeagueFixturesResponse>(`/api/users/${appUserId}/fixtures`);
+      // How far this phone's clock is from ours, so live seconds count right.
+      noteServerTime(data.server_now);
       if (userIdRef.current) writeCache(CACHE_KEYS.leagueFixtures, userIdRef.current, data);
       return data;
     },
@@ -432,6 +447,7 @@ export function useTournamentMatchesInternal() {
       leaseBroadcast(seasonFixturesTopic(seasonId), 'fixtures_update', (msg) => {
         const payload = msg.payload as FixturesUpdateMessage | undefined;
         if (!payload || payload.season_id !== seasonId) return;
+        noteServerTime(payload.sent_at);
         // ⚠ APPLIED, NOT A DOORBELL. The payload carries every value the card
         // renders, so refetching a 300 kB season to learn a minute we were
         // just handed is the pattern migration 060's comment exists to mock:

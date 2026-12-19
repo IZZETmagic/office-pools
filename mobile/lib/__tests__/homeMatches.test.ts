@@ -35,6 +35,7 @@ const m = (o: Partial<ResultsMatch> & { matchId: string; matchDate: string }): R
   liveMinute: null,
   livePeriod: null,
   liveAdded: null,
+  liveClockAt: null,
   homeTeamPlaceholder: null,
   awayTeamPlaceholder: null,
   homeTeam: null,

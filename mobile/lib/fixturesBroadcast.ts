@@ -59,11 +59,20 @@ export type FixtureUpdate = {
   liveMinute: number | null;
   livePeriod: string | null;
   liveAdded: number | null;
+  /**
+   * When `liveMinute` began, as the server saw it (migration 216). The match
+   * clock counts its seconds from this. OPTIONAL: a server older than 216 does
+   * not send it, and a message without it must not leave an old anchor behind
+   * on a minute it does not belong to.
+   */
+  liveClockAt?: string | null;
 };
 
 export type FixturesUpdateMessage = {
   season_id: string;
   fixtures: FixtureUpdate[];
+  /** The server's clock as it sent this (216). Feeds `serverClock.ts`. */
+  sent_at?: string;
 };
 
 /**
@@ -158,6 +167,11 @@ export function applyFixturesUpdate<T extends { seasons: SeasonFixtures[] }>(
         live_minute: update.liveMinute,
         live_period: update.livePeriod,
         live_added: update.liveAdded,
+        // ⚠ `?? null`, NOT "keep what we had". The anchor belongs to the
+        // minute in THIS message; a message without one (a pre-216 server)
+        // carries a minute the old anchor does not describe, and the clock
+        // would count from the wrong moment. Null falls back honestly.
+        live_clock_at: update.liveClockAt ?? null,
       };
       // A message can repeat what we already hold — the sync re-sends on any
       // of the eight compared columns moving, and a client that has just
@@ -169,7 +183,8 @@ export function applyFixturesUpdate<T extends { seasons: SeasonFixtures[] }>(
         row.away_score_ft === next.away_score_ft &&
         row.live_minute === next.live_minute &&
         row.live_period === next.live_period &&
-        row.live_added === next.live_added
+        row.live_added === next.live_added &&
+        (row.live_clock_at ?? null) === next.live_clock_at
       ) {
         return row;
       }

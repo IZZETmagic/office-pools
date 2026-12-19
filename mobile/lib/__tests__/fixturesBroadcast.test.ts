@@ -160,6 +160,53 @@ describe('applyFixturesUpdate', () => {
 // =============================================================
 // 203 — THE SEASON TOPIC AND THE ONE-WEEK DOORBELL
 // =============================================================
+describe('applyFixturesUpdate — the clock anchor (migration 216)', () => {
+  const T = '2026-12-19T20:41:00.473+00:00';
+
+  it('carries the minute’s start onto the row the clock reads', () => {
+    const prev = payload([{ season_id: PL, matches: [row(1, { status: 'live', live_minute: 37 })] }]);
+    const next = applyFixturesUpdate(prev, message(PL, [{ liveMinute: 38, liveClockAt: T }]));
+    expect(next!.seasons[0].matches[0]).toMatchObject({ live_minute: 38, live_clock_at: T });
+  });
+
+  it('moves the anchor even when nothing else did', () => {
+    // A restamp on its own is a real change: without it the clock would keep
+    // counting from the previous minute's start and sit on :59.
+    const prev = payload([
+      { season_id: PL, matches: [row(1, { status: 'live', home_score_ft: 0, away_score_ft: 0, live_minute: 12, live_period: '1H', live_clock_at: T })] },
+    ]);
+    const later = '2026-12-19T20:42:00.473+00:00';
+    const next = applyFixturesUpdate(prev, message(PL, [{ liveClockAt: later }]));
+    expect(next).not.toBe(prev);
+    expect(next!.seasons[0].matches[0].live_clock_at).toBe(later);
+  });
+
+  it('costs no render when the anchor repeats', () => {
+    const prev = payload([
+      { season_id: PL, matches: [row(1, { status: 'live', home_score_ft: 0, away_score_ft: 0, live_minute: 12, live_period: '1H', live_clock_at: T })] },
+    ]);
+    expect(applyFixturesUpdate(prev, message(PL, [{ liveClockAt: T }]))).toBe(prev);
+  });
+
+  it('drops an old anchor when a message carries none — a pre-216 server', () => {
+    // The anchor describes the minute it arrived with. A message from an older
+    // server brings a new minute and no anchor; keeping the old one would make
+    // the clock count from the wrong moment.
+    const prev = payload([{ season_id: PL, matches: [row(1, { status: 'live', live_minute: 37, live_clock_at: T })] }]);
+    const next = applyFixturesUpdate(prev, message(PL, [{ liveMinute: 38 }]));
+    expect(next!.seasons[0].matches[0].live_clock_at).toBeNull();
+  });
+
+  it('clears the anchor at full time', () => {
+    const prev = payload([{ season_id: PL, matches: [row(1, { status: 'live', live_minute: 90, live_clock_at: T })] }]);
+    const next = applyFixturesUpdate(
+      prev,
+      message(PL, [{ status: 'completed', isCompleted: true, liveMinute: 90, livePeriod: null, liveClockAt: null }]),
+    );
+    expect(next!.seasons[0].matches[0]).toMatchObject({ status: 'completed', live_clock_at: null });
+  });
+});
+
 describe('seasonFixturesTopic', () => {
   it('names the season, not a pool', () => {
     expect(seasonFixturesTopic('8cbb871e-f21a-4810-bae1-69f517142bf9')).toBe(

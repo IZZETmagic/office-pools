@@ -207,6 +207,9 @@ function normalizeMatch(row: Record<string, unknown>): ResultsMatch {
     liveMinute: (row.live_minute as number | null) ?? null,
     livePeriod: (row.live_period as string | null) ?? null,
     liveAdded: (row.live_added as number | null) ?? null,
+    // The World Cup's `matches` has no anchor column (216 is league-only), so
+    // this clock falls back to counting from when the screen opened.
+    liveClockAt: null,
     homeTeamPlaceholder: (row.home_team_placeholder as string | null) ?? null,
     awayTeamPlaceholder: (row.away_team_placeholder as string | null) ?? null,
     homeTeam: normalizeTeam(row.home_team),
