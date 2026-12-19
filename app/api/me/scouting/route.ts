@@ -3,12 +3,7 @@ import { NextResponse } from 'next/server'
 import { requireAuth } from '@/lib/auth'
 import { createAdminClient } from '@/lib/supabase/server'
 import { withPerfLogging } from '@/lib/api-perf'
-import {
-  buildOpponentDossier,
-  THIN_LIFETIME,
-  type OpponentDossier,
-} from '@/lib/scouting/opponent'
-import { readCrowdMajority, readLifetimePicks } from '@/lib/scouting/readOpponent'
+import { readSelfScoutDossier, type SelfScoutDossier } from '@/lib/scouting/selfScout'
 
 // =============================================================
 // /api/me/scouting — your own scouting report, from the Profile hub
@@ -16,6 +11,8 @@ import { readCrowdMajority, readLifetimePicks } from '@/lib/scouting/readOpponen
 // How YOU pick, across every league pool you have played in. The same engine
 // as the pool dossier (`buildOpponentDossier` over `readLifetimePicks`) — this
 // route is the lifetime half of it pointed inward, not a second implementation.
+// ⭐ The body lives in lib/scouting/selfScout.ts (`readSelfScoutDossier`), which
+// the website's Profile → Scouting Report page calls too (2026-12-19).
 //
 // ## ⚠⚠ ONLY THE LIFETIME FIELDS LEAVE THIS ROUTE
 //
@@ -49,13 +46,7 @@ import { readCrowdMajority, readLifetimePicks } from '@/lib/scouting/readOpponen
 
 export const dynamic = 'force-dynamic'
 
-/** The fields of a dossier that describe HOW someone picks. See the header. */
-export type SelfScoutDossier = Pick<
-  OpponentDossier,
-  'mostBacked' | 'mostOpposed' | 'blindSpot' | 'baseline' | 'fingerprint' | 'contrarian' | 'read'
-> & {
-  lifetime: NonNullable<OpponentDossier['lifetime']>
-}
+export type { SelfScoutDossier }
 
 async function handler() {
   const auth = await requireAuth()
@@ -64,44 +55,12 @@ async function handler() {
 
   const admin = createAdminClient()
 
-  let span
+  let dossier: SelfScoutDossier
   try {
-    span = await readLifetimePicks(admin, userData.user_id)
+    dossier = await readSelfScoutDossier(admin, userData.user_id)
   } catch (e) {
     console.error('[me/scouting] lifetime read failed —', (e as Error).message)
     return NextResponse.json({ error: 'Could not read your picks' }, { status: 500 })
-  }
-
-  // ⚠ THE CROWD IS BEST-EFFORT, as it is on the pool dossier: without it the
-  // contrarian card is absent and every other card still renders.
-  let crowdMajority
-  try {
-    crowdMajority = await readCrowdMajority(
-      admin,
-      span.picks.map((p) => p.fixtureId),
-    )
-  } catch (e) {
-    console.error('[me/scouting] crowd unavailable —', (e as Error).message)
-    crowdMajority = undefined
-  }
-
-  const full = buildOpponentDossier(span.picks, { crowdMajority })
-
-  const dossier: SelfScoutDossier = {
-    mostBacked: full.mostBacked,
-    mostOpposed: full.mostOpposed,
-    blindSpot: full.blindSpot,
-    baseline: full.baseline,
-    fingerprint: full.fingerprint,
-    contrarian: full.contrarian,
-    read: full.read,
-    lifetime: {
-      picks: full.picks,
-      pools: span.pools,
-      competitions: span.competitions,
-      droppedConflicts: span.droppedConflicts,
-      thin: full.picks < THIN_LIFETIME,
-    },
   }
 
   // ⚠ No name in the payload: the phone already holds it (Home data), and the

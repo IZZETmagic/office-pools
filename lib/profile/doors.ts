@@ -10,8 +10,8 @@
 //
 // ⭐ A door with no `href` is a page not built yet. It draws with the app's "SOON" chip and opens
 // nothing — the app's rule (mobile/components/profile/HubTile.tsx): "visibly part of the plan,
-// never a door into an empty screen". Scouting Report is step 3 of
-// drafts/2026-12-19_profile_web_hub_plan.md (Seasons opened in step 2).
+// never a door into an empty screen". Every door is built now (Seasons in step 2, Scouting Report
+// in step 3 of drafts/2026-12-19_profile_web_hub_plan.md); the rule stays for the next one.
 //
 // PURE — no React, no Supabase — so the tests and the server pages share it.
 // =============================================================
@@ -46,7 +46,7 @@ export const DOORS: readonly Door[] = [
     teaser: 'Every competition you’ve played' },
   { id: 'trophies', title: 'Trophy Room', href: '/profile/trophies', icon: 'trophy.fill', tint: 'amber', kind: 'feature',
     teaser: 'Your badges' },
-  { id: 'scouting', title: 'Scouting Report', href: null, icon: 'binoculars', tint: 'green', kind: 'feature',
+  { id: 'scouting', title: 'Scouting Report', href: '/profile/scouting', icon: 'binoculars', tint: 'green', kind: 'feature',
     teaser: 'How you pick, across every league pool' },
   { id: 'crews', title: 'My Crews', href: '/profile/crews', icon: 'person.3.fill', tint: 'red', kind: 'feature',
     teaser: 'The people you keep playing with' },
