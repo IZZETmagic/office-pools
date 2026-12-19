@@ -94,7 +94,7 @@ export function TVLeaderboardClient({
       `}</style>
 
       <div
-        className="min-h-screen overflow-hidden text-white font-[family-name:var(--font-geist-sans)]"
+        className="min-h-dvh overflow-hidden text-white font-[family-name:var(--font-geist-sans)]"
         style={{ backgroundColor: '#0a0f0a' }}
       >
         <div className="max-w-[1200px] mx-auto px-6 sm:px-10 py-6 h-screen flex flex-col">

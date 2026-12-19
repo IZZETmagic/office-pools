@@ -126,8 +126,23 @@ export default function RootLayout({
                 session check only — no network), so it's safe on
                 marketing pages too. */}
             <PresenceProvider>
-              {children}
-              <Footer />
+              {/* ⭐ THE FOOTER SITS ON THE BOTTOM EDGE OF A SHORT PAGE (Ryan, 2026-12-19: "the footer
+                  section is not sticky at the bottom on pages that are less than the screen size").
+                  Every page's outer wrapper is `min-h-screen`, so it was a full window tall and the
+                  footer always started just below the fold — 49px of scrolling to find it on Profile.
+                  Now the body is one column at least a window tall; the page takes what is left above
+                  the footer and grows past it when it is long. Done here, once, rather than in each of
+                  the ~30 page wrappers: `[&>.min-h-screen]` turns a direct child's full-window minimum
+                  into "fill the space", so a page keeps its own background down to the footer.
+                  ⚠ Not `flex-1`: its zero basis lets a column item shrink below its content in some
+                  browsers. Grow, never shrink. ⚠ The TV boards opt out (they use `min-h-dvh`): a board
+                  on a television is the whole screen and the footer stays below it, as before. */}
+              <div className="flex min-h-dvh flex-col">
+                <div className="flex grow shrink-0 flex-col [&>.min-h-screen]:min-h-0 [&>.min-h-screen]:grow [&>.min-h-screen]:shrink-0">
+                  {children}
+                </div>
+                <Footer />
+              </div>
             </PresenceProvider>
           </ToastProvider>
         </ThemeProvider>
