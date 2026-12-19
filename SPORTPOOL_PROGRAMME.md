@@ -16,6 +16,532 @@ items roll up into.
 > standing was making the register point at the wrong things. What is written below is what the code
 > says today.
 
+### 2026-12-14 — design review: seven decisions made; all six build steps live
+
+> **Ryan, 2026-12-13/14:** review the whole design system, web and app together, then decide one item
+> at a time.
+
+**The review:** `drafts/2026-12-13_design_system_review.md` (93 findings). Visual version:
+https://claude.ai/artifact/R2dZo32HF2BP7hpZgu7AKJ
+
+**Decided** (full records under *Decision 18–24*, below Decision 17):
+
+| # | What | Programme |
+| --- | --- | --- |
+| 1 | Club crests everywhere; bars plan ready as the fallback (`drafts/2026-12-14_club_marks_plan.md`) | Decision 18 |
+| 2 | Crew decisions only in Needs you on the website too, plus an Activity dot | Decision 19 |
+| 3 | ⚠ AMENDED: no website tab bar (Ryan, after seeing it in Safari); top menu + phone hamburger stay, "Dashboard" → "Home" | Decision 20 |
+| 4 | Faces on the website leaderboard; one initials circle | Decision 21 |
+| 5 | ⚠ AMENDED twice: the Pools page keeps the app's Pools-tab card; Home uses the app's Home card (phones: a sideways row, 16 Dec; tablet and desktop: a grid, 17 Dec) | Decision 22 |
+| 6 | Geist Mono for numbers everywhere | Decision 23 |
+| 7 | Automatic / Light / Dark in Settings on both | Decision 24 |
+
+**Also checked: broken in front of members** (each fix its own yes):
+1. ✅ **LIVE 2026-12-14** (Ryan: "Yes, push it"; `24d3fdb4` pushed `02b64afe..24d3fdb4`, Vercel
+   deploy succeeded, merged into local master `ac94366b`). The landing page's "GOAL" banner was 1.36:1
+   (`app/LiveBoard.tsx:135`). It's now `text-midnight`; measured live as `rgb(11,15,26)` on gold, 11.7:1.
+2. ✅ **LIVE 2026-12-14** (same commit). The public demo pool and join pages were unreadable in dark
+   mode; both now have `light-scope`. Checked on sportpool.io in the iOS Simulator's Safari with the
+   phone in dark mode. The simulator draws the page's emoji as "?" boxes, which is the simulator, not
+   the page.
+3. ✅ **LIVE 2026-12-14, over-the-air** (Ryan: "Yes, publish it"). Commit `e45c97be`, pushed
+   `24d3fdb4..e45c97be`. Production, runtime 1.3.0: iOS group `c6b215ec`, Android group `0476e132`,
+   published from a clean copy.
+   - Before: the app's empty Home said "Coming soon" for Create and Join.
+   - Now: both buttons open the real flows. The wording splits between "never in a pool" and "pools
+     all finished", and "World Cup" is gone.
+4. ✅ **LIVE, same update.** Before, the iPhone long-press menu said "Coming soon".
+   - Now it uses the kit's ActionSheet on both platforms. View Leaderboard and Make Predictions open
+     the right tab (Duel for Showdown), and Make Predictions is hidden for finished pools.
+5. ✅ **LIVE, same update.** Before, the app's league leaderboards crowned a podium before anyone
+   scored.
+   - Now one rule, `mobile/lib/leaderboardPodium.ts`, covers all three boards: no podium and "—"
+     ranks until anyone scores. Unit-tested.
+   - A guard test now fails on any `Alert.alert('Coming soon')` in member code.
+   - **Tested in the iOS Simulator** (a local dev build, Xcode 27.2 + iOS 27.2 runtime) on a new test
+     account and on Ryan's account.
+   - **Not seen live:** the unscored podium (the only such pool is someone else's), the "pools
+     finished" wording, and Android.
+   - **Spotted while testing, all separate:**
+     - the app Showdown table shows "0 duels" for everyone and isn't in points order (the code
+       review's R5-06);
+     - only Serie A has a logo on the create screen;
+     - the notifications prompt still uses World Cup examples;
+     - the "Pool" header chip fix is unpublished on local master.
+
+**Build step 3 — website navigation: ✅ LIVE 2026-12-14** (Ryan: "Yes, push it").
+- **Shipped:** pushed `e45c97be..bdb9bc23` (`cf9bfcda`, `a6e6305c`, `bdb9bc23`). Vercel success; the
+  new `/api/me/activity-dot` went 404 → 401 signed out. Local master merged (`b61ac245`). Plan:
+  `drafts/2026-12-14_step3_web_navigation_plan.md`.
+- **What's live:**
+  - "Dashboard" is **Home** in the header, the phone menu and branded pool headers (address
+    unchanged). Branded pool headers gain Activity.
+  - **Activity dot** (Decision 19) on the header link, in the phone menu and on the menu button.
+    - The rule is `lib/activity/dotRule.ts`, read by `lib/activity/readActivityDot.ts` with the
+      Activity page's own readers, cheapest first.
+    - The browser asks at most once a minute per tab (`lib/activity/useActivityDot.ts`).
+    - On the Activity page, the page's own list drives it.
+    - The feed's mention rule now shares `isMentionOf`.
+  - **Crew strip gone from the Dashboard,** with its read. The card and pill it held are now
+    `components/crews/CrewNeedCard.tsx`, which Activity uses.
+  - Phone menu icons: Pools gets the app's trophy, and Activity gets a bell (it had none).
+- **Not shipped:** the phone tab bar. It was built and shown in iPhone Safari, then turned down by
+  Ryan (Decision 20, amended). The old dormant `BottomNav.tsx` is left as it was.
+- **Tested** at phone width in the built-in browser and in iPhone Safari (simulator), on Ryan's
+  account, light and dark.
+  - The dot matched Activity's "Needs you 5".
+  - One dot request across several page changes.
+  - Types clean, all 284 test files pass.
+- **Cost:** the dot read took ~2.1s from Ryan's Mac on his 15 league pools. That's about 20 round
+  trips in a row at ~100ms each; it should be far lighter next to the database. The live figure is
+  in the `/api/me/activity-dot` perf log.
+- **Known gap:** the app's Pools tab also has a dot (unread banter or pending actions). The website
+  has none; neither decision asked for one.
+
+**Build step 4 — website cards + faces: ✅ LIVE 2026-12-15** (Ryan: "Yes please" to pushing the
+website and publishing the app update).
+- **Shipped:**
+  - Website: pushed `bdb9bc23..b290ce7c` (`3da69e0c`, `52c06652`, `c65cae14`, `77acf6f6`,
+    `b290ce7c`). Vercel success 2 minutes after the push; GitHub shows the commit deployed to
+    Production.
+  - App, over the air: production, runtime 1.3.0, from a clean copy at `b290ce7c`. iOS group
+    `bc6c081e`, Android group `ee021221`. The app part is only the amber (2 files).
+  - Local master merged (`06bf0268`). Plan: `drafts/2026-12-14_step4_web_cards_and_faces_plan.md`.
+- **What's live:**
+  - **One pool card (Decision 22):** the website's Home and Pools page both use the app's Pools-tab
+    card at every width (`components/pools/AppPoolCard.tsx`). The old `PoolCard.tsx` and its
+    showdown-card dev page are gone. Phones stack full cards on Home; desktop uses the Pools page's
+    two columns.
+    - ⚠ Superseded on Home: Decision 22 was amended on 16 Dec (phones get the app's Home card in a
+      sideways row) and 17 Dec (tablet and desktop get it in a grid, `DesktopHomeCard`). The Pools page
+      still draws `AppPoolCard`.
+    - The card's numbers come from the app's own rules, copied to `lib/pools/appCardBlocks.ts` and
+      `lib/pools/picksStatus.ts` and held to the app's by a parity test (24 cases).
+    - The server formats each cell (`lib/pools/webCard.ts`), so the browser only draws.
+  - **Faces (Decision 21):** on leaderboard rows (phone and desktop), the podium (medal emoji gone),
+    the Last Man Standing board (still no rank) and the Showdown ladder, through
+    `components/avatar/PersonFace.tsx`. Initials follow the name each row shows, as the app does.
+  - **One initials circle:** the member's flat avatar colour with dark ink (`groundInkFor`) in place
+    of the white-on-gradient circle. Tested on all 22 colours. Banter's message list and reactions
+    list use it too.
+  - **Readable amber:** "Predictions needed" is `amberText` (#B45309 light, 5.0:1; #FBBF24 dark) on
+    both the website and the app. Before, the fill amber read 2.15:1 as text.
+  - **Fixed along the way:** the Showdown ladder and Banter's reactions list were ignoring members'
+    chosen colours.
+- **Removed, flagged to Ryan:** the Pools page's admin "invite more" box (Copy Link / Copy Code on
+  pools under 10 members). The app's card has no such box; admins still share from inside the pool.
+  Bring it back only if Ryan asks.
+- **Tested** on localhost from the clean copy on Ryan's account, light and dark, desktop and phone
+  width, in iPhone Safari (simulator), and the app change in the dev build. Every card checked
+  matched the app's numbers. All 287 test files pass; types clean. The signed-in pages weren't
+  re-checked on sportpool.io after the deploy (no sign-in there in the browser pane).
+- **Cost:** faces download the avatar art once per browser (177 KB compressed), and only when
+  someone on the page has a built avatar. Banter already uses the same file.
+- **Still open (not in this step):**
+  - the Showdown banner and duel screens still show initials;
+  - Banter's grey placeholder circles (presence, typing, sidebar);
+  - a branded pool's picks ring uses the brand navy, faint in dark mode, in both apps;
+  - the green "COMPLETED" chip is low contrast in both apps;
+  - `lib/pools/card.ts` keeps exports only its tests use.
+
+**Build step 6 — Automatic / Light / Dark in Settings, both platforms: ✅ LIVE 2026-12-15** (Ryan: "Yes,
+go live"). Carries out Decision 24. This was the last step of the design review's build order.
+- **Shipped:**
+  - Pushed `28140a94..2a7b440a` (`ed4358d8` app, `2a7b440a` website). Vercel success.
+  - App, over the air: production, runtime 1.3.0, from a clean copy at `2a7b440a` (no `*`). iOS group
+    `12c612e4`, Android group `ef12eebb`. Bundle check: `sportpool-device-prefs` 1 in each.
+  - ⚠ **Local master is NOT merged yet:** another session has unsaved changes in
+    `mobile/app/(tabs)/profile.tsx`, which this step also changed (the Account tile's caption). Merge
+    `origin/master` into local master once that work is saved.
+  - Plan: `drafts/2026-12-15_step6_appearance_setting_plan.md`.
+- **What's live:**
+  - **App:** Profile → Account → Appearance, Automatic / Light / Dark, Automatic by default. Kept on
+    the phone in its own small store (`lib/appearanceStore.ts`), read before the first frame, kept
+    through sign-out. One switch for the whole app (`Appearance.setColorScheme`, called only there),
+    so the status bar, alerts and sheets follow; the app's own theme reads the choice directly, so a
+    switch is instant and launch opens in the right mode. A test fails if a second switch appears.
+  - **Website:** the header buttons are gone (main header and a pool's header, desktop and menu). The
+    only place is Profile → Account → Appearance, now Automatic / Light / Dark. Earlier choices kept.
+    A test fails if anything else changes the mode.
+  - **Dark-mode fix alongside:** the tap-to-show XP label on a pool's analytics tab (white on near-white
+    in dark).
+- **Tested:** iPhone simulator and Android emulator on Ryan's account (each choice against a light and
+  a dark phone, restart, status bar, alert); the website locally (card, header, phone menu, reload). A
+  dark sweep of the main website pages found nothing new. All 293 test files pass.
+- **Known limits:**
+  - on Android the keyboard follows the phone, not the app (keyboards are their own apps);
+  - going from Dark back to Automatic takes about a second (the app waits for the phone to report);
+  - the plain splash colour before the app starts follows the phone;
+  - not seen on screen: the iPhone keyboard (the simulator uses the Mac's), the XP label fix, a branded
+    pool's header.
+- **Still open from the review:** a branded pool's picks ring (faint navy in dark), the green
+  "COMPLETED" chip, and the blue and red buttons' contrast (a palette decision for both themes).
+
+**Build step 5 — app numbers in Geist Mono + club crests back: ✅ LIVE 2026-12-15** (Ryan: "Yes, go
+live").
+- **Shipped:**
+  - Pushed `b290ce7c..28140a94` (`ac8c48ea`, `7622ee9a`, `bd20c23d`, `9d9a7a1d`, `f998fe08`,
+    `28140a94`). App files only — the website build skips `mobile/`; Vercel success.
+  - App, over the air: production, runtime 1.3.0, from a clean copy at `28140a94` (no `*`). iOS group
+    `8ff1b890`, Android group `34969158`. Bundle check: `GeistMono_700Bold` 1, `RobotoMono` 0,
+    `Menlo-Bold` 0; both Geist Mono weights are in the asset list.
+  - Local master merged (`109e4842`). Plan: `drafts/2026-12-15_step5_app_numbers_and_crests_plan.md`.
+- **What's live:**
+  - **Numbers (Decision 23):** every number in the app is Geist Mono, through one theme name
+    (`fontFamilies.num` / `numRegular`), loaded per weight. Roboto Mono and the iOS-only Menlo are gone.
+    A guard test fails if a screen names a number font itself. One known exception,
+    `app/create-pool.tsx:1264`, waits on another session's unsaved work there.
+  - **No fake bold on Android:** 51 number styles asked for a heavier weight than the font file, which
+    Android draws as a smeared synthetic bold. The face carries the weight now.
+  - **Crests (Decision 18, Part A):** every club mark goes through one `ClubMark`
+    (`components/ui/ClubMark.tsx`) with the crest/bar switch in `lib/design/clubMark.ts`
+    (`'crest'`). `TeamMark` is deleted. A guard test fails if a crest is drawn anywhere else (the World
+    Cup flag files are allowed). A 25th place the plan missed — the Last Man Standing picks wall — has
+    its crest back too.
+  - **Deviations from the plan, told to Ryan:** Pick'em score row crests are 24 not 28 (Bournemouth
+    fits); the Next kickoff card is crest over name, matching the match header (his 2026-09-21 rule);
+    the Showdown team sheet keeps its 16pt codes and lets the crest shrink on small phones; the match
+    header's colour rule is gone and the 64pt crest folds to 26 beside the code.
+  - **Two existing bugs fixed first (Ryan: "Fix both first"):**
+    - the folded match header cut "NEW" to "NE…" and Werder to "W…" on both platforms — the code slot is
+      66 (was 58), checked against every code in `league_clubs` (widest NEW, 59.9), guard test added;
+    - on Android in dark mode, your own row on the Pick'em, Table and Last Man Standing boards was pale
+      lavender with an unreadable name. All four boards now use one rule
+      (`components/pool-detail/currentUserRow.ts`) that blends the tint from the theme; Android light
+      mode moves slightly bluer, to today's primary. Test added.
+- **Tested** on Ryan's account in the iPhone simulator (light and dark) and, for the first time, on an
+  Android emulator (Pixel, dark) with a local debug build — Maven Central now works. All 958 app tests
+  pass; no new type errors.
+- **Still open:**
+  - **API-Football's terms are unread** (behind a bot check). They decide crests, the league logos the
+    create-pool screens already show, and any further league logos — Ryan to read.
+  - **League logos = a separate decision** (Ryan raised it 2026-12-15, agreed to keep it out of step 5):
+    the removed white silhouettes were altered and stored, the IP audit's top item, and can't return as
+    they were; unaltered logos are hot-linked like crests and need a design for the pool card's coloured
+    edge. Order: Ryan reads the terms → options drawn → he picks.
+  - the Last Man Standing leaderboard's pick crest wasn't seen (picks hidden that round);
+  - the Showdown duel deep link showed a raw route title once (not investigated).
+
+**Colour fixes — ✅ LIVE 2026-12-16** (Ryan: "Plan the remaining colour fixes", then "Yes please" to Part 1
+and buttons option A, then "Yes" to going live). Plan `drafts/2026-12-16_colour_fixes_plan.md`.
+- **Shipped:** commit `e7c9292b`, pushed `e537e8b7..e7c9292b` (Vercel success; the live stylesheet serves
+  `--sp-primary-fill #2b57d9`). App over the air from a clean copy at `e7c9292b` (no `*`), runtime 1.3.0:
+  iOS group `e8eef592`, Android group `fae8fbfa`.
+- **What's live, both platforms:**
+  - **Filled buttons and badges** with white text use one deeper shade in both themes: blue `#2B57D9`
+    (6.1:1), red `#CE2F2F` (5.2:1), green `#157038`. New colour names `primaryFill`/`onPrimary`,
+    `dangerFill`/`onDanger`, `successFill`/`onSuccess` (website: `bg-primary-fill text-on-primary` etc.).
+    Covers the kit buttons, selected filter pills, unread and LIVE badges, rank-change badges, the Banter
+    button and your own Banter bubbles. The bright brand blue stays for links, chips, rings and selections.
+  - **Gold and amber fills** carry near-black text (`onAccent` `#0B0F1A`): level 10 pill, podium medal
+    numbers, the website's warning buttons.
+  - **Picks ring** is lifted to 3:1 on its card, keeping its hue (app `clubOnSurface`, website copy
+    `lib/design/colourOnSurface.ts`, a test keeps them equal). Dark mode: Premier League, Ligue 1, Champions
+    League and Road To Glory rings now visible.
+  - **COMPLETED chip** text is `greenText` (`#157038` light, `#34D972` dark). **Level 8–9 pill** is
+    `amberText` on a 10% amber tint.
+- **Guard test** `lib/design/__tests__/onFill.guard.test.ts` fails if white text goes back onto a raw
+  blue/red/green/gold fill on either platform, or if a fill/text pair drops under 4.5:1.
+- **Checked** on the iPhone simulator (light and dark), the Android emulator (dark) and the website (both
+  themes). Full test run: 306 test files, 3,880 tests passed.
+- **Still open (not in this plan):** brand blue used as **text** is 4.3:1 on white (links, the ADMIN chip,
+  the app's level 4–7 pills); small grey secondary text (3.2–3.6:1); the form-dot colours; the app's award
+  dot ink icon on gold in dark mode. CreatePoolModal keeps one `border-primary-500` (cosmetic).
+
+**Design system v2 — plan written, step 1 ✅ LIVE 2026-12-16.** Plan `drafts/2026-12-16_design_system_v2_plan.md`
+(Ryan: "Yes, write it"): 7 v2 steps + an accessibility list (A1–A6), 17 decisions, each step its own yes.
+Step 1, wrong words and small fixes (Ryan: "Yes, build step 1" with D1 "Sign in" and D2 "Activity", then
+"Yes, go live"):
+- **Shipped:** pushed `e7c9292b..9ac87223` (`53797958` and `6b2cb180` are the 4 December fixes
+  `f9fa31bb` and `08654428`, never shipped until now; then `9ac87223`). Vercel success; live `/login` is
+  titled "Sign In" and unknown pages answer with the new 404. App over the air from a clean copy at
+  `9ac87223` (no `*`), runtime 1.3.0: iOS group `dcb400e1`, Android group `e65c3434`.
+- **What's live:** app league pool headers name the game (they said "Pool"); "an hour before the first
+  kick-off" on the website and in both create-pool flows; one sign-in verb on the website, and the last
+  "Dashboard" buttons say Home; "Your Activity" with "From your pools and crews" on both; World Cup
+  words gone from the website's empty Pools page, the app's third welcome slide (now the four league
+  games) and the create-pool examples; Last Man Standing's saved message the same on both; the Pools
+  link lit inside a pool; the phone menu's Sign Out icon; error pages on the house style plus a new
+  not-found page; level 10 in Banter and XP no longer white on gold (the guard test now reads `lib/`);
+  the app's unused full-screen Banter deleted.
+- **Checked** on the website, the iPhone simulator and the Android emulator (dark). 307 test files pass.
+- **Noticed, not changed:** the FAQ says "go to your dashboard"; welcome slide 2 mentions "perfect
+  groups" (a World Cup badge); slide 3's gold heading is faint on white (v2 step 2).
+- ⚠ Local master is still not merged with origin (another session's unsaved files); `f9fa31bb` and
+  `08654428` are on both now, under different SHAs.
+
+**Accessibility A1 — ✅ LIVE 2026-12-16** (Ryan: "Yes, build A1", then "Yes, go live"). Website only.
+Pushed `9ac87223..008693c9`, Vercel success.
+- **Form labels name their fields:** `FormField` ties its label to the one field it holds (`useId`,
+  `components/ui/formFieldContext.ts` read by the kit `Input` and `Select`), with the helper or error
+  line as the description. Sign-in no longer names its password field "••••••••". A field holding a
+  picker or text keeps a plain label. Autofill hints on sign-in, sign-up, reset, contact and change
+  password.
+- **Named:** the Pools searches and dropdowns, Profile's history filters (Status is a named group with
+  pressed state), and all 13 icon-only buttons (7 member-facing "Close", 6 admin).
+- **The leaderboard opens by keyboard:** the member's name is a real button on the podium, desktop rows
+  and phone cards; rows stay plain so a screen reader still reads rank, points and form.
+- **Checked live:** the contact page's six labels point at their fields (with autofill hints); The
+  Road To Glory board has 43 name buttons and no unnamed icon button. Sign-in, sign-up and forgot
+  password are drawn in the browser in production and the browser pane is signed in, so those were
+  checked on the local build of the same code (labels → fields, autofill, hints linked). Locally, Enter
+  on a focused name opened the breakdown and Tab was one stop per row. Guard
+  `components/ui/__tests__/formField.guard.test.ts`. Not done: a VoiceOver or axe pass.
+- **Noticed, not investigated:** a World Cup breakdown said "No completed matches with predictions yet"
+  for a member with 5,950 match points (The Road To Glory, HotStreak). Home's greeting ("Good
+  Evening") is worked out from the clock on the server and again in the browser
+  (`DashboardClient.tsx:516`), so they disagree late at night and React logs error #418; older than A1.
+
+**Design system v2 step 2 — colour ✅ LIVE 2026-12-16** (Ryan: "Yes, build step 2" with D3–D5 as
+recommended, then "Yes, go live"). Pushed `008693c9..7db83589` (Vercel success; the live stylesheet
+carries the new values). App over the air from a clean copy at `7db83589` (no `*`), runtime 1.3.0: iOS
+group `3d1faa16`, Android group `814bee3a`.
+- **Grey text (D3):** slate light `#7B87A8` → `#5F6A8A` (3.58 → 5.36:1 on white, 4.74 on tiles), both
+  platforms; the email grey follows (a test ties it to the palette; nothing sent).
+- **Blue words (D4):** new `primaryText` (`#2B57D9` light, `#7FA4FF` dark). ⚠ Dark differs from the plan's
+  "today's blue": `#5B8AFF` is 4.22:1 on its own chip. 149 website and 84 app small-text uses moved; the
+  wordmark, brand spans, big two-tone titles and big numbers keep the bright brand blue.
+- **Form dots and tiers (D5):** light-mode shades that pass 3:1 on tiles (exact `#A98718`, W+GD `#259D32`,
+  winner `#0090DD`), `tierNone` for the no-pick dot (was the silver border colour), `*Text` shades for tier
+  words, hot/cold streak shades, and the same for Showdown's W/T/L dots (`duelWon`, `duelTied`). Dark keeps
+  the bright values. Cards and the app's leaderboard legend no longer hard-code the old colours.
+- **Also:** level words (`goldText`, `skyText`, `levelTextColor` on both), the award dot's icon on gold in
+  dark mode.
+- **Guard** `lib/design/__tests__/textColour.guard.test.ts`. 309 test files pass. Checked on the website
+  (light), iPhone simulator (light) and Android emulator (dark).
+- **Found, not fixed (next colour item):** status colours as WORDS still fail in light — green points
+  ("+100"), amber bonus totals, red text: ~25 places in the app, ~235 on the website.
+
+**Design system v2 step 2b — status words ✅ LIVE 2026-12-16** (Ryan: "Yes, build step 2b", then "Yes, go
+live"). Pushed `7db83589..f7f0ca7b` (Vercel success; the live stylesheet has `--sp-red-text` and the four word
+classes). App over the air from a clean copy at `f7f0ca7b` (no `*`), runtime 1.3.0: iOS group `b6c45621`,
+Android group `f5a44df0`.
+- Green, amber, gold and red used as WORDS now take their readable shades: new `redText` (`#D01212` light,
+  `#F87171` dark), with `greenText`, `amberText`, `goldText`. Website 275 places, app 221 (points, bonuses,
+  statuses, chips, error lines, destructive buttons).
+- Kept bright on purpose: website pages on an always-dark band (landing hero, Showdown band and reveal,
+  branded landing, demo, TV); in the app the dark Next Kickoff card, away-team colours, table-zone bars,
+  level rings and icon tints. App dark mode is unchanged (the word shades equal the dark colours).
+- Guard `textColour.guard.test.ts` extended. 309 test files pass. Checked website (light) and iPhone (light).
+- ⚠ The guard sees direct patterns only; a new helper that returns a bright status colour for words needs a
+  human eye at review.
+
+**Design system v2 step 3 (foundations) + accessibility A5 (Reduce Motion) — ✅ LIVE 2026-12-16** (Ryan:
+"Yes, build both" with D6–D12 and A-b as recommended, then "Yes, go live"). Pushed `f7f0ca7b..6d4fd0d2`
+(Vercel success; the live stylesheet has the tint, motion and 4px-corner rules and the Reduce Motion rule).
+App over the air from a clean copy at `6d4fd0d2` (no `*`), runtime 1.3.0: iOS group `26ec8f0e`, Android
+group `f817b979`.
+- **Step 3, nothing moved on screen:** one type scale on both (10 · 11 · 12 · 13 · 14 · 16 · 18 · 20 · 24,
+  display 28/32; the website's `text-10` … `text-24`); spacing 6 and 10 joined the scale; a 4px corner;
+  four tint strengths; three speeds and two curves; a `glow()` for the app's coloured shadows. The website's
+  `rounded-xl/-md/-full` became `rounded-chip/-inset/-pill` (288, same sizes). Guards `typeScale.guard`
+  (the website's type styles now tested against the app's) and `foundations.guard` (mirrors, and ratchets
+  that let raw sizes, tints and speeds only go down). D7, D8, D11, D12 apply in step 6.
+- **A5:** with Reduce Motion on, the website lands every animation at its end (spinners keep turning) and
+  the Showdown reveal keeps its beats as fades (no tunnel motion, zoom or flash); the app's sheets stop
+  sliding, pulses and press bounces stop, menus appear at once, and the walkout keeps its clues and haptics
+  on time without the dolly, rise, shake or flare. Guard `lib/__tests__/reduceMotion.guard.test.ts`.
+- ⚠ **Reduce Motion not yet seen on a device:** the simulator has no switch for it and the Mac's setting was
+  not changed. Check on a phone or Mac with Accessibility → Motion → Reduce Motion, in a Showdown reveal.
+
+### 2026-12-13 — what's left of the data doc's recommendations, in one place
+
+> **Ryan, 2026-12-13:** keep these in mind from this document, and **now do another full review of the
+> codebase.** The review's findings are checked against this list, so known items aren't reported
+> twice. Each fix is its own yes.
+>
+> **The review's map: `drafts/2026-12-13_full_code_review.md`.** It has 159 findings from 11
+> reviewers, each with file and line. There are 5 🔴 to fix first, all checked:
+> - anyone can read every pool's join code;
+> - league admins can read open picks;
+> - Last Man Standing leaves early joiners out of round 1;
+> - Banter shows picks-only points in Showdown;
+> - deleted accounts stay on the email list.
+>
+> **The fix plan: `drafts/2026-12-15_five_red_fixes_plan.md`** (order: views → admin picks →
+> email list → Banter → Last Man Standing; each ship step its own yes).
+> - ✅ **Fix 1 LIVE 2026-12-15 — the join codes are closed.** Migration **210** dropped
+>   `v_pools_overview`, `v_leaderboard`, `v_matches` and `v_shadow_worker_runs`, which nothing
+>   used. Verified:
+>   - a signed-out read of each now returns 404 (PGRST205);
+>   - Supabase's security advisor has no ERROR-level lint left;
+>   - `v_tournament_podium` (already `security_invoker`) is untouched.
+>
+>   Pushed as `ff129d2b` (SQL only, no website change). Each view's definition is kept in the
+>   file's DOWN section.
+> - ✅ **Fix 2 LIVE 2026-12-15 — a league pool admin waits for the reveal.** Migration **211**
+>   dropped the policy "Pool admins can view all league predictions" (050, no lock condition).
+>   - **Rolled-back proof first,** counts only, as DDWRW6SU's admin (the only live league pool
+>     with rival picks). Before → after:
+>     - rival open-week picks: 20 → 0;
+>     - all rival picks: 1,100 → 0;
+>     - own picks: 100 → 100.
+>   - **Same read on the live database after applying:** 0 · 0 · 100.
+>   - **What remains:** the four own-entry policies.
+>   - **Untouched,** because both go through the admin client: the server's after-lock reveal
+>     and the super admin's support read.
+>
+>   Pushed as `99330401`.
+> - ✅ **Fix 3 LIVE 2026-12-15 — a deleted account leaves the email list.** `29e10458` (deploy Ready):
+>   - `removeContactFromResend` now deletes the whole Resend contact by email
+>     (`contacts.remove({ email })`, no deprecated `audienceId`).
+>   - `/api/account/delete` (website and app):
+>     - reads `users.email` before the deletes;
+>     - after the `users` row and the sign-in account are gone, removes that address, and the
+>       sign-in email when it differs;
+>     - a Resend failure is logged and never blocks the deletion.
+>   - Tested with a mocked client; no real Resend call yet. It covers deletions from now on.
+>   - ✅ **Accounts deleted before the fix, CLEANED 2026-12-15** (Ryan: "Count them", then
+>     "Remove the 45"):
+>     - **The count:** 45 Resend contacts matched no account, by `users.email` or by sign-in
+>       email. They were checked by md5 inside the database, twice; no address was shown. All 45
+>       were in General and subscribed, created April–June 2026.
+>     - **The removal:** 45 removed, 0 errors. The script removed only contacts on the verified
+>       hash list, and would refuse to run unless exactly 45 matched.
+>     - **After:** Resend holds 4,818 contacts (General 4,817). The 4,817 matching a member are
+>       unchanged, and 0 have no account. Nothing was sent.
+> - ✅ **Fix 4 LIVE 2026-12-15 — Banter's Showdown standings show the leaderboard's total.**
+>   `a4935894`:
+>   - **Website:** Banter's sidebar and "Drop Standings" read `buildBanterScoreMap()` (picks + duel
+>     points through `seasonTotalPoints`).
+>   - **Server:** the league leaderboard rows gain a `duel_points` field beside `total_points`.
+>   - **App:** both "Share standings" buttons use `standingsTop5()`. The app half of the same bug
+>     was found 2026-12-15.
+>   - **Checked on DDWRW6SU:** all 12 rows now read in rank order (3 were out of order before);
+>     #1 is 8,400 = 4,900 + 3,500.
+>   - The two standings posts already in Banter keep their old numbers (members' chat history).
+>   - **App update published 2026-12-15:** iOS `e52d1d33`, Android `ae9f49b5` (runtime 1.3.0,
+>     `a4935894`, no `*`, `standingsTop5` in each bundle). Website deploy Ready first.
+> - ✅ **Fix 5 LIVE 2026-12-15 — a member who joins before the round's first lock plays that round.**
+>   - **The rule (Ryan):** a member who joins before the pool's picks lock for a round's first
+>     matchweek is in that round and can pick. One who joins after that lock (1 hour before the
+>     first kickoff) waits for the next round.
+>   - **Migration 212 applied:**
+>     - an AFTER INSERT trigger on `pool_entries` adds the entry to the open round if its first
+>       matchweek hasn't locked;
+>     - `enforce_lms_pick_before_lock` refuses an entry with no survivor row (live md5 `f5781e83`
+>       = file).
+>   - **Rolled-back proof first:**
+>     - the old function stored a non-survivor's pick (the bug);
+>     - after 212, a join before the lock (4JH7JB9G) was added to the round;
+>     - a join after the lock (K3EAYX42) was not, and its pick was refused;
+>     - a survivor's pick still landed.
+>   - **Website:** "You join the next round" replaces the club grid. Pushed as `1b7d2e91`
+>     (deploy Ready 02:13 UTC 16 Dec).
+>   - ✅ **68CH7AS2 round 1 REPAIRED 2026-12-15** (Ryan: "Apply the 68CH7AS2 repair"), using
+>     `scripts/repair-68CH7AS2-lms-round-1.sql`, after a dry run with the same result:
+>     - the two left-out members now have survivor rows (out in MW5, sharing the round);
+>     - their MW5 picks are settled `eliminated`;
+>     - rounds_won: 050764a6 2→2 · 48cb54b0 0→1 · b26d55dc 3→4;
+>     - no notice queued.
+>
+> **All five 🔴 from the second review are fixed and live (2026-12-15)**, including the Resend
+> clean-up of accounts deleted before fix 3.
+>
+> **Next (Ryan, 2026-12-15: "🟠 fixes first", before the design polish):**
+> `drafts/2026-12-15_four_orange_fixes_plan.md`. Four security and fairness 🟠:
+> 1. the old repair function anyone can run;
+> 2. Last Man Standing picks changed after the lock;
+> 3. three open redirects (login, sign-up and the auth callback, not one);
+> 4. "deadline changed" notices any admin can repeat.
+>
+> - ✅ **Fix 1 LIVE 2026-12-15:** migration 213 took EXECUTE on `league_score_missed_fixtures` away from
+>   PUBLIC, anon and authenticated.
+>   - A signed-out RPC call now gets 401 (42501).
+>   - `postgres` and `service_role` keep it. Pushed as `8eb6947b`.
+>   - **Noted, not changed:** six more read-only `league_*` SECURITY DEFINER functions are still
+>     anon-executable. They are listed in 213's header, for a separate review.
+> - ✅ **Fix 2 LIVE 2026-12-15:** migration 214.
+>   - **What changed:**
+>     - the LMS FOR ALL write policy became INSERT + UPDATE (no DELETE);
+>     - a guard keeps `result` / `settled_at` / `fixture_id` engine-only;
+>     - live guard md5 `74466b2c` = file.
+>   - **Rolled-back proof first,** as a K3EAYX42 member's session:
+>     - before 214, the member could rewrite a locked pick's result and delete it (the bug);
+>     - after 214, both are refused;
+>     - a new open-week pick saves with the engine columns empty, even when the member sent them;
+>     - changing a pick by upsert still works;
+>     - the settle step still writes results.
+>   - Pushed as `1b7cc689`.
+> - ✅ **Fix 3 LIVE 2026-12-15:** `39bfd4fc` (deploy Ready). Sign-in, sign-up and `/auth/callback` now go through
+>   `lib/safeRedirect.ts`: a same-site path, or `/dashboard`.
+>   - The callback no longer builds `${origin}${next}`.
+>   - **Checked locally, signed out:** the login page's Sign up link drops `https://evil…` and
+>     `//evil…`, and keeps `/pools/…`.
+>   - **Not checked:** a real end-to-end sign-in.
+> - ✅ **Fix 4 LIVE 2026-12-15:** migration 215 added `pools.prediction_deadline_announced` (NULL on
+>   all 645 pools).
+>   - **What `/api/notifications/deadline-changed` does now:**
+>     - it announces the STORED deadline, and the body must agree within a minute;
+>     - it refuses league, archived and past-deadline pools;
+>     - it sends once per deadline value, claimed by a compare-and-set before sending.
+>   - Tested with 9 route cases; nothing real sent. Pushed as `4f22c9f7`.
+>
+> **All four 🟠 security/fairness fixes are done.**
+>
+> **Next — polish, Ryan's way (2026-12-15):** "The polish plan are going to [be] minor changes
+> throughout the app that I share with you." So polish is a series of specific small changes Ryan
+> shares. Each one is checked, built in a clean worktree, shown to him, and shipped on its own yes.
+> The design review's structural "system v2" list stays in `drafts/2026-12-13_design_system_review.md`
+> for reference.
+>
+> After these comes the design review's "system v2" polish plan.
+>
+> ✅ **Found on the way, FIXED 2026-12-15** (Ryan: "Fix that record"):
+> - **The problem:** Supabase's admin user list failed at page 44 ("Database error finding
+>   users").
+> - **The cause:** one `auth.users` row (`a8ab643b`, created 2026-05-20, never signed in) had
+>   NULL `confirmation_token` / `recovery_token` / `email_change_token_new` / `email_change`. It
+>   probably also blocked that person's sign-in; not confirmed in Supabase's docs.
+> - **The fix:** those four were set to `''`, the value every other row holds. It was guarded to
+>   exactly one row, and nothing else on the row changed.
+> - **Checked:** the admin list now reads all 49 pages, 4,837 users = the table total.
+>
+> Ten of the twelve recommendations are live; their entries are under *Recently shipped*. Plan:
+> `drafts/2026-12-09_finishing_the_open_recommendations_plan.md`.
+>
+> **Waiting on a gate**
+> - **Rec 2: the last five tables leave the change feed (migrations 205 + 207).** On 13 Dec the gate
+>   looked met:
+>   - `realtime.subscription` was empty;
+>   - 24 h of Realtime logs showed sessions connecting with no change-feed subscriptions.
+>
+>   App launches can't be measured: `eas update:insights` shows 0–2 devices per update. Needs a yes to
+>   prepare, then another to apply. Details: *Members, Needs-you items and matches leave the change
+>   feed* and *Chat leaves the change feed*.
+> - **Rec 10: a fixture update goes out once per season (203).** From Mon 14 Dec, compare the weekend's
+>   season and per-pool send counts. If they match, a settings write turns
+>   `league_fixture_broadcast_per_pool` off (its own yes). Weeks later, a cleanup migration removes the
+>   per-pool loop.
+>
+> **Owed checks**
+> - A real signed-in pool page and app leaderboard call since steps 6–7 of item 9.
+> - A real signed-in website Profile.
+> - Both need logs further back than the Vercel CLI's last 50 rows. The Vercel connector can search
+>   further once Ryan approves its team access.
+>
+> **Not on GitHub**
+> - Local `master` is 93 commits ahead of `origin/master`. 21 of them carry code. They include:
+>   - the files for migrations 193–200 (all applied in production; GitHub has none of them);
+>   - 193's code half, `ce8b73ea` ("a cleared pick is deleted, not scored"), never deployed;
+>   - October's notification and league-notice work (`bbc3e60e` to `99381bc1`).
+> - Some may have reached production under another hash: check each before picking it out. Never push
+>   `master` wholesale.
+>
+> **Not started**
+> - Xcode Cloud's "OfficePools" workflow fails on every push. It doesn't affect the website.
+> - Neither platform counts league picks in "Predictions" or shows league Prediction History.
+> - Found on the way, from the plan:
+>   - League Banter ignores taps (Showdown picks), so it has no crowd split.
+>   - The tester gate never sees the app's API calls; it reads cookies only.
+>   - The website's unread count includes deleted messages and blocked members' messages. The app
+>     leaves them out.
+>   - League `/live` reads score rows on World Cup pools that nothing uses, every 30 s per viewer.
+>   - The World Cup part of the fixture sync still runs every minute.
+>   - A removed member still receives the pool's chat channel until their token refreshes.
+> - Four more found with the badges work, listed in *The stored badges are the real badges* (XP from a
+>   partial read, Top Dog's +100 XP, 46 entries' stored XP, backfilled unlock dates).
+
 ### 2026-10-04, late — the "unpushed" notes, checked against production
 
 > Scope: every note in this document that said something was unpushed, not deployed or "in code
@@ -1457,11 +1983,11 @@ segment, a 20× rescale, phantom bonuses, predictions destroyed by a delete.
 | **R9** | **Repo lives in iCloud-synced `~/Documents`.** Now **18** duplicate artifacts on disk, including `.git/index 2` through `.git/index 7` | 🟡 | Local only — **but** it can flip a byte in tracked source, which can then be committed and pushed | Any build or git operation while iCloud syncs | Workaround only (clean `npm ci` in a throwaway worktree; scan `git diff` for null bytes) | Known; ~1 hour to move the repo — not done. ⚠ **Scope corrected 2026-09-02:** the `upload-logo` FormData build failure long attributed to this row is **not** iCloud — it is the root `tsconfig.json` pulling `mobile/**` into the web type program (**R29**). What *is* still this row: `.next/types/routes.d 3.ts` is in the program today and produces five duplicate-identifier errors | *iCloud corrupts the local checkout* (🧹 Housekeeping); **R29** |
 | **R10** | **The archive decision conflicts with the shipped schema.** Migration 025b constrains `pools.status` to `('open','completed')`, so an `archived` state is impossible without another migration; today's "Archive Pool" button just sets `completed` | 🟡 | Blocks "a reversible archive that keeps history" as specified — the replacement R1 depends on | Implementing the archive decision | None — needs either a migration or a ruling that archive *means* `completed` | Unrecognised conflict; needs a ruling before R1's proper fix is built | Decision 7 *"Archive, not delete"*; *"Delete Pool" destroys…* |
 | **R13** | ✅ **CLOSED in prod 2026-07-30 — verified.** Was: `entry_xp_state` had two writers with two different formulas (`lib/push/badges.ts` wrote `Σ match_scores.total_points + badgeXP`; `lib/analytics/entryAnalytics.ts` writes `computeFullXPBreakdown` XP), both measured against the same `LEVELS` thresholds, last-writer-wins. **Migration 026 `entry_xp_highest_level` is applied (20260729010101); 4,980 rows carry the ratchet and 0 violate it** (`highest_level_reached < current_level`), all 623 pools backfilled, parity clean 331/331 | 🟠 → ✅ | Was 187 of 331 sampled entries mismatched, split perfectly by mode; the correction moved **697 entries up and 0 down** on the real run. Now zero | — | Landed: `badges.ts` consumes the shared value, 026 applied, reseed run, parity re-checked | **Decided 2026-07-26 and honoured in code:** levels never demote (ratchet via `everReachedLevel`); `total_xp` stays honest. ⚠️ **The third clause of that decision — *"do not register the analytics-sweep cron"* — is being violated in production right now. See R19.** | *XP has two writers* (🔥 Now) |
-| **R19** | **The analytics sweep is registered and firing every minute, contrary to the decision that it must not be.** ⚠️ **New 2026-07-30.** R13 settled *"do not register the analytics-sweep cron — a second writer is what caused this"*, and this register's basis for believing it wasn't registered was that **`vercel.json` is `{}`**. `vercel.json` **is** `{}` — **registration happened in `pg_cron`, not Vercel**: jobid **15** `analytics-sweep`, schedule `* * * * *`, `active = true`, **2,880 successful runs in 48 h**, POSTing to `sportpool.io/api/cron/analytics-sweep`; `analytics_sweep_enabled = true`; `analytics_last_run_at = 2026-07-30T01:14`. The route calls `writePoolEntryAnalytics`, which writes **`total_xp`, `current_level` and `highest_level_reached`** (`lib/analytics/entryAnalytics.ts:247-249`, upsert `:273`) — the exact columns R13 just closed. **And the route header is stale in the load-bearing way:** `app/api/cron/analytics-sweep/route.ts:1-23` still reads *"DRAFT, NOT YET REGISTERED OR ENABLED"*, *"NOT in vercel.json yet — even deployed, it will not fire until registered"* and *"Writes ONLY entry_xp_state analytics columns"*. **All three are false.** This is precisely the **R15** failure mode: a stale STATUS header is *why* the regression was tolerable to add | 🟠 | **Benign today, and worth saying why:** both writers now share one XP definition, the ratchet holds (0 violations), and the sweep is event-driven off `pool_entries.last_rank_update` — so between competitions it no-ops (**0 `entry_xp_state` rows touched in 24 h**; newest `analytics_updated_at` 2026-07-29 01:06). **It stops being benign at EPL kickoff**, when scoring resumes and it begins writing every minute against a second competition, as a second writer on the columns of a risk this register has just closed | **A dated trigger: EPL kickoff, mid-August** — or any competition that resumes scoring and starts moving `pool_entries.last_rank_update` | **None.** The kill switch exists (`sync_settings.analytics_sweep_enabled`) and is **on**. Note it is also entangled with **Node-retirement gate 4**: the sweep detects work off `pool_entries.last_rank_update`, a column **only the Node engine writes** | ⏳ **NEEDS RYAN — two options, deliberately not chosen here.** **(a) Reverse the decision** and make the sweep the intended owner — then R13's decision text, this route's header and the *Leaderboard precompute* item's writer note all have to be rewritten to match, and gate 4's detector has to move to `shadow_entry_totals.updated_at`. **(b) Deactivate jobid 15 and set `analytics_sweep_enabled = false`** — scoring stays sole owner, as decided. **Either way the stale header is a fix in its own right** and doesn't wait on the ruling | *XP has two writers* (🔥 Now); *Leaderboard precompute*; Node-retirement gate 4 |
+| **R19** | ✅ **RESOLVED 2026-12-08: the decision is honoured.** Ryan approved pausing the sweep ("Approve all four"), and migration 198 set the `analytics-sweep` job to inactive. The job and route are kept; the resume statement is in 198's header. See *⏱ The idle work stops and the logs are capped*. Was: **The analytics sweep is registered and firing every minute, contrary to the decision that it must not be.** ⚠️ **New 2026-07-30.** R13 settled *"do not register the analytics-sweep cron — a second writer is what caused this"*, and this register's basis for believing it wasn't registered was that **`vercel.json` is `{}`**. `vercel.json` **is** `{}` — **registration happened in `pg_cron`, not Vercel**: jobid **15** `analytics-sweep`, schedule `* * * * *`, `active = true`, **2,880 successful runs in 48 h**, POSTing to `sportpool.io/api/cron/analytics-sweep`; `analytics_sweep_enabled = true`; `analytics_last_run_at = 2026-07-30T01:14`. The route calls `writePoolEntryAnalytics`, which writes **`total_xp`, `current_level` and `highest_level_reached`** (`lib/analytics/entryAnalytics.ts:247-249`, upsert `:273`) — the exact columns R13 just closed. **And the route header is stale in the load-bearing way:** `app/api/cron/analytics-sweep/route.ts:1-23` still reads *"DRAFT, NOT YET REGISTERED OR ENABLED"*, *"NOT in vercel.json yet — even deployed, it will not fire until registered"* and *"Writes ONLY entry_xp_state analytics columns"*. **All three are false.** This is precisely the **R15** failure mode: a stale STATUS header is *why* the regression was tolerable to add | 🟠 | **Benign today, and worth saying why:** both writers now share one XP definition, the ratchet holds (0 violations), and the sweep is event-driven off `pool_entries.last_rank_update` — so between competitions it no-ops (**0 `entry_xp_state` rows touched in 24 h**; newest `analytics_updated_at` 2026-07-29 01:06). **It stops being benign at EPL kickoff**, when scoring resumes and it begins writing every minute against a second competition, as a second writer on the columns of a risk this register has just closed | **A dated trigger: EPL kickoff, mid-August** — or any competition that resumes scoring and starts moving `pool_entries.last_rank_update` | **None.** The kill switch exists (`sync_settings.analytics_sweep_enabled`) and is **on**. Note it is also entangled with **Node-retirement gate 4**: the sweep detects work off `pool_entries.last_rank_update`, a column **only the Node engine writes** | ⏳ **NEEDS RYAN — two options, deliberately not chosen here.** **(a) Reverse the decision** and make the sweep the intended owner — then R13's decision text, this route's header and the *Leaderboard precompute* item's writer note all have to be rewritten to match, and gate 4's detector has to move to `shadow_entry_totals.updated_at`. **(b) Deactivate jobid 15 and set `analytics_sweep_enabled = false`** — scoring stays sole owner, as decided. **Either way the stale header is a fix in its own right** and doesn't wait on the ruling | *XP has two writers* (🔥 Now); *Leaderboard precompute*; Node-retirement gate 4 |
 | **R14** | **The XP correction's rollout order is load-bearing — now a release constraint, not a code defect.** If `lib/push/badges.ts` deploys **before** migration 026 is applied, its `entry_xp_state` upsert names `highest_level_reached`, which won't exist, and PostgREST rejects the **entire** upsert. ~~The result is never error-checked~~ — **fixed 2026-07-26** (verified): the error is captured, logged loudly, and the function **returns before pushing**, because the snapshot is the diff basis for "what's new" — if it didn't persist, the next run re-derives the same badges and levels as new and pushes them again. Silence is the safe failure. The remaining half is unchanged: if the fix deploys and `scripts/reseed-entry-xp.ts` is **not** run, the first recalc sees the corrected level exceed the stored one and announces it | 🟠 | Now: badge/level pushes go **silent** for every scored pool until 026 is applied — visible in logs, no user-facing wrongness. Still: **~817 level-up pushes** in one burst if the reseed is skipped — a notification event with no sporting cause, which fails the disclosure gate on its face | A `git push` to `master` — **that is a production deploy** — in the wrong order | **Code now fails safe** (`lib/push/badges.ts`, error checked + early return). **Order is still the mitigation** for the rest: apply 026 → deploy → run the reseed **immediately** → re-run `scripts/verify-analytics-parity.ts`. `scripts/reseed-entry-xp.ts:22` states the same order | **Open — Ryan's timing call.** Needs a window where the deploy and the reseed run back to back | *XP has two writers* (🔥 Now) |
 | **R15** | ✅ **CLOSED 2026-10-04 — deployed.** The hoist is in the production deployment of 2026-07-31 (`dpl_2RUcX568…`, `4877aae1`, the oldest one I listed; `lib/analytics/entryAnalytics.ts:201, :223` at that sha), and it is still at `HEAD` (`:208`, `:230`). This row said it stays until deployed. ~~**FIXED IN CODE 2026-07-26; the hoist is now on `origin/master`** (`computeCrowdConsensus` at `lib/analytics/entryAnalytics.ts:201`, `applyCrowdOverlay` at `:223`, checked 2026-07-30 — *whether that commit is deployed on Vercel is still prod state and unverified*).~~ **The performance work had put full-pool analytics on the scoring path.** `lib/push/badges.ts:156` calls `computePoolEntryAnalytics` for the whole pool on every badge run, and badge runs fire from `lib/scoring/recalculate.ts:93` and `:322` on every recalc. That helper called `computeCrowdPredictions` **once per entry** — the exact O(entries × predictions) loop this same session hoisted out of three other call sites, left un-hoisted in the fourth. **Now hoisted** (`lib/analytics/entryAnalytics.ts:201` consensus once, `:223` overlay per entry), matching the other three | 🟠 → 🟢 → ✅ (deployed) | Was: 192 entries × 13,385 predictions ≈ **2.6M iterations per recalc** on the largest pool, net-new, on the path with a documented kickoff CPU spike behind it. Now O(n + m); the full-pool prediction pull remains and is inherent to the design | Would have fired on the **first live matchday of the next competition**. Never reached production — the regression and its fix are both in the same unlanded change | **Fixed and verified in code.** The file header, which *claimed* the hoist while the code below did the opposite, is corrected; its STATUS now reads *"LIVE, ON THE SCORING PATH — treat added work here as scoring-path cost"* instead of *"DRAFT, not imported by any live code path"* — the more durable half of the fix | **New — fixed, no decision needed.** Stays on the register until deployed. ✅ *Deployed by 2026-07-31; closed 2026-10-04* | *⚡ Performance & caching*; *Kickoff write spike* |
 | **R16** | **Cross-competition unscoped reads — one deliberate blocker, plus the audit scripts.** `app/api/admin/advance-teams/route.ts:56` reads `matches`, `teams` **and** `match_conduct` tournament-wide with no scope and no pagination. Unscoped `matches` means the advancement cascade would resolve knockout placeholders **across competitions**; unscoped conduct is capped at 1,000 rows. Left unfixed on purpose (blocker comment in-file) because scoping it means threading a tournament id through the cascade — a design change, not a query change. Separately, four `scripts/*.ts` still read the whole conduct table, including `scripts/audit-bonuses.ts:78` — **the recurring end-of-competition bonus audit is itself subject to the truncation it exists to catch** | 🟠 | Wrong advancement and wrong conduct tiebreaks across competitions; a bonus audit that silently passes on partial data. Conduct today = 206 rows; PL 2026/27 adds ~760 → 966; the competition after that crosses 1,000 | Ingesting a **second competition** — the EPL, mid-August. A fixed external date | **13 of 14 app call sites fixed** via `lib/matchConduct.ts` (scoped through the `match_conduct → matches` FK, paginated). ⚠️ **"Uncommitted" is stale — `lib/matchConduct.ts` is on `origin/master`** (`db4daf3`, checked 2026-07-30); *whether all 13 call sites went with it was not re-verified*. What is **confirmed still unscoped** is `advance-teams` — `route.ts:62` matches, `:63` teams, `:65` match_conduct, all tournament-wide, blocker comment at `:55` — plus the four `scripts/*.ts` | **New — no call made.** Must precede league ingestion (3d in the delivery order) | *⚡ Performance & caching*; *League ingestion*; **R2**, **R5** |
-| **R20** | ✅ **RESOLVED IN SHADOW 2026-08-15 — full re-score run.** Migration 042 removed `knockout_*` as a *second, parallel base* in the Node engine and folded the group→knockout ratio into the stage multipliers; the shadow engine was never updated, so it read `knockout_*` as a base **and** applied the folded multiplier, double-counting. Fixed in the function by **046d**; the **stored rows** were the remaining half and have now been re-scored — all 104 World Cup matches through `shadow_score_match`, then `shadow_finalize_totals`. Shadow is no longer half on one formula and half on another | 🟠 → 🟢 (shadow) / 🟠 (prod) | **Measured against a full pre-change snapshot.** 286,872 rows: `score_type` changed on **0** — no member's exact/GD/winner/miss judgement moved. `base_points` changed on 21,304 and `multiplier` on 55,036, but `total_points` on only **855**, which is exactly what 042's fold was designed to achieve. Net **+11,453** across **7 pools / 126 entries**. Ranks: **52 entries in 4 pools** moved, and **no pool's winner changed** (0 gained, 0 lost). Every affected pool has a per-tier ratio that differs between exact and winner (2.00 vs 1.67, 3.00 vs 1.00, 6.00 vs 2.00 …) — precisely 042's documented *"sixteen pools whose ratio differed per tier and could not be preserved exactly"* | Discharged. The remaining trigger is a **prod** recalc of the 7 affected pools, which would converge them | **Reversible:** `backup_shadow_match_scores_pre_r20` and `backup_shadow_entry_totals_pre_r20` hold the exact pre-change rows. Drop them once this is accepted | ⏳ **One consequence needs a call.** Option 1 was chosen knowing it *"widens the shadow↔Node gap until Node is also re-scored"*, and it did: the diff alarm went from **66 to 126** mismatched entries across 6 pools. Members are unaffected — `readSource` serves shadow for all 623 pools — but the monitor meant to catch future problems now sits permanently red. ⚠ **Do NOT clear it with `recalculatePool`:** that fires `fanOutResultPushes` and `detectAndPushBadgesForPool`, which would push badge/level notifications to members of finished pools — a notification with no sporting cause, failing the disclosure gate on its face. The safe fix is a targeted write of `pool_entries.scored_total_points` from shadow for those 126 entries | *League platform plan*; *Shadow scoring engine*; migration 042 |
+| **R20** | ✅ **RESOLVED IN SHADOW 2026-08-15 — full re-score run.** Migration 042 removed `knockout_*` as a *second, parallel base* in the Node engine and folded the group→knockout ratio into the stage multipliers; the shadow engine was never updated, so it read `knockout_*` as a base **and** applied the folded multiplier, double-counting. Fixed in the function by **046d**; the **stored rows** were the remaining half and have now been re-scored — all 104 World Cup matches through `shadow_score_match`, then `shadow_finalize_totals`. Shadow is no longer half on one formula and half on another | 🟠 → 🟢 (shadow) / 🟠 (prod) | **Measured against a full pre-change snapshot.** 286,872 rows: `score_type` changed on **0** — no member's exact/GD/winner/miss judgement moved. `base_points` changed on 21,304 and `multiplier` on 55,036, but `total_points` on only **855**, which is exactly what 042's fold was designed to achieve. Net **+11,453** across **7 pools / 126 entries**. Ranks: **52 entries in 4 pools** moved, and **no pool's winner changed** (0 gained, 0 lost). Every affected pool has a per-tier ratio that differs between exact and winner (2.00 vs 1.67, 3.00 vs 1.00, 6.00 vs 2.00 …) — precisely 042's documented *"sixteen pools whose ratio differed per tier and could not be preserved exactly"* | Discharged. The remaining trigger is a **prod** recalc of the 7 affected pools, which would converge them | **Reversible:** `backup_shadow_match_scores_pre_r20` and `backup_shadow_entry_totals_pre_r20` hold the exact pre-change rows. Drop them once this is accepted | ⏳ **One consequence needs a call.** Option 1 was chosen knowing it *"widens the shadow↔Node gap until Node is also re-scored"*, and it did: the diff alarm went from **66 to 126** mismatched entries across 6 pools. Members are unaffected — `readSource` serves shadow for all 623 pools — but the monitor meant to catch future problems now sits permanently red. ⚠ **Do NOT clear it with `recalculatePool`:** that fires `fanOutResultPushes` and `detectAndPushBadgesForPool`, which would push badge/level notifications to members of finished pools — a notification with no sporting cause, failing the disclosure gate on its face. The safe fix is a targeted write of `pool_entries.scored_total_points` from shadow for those 126 entries. **✅ DECIDED 2026-12-04 (Ryan): *"Do not change the scores or positions of those pools."*** Read conservatively: no re-score, no `recalculatePool` and no targeted write, in either engine, for the 7 pools. The standings members see now are final. Re-measured that day (PPMD WC 2026, from the two backup tables): shadow's #1 is the **same entry before and after** this re-score, so R20 did not change the winner. It did reorder places 2–5. Node had a different #1 on 20 Jul (shadow's #1 was Node's #5). That gap dates from the late-July switch of reads to shadow, not from 042. Consequence accepted: the parity alarm stays red on these entries until it is taught to skip finished pools | *League platform plan*; *Shadow scoring engine*; migration 042 |
 | **R11** | **Dead scoring knobs are editable on mobile.** `bonus_best_player_correct` / `bonus_top_scorer_correct` are read by zero scoring code | 🟢 | A mobile admin can set a value that can never pay out; members see it in the pool's rules | Any admin opening mobile scoring config | Web is honest (greyed *"Coming Soon"*); **mobile is not** (`mobile/app/pool/[id]/scoring-config.tsx:442`) | Covered by the Decision-6 deletion, unimplemented | *Scoring config is internally inconsistent*, defect 4 |
 | **R21** | ✅ **CLOSED 2026-10-04 — the gap is zero.** Local `master` = `origin/master` = `2265c5d9`, `origin/Development` has nothing `master` lacks, and Vercel production `dpl_B3ZDxGLYtvAWR1B1WzF7XqMhoTMG` is READY at that sha and aliased to sportpool.io. The history: the 2026-09-02 `Development` tip (`c98a037`) reached production on **2026-09-11 13:54Z** (`dpl_BJoPWXP6…`), so the 225-commit gap below closed then. A new gap of 109 commits was open by 2026-09-19, and closed on **2026-09-27 20:33Z** (`dpl_9bCps3qT…`). **What this does not close:** 119, 120, 123–126, 128 and 129 are still individually unattested (I can't read `schema_migrations` from here). And a migration written but never applied is a different failure that no deploy catches: 138 was one, found 2026-10-04. **The app is a separate channel**, gated by OTA, and is tracked per item (**R38**). ~~⚠ **STALE AS WRITTEN — noted 2026-09-19, not re-levelled.** `origin/master` is **`a8dee7f` (12 Sep)**, not `6dc5710`; all four `/api/cron/league-*` routes answer **401** in production (present, gated), which is the deployment proof migration 135's header defines. The gap today is **109 commits unpushed** on local `master`, including the R30 fix. Everything after this sentence describes 2026-09-02; a full re-audit of this row and *Ship what is built* is owed. **Production is 225 commits and ~30 migrations behind the code, and the gap is nine days old.** ⚠️ **New 2026-09-02.** `origin/master` = `6dc5710` (24 Aug), unmoved; `origin/Development` = `c98a037` (2 Sep). Migrations have been applied to the **shared** production database past the deployed code — **121 makes a duel worth 500 while the deployed `DuelsTab` treats anything that is not 3 or 1 as a LOSS**, and **110 DROPPED** `pools.league_table_revealed_at` plus two functions. This is the exact shape of the 2026-08-22 outage recorded under *DROP COLUMN outage + the column guard*: schema and code disagreeing at HTTP 200~~ *(the 2026-09-02 and 2026-09-19 record, kept)* | 🔴 → ✅ | *Was:* **Everything.** Two real Premier League pools with real members are running the 24 Aug app: Scores depth they did not choose, no wizard, no notifications, no Showdown/LMS/Table, and a duel scoreline that will read as a defeat to whoever won. Every ✅ in this document below the Premier League heading describes code no member can reach | **Already triggered**, and compounding daily. It resolves only by deploying. ✅ *Resolved by deploying, 2026-09-11 and again 2026-09-27* | ✅ **Deployed** *(2026-10-04: see the first cell)*. ~~**None.** No deploy has been attempted.~~ ⚠ The migrations **have** run — the Premier League Build Board probed production 2026-09-02 and confirmed 099, 105, 110, 115 and 127. **But that is five probes spanning 099–127, not eleven verifications**: 119, 120, 123–126, 128 and 129 are individually unattested, and *absence of a record is not evidence of non-application* (that inference is what produced **R19**). Hash `prosrc` before the deploy | ✅ **Taken** — `master` was pushed and deployed on 2026-09-11, and repeatedly since. ~~⏳ **NEEDS RYAN — this is a timing call, not an engineering one.** 225 commits over a moved schema is not a routine push; it wants a written order like the R13 release had, and `npx tsx scripts/verify-select-columns.ts` run first~~ | *Premier League 2026/27* → AUDIT 2026-09-02 |
 | **R22** | ✅ **FIXED 2026-09-02, ON PRODUCTION SINCE 2026-09-11** (`6aa2831` is in `dpl_BJoPWXP6…`; the guard is still first at `HEAD`, `app/api/account/delete/route.ts:42-63`). ~~⛔ undeployed~~ *(corrected 2026-10-04)*. The ownership guard is now the first thing the route does, before any delete, and its error is captured — an unreadable `pools` table used to look identical to owning no pools. `deleteOrder.guard.test.ts` locks the order and was **negative-tested** (moved the check back, watched it go red). ⚠ Two things it does NOT do: it is not transactional, so a pool handed to the caller mid-flight still races (that failure is an orphaned pool, not data loss — the durable fix is R1's single-Postgres-function shape); and this door still **hard-deletes rather than retiring**, so `retired_at` (056/057) does not defend it — that is **Gate A2**, unanswered. Was: **Account deletion destroys everything before it checks whether it is allowed to.** ⚠️ **New 2026-09-02 — carved out of R1, which is otherwise closed.** `app/api/account/delete/route.ts` deletes `match_scores` (`:36`), `bonus_scores` (`:42`), `predictions` (`:48`), `group_predictions` (`:54`), `special_predictions` (`:60`), `player_scores` (`:66`), `pool_entries` (`:75`) and `pool_members` (`:83`) with the **admin client**, and only at **`:94`** asks *"do you still administer a pool?"* — returning 400 if so. **The 400 comes after the destruction.** A pool admin who tries to delete their account keeps the account and loses every prediction and every score in every pool they were ever in | 🔴 → ✅ (on production since 2026-09-11) | Any user who administers at least one pool and taps Delete Account. Irreversible, silent to everyone else in those pools, and the user is told only that they must transfer admin first — not that their history has just gone. It also **bypasses `retired_at` entirely**, so R12's soft delete does not protect this door | One tap in account settings, by anyone who is a pool admin — **535 accounts** by the R1 count | **Fixed** — commit `6aa2831`, the five-line reordering this row predicted plus the error capture and a guard test. **Closes on deploy (R21), not on the commit.** ✅ *Deployed 2026-09-11* | **New — no call made.** The old R1 item recorded this defect in a sub-bullet and it was never scoped; it is promoted here so it stops riding on a row that is now closed | *"Delete Pool" destroys every member's predictions* (🔥 Now) — this is what remains of that item |
@@ -1852,7 +2378,7 @@ multiplies the World Cup's read bill by however many league tabs there are.
 (**32.9%** of replicated writes) is on the `pool:{id}:leaderboard` broadcast; the publication drop that
 banks it is gated on the OTA. *(2026-10-04: the change is in every runtime-1.2.0 OTA from
 2026-09-28. A runtime-1.0.0 install never receives those, so whether the drop is safe now turns on
-who is still on 1.0.0. Not checked.)* ⚠ **And the measurement moved the target**: the largest single item is
+who is still on 1.0.0. Not checked.)* ✅ **2026-12-08: checked and banked.** `eas update:insights` shows 0 users on 1.0.0 and 1.2.0 over 30 days, and migration 195 took `pool_entries` (with three other unlistened tables) out of the publication. See *📡 Four tables nobody listens to leave the change feeds*. ⚠ **And the measurement moved the target**: the largest single item is
 **web presence at 63.6%** (**R27**), which M3 as scoped never covered. Realtime WAL decoding is **25.0% of all database
 time** (`drafts/2026-08-31_league_read_path_and_cost_review.md` §1). ⚠ **The consumer list this gate
 carried was wrong, and is corrected 2026-09-02 by counting them.** It said *"four of the five
@@ -1873,8 +2399,9 @@ count is **nine subscriptions across seven files**:
 🟡 **One retired 2026-09-02:** `useHomeData`'s duplicate `matches` channel, whose own comment said it
 *"mirrors the Results tab"* — it did, exactly: same table, same UPDATE event. Home now reads the
 merged list, so it gets those updates for free. `matches` goes from **three** subscriptions to
-**two**; the publication drop that banks any of this is still gated on the OTA. Web is already clean
-apart from presence (**R27**). League itself went Broadcast-from-database from the
+**two**; the publication drop that banks any of this is still gated on the OTA. ⚠ ~~Web is already clean apart from presence~~ — **wrong, corrected 2026-12-08:** the website holds three
+change-feed subscriptions: presence (the presence item, **R27**), the unread-chat count (`hooks/useUnreadBanter.ts`, one per pool
+on `pool_messages`) and `PinnedMessageCard.tsx` (`pool_pinned_messages`). League itself went Broadcast-from-database from the
 start (060, 125), so this does not grow with league traffic — **but adding RN league screens on the
 old pattern would put it back.**
 
@@ -2376,7 +2903,7 @@ surface:
 | **League engine** — `league_score_fixture` + `league_finalize_ranks` + `league_snapshot_matchweek_ranks`, over the `league_*` tables | Set-based, DB-native, per fixture: judges every pick against the result, recomputes each affected entry's totals from its score rows (never increments — a correction has to be able to take points away), then ranks the pool and queues an outbox event | **The league's engine, and only ever that.** Premier League today, other leagues later. Under Ryan's 2026-08-15 split it must never learn about the World Cup, and the shadow engine must never learn about leagues | ✅ **LIVE since 2026-08-24 — this row previously said NOT BUILT and was stale.** Migrations **055** (the engine), **057** (a retired entry stops scoring), **059** (ranks, the weekly movement snapshot, and an outbox producer), **060** (realtime broadcast on `league_entry_totals`), **061** (the arrow waits for the whole matchweek to be *scored*, not merely finished), **062** (outbox claim, FOR UPDATE SKIP LOCKED), **063** (**scores a LIVE fixture** — the table moves on the goal, not the whistle). Flat `group_*` prices, no multipliers. ⚠ **Updated 2026-08-28: it has still scored 0 real entries, for a new reason.** `league_predictions` now holds 240 rows, but every one of them is for matchweek 2 — matchweek 1 finished before the first pick existed, so `league_match_scores` is empty. The first contact between this engine and a real member's pick is matchweek 2, locking 2026-08-28 19:00 UTC. Until then every assertion about it rests on scratch-data verification (`scripts/verify-league-leaderboard.ts`, `verify-soft-delete.ts`), never on a member. Helper functions: `league_finalize_ranks`, `league_snapshot_matchweek_ranks`, `league_claim_score_events`. ⚠ **No reconciler** — the World Cup has `shadow_reconcile_matches()` every minute to catch what the engine missed; the league has nothing equivalent and no phase asked for one |
 | **Table-mode engine** — `league_score_table` + `league_snapshot_final_standings`, over `league_table_predictions` and `league_standings` | Set-based, DB-native, per pool: prices one entry's whole finishing order against the real table — a distance-decayed positional term plus champion / top-N / relegation bonuses scored **as sets** — and writes the result to `league_entry_totals.bonus_points`, which the fixture engine already leaves alone. Recomputed whenever the table moves, so it composes with `league_score_fixture` without either function knowing about the other | **Table mode, and only Table mode.** It returns `not a table pool` for anything else, so a Pick'em pool cannot be scored by it by accident | ✅ **LIVE since 2026-08-24.** Migrations **077** (`league_mode`, the mode/depth CHECK, the profile and the immutable pool-level deadline), **078** (`league_table_predictions`, RLS, the silent-skip lock), **079** (`league_pool_settings`), **080** (the engine + the season-end snapshot), **081/082** (`league_table_breakdown` — the per-club formula, defined once and read by the screen). ⚠ It has scored **0 real entries**: no pool has `league_mode='table'`, because no wizard can create one yet (phase 9). Verified against scratch data by `scripts/verify-table-mode.ts`. ⚠ **The snapshot is the load-bearing part** — `league_standings` is upserted current state, so without freezing it a feed correction would silently restate an award already paid. ⚠ Shares the league engine's gap: **no reconciler** |
 | **Showdown layer** — `league_score_duels` + `league_generate_duel_schedule`, over `league_duels` | Set-based, DB-native, per pool per matchweek: reads ONE number — the entry's `SUM(league_match_scores.total_points)` for that matchweek — compares the two sides of each duel, and pays into `league_entry_totals.duel_points`, which then LEADS the shared rank cascade | **A layer, not a peer engine.** Because both depths price into the same column, it never learns whether it is sitting over Results or Scores — which is exactly what Decision 9 means by a layer. It refuses any pool whose `league_mode` is not `showdown` | ✅ **LIVE since 2026-08-24, materially extended through 2026-09-01.** Migrations **083** (the fixture list + circle-method generator), **084** (scoring, the leading rank key, the settle trigger), **085** (a totals row for every entry), **100** (a bye pays 1 and the absent side scores NULL), **116–118 ✅ APPLIED AND VERIFIED IN PRODUCTION 2026-08-30** (the sealed draw), **119** (one duel at a time), **120** (a postponement must not cost the reveal), **121 ✅ APPLIED** (⚠ **the scale changed: a duel is worth half a perfect week — 500/250/0, not 3/1/0**, and duel points now feed the season leaderboard), **122 ✅ APPLIED** (`pool_entries.last_recap_seen_at`), **123** (the reveal holds 48 h, later a day — 129), **127** (one answer to which duel is sealed), **128/129** (reveal timing). ✅ **The 24h hold passes gate 5 — *Decision 15*, settled 2026-09-28.** 🔴 **The pairing is a ROUND-ROBIN, overturning the concept note's random draw on gate 5** — who you happen to draw is our randomness, not the sport's. Ryan's call 2026-08-24. 🔴 **The draw is SEALED, not published** — Ryan reversed the publishing half 2026-08-30. 116 gates `league_duels` on `league_duel_is_revealed()` in LOCK time; 117 makes the generator call `league_open_matchweek` so the reveal line and the redraw line are one line; 118 permutes the round order per cycle, hashed from `(pool_id, cycle)`, never `random()`. Plan: `drafts/2026-08-30_showdown_sealed_draw_plan.md`. ⚠ RLS defends the authenticated path only — `lib/league/poolCards.ts` reads duels with the service-role client and filters explicitly. 🔴 **NEVER read the scale as a literal.** `headToHead` in `lib/league/duels.ts` compared `mine === 3` / `=== 1` until 2026-08-31 — the pre-121 scale — so from the first settled duel it would have scored **every meeting as a loss**, silently, and the Tale of the Tape would have read 0-0-N for everybody. Use `duelResult()`. ⚠ **A THIRD site, found 2026-09-02 and uncommitted in the working tree at the time of writing:** `lib/league/poolCards.ts` tested `=== 3` / `=== 1` for four days after 121, so the pool card showed a member who had **won** as a defeat with a red form dot, while the Duel pts tile beside it read the stored 500 and the leaderboard had them going up. Nine duels had settled in production carrying 500/250/0. **Nothing errored.** That is three sites for one constant — the guard beside `duelPoints` now scans every reader rather than one function. 🔴 **And a second implementation still exists in the browser** — `DuelsTab.tsx:317`, `enginePoints?.get(r.entry) ?? r.w * DUEL_WIN + r.d * DUEL_TIE`. 121 made this function the owner of that arithmetic; the fallback is the divergence the architecture rule exists to prevent. **R23**. ⚠ It has scored **0 real entries**: no production pool has `league_mode='showdown'`, because the wizard that creates one is undeployed (**R21**). Verified by `scripts/verify-showdown.ts`, which asserts the round-robin property itself. ⚠ The concept's second tiebreak (lifetime H2H between tied players) is **not implemented** — it is pairwise and cannot be a sort key over one row. ⚠ **2026-10-04: three claims in this cell are now false.** **(1)** *"117 … the reveal line and the redraw line are one line"*: 117 froze the open week as soon as it held duels, which is what 164 fixed. The redraw line is now `league_duel_is_revealed`. **(2)** *"118 … hashed from `(pool_id, cycle)`"*: 164 replaced that. It picks the round whose pairs have met least, then avoids last week's pairs, then hashes `(pool, level, round)`. Still no `random()`. **(3)** *"0 real entries"*: *Prem 2026/27 Showdown* has 3 real members. See *Showdown, end to end → 2026-10-04* |
-| **Last Man Standing engine** — `league_lms_settle` + `league_lms_open_round`, over `league_lms_rounds` / `_survivors` / `_picks` | Set-based, DB-native, per pool per matchweek: judges one club per entry — WIN survives, draw or loss is out, no pick is out, and a fixture that never completed survives because you were not beaten. When one player is left the round closes, winners are stamped, `rounds_won` is recomputed from the record, and the next round opens with **everybody back in** | **Its own pick shape and no depth axis** (Decision 9). Repeating rounds are the design, not a variant: a single elimination is over in five or six matchweeks of thirty-eight, and a pool dead in September fails the purpose clause | ✅ **LIVE since 2026-08-24.** Migrations **086** (schema + the club-once-per-round rule + a MATCHWEEK-level lock), **087** (the engine, `rounds_won` leading the cascade, the settle trigger), **088** (the lock was guarding the engine's own result write — every eliminated pick stayed `result = NULL`). ⚠ It has scored **0 real entries**. ⚠ A late joiner enters the NEXT round, never the one running. Verified by `scripts/verify-last-man-standing.ts`, which plays all five outcomes against one set of fixtures |
+| **Last Man Standing engine** — `league_lms_settle` + `league_lms_open_round`, over `league_lms_rounds` / `_survivors` / `_picks` | Set-based, DB-native, per pool per matchweek: judges one club per entry — WIN survives, draw or loss is out, no pick is out, and a fixture that never completed survives because you were not beaten. When one player is left the round closes, winners are stamped, `rounds_won` is recomputed from the record, and the next round opens with **everybody back in** | **Its own pick shape and no depth axis** (Decision 9). Repeating rounds are the design, not a variant: a single elimination is over in five or six matchweeks of thirty-eight, and a pool dead in September fails the purpose clause | ✅ **LIVE since 2026-08-24.** Migrations **086** (schema + the club-once-per-round rule + a MATCHWEEK-level lock), **087** (the engine, `rounds_won` leading the cascade, the settle trigger), **088** (the lock was guarding the engine's own result write — every eliminated pick stayed `result = NULL`). ⚠ It has scored **0 real entries**. ⚠ A late joiner enters the NEXT round, never the one running. **Sharpened by Ryan 2026-12-15:** "running" means the round's first matchweek has LOCKED (the lock is 1 hour before that matchweek's first kickoff). Join before that lock and you are in the round and can pick. Join after it and you wait for the next round. Before 2026-12-15 the survivor list was fixed when the round OPENED, so anyone joining between creation and the first lock was left out; fix 5 of `drafts/2026-12-15_five_red_fixes_plan.md` corrects that. Verified by `scripts/verify-last-man-standing.ts`, which plays all five outcomes against one set of fixtures |
 
 ### 🔁 Update flow, mode by mode — what the code does (2026-09-02)
 
@@ -2641,6 +3168,1322 @@ registers are not decoration.
 > **built, tested and on `Development`** — it is on this list because it is finished work, not
 > because a member can reach it. **R21** is the gap.~~ ✅ *Corrected 2026-10-04: both blocks below
 > have been on production since 2026-09-11 (`dpl_BJoPWXP6…`). R21 is closed.*
+
+### 🔒 Fifteen tables get their door — migration 182 APPLIED 2026-12-04
+
+> Ryan approved it 2026-12-04. Applied as `182_fifteen_tables_get_their_door`. Fourteen server-only
+> tables now have no `anon`/`authenticated` grant, RLS on and no policy: the backups, the five
+> `push_*_sent` ledgers, `broadcast_log` and `shadow_tournament_input_version`. `entry_xp_state` keeps
+> SELECT for signed-in members of the entry's pool only, and nobody else can write it.
+> **Verified on production:** a member sees their pools' 67 rows of 4,981. `anon` is refused on all
+> three kinds tested, and `authenticated` is refused on `broadcast_log` and on writes to XP. The five
+> SECURITY DEFINER functions that touch `shadow_tournament_input_version` are owned by `postgres`, so
+> they are unaffected.
+> ⚠ **One reader had been missed:** the super-admin Broadcast route read and wrote `broadcast_log`
+> with the session client. `bf5b6a90` moves it to the server client. **Until that commit is deployed,
+> the Broadcast page shows no log rows and a new broadcast is not logged — so don't send one first.**
+> Not done here: dropping the seven stale backups (Ryan's call, still open).
+
+### 🗑️ A cleared league pick is gone — migration 193 APPLIED 2026-12-04, code NOT deployed
+
+> Ryan approved it 2026-12-04. Applied as `193_a_cleared_pick_is_gone`. On the web, a member who
+> emptied both score boxes on a league fixture saw no pick, but the old scoreline stayed in
+> `league_predictions` and was scored. 193 gives the table a DELETE policy (mirrors the update
+> policy: own entry, not admin-locked, pool not archived) and a new BEFORE DELETE trigger with the
+> same three refusals as the insert/update lock: finished fixture, passed `lock_at`, not the open
+> matchweek. Trusted writers (service role, cascades) pass, so removing an entry or pool still
+> removes its picks. The insert/update lock function is untouched (same `prosrc` hash before and
+> after).
+> **Verified on production** in a rolled-back block: `anon` deletes 0; another member's open pick
+> 0; your own locked pick 0; your own open pick still updates (1) and now deletes (1); the service
+> role deletes a locked pick (1). Both test rows were still there afterwards.
+> ⚠ **The code half, `ce8b73ea`, is committed but not deployed.** Until it is, the web still skips
+> an emptied fixture, so members see no change. The order was the point: 193 had to land first, or
+> a clear would have been refused as "That matchweek has locked".
+
+### 📡 An unchanged row is not written — migration 194 APPLIED 2026-12-07
+
+> Recommendation 1 of *SportPool data from database to screen*. Ryan approved the plan
+> (`drafts/2026-12-06_leaderboard_only_when_changed_plan.md`) and then the apply, 2026-12-06.
+> Applied as `194_an_unchanged_row_is_not_written` (commit `7c7f7dc6`).
+>
+> **The cause.** `league_apply_fixture_sync` counts a fixture as changed when the match clock moves,
+> and the sync re-scores every changed fixture that has goals. So a live match was re-scored every
+> minute. `league_score_fixture` rewrote every entry's totals row each time, with no "only if
+> different" test, and every write broadcast the pool's leaderboard: 91% of league leaderboard
+> broadcasts on 5 Dec and 93% on 6 Dec were identical to the one before. Each made every website
+> viewer fetch `/live` and every app reload its pool screen.
+>
+> **The fix.** One BEFORE UPDATE row trigger, `skip_unchanged_update`, on `league_entry_totals`
+> (ignoring `updated_at`) and `league_match_scores` (ignoring `calculated_at`). It skips an update
+> that changes nothing but the stamp. A skipped row never reaches the broadcast's transition table,
+> so a no-op re-score sends nothing. No engine function was replaced. The live function body matches
+> the file (md5 `b3b43c4e…`).
+>
+> **Verified on production.** First, before applying, in a rolled-back block (MW13 fixture, 5 pools):
+> - today's re-score of an unchanged fixture rewrote 39 score rows and 39 totals and sent 5 broadcasts;
+> - with 194: 0, 0, 0;
+> - a clock-only tick: 0, 0, 0;
+> - a real extra goal changed 4 entries and the 2 broadcasts carried exactly those 4.
+>
+> After applying, `scripts/verify-league-live-scoring.ts` passes its new step 3b: a clock-only
+> re-score rewrites nothing. (The script had been failing in setup since migration 111; `56e1e4a0`
+> gives it its own tournament.) No deploy or app update was needed.
+>
+> **Measured on Saturday 12 Dec** (UTC day, read-only, scheduled run). Both triggers are installed
+> and enabled; no Postgres restart since 20 Jul. League leaderboard broadcasts: **87 sent, 0
+> identical to the one before (0%)**, across 11 pool topics, against 1,115 / 1,012 (91%) on 5 Dec
+> and 1,625 / 1,518 (93%) on 6 Dec. Update counters since 7 Dec 03:09 UTC, a whole week including
+> Saturday: `league_entry_totals` +533 (373,150 → 373,683), `league_match_scores` +320 (357,847 →
+> 358,167); Saturday alone had 21 league fixtures completed with 63 goals (13 picked in a pool, 36
+> goals). Before 194 a weekend added tens of thousands. Every one of the 7 pools with picks on a
+> Saturday-completed fixture got leaderboard updates (3 to 20 each), and each had totals rows that
+> changed that day: none was missed. The drift check over 77 totals rows found 0 match, 0 count and
+> 0 total drift. **Whistle watch:** all 13 picked fixtures completed with no leaderboard broadcast
+> to any of their pools within 5 minutes; in each the points were already settled by the last goal
+> before the whistle, so nothing changed at full time. That is 13 whistles with no refresh nudge,
+> as expected.
+>
+> **Rollback:** drop the two triggers.
+>
+> **Not in this item:**
+> - narrowing the sync's re-score call to score, status and completion changes;
+> - `fixture_scored` cache events queued on every re-score;
+> - screens patching from the broadcast instead of refetching.
+>
+> ⚠ **Separate finding, from the same test run.** Step 5 ("a live fixture holds the weekly arrows
+> open") fails. It hand-sets the matchweek's completed count to 2 while fixture 2 is still live.
+> `league_snapshot_matchweek_ranks` trusts that count and checks witnesses only for *completed*
+> fixtures, so it snapshots. 194 cannot affect that decision. In production the count is derived
+> from the fixtures, so this shouldn't arise, but the guard is weaker than the test says.
+
+### 📡 Four tables nobody listens to leave the change feeds — migration 195 APPLIED 2026-12-08
+
+> Step 1 of recommendation 2 of *SportPool data from database to screen* ("trim the realtime change
+> feeds"). Ryan approved step 1 ("Approve step 1") and then the apply ("Apply 195"), 2026-12-07.
+> Plan: `drafts/2026-12-06_trim_the_change_feeds_plan.md`. Applied as
+> `195_four_tables_nobody_listens_to` (commit `2e133cda`, version 20261208001454).
+>
+> **What changed.** `pool_entries`, `pool_round_states`, `user_activity` and `pool_message_reactions`
+> left the `supabase_realtime` publication. No deployed website or app version listens to them, so
+> every write to them was decoded for nobody. The publication now holds 6 tables. `pool_entries` and
+> `pool_message_reactions` went back to default (primary-key) row logging; the full rows were there
+> only for the change feed.
+>
+> **Verified on production.**
+> - Before: no publication is FOR ALL TABLES; all four tables have a primary key; nobody was
+>   subscribed to them. `eas update:insights` shows 0 users over 30 days on app 1.0.0 (the only
+>   version that ever listened to `pool_entries`) and 1.2.0.
+> - Rolled-back dry run: 10 tables to 6 in 31 ms; a second pass changed nothing.
+> - After applying: 6 tables, default logging on both, Realtime's broadcast publication untouched.
+>   In a rolled-back block a real points change still sent one `pool:{id}:leaderboard` broadcast,
+>   and a write that changed nothing sent none (194 still holds).
+>
+> ⚠ **What it saves today is almost nothing.** The "26% of database time" is World Cup traffic.
+> From 03:15 UTC on 7 Dec to 00:13 UTC on 8 Dec the change-feed polling ran 5,423 times for
+> 0.7 DB-minutes, against 4,841 minutes in all since April. In that window `user_presence` took 30
+> updates and `pool_entries` 2. This item gets the next tournament ready; it is not a cost cut now.
+>
+> **Rollback:** add the four tables back to the publication and set full row logging on the two
+> tables (the SQL is in the migration header). Instant.
+>
+> **Still to do, each its own yes, each after a website deploy and an app update:**
+> - ✅ step 2, presence — **done 2026-12-09 (migration 202, applied 14:33 UTC).** ⚠ Changed from the
+>   plan: presence keeps its database heartbeats and only left the change feed (see *Presence keeps
+>   its heartbeats* below; the same work as recommendation 6);
+> - step 3, chat (the app's unread count needs a design choice first);
+> - step 4, members, Needs-you items and World Cup matches.
+>
+> The polling stops only when the publication is empty.
+
+### 🔐 The super-admin check runs once a query — migration 196 APPLIED 2026-12-08
+
+> Recommendation 3 of *SportPool data from database to screen*. Ryan asked for the plan
+> (`drafts/2026-12-07_counts_without_the_per_row_check_plan.md`), chose "All 11 rules" and then
+> "Apply 196", 2026-12-07. Applied as `196_the_super_admin_check_runs_once` (commit `ca243f72`,
+> version 20261208003746).
+>
+> ⚠ **This departs from the doc's recommendation**, which was to store the member and entry counts on
+> the pool. Measuring showed the counting was cheap and the access rule was not.
+>
+> **The cause.** Eleven access rules were a bare `is_super_admin()`. The function takes no row data,
+> but bare, Postgres calls it once for every row a query considers. Counting one pool's entries goes
+> through `pool_members` and reads all ~5,000 `pool_entries` rows, so a member's count called it about
+> 4,900 times: 93–97 ms with no other load, and 737 ms on average over 159,413 calls under World Cup
+> load (8.0% of all database time since April). All signed-in reads touching `pool_entries` were
+> 12.9% of database time.
+>
+> **The fix.** Each rule is now `(select public.is_super_admin())`, asked once per query. The rules:
+> - `pool_entries`: manage;
+> - `users`: view and update;
+> - `pools`: view and delete;
+> - `pool_members`: delete;
+> - `matches`: insert and update;
+> - `match_conduct`: manage;
+> - `match_reset_log`: insert and view.
+>
+> Names, commands and roles are unchanged. The migration fails if any rule in `public` still calls it
+> bare. No deploy or app update was needed.
+>
+> **Verified on production.**
+> - In a rolled-back block before applying, 48 checks were identical before and after:
+>   - what a member, a member of another pool, a super admin and a signed-out visitor can see in all
+>     seven tables;
+>   - what a member and a super admin can update, insert and delete.
+> - After applying, the same 48 checks against the live database are unchanged, and no rule is bare.
+> - The member's count went from 90 ms to 3.4 ms.
+>
+> **Today's saving is small.** The API logs show about 40 count requests in 24 hours. The win is at the
+> next crowd, and on every signed-in read of `pool_entries`, `users` and `pools`, not only counts.
+>
+> **Rollback:** the same `ALTER POLICY` statements with the bare call. Instant.
+>
+> **Not in this item:**
+> - Storing counts on `pools`: recommended against. A correct count now costs about 3 ms, and a
+>   stored one would need triggers on join, leave, add entry, retire and delete, with nothing to
+>   correct drift.
+> - Counting by `pool_entries.pool_id` in the code, and removing the comments that say the column
+>   doesn't exist. Every entry has one and it always matches its member's pool. This goes with
+>   recommendation 8, which replaces those per-pool loops.
+
+### ⏱ The idle work stops and the logs are capped — migrations 197–200 APPLIED 2026-12-08
+
+> Recommendation 7 of *SportPool data from database to screen*. Plan:
+> `drafts/2026-12-07_idle_work_and_logs_plan.md`. Ryan approved all four steps ("Approve all four"),
+> then "Apply and clean up", 2026-12-07. Applied 2026-12-08 at 01:08 UTC:
+> - `197_the_stamp_looks_only_at_weeks_that_could_be_due`
+> - `198_idle_jobs_are_paused`
+> - `199_the_logs_keep_what_is_read`
+>
+> Commits `be558127` (197–199) and `b1c3bfff` (200). Ryan then said "Apply 200": applied 01:32 UTC.
+>
+> **Why.** About 12.7 of the 16.6 database-minutes a day used by scheduled jobs went on work with
+> nothing to do. The job log had kept every run since February. Supabase's upgrade guide warns that a
+> very large job log can make a Postgres upgrade fail. The bill doesn't change: compute is a fixed size.
+>
+> **1. The duel stamp (197, finished by 200).** Every minute, `league_stamp_drawn_duels` worked out
+> reveal times for every undrawn duel week in the next 60 days: 353 ms a run, 8.5 database-minutes a
+> day, 2.4% of all database time since April. 197 adds a filter so only weeks that could already be due
+> are considered: 24 hours before the earlier of the week's lock and first kickoff, or 24 hours after
+> the previous week's ranks snapshot.
+> - It is proven to stamp exactly what the old function stamped, with the same times. Four
+>   rolled-back scenarios gave identical results. Over all 107 historical pool/matchweek pairs, the
+>   filter never missed a reveal.
+> - ⚠ **But 197 saves nothing on its own**, a mistake in my test. Postgres moves the "has the reveal
+>   time passed" check under the filter, onto all 345 undrawn duels, so each run still took 116–125 ms
+>   after applying. My read-only test counted due rows in a way Postgres doesn't move, so it showed
+>   1.6 ms.
+> - **Migration 200** marks the reveal step `MATERIALIZED`, so the check can't be moved. Measured on
+>   the function itself in a rolled-back block: 121–145 ms → 1.4–1.7 ms, with the same four
+>   scenarios identical. ✅ **Applied 2026-12-08 01:32 UTC** (version 20261208013224). Live: 0.5–0.6 ms a
+>   call; the scheduled runs at 01:33 and 01:34 took 41 ms and 32 ms in all, down from 200–480 ms.
+>   That's in line with the other every-minute jobs, whose runs are mostly pg_cron's own overhead.
+>
+> **2. World Cup jobs paused (198).** `shadow-reconcile`, `shadow-reconcile-adjustments`,
+> `shadow-parity-alarm` and `shadow-materialize` are paused, never removed: the database engine stays
+> the permanent World Cup scorer. They cost 4.2 database-minutes a day and touch no league table.
+> ⚠ **Turn them back on before the next World Cup-format tournament opens, and before any correction to
+> a World Cup score** (one statement, in 198's header). While they are paused, a corrected World Cup
+> result does not reach the leaderboards.
+> ⚠ **And build a `tournament:{id}` channel at the same time (item 7, 2026-12-10).** The app's two live
+> `matches` listeners were removed, so a World Cup match no longer updates live on a phone until a
+> broadcast channel carries it (the league's season channel, migration 203, is the pattern).
+>
+> **3. Analytics sweep paused (198).** This honours the recorded decision "do not register the
+> analytics-sweep cron"; **R19** is resolved. It had been finding no work while making 1,440 website
+> calls a day.
+>
+> **4. Logs capped (199 plus a one-off clean-up).**
+> - Nightly prunes: `prune-cron-run-log` (04:30 UTC) keeps 7 days of the job log; `prune-sync-runs`
+>   (04:35 UTC) keeps 14 days of `sync_runs`.
+> - The one-off deleted the backlog in batches (1,136,467 job-log rows and 282,747 sync rows), then
+>   ran `VACUUM FULL` on the three tables:
+>
+>   | Table | Before | After |
+>   | --- | ---: | ---: |
+>   | `cron.job_run_details` | 745 MB | 22 MB |
+>   | `net._http_response` | 596 MB | 1.6 MB |
+>   | `sync_runs` | 273 MB | 33 MB |
+>   | **Whole database** | **2,503 MB** | **947 MB** |
+>
+> - The scheduler kept running throughout: runs at 01:09, 01:10 and 01:11 all succeeded, and
+>   `sync_runs` kept a row a minute.
+> - Not done: the doc's "write a sync row only on a change or an error". The row a minute is how the
+>   admin panel shows the sync is alive.
+>
+> **Rollback:**
+> - 197/200: re-run 164's function.
+> - 198: the resume statements in its header.
+> - 199: unschedule the two prunes. The deleted log rows don't come back, and nothing read them.
+>
+> ⚠ **Seen on the way, not investigated:** four matchweeks lock after their first kickoff (La Liga
+> 5–7 and Ligue 1 week 5, September). The stamp filter is safe either way.
+
+### 🐞 Four read bugs fixed — website LIVE and app update PUBLISHED 2026-12-08
+
+> Recommendation 12 of *SportPool data from database to screen*. Plan:
+> `drafts/2026-12-07_read_bugs_plan.md`. Ryan approved the four fixes ("Approve the four"), then said
+> "Push". Built on branch `claude/read-bugs` in a clean worktree off production, one commit each:
+> `f39d62de`, `bc37d8b7`, `072428d0`, `420f67f6`. Pushed as a fast-forward of production
+> (`2fb7d024..420f67f6`) at 14:54 UTC. Vercel deployment `dpl_5YYvKMFZ3rn6ACUuUTfte7AMT6ER` was ready at
+> 14:56 and serves `sportpool.io`. Merged back into local master (`452c455a`). No database changes.
+>
+> 1. **League form dots follow kickoff order** (`lib/league/read.ts`, `readLeagueFormByEntry`).
+>    - They were ordered by `fixture_number`, which is fixture-list order (1–380 through the
+>      season), not the order games were played. 13 of 38 Premier League matchweeks are numbered out of
+>      kickoff order, and a moved game keeps its number.
+>    - Now ordered by `kicked_off_at`, newest first, with `fixture_number` breaking ties. A row with no
+>      kickoff time can never count as newest. The read is capped at 1,000 rows on purpose; at five
+>      dots per entry that's enough for about 170 entries (today's largest league pool has 12).
+>    - The dots change for **40 of 51 league entries in 8 pools**, re-measured after the push (10 of 12
+>      in *Prem 2026/27 Showdown*).
+>    - One server function feeds the website and the app, so no app update is needed.
+> 2. **"Stop participating" re-ranks the pool, on the server** (`/stop-participating`).
+>    - It now calls `recalculatePool` after retiring the entries, as `/leave` already did. A failed
+>      re-rank is logged, not fatal.
+>    - Before, the website never re-ranked, and the app's call used a relative `/api/…` address that
+>      never reaches a server. The app's leave flow had the same dead call.
+>    - This fixes every app version, including ones that haven't updated.
+> 3. **`/crowd` no longer caches a failure as "no figures".** A database error used to be dropped,
+>    returning `[]`, which was then cached for 45 s for the whole pool. Now a failed read answers 500
+>    and isn't cached, so the next load tries again. The Form tab shows a failed load the same as
+>    before.
+> 4. **The app's group table is limited to the match's tournament** (`mobile/lib/useMatchDetail.ts`).
+>    The match read now loads `tournament_id`, and the standings filter by it. If the tournament is
+>    unknown, no table is shown rather than a mixed one. Nobody is affected yet: production has one
+>    tournament with group matches.
+>
+> **Tests.** Five new files:
+> - `formOrder.test.ts`;
+> - a route test each for `stop-participating` and `crowd`;
+> - two app source guards: `noRelativeApiFetch` fails if the app uses a relative `/api/…` address
+>   again, and `groupStandingsScope` checks the tournament filter.
+>
+> Each new test passed on the fix and was checked against production's old code: every test about the
+> bug fails there. The full suite passed in the worktree (234 files, 3,284 tests), and the new tests
+> also pass on local master.
+>
+> **Checked live:** `sportpool.io` serves the new deployment, and `/crowd` and `/stop-participating`
+> answer 401 to a signed-out caller. ⚠ **Not checked:** the dots on the page itself; that needs a
+> signed-in member.
+>
+> ✅ **App update published 2026-12-08** (Ryan: "Publish the app update"). It carries fix 4 and
+> removes the two dead calls.
+> - Production branch, runtime 1.3.0. iOS group `065aade5`, Android group `07c51173`.
+> - Both report commit `420f67f6` with no dirty-tree mark. They were built from the clean
+>   `claude/read-bugs` worktree with its own fresh install, not the main checkout.
+> - They replace `38e42aab` / `c76e411a`, which were on `2fb7d024`, the parent of these four commits.
+>   So the update adds nothing else.
+> - ⚠ **Not checked on a device.**
+
+### 📦 Showdown reads one matchweek, not every pick — website LIVE and app update PUBLISHED 2026-12-08
+
+> Recommendation 4 of *SportPool data from database to screen*, **step 1 of 4**. Plan:
+> `drafts/2026-12-08_all_picks_download_plan.md`. Ryan approved Step 1 ("Approve Step 1"), then said
+> "Push it" and "Publish the app update". Steps 2–4 are not approved.
+>
+> ⚠ **First, a correction to the doc's "reading picks is 31% of database time".** That figure is
+> cumulative since April. About 27 of its points come from three World Cup-era queries that no current
+> code sends:
+> - `select *` reads of `predictions` (15.9%, 6.3% and 4.5%);
+> - their call counts didn't move between 00:40 and 00:48 UTC on 9 December.
+>
+> Today's `/bulk` read is 0.19%. It ran 7 times in two days. So this step pays at the next crowd, not
+> now.
+>
+> **Why.** Showdown opens on the duel, and on both the website and the app that downloaded every pick
+> in the pool for the season (`/bulk`), to draw one matchweek. In *Prem 2026/27 Showdown* that was
+> 1,080 picks plus 1,060 score rows per open (around 3,800 of each by May). It is now about 110 picks
+> for the week on screen.
+>
+> **What shipped.** Branch `claude/showdown-picks` off production, pushed `420f67f6..99eb7f48` at 01:16
+> UTC on 9 December. Vercel deployment `dpl_2aktw9d7…` serves `sportpool.io`; the new route went from
+> 404 to 401 (signed out).
+> - **`cf6243d9`: `GET /api/pools/:id/matchweek-picks?matchweek=N`** (`lib/league/matchweekPicks.ts`).
+>   - Everyone's picks once the week has locked, only your own before.
+>   - The rule isn't rewritten: it feeds `computeReveal` + `gatePoolPredictions` that one week's lock
+>     time, the same two calls `/bulk` makes.
+>   - Same door as `/bulk`. A league admin does not bypass it.
+>   - `readAllLeaguePredictions` gains an optional fixture filter.
+> - **`35afad75`: website.** `duels` and `room` left the tabs that load `/bulk`; both read their week
+>   through `useMatchweekPicks`. The Duel tab's own-season numbers use the viewer's own picks, which
+>   the page already loads.
+> - **`99eb7f48`: app.**
+>   - The live sheet, the Room and the duel screen read their week (`useWeekPickLabels`).
+>   - The opponent's tendencies and the rival pick'em sheet read that one entry (`useEntryPicks` →
+>     the per-entry route).
+>   - The unused pick-direction summary is deleted.
+>   - The Room and duel screen wait for the week's picks before saying "identical sheets".
+>
+> **Checks.**
+> - **Real data:** `scripts/verify-matchweek-picks.ts` (read-only) compared the old download with the
+>   new route on all three Showdown pools in production, every member as viewer, weeks 1–16, open
+>   weeks included. All **464 comparisons were identical**, at Results and Scores depth.
+> - **Route tests:** 9, covering the reveal rule and the door. Letting the league admin through, or
+>   removing the gate, each fails them.
+> - **Guards:** they keep the website's Showdown tabs and the whole app off `/bulk`, and fail on the
+>   old code.
+> - **Suite:** 237 files, 3,296 tests on the branch. 243 files, 3,380 tests on local master after the
+>   merge.
+>
+> **App update published** (production branch, runtime 1.3.0):
+> - iOS group `0934a981`, Android group `1fe9939c`. Both report `99eb7f48` with no dirty-tree mark,
+>   built from the clean worktree.
+> - They replace `065aade5` / `07c51173` (on `420f67f6`, the parent), so they add nothing else.
+> - The bundle has no `/bulk` call.
+>
+> ⚠ **Not checked:** the screens in a signed-in browser or on a device.
+>
+> ⚠ **Merging back:** local master had its own `.range()` in `lib/crews/__tests__/fakeDb.ts` (another
+> session's). The merge kept master's version, and the new route's tests pass with it.
+>
+> **Still open** (each needs its own yes):
+> - ~~Step 2: Results, Predictions and Members fetch one entry when asked.~~ ✅ Live 2026-12-09; see
+>   the next section.
+> - ~~Step 3: World Cup Banter reads the stored levels.~~ ✅ Live 2026-12-09, with the stored-badge
+>   fix it needed first; see *🏅 The stored badges are the real badges*.
+> - Step 4: a lighter `/bulk`.
+
+### 👤 Results, Predictions and Members read one entry — website LIVE 2026-12-09
+
+> Recommendation 4, **step 2 of 4**. Plan: `drafts/2026-12-08_all_picks_download_plan.md`. Ryan
+> approved Step 2 ("Approve Step 2"), then said "Push it". Website only; no app update.
+>
+> **Why.** Each of these tabs showed ONE entry but downloaded every member's picks in the pool
+> (`/bulk`) to find it:
+> - your other entry, on Results;
+> - a member's sheet when tapped, and your entries' progress, on Predictions (with two or more
+>   entries, or after the deadline);
+> - an admin's "View predictions", on Members.
+>
+> Each now reads that entry from the per-entry route, which applies the reveal gate. **Only Banter
+> still loads `/bulk`.**
+>
+> **What shipped.** Branch `claude/one-entry-picks` off production, pushed `99eb7f48..9f6b5d68` at
+> 01:36 UTC. Vercel deployment `dpl_7NkgKHYs…` serves `sportpool.io`.
+> - **`27a73e58`: the per-entry route (`/entries/:id/predictions`) has `/bulk`'s door.**
+>   - A member, or a super admin viewing a pool they have not joined, who reads in full.
+>   - Without it, a super admin's "View predictions" would have broken: the pool page gives them the
+>     Members tab.
+>   - Members see exactly what they saw before.
+>   - The route's first tests (10).
+> - **`9f6b5d68`: the tabs**, through `useEntryPicks` (`app/pools/[pool_id]/useEntryPicks.ts`).
+>   - **Results:** your other entry is read when picked in the switcher. A non-default active entry's
+>     own picks are now also fetched on this tab.
+>   - **Predictions, spectator sheet:** reads the tapped entry and waits for it before mounting (the
+>     flows seed on mount).
+>   - **Predictions, league:** a Results-depth sheet now gets the member's taps, which the old read
+>     never held. This closes the "known gap" in `ProgressiveSpectatorView`.
+>   - **Predictions, entries list:** counts come from your own entries, re-read each time the list is
+>     shown, and taps count too. The "everyone else" count nothing read is gone.
+>   - **Members:** "View predictions" reads the entry shown.
+>   - **Members, Unlock (progressive pools):** offered when the current open round is submitted —
+>     what the unlock route resets — instead of "has any pick".
+>
+> **What changes for people (measured on production):**
+> - 20 of 2,210 progressive-pool entries, all from the finished World Cup, are no longer offered
+>   Unlock. It did nothing for them: never submitted, no open round.
+> - No league pool shows the entries list yet. Results-depth pools allow one entry, and the league
+>   deadline is the season's last kickoff, so the tap-count fix first shows in May.
+> - Otherwise the same picks: owners and World Cup admins already saw whole entries.
+>
+> **Checks.**
+> - The 6 new guards and the super-admin route test fail on production's old files. A helper test
+>   covers "not revealed yet" (403 `locked`) and counting taps.
+> - Suite: 240 files, 3,316 tests on the branch. 246 files, 3,406 tests on local master after the
+>   merge (`ce6fc79c`, clean).
+> - Type errors: only the 3 pre-existing ones. The lint errors in `MembersTab.tsx` were already in
+>   production's copy.
+>
+> ⚠ **Not checked:** the tabs in a signed-in browser.
+
+### 🏅 The stored badges are the real badges, and Banter reads them — LIVE 2026-12-09
+
+> Recommendation 4, **step 3 of 4**. Plans:
+> - `drafts/2026-12-08_all_picks_download_plan.md` (step 3);
+> - `drafts/2026-12-09_store_the_full_badge_set_plan.md`, the fix the step needed first.
+>
+> Ryan approved Step 3. It **stopped at its own check**. Ryan then chose "Fix stored badges first",
+> approved that plan, "Run the catch-up", and "Push it".
+>
+> **What the check found.** On the five largest World Cup pools (651 members), Banter's
+> browser-worked level and XP matched what is stored for all 651. The badges didn't, and the stored
+> side was wrong:
+> - `entry_xp_state.earned_badge_ids` was the slim list `lib/push/badges.ts` keeps to decide badge
+>   notifications.
+> - It never held **Dark Horse**: the XP calculation awards it to 2,327 entries.
+> - It held a stale **Legend** on 445 entries below Level 10, left from the pre-26-July XP formula.
+>
+> Nothing displayed that list. The badge screens (Form tab, app analytics, profile) show the live
+> calculation plus every badge ever unlocked.
+>
+> **What shipped.** Branch `claude/banter-stored-levels`, pushed `9f6b5d68..6dd79c69` at 03:10 UTC.
+> Deployment `dpl_BgMR919z…` serves `sportpool.io`. Merged into local master (`3ca958d1`, clean;
+> 3,422 tests).
+> - **`b3291a9d`: badges** (`lib/badges/rules.ts`).
+>   - The writer stores the full set the XP calculation already awards, plus Top Dog by today's
+>     rule (`storedBadgeIds`). The slim set is only a fallback.
+>   - **A badge is announced only the first time it's ever unlocked** (`badgesToAnnounce`, against
+>     `badge_unlocks`, read before the ledger write; a failed read announces nothing).
+>     *Disclosure gate: "We tell you the first time you unlock a badge."*
+> - **`7ad73407`: Banter.**
+>   - **World Cup score pools** read the stored level, XP and badges: the stored set plus every
+>     badge ever unlocked, with Top Dog only while held. Badge and hot-streak lines are dated by the
+>     unlock time.
+>   - **Only a league pool's Banter still loads `/bulk`.** Bracket pools use the bracket picks the
+>     page holds.
+>   - The share picker reads your own entries.
+>   - Fixed on the way: `matchScores` was missing from Banter's level memo, so a live score never
+>     moved its levels.
+> - **`5f93c54a`, `6dd79c69`: script fixes.** The unlock reads are paged (a 200-entry slice can pass
+>   PostgREST's silent 1,000-row cap), plus a lint fix.
+>
+> **The catch-up** (`scripts/catch-up-full-badge-set.ts --apply`, 02:41–03:02 UTC, before the push):
+> - **Badge sets updated:** 2,419 (+Dark Horse 2,327, −Legend 445, +Legend 11, +Sharpshooter 1,
+>   +Oracle 1). Two failed on a momentary network error, and the rerun finished them.
+> - **Unlock records added:** 2,340. Dark Horse is dated to its World Cup match (12 June to 18 July).
+> - **Nothing else moved.** XP and level are unchanged: an md5 fingerprint of every row matches
+>   before and after. "Needs you" badge items are unchanged at 18,309. No notification was sent: the
+>   script never imports the push code.
+> - **Afterwards:**
+>   - all 19,940 stored badges have an unlock record;
+>   - Legend is on 44 entries, none below 7,500 XP;
+>   - the full simulation (3,387 entries, 0 failures) finds **0 sets to change, 0 unlocks missing,
+>     0 notifications pending**.
+> - **No second catch-up was needed.** No badge writer ran between the catch-up and the deploy: the
+>   last write is still 9 October.
+>
+> ⚠ **Found on the way, not fixed:**
+> - **The XP calculation can compute from a partial read without stopping.**
+>   `computePoolEntryAnalytics` doesn't check its reads' errors. One dry run on a flaky connection
+>   computed 48 fewer entries and a wrong set for one. The live scoring writer shares this.
+> - **Top Dog's +100 XP counts in the app's analytics but not in the stored XP or on the website.**
+> - **46 World Cup entries'** stored XP differs from a fresh calculation.
+> - **Unlock dates before 12 July are a backfill:** 15,839 rows share one timestamp.
+>
+> ⚠ **Not checked:** Banter in a signed-in browser.
+
+### 📥 The app's Activity feed stops asking about league entries — app update PUBLISHED 2026-12-09
+
+> Recommendation 5, **step 1 of 2**. Plan: `drafts/2026-12-09_activity_without_per_entry_calls_plan.md`.
+> Ryan approved Step 1 ("Approve Step 1"), then said "Push and publish". Step 2 (store the XP rows and
+> serve them with the feed) is not approved.
+>
+> **Why.** The app's Activity feed calls `/api/pools/:id/entries/:id/analytics` once for every entry
+> in every pool, and waits for all of them.
+> - **When:** at app start, on every tab focus after 30 s, on pull-to-refresh, after a "Needs you"
+>   action, and after every pick save. The splash waits for it when there is no cached feed.
+> - **The route has no league branch.** A league entry always gets zero XP, and no league entry has a
+>   badge unlock or a stored badge, so those calls never produced a feed row.
+> - **What it cost (measured 9 Dec):** the busiest app route, 450 calls in about 36 hours, p50 1.2 s,
+>   p95 2.6 s. Of the 106 entries held by this season's league players, 85 are league entries.
+>
+> **What shipped.** Commit `e40bbc47`.
+> - New `mobile/lib/xpAnchors.ts`: the feed's fan-out skips pools with a `league_season_id`, and the
+>   membership read loads that column.
+> - No feed changes.
+> - Tests (4) plus a source guard, which fails on the old `useActivity`.
+> - Pushed `6dd79c69..e40bbc47` at 03:23 UTC (the website redeploy has no relevant change).
+> - **App update:** production branch, runtime 1.3.0, iOS group `0649566d`, Android group `9e10992a`.
+>   Both are on `e40bbc47` with no dirty-tree mark, built from the clean `read-bugs` worktree. They
+>   replace `0934a981` / `1fe9939c` on `99eb7f48` and add only the four Activity files. The bundle
+>   carries the new read.
+> - Merged into local master (`ffea3432`).
+>
+> **Baseline to measure against** (24 h to 03:26 UTC, 9 Dec): **288 `/analytics` calls for 37
+> `/activity` loads, about 7.8 per load.** After phones take the update, a league-only player's loads
+> should make none. `/activity` also counts website loads, so the ratio is approximate.
+>
+> ⚠ **Not checked:** the feed on a device.
+
+### 👤 The website Profile becomes the app's Profile hub — ALL FOUR STEPS LIVE 2026-12-19
+
+> Ryan: "align the web app to the mobile app Profile page … make it look better for desktop … make the
+> mobile web view the same as what's on the mobile app." Options canvas
+> https://claude.ai/artifact/S3rTdizA4FD6gkXNoULEHj; Ryan chose **option D** and **"Remove both, like the
+> app"** (Statistics and Prediction History). Plan: `drafts/2026-12-19_profile_web_hub_plan.md`.
+>
+> **Shipped (step 1):** `c6e09732`, pushed `38ab7c2b..c6e09732` on Ryan's "Yes, push", Vercel success. Website only.
+> - `/profile` is the hub. Desktop: the wide avatar card, four big feature tiles, four compact settings rows.
+>   Phone: the app's eight tiles, two to a row. The card reads Pools · Predictions · Badges (Total Points gone).
+> - Each door is its own page: `/profile/trophies`, `crews`, `account`, `notifications` (the email switches,
+>   moved out of Account), `archived`, `help`. Seasons and Scouting Report show the app's SOON chip.
+> - Statistics and Prediction History removed; `readProfile` no longer reads picks, fixtures and teams.
+> - Old `?tab=` links redirect on the server. ⚠ The emails' "Notification Settings" link (`?tab=settings`)
+>   used to land on Statistics; it now reaches Notifications.
+> - Guards: `lib/profile/__tests__/doors.test.ts`. Text-size ratchet 533 → 528.
+>
+> **Checked live, signed in:** the hub at 1440 and 390 in dark; all eight doors link correctly;
+> `?tab=settings` → Notifications with its 7 switches; Trophy Room 13 badges · 33 earned; no console errors.
+>
+> **Step 2 — Seasons, LIVE 2026-12-19** (Ryan: "Yes, push"): `3abab67b`, pushed `c6e09732..3abab67b`, Vercel success.
+> `/profile/seasons` = the app's grouping (`lib/profile/seasons.ts`, held to `mobile/lib/profileHub.ts` by
+> `seasons.parity.test.ts`) over the app's own pool cards (`lib/profile/seasonsRead.ts`). The tile reads
+> "5 live · 1 finished". Checked live signed in: 6 competitions, 13 pools, no console errors.
+>
+> **Step 3 — Scouting Report, LIVE 2026-12-19** (Ryan: "Yes, push"): `4f1793a1`, pushed `3abab67b..4f1793a1`, Vercel
+> success. `/profile/scouting` = the app's self-scout (`components/scouting/SelfScoutReport.tsx`), read by
+> `readSelfScoutDossier` (`lib/scouting/selfScout.ts`), which GET `/api/me/scouting` now calls too — one read for both.
+> Guard `lib/__tests__/selfScoutCopy.guard.test.ts` (the web report's sentences are the app's). Checked live signed
+> in: 3 cards, 21 league pools, the app's API unchanged (200, same keys, 263 picks). All eight doors open.
+>
+> **Step 4 — Trophy Room, LIVE 2026-12-19** (Ryan: "Yes, push"): `bed57917`, pushed `4f1793a1..bed57917`, Vercel
+> success. The app's two shelves: Podium finishes (2-1-3 podium + each finish) and Badges (where each came from;
+> click → every unlock). Rules `lib/profile/trophies.ts`, held to the app's by `trophies.parity.test.ts`; read
+> `lib/profile/trophyRead.ts` (podium from `readMyAppCards`, shared with Seasons). The hub tile counts titles.
+> Checked live signed in: 3× 2nd, Badges · 33 (13 badges), Oracle list opens, no console errors.
+>
+> ✅ **THE PLAN IS DONE (all four steps live 2026-12-19).** The website Profile is the app's Profile, door for door.
+> **Rollback:** revert `c6e09732` (the old `?tab=` links fall back to the tabs).
+
+### 👤 The website Profile reads the shared pool cards — LIVE 2026-12-13
+
+> Item 9, step 8. Ryan: "All non-archived" (which pools count), then "Push".
+>
+> **Shipped:** `ee979254`, pushed `4405d80c..ee979254`. Deploy `dpl_3gK6ARba…` Ready at 18:35 UTC. Website only;
+> the app's Profile already reads the shared cards. Merged into local master (`186c645e`).
+>
+> - **Before:** the website Profile (`app/profile/page.tsx`) built its statistics with its own loops, one pool
+>   after another: a member count, the entry's picks, the pool's settings, every fixture of the tournament,
+>   and the entry's picks again. Two of those reads were never used (pool settings; teams and conduct), and
+>   its "of N matches" count covered every tournament.
+>   - It knew nothing about league pools: 0 points, rank "--", 0 predictions.
+>   - It chose each pool's entry by points; every other surface chooses by rank.
+>   - It counted archived pools, which its own Archived tab says don't count.
+>   - It scored accuracy in the browser from raw scorelines, ignoring knockout and penalty rules.
+>   - Its points left out adjustments and duel points.
+> - **Now:** `lib/profile/profileRead.ts`.
+>   - **Pools:** the member's non-archived pools, finished ones included.
+>   - **Facts:** each pool is described by the shared card read (`lib/pools/cardRead.ts`, as Home, Pools
+>     and the app use). That gives the leaderboard's points, the rank, the entry chosen by rank, entries as
+>     the field, and picks made. League pools are included; Last Man Standing shows no points or rank.
+>   - **Accuracy:** counts the stored per-match score types, the same rows the app's accuracy counts.
+>   - **Prediction History:** reads the chosen entries' picks, the fixtures and the teams in batched reads,
+>     through the owning modules (`lib/predictions/entryPicks.ts`, `lib/fixtures/worldCupFixtures.ts`).
+>   - **Headline:** Pools, Total Points (leaderboard totals), and Predictions (scored, the app Profile's
+>     number).
+> - **Checked before pushing:**
+>   - Read-only on 3 real accounts:
+>     - 13 pools, 9 of them league;
+>     - 5 pools with bracket pools and 2 entries;
+>     - 3 progressive pools.
+>
+>     In each, the pool count equalled the non-archived memberships, accuracy equalled
+>     `entry_match_score_summary` exactly, history equalled the entries' picks, and knockout names resolved.
+>   - Local preview with made-up pools.
+>   - Tests: 3,620 pass. The type check shows only the 3 known local-only FormData errors. Lint errors in
+>     the page went from 21 to 0.
+> - **After deploy:** the home page loads, and `/profile` and `/pools` send signed-out visitors to the login
+>   page. No errors in the logs.
+>
+> ⚠ **Not checked:** a real signed-in Profile view. The Vercel CLI here only returns the latest 50 log rows,
+> and the Vercel connector needs team access approved before it can search further back.
+>
+> ⚠ **The Xcode Cloud workflow "OfficePools" fails on pushes to master.** It failed on all five pushes checked
+> (`7ecb1e3d`, `586e9023`, `42807899`, `4405d80c`, `ee979254`), so it predates these website changes. It's a
+> GitHub status separate from Vercel. Not investigated.
+>
+> **App follow-ups — LIVE by OTA 2026-12-13** (Ryan: "Build", then "Publish and push"):
+> - **Shipped:** `02b64afe`, pushed `ee979254..02b64afe` (Vercel Ready 19:15 UTC). OTA on runtime 1.3.0 from a
+>   clean worktree: iOS group `20256849`, Android group `8db0ee7a`. Both are the newest groups on `production`,
+>   at full rollout.
+> - **What changed:**
+>   - The app Profile's Pools count (and its Predictions sum) now uses `allPools`: non-archived, finished pools
+>     included, matching the website.
+>   - `usePodium` takes the caller's archived list, so the hub reads archived pools once.
+>   - Removed the unused `mobile/lib/bestEntry.ts` and its test.
+>   - Guard: `mobile/lib/__tests__/profileReads.guard.test.ts`.
+> - **Checks:** tests 3,611 pass; app type check unchanged (7 errors, none in these files); lint clean.
+>   ✅ **Seen on a device:** Ryan confirmed on his phone, 2026-12-13 ("Yep it's worked now").
+> - **Merged into local master** (`93442c06`, Ryan: "Merge to local master"). Another session's uncommitted
+>   edit to `mobile/app/(tabs)/profile.tsx` (two developer tiles) was saved, set aside for the merge and
+>   re-applied. Its added lines are identical to before, and it is still uncommitted for that session.
+> - **What Ryan's own Profile should now show** (read-only, from his account's data):
+>   - App: Pools 9 → **13**, Predictions 0 → **312**.
+>   - Website: **13 pools, 44,155 points, 312 predictions** (his 7 archived pools are excluded).
+> - **Not tested in the simulator:**
+>   - the shared iPhone 17 Pro had another session's app open;
+>   - it has no SportPool Expo build;
+>   - the only account with real pools to show is Ryan's, which isn't to be signed into.
+>
+> **Still open:** neither platform counts league picks in "Predictions", or shows league Prediction History.
+>
+> **Rollback:** revert `ee979254`.
+
+### 🏅 One pool read and one set of award rules for the app — LIVE 2026-12-12
+
+> Item 9, step 7. Ryan: "Use recommended" (award rules), then "Push".
+>
+> **Shipped:** `4405d80c`, pushed `42807899..4405d80c`. Deploy `dpl_Gp7BLoae…` Ready at 14:55 UTC. Website only;
+> the app needs no update, because it draws whatever the route sends. Merged into local master (`843c72ce`).
+>
+> - **Before:** the website leaderboard and the app's `/leaderboard` route each had their own award rules,
+>   reading the same stored stats (`entry_xp_state`), so they could name different winners:
+>   - the website broke ties in whatever order the stats rows arrived; the app used leaderboard order;
+>   - the website's Crowd Follower chip had no minimum (one match at 100% could win it);
+>   - Sharpshooter was a card only on the website;
+>   - two website captions were wrong: "N misses in last N+2" (invented) and "% picks against consensus"
+>     (it was counting wins).
+>
+>   The app route also made its own reads for a World Cup pool (fixtures, members, entries, scoring rows,
+>   stats rows, one match's scores) on every pool open and after every scoring broadcast.
+> - **Now:**
+>   - **One set of rules,** `lib/pools/awards.ts`, used by both:
+>     - the better leaderboard place wins a tie;
+>     - Crowd Follower needs 3+ finished matches, chip and card;
+>     - Sharpshooter gets a chip, and the chip reads "Ice Cold (n)";
+>     - cards read "N misses in a row", "N contrarian wins" and "Up/Down N places", with no "this matchday";
+>     - no awards for bracket picker or any league pool.
+>
+>     The website still works its awards out in the browser, because its board takes live ranks mid-match.
+>     It runs the same code.
+>   - **One pool read:** the app's World Cup body (`lib/pools/worldCupLeaderboard.ts`) is built from the
+>     website's cached pool read (`getPoolData`, keyed on migration 209's version), so an unchanged pool costs
+>     the database nothing there. League pools keep the league engine's read.
+>   - **A failed pool or members read** in `getPoolData` now throws on the cached path, rather than caching an
+>     empty pool until the pool next changes.
+>   - Website legend gains Sharpshooter. Corrected an out-of-date app comment: Showdown has its own board and
+>     never showed awards.
+> - **Checked before pushing:**
+>   - Read-only on 24 production pools, old route code against new. Rows, totals, ranks, matchday MVP and
+>     progress were identical in 23. In the largest (192 entries), only the order of 15 unranked 0-point rows
+>     at the foot differs, which was arbitrary before too (same sort rule).
+>   - Award changes are the chosen ones:
+>     - the website gains a Sharpshooter chip in 21 of 21 World Cup pools;
+>     - on the website, the winner changes for Contrarian King in 4 pools, Crowd Follower in 3 and Ice Cold
+>       in 3 (ties or the 3-match minimum);
+>     - on the app, one tie flips, and bracket picker pools lose their MVP chip.
+>   - The shared pool read is 0.5–1.6 MB on the three largest pools, under the cache's 2 MB limit.
+>     ⚠ **Corrected 2026-12-13 (full code review, R10-01):** that was the largest pools by entries, not
+>     by bytes. Two bracket-picker World Cup pools, 8dbe7793 and b38ede4f, are over the limit on their
+>     bonus rows alone (≈2.6 and ≈2.3 MB), so they are never cached.
+>   - Local preview with made-up members.
+>   - Tests: 3,610 pass. The type check shows only the 3 known local-only FormData errors.
+>   - Guards:
+>     - `awards.test.ts` (each rule; both callers must import the rules and word no card themselves);
+>     - `worldCupLeaderboard.test.ts`;
+>     - `stopWastedReads.guard.test.ts` and `retired-filter-guard.test.ts` (the route reads `getPoolData`,
+>       never `pool_entries` itself).
+> - **After deploy:** the site loads, the route refuses signed-out callers (401), pool pages send them to the
+>   login page. No errors, no `pool_read_key` warnings and no "pool read failed" in the logs.
+>
+> ⚠ **Not checked:** a real signed-in pool page or app leaderboard call. None had arrived by 14:58 UTC.
+>
+> **Rollback:** revert `4405d80c`.
+
+### 🔁 A pool page refreshes when the pool changes, not on a timer — LIVE 2026-12-12
+
+> Item 9, step 6, part 2 of 2. Ryan: "Which ever your recommend" (build the version table), then "Apply and push".
+>
+> **Shipped:**
+> - Migration 209 `a_pool_page_refreshes_when_the_pool_changes` applied 00:44 UTC (schema_migrations
+>   `20261212004408`).
+> - Code `42807899`, pushed `586e9023..42807899`. Deploy `dpl_8duqEKTo…` Ready at 00:47 UTC. Website only.
+>   Merged into local master (`69611d59`).
+>
+> - **Before:** the website's pool read (`lib/poolData.ts`) was cached for 45 s and cleared early only by the
+>   writers that called `invalidatePoolCache`. Writers that never cleared it:
+>   - joining (a new member could find no entry of their own for up to 45 s);
+>   - entry create, rename, retire and restore;
+>   - picks submit;
+>   - points adjustments, roles, fees, pool settings, names and avatars.
+>
+>   Shadow totals, the XP sweep and league scoring could also land *after* the clear and be cached stale. A
+>   quiet pool was re-read every 45 s regardless.
+> - **Now:** each pool has a version (`pool_read_version`). Fixtures, conduct and the podium raise a
+>   tournament version instead (`tournament_read_version`).
+>   - 42 statement-level triggers raise the right version in the same transaction as any write that changes
+>     what the pool read returns. UPDATEs are diffed against the columns the read uses.
+>   - The cache keys on `pool_read_key` (`"<pool>.<tournament>"`), with a 15-minute backstop for what no
+>     trigger sees: `teams`, `sync_settings`, and an admin's after-the-match pick unlock.
+>   - With no key, it falls back to the old 45 s by itself.
+> - **Picks saves don't count.** `predictions_last_saved_at` is excluded, so a busy pool at kickoff isn't
+>   re-read on every view. The page reads the viewer's own "Saved 3m ago" fresh. One viewer's seen/read
+>   markers and every `updated_at` are excluded too.
+> - **Proved before applying** (rolled back on production):
+>   - Nine writes that must not count left both keys at 0.0.
+>   - Six that must count moved only their own half, once per statement.
+>   - Key read 0.58 ms. Trigger cost about 35 ms on a 4,269-row rescore, about 1 ms for one pool.
+> - **After applying:**
+>   - The live function fingerprints match the file (rows `bf96a4a2`, diff `80e741fc`, bump `8bdc872f`,
+>     key `21499c08`). All 42 triggers are enabled.
+>   - Both tables are RLS-on with 0 policies; the anon client gets an empty table.
+>   - Over the API, the server client gets `"0.0"` for a World Cup pool and a league pool. Anon is refused
+>     (42501).
+>   - No database errors since the apply.
+> - Guards: `poolReadVersion.guard.test.ts` (every table the pool read uses has a trigger or a written
+>   reason; picks-save markers stay excluded; no FK) and `poolReadKey.test.ts`.
+>
+> ⚠ **Not checked:** a real pool page view on the versioned key (nobody had opened one by 00:50 UTC), and
+> the first real bump (no writes yet). Check the production logs for `pool_read_key unavailable`, and
+> `pool_read_version` for rows, after Saturday's matches.
+>
+> ✅ **14:58 UTC:** the first real bumps have happened (3 pools, version up to 5, latest at 13:07 UTC). There
+> have been 0 `pool_read_key unavailable` warnings and 0 errors in the 15 hours since the deploy. A real
+> pool page view on the versioned key has still not shown up in the logs.
+>
+> **Rollback:** revert `42807899` (the page goes back to the 45 s key). To remove the database side, drop the
+> `pool_read_*` triggers, the five functions and the two tables; nothing else reads them.
+
+### 🏟 A league pool skips the World Cup reads — LIVE 2026-12-11
+
+> Item 9, step 6, part 1 of 2. Ryan: "Which ever your recommend" (push part 1, build the version table).
+>
+> **Shipped:** `e4b48425` + `586e9023` (comment), pushed `7ecb1e3d..586e9023`, deploy `dpl_8ShicSUk…` Ready
+> 20:37 UTC, 0 errors in the next 10 minutes. Website only. Merged into local master.
+>
+> - **Before:** every league pool's page read (`lib/poolData.ts`) still fetched the whole `teams` table, an
+>   empty fixture list, the per-match accuracy RPC, the bracket flag and the podium, then threw them away
+>   (the page fills fixtures and teams from the league season). It also read `league_entry_totals` a second
+>   time to put back ranks that `readEntryScoring`'s league arm already sets. That second read is how a
+>   Last Man Standing rank leaked (step 3).
+> - **Now:** a league pool (`league_season_id` set; all 21, and only they) skips all of them. World Cup
+>   pools' teams and fixtures are read in one parallel slot after the pool row.
+> - **Measured on production, read-only, old vs new:** all 21 league pools and 3 World Cup pools came out
+>   identical, except `teams`/`matches` (replaced on the page) and `bpProvisionalScoring` (read only inside
+>   bracket picker pools, `LeaderboardTab.tsx:227`). League pool read 620–945 ms → 244–427 ms; World Cup
+>   pools unchanged.
+> - **Kept:** `entry_xp_state`. Six league entries have level-1 stub rows, and the leaderboard receives the stats.
+> - Guard: `lmsHasNoStandings.guard.test.ts` now holds that no second league rank read exists.
+>
+> **Rollback:** revert `e4b48425`. **Part 2** (the version table, migration 209) is built separately and
+> needs its own apply and push.
+
+### 📱 The app's pool cards come from the website's card read — LIVE 2026-12-11 (route + app update)
+
+> Item 9, step 5 of 8. Ryan: "Use recommended rules", then "Push".
+>
+> **Rules (Ryan, 2026-12-11, "Use recommended rules"):** where the two apps disagreed, one rule each.
+> - **Bracket picker progress** = bracket picks out of 92 (the app's rule). This also fixes the website. Nobody
+>   sees it yet, since no bracket pool is open.
+> - **Level before the first scored match** = derived from picks, the highest across the member's entries
+>   (the website's rule).
+> - **League cards** gain form dots and the matchweek in play (the website's rule). The in-play week wins the
+>   Matchweek tile, then "Season over", then the open week.
+> - "Still to pick" stays the app's own rule, now fed by the card read's answers (`bestEntrySubmitted`,
+>   `openRoundUnsubmitted`, `leagueHasSubmitted`).
+>
+> **Shipped:** `7ecb1e3d`, pushed `27f54f5b..7ecb1e3d`, deploy `dpl_CFqcHaMc…` Ready ~13:34 UTC. Merged into
+> local master (`7cac30d3`). `/api/me/pool-cards` went 404→401. The old
+> `/api/users/[user_id]/home-scoring` still answers (401) and **stays until no app build uses it**.
+>
+> - **Before:** the app's `useHomeData.ts` (1,053 lines) made a dozen or more reads from the phone and
+>   re-implemented the card rules.
+> - **Now:** one request, `fetchPoolCards()` → `/api/me/pool-cards` → `readAppPoolCards`
+>   (`lib/pools/appCards.ts`) → the same `readPoolCards` as the website. Options: `faceAvatars`,
+>   `countFinishedPicks`, `accuracy` (Profile's accuracy and streak). The hook is now ~400 lines.
+> - The archived-pool filter moved into the route (`.is('pools.archived_at', null)`).
+> - New shared reads: `countBracketPicks` (`lib/predictions/pickCounts.ts`) and `readScoreSummaries`
+>   (`lib/scoring/scoreSummary.ts`, now also used by the old home-scoring route).
+> - Guards:
+>   - `cardRead.test.ts` (19);
+>   - `appCards.test.ts` (7);
+>   - `appPoolCards.guard.test.ts`, which checks the wire types match field for field and that the hook has no `.from(`;
+>   - `appMatchweekBlock.parity.test.ts`;
+>   - `mobile/lib/__tests__/poolSummary.test.ts`.
+>
+> **Measured on production (read-only):**
+> - **Level:** changes on 3 of 4,763 World Cup app cards.
+> - **Rings:** bracket and picks rings are unchanged. All 872 bracket cards already used 92, and no member is
+>   near the old 1,000-row cap.
+> - **Last Man Standing:** no league entry carries `current_rank`, so no rank can leak.
+> - **Sort:** league and progressive pools the member has finished now sort below unfinished ones.
+> - **Test run:** six members covering every game, run as the admin client: correct results, 1.4–3.7 s from
+>   a Mac.
+>
+> **App update (Ryan: "Push"):** production / runtime 1.3.0, commit `7ecb1e3d` on both, clean worktree, no `*`.
+> iOS group `0d45f8eb`, Android `9fc759e2`. Supersedes `d7e11692`/`c2a9ab3a`. Each bundle contains
+> `/api/me/pool-cards` and no `home-scoring`. ⚠ **Not checked signed in** or on a device. Xcode Cloud's "OfficePools" check fails on every app commit since 9 Dec. That is the
+> Swift `ios/` app, not this. **Rollback:** republish `d7e11692` (iOS) / `c2a9ab3a` (Android), which call the old route, then revert `7ecb1e3d`.
+
+### 🃏 One pool card read, showing the leaderboard's total — LIVE 2026-12-10
+
+> Item 9, step 4 of 8. Ryan: "Push".
+>
+> **Decision (Ryan, 2026-12-10):** "They should show the same number. But each type of pool card will
+> show different information because some information is not applicable to all pool types." Every card's
+> points = the pool leaderboard's total, `seasonTotalPoints` (picks + bonuses + adjustments + Showdown duel
+> points). The tiles stay per game (`kpiTiles`): Showdown leads with duel points, Last Man Standing has no
+> points or rank, Table shows the table score.
+>
+> **Amended (Ryan, 2026-12-18: "Yes, show the total"):** Showdown no longer leads with duel points. The
+> rank has been built on picks + duels since migration 121 (31 Aug), so duel points alone beside it
+> disagreed with it. In the Prem pool, #2 had 3,000 duel points and #3 had 3,500, and the same entry read
+> 7,200 on Home and 3,000 on Pools. The Showdown card's second block is now **Points**, the leaderboard
+> total. Record (W-T-L) and Form carry the duel. Web and app change together (`lib/pools/appCardBlocks.ts`,
+> `mobile/lib/poolCardBlocks.ts`), and the app's Profile › Seasons rows follow. Commit `38ab7c2b`, checked on
+> local dev signed in (Home "7,500 pts" = Pools "#2 · 7,500 Points" = DB 4,500 + 3,000). ✅ **Website LIVE
+> 2026-12-19** (Ryan: "Yes, push"): pushed `005c1235..38ab7c2b`, Vercel deploy succeeded, live Pools page
+> checked signed in ("#2 of 12 · 7,500 Points · 5-2-3 W-T-L", no console errors). ✅ **App OTA LIVE
+> 2026-12-19** (Ryan: "Yes, publish OTA"): production / runtime 1.3.0, commit `38ab7c2b` on both, no `*`, iOS
+> group `fe3f5410`, Android `b88ef1b0` (supersede `26ec8f0e`/`f817b979`, an ancestor). Bundle: "Duel pts" = 0.
+> Not seen on a device. ✅ **Fixed 2026-12-19** (Ryan: "Yes, fix it" / "Yes, push"): the web Scoring Rules tab's Showdown
+> tie-breaker card said "Three a win, one a tie … everything below is the tiebreak". It now reads 1. Total points
+> (picks + duel points, 500/250/250/0 imported from `duelPoints.ts`), 2. Points from your picks — migration 121's
+> ORDER BY. `5a39344e`, pushed `bed57917..5a39344e`, Vercel success, checked live on Prem 2026/27 Showdown. Guard in
+> `lib/league/__tests__/showdownLateJoiner.test.ts`.
+>
+> **Shipped:** `27f54f5b`, pushed `90534742..27f54f5b`, deploy `dpl_2mcEipdw…` Ready ~19:36 UTC. Website only
+> (the app's Home card already showed this total). Merged into local master (`50fdc7b3`).
+>
+> - **Before:** Home and Pools each had their own ~250-line copy of the card code. Home showed picks +
+>   bonuses + adjustments, Pools picks + bonuses, and neither added duel points.
+> - **Now:** both call `readPoolCards` (`lib/pools/cardRead.ts`). Each page still picks its pools (Home:
+>   open, not archived; Pools: not archived, now filtered before the read).
+> - **Fixed on the way:** Pools' "6 of 10 picked" read 0 for any World Cup entry with an XP snapshot. Picks
+>   are now head-counted only where a card shows the count. No World Cup pool is open, so nobody sees it yet.
+> - **Fewer reads:** Home no longer downloads every team, conduct row and match of each shown World Cup
+>   competition (unused since the cards read stored scores).
+> - The confined tables go through owning modules: `lib/predictions/pickCounts.ts`,
+>   `lib/fixtures/matchCounts.ts`, `lib/rounds/roundProgress.ts`.
+> - Guards: `cardRead.test.ts` (11), `oneCardRead.guard.test.ts`.
+>
+> **Numbers that changed** (production, all pools not archived): Home 11 cards, all in the one open
+> Showdown pool (up to +3,000 duel points). Pools 169 cards in 30 pools: those 11 plus 158 finished World
+> Cup cards gaining their admin adjustments. One finished pool's admin added 100,000,000 points ("WINNER");
+> that card now shows it, as the leaderboard already did.
+>
+> ⚠ **Not checked signed in.** **Rollback:** revert `27f54f5b`.
+
+### 🧟 Last Man Standing shows no rank, on web or app — LIVE 2026-12-10
+
+> Item 9, step 3 of 8. Ryan: "Push all of step 3".
+>
+> **Shipped:** `90534742`, pushed `615f1d20..90534742`, deploy `dpl_G9iXLXGH…` Ready ~14:14 UTC. App update
+> (production, runtime 1.3.0, `90534742` on both, no `*`): iOS group `d7e11692`, Android `c2a9ab3a`. They
+> replace `cd1db45a` / `02ce0060` (item 8). Also carries step 2's two comment-only app edits.
+>
+> **The leak.** LMS has no rank (survival is binary), but the engine writes `final_rank` for every LMS
+> entry, in entry-id order. `readEntryScoring` nulls it for LMS; `lib/poolData.ts` then copied it straight
+> back from `league_entry_totals`. That ranked LMS players in the admin member list (#N), the Banter
+> sidebar's leaderboard (medals), member levels in Banter and "Drop Standings". 14 entries in 3 LMS pools
+> carried a rank. The restore now skips LMS.
+>
+> **The buttons.** "Drop Standings" (website: empty-chat button and + menu) and "Share standings" (app:
+> Banter sheet and full-screen Banter) are left out in LMS, and each handler refuses too. The full-screen
+> app Banter hides its + when the menu is empty. One rule, `hasStandings(leagueMode)`, on web
+> (`lib/leagueModeInfo.ts`) and app (`mobile/lib/leagueStandings.ts`); `lmsHasNoStandings.guard.test.ts`
+> keeps them alike. No `standings_drop` had been posted in an LMS pool.
+>
+> ⚠ **Not checked signed in or on a phone.** Full-screen app Banter reads the mode from Home's pools; a pool
+> Home doesn't hold keeps the action, as before. **Rollback:** revert `90534742`; republish
+> `cd1db45a` / `02ce0060`.
+
+### 🔢 Entries are counted by pool, in one read — 208 APPLIED, LIVE 2026-12-10
+
+> Item 9, step 2 of 8. Ryan: "Yes do it in the order that it needs to be done in".
+>
+> **Shipped:** migration `208_entries_are_counted_by_pool` applied first (version 20261210140314), then
+> `615f1d20` pushed (`bf1c536b..615f1d20`), deploy `dpl_FuG6f6C9…` Ready ~14:06 UTC. Website only.
+>
+> - **What:** `pool_entry_facts(pool_ids)` returns, per pool, the entry count ("of Y" in "Rank X of Y")
+>   and whether any entry has scored (the Rank tile's gate), grouped by `pool_entries.pool_id`, plus an
+>   index on that column. Security invoker: the caller's access rules decide what is counted.
+> - **Used by** website Home (shown pools only, league gate too), the Pools list, and the app's Home
+>   route (`/api/users/:id/home-scoring`). These were a count query per pool, and the website's gate was
+>   a row per scoring entry, which PostgREST cuts at 1,000 without an error (largest today: 203).
+> - **Same rows as the old join:** attached entries only (`member_id IS NOT NULL`).
+> - Five stale comments saying `pool_entries` has no `pool_id` corrected (two in the app, comment only).
+>
+> **Verified:** dry run, then live after applying: 572 pools with entries, 0 mismatches against the old
+> join as the service role, and 0 for three signed-in members in a dry run. Signed out gets 401
+> (permission denied). Home 200, `/dashboard` and `/pools` 307, the route 401.
+>
+> ⚠ **Not yet seen serving a real visitor** (no calls in `pg_stat_statements` at 14:15 UTC, off-season),
+> and not checked signed in. **Rollback:** revert `615f1d20`, then
+> `drop function public.pool_entry_facts(uuid[]); drop index public.pool_entries_pool_id_idx;`.
+
+### 🧹 Website Home and the leaderboard route stop reading what they throw away — LIVE 2026-12-10
+
+> Item 9, step 1 of 8, of `drafts/2026-12-09_finishing_the_open_recommendations_plan.md`
+> (recommendation 8). Ryan: "Yes push and start step two".
+>
+> **Shipped:** `bf1c536b`, pushed `9e60c281..bf1c536b`, deploy `dpl_4tmr1jax…` Ready ~13:31 UTC. Website
+> only. Checked after: Home 200, dashboard 307, API 401.
+>
+> - **Home** made about seven reads for every pool a member is in, then kept only open, unarchived
+>   pools. The same filter now runs before the loop. 4,835 of 4,885 memberships (99%) are in pools
+>   Home doesn't show.
+> - **`/leaderboard`** (the app's World Cup leaderboard) read the tournament's teams, its match-conduct
+>   records and the pool's scoring settings on every call and used none of them. Removed.
+> - Output identical by construction: the same filter rule, and the removed values had no reader.
+>   Guard test `lib/__tests__/stopWastedReads.guard.test.ts`.
+>
+> ⚠ **Not checked as a signed-in user.** **Rollback:** revert `bf1c536b`.
+
+### 📱 The app's pool screen reads less: shared entries, tabs on first open, a shared cache — LIVE 2026-12-10
+
+> Item 8 of `drafts/2026-12-09_finishing_the_open_recommendations_plan.md` (recommendation 9, steps 2–4).
+> Ryan held step 1, had steps 2 and 3 built on top of it, then said "Ship them all".
+>
+> **Shipped together** (`9e60c281`, pushed `e5affae1..9e60c281`; website unchanged, deploy `dpl_37VofHqe…`
+> green). App update: production, runtime 1.3.0, `9e60c281` on both, no `*`, ~03:41 UTC. iOS group `cd1db45a`,
+> Android group `02ce0060`. They replace `0b0158bb` / `10c8aeed` (item 7, `e5affae1`, the base).
+>
+> **Step 1 — one entries read, one user-id read** (`57e0c93a`):
+> - Up to four tabs used the entries hook, each running three sequential reads on open and after every
+>   leaderboard push. Now it is one shared react-query entry, and the user id is cached once per session
+>   (`mobile/lib/appUser.ts`).
+> - Both hooks keyed on the `user` object, which is new on every token refresh, so every token refresh
+>   reloaded the screen. They key on the auth user id now.
+>
+> **Step 2 — tabs load when first opened** (`6e91d010`): only the landing tab's content mounts; the rest
+> mount when first opened and stay. Page wrappers, scrolling, the collapsing Showdown header and
+> `enableScreens(false)` are unchanged. A tapped tab mounts 350 ms after its slide (an iOS commit
+> mid-animation freezes the pill); a swiped tab mounts at once. A spinner shows meanwhile.
+>
+> **Step 3 — the remaining reads on a shared cache** (`9e60c281`, `mobile/lib/screenQuery.ts`): pool detail,
+> member list, rounds, scoring settings, both form-stats reads, the Fees tab and the scout report.
+> - Copies share one entry; the member page and duel page no longer re-read the pool underneath.
+> - Pool detail, entries, rounds, form and the scout report re-read on mount only when older than 30 s.
+> - Live leaderboard numbers are patched into the cache, keeping its read time, so the stats re-read
+>   after a push still happens. A message heard by several copies causes one re-read.
+> - `loading` is the first load only: a re-read no longer blanks a tab.
+>
+> **Requests, traced through the code** (World Cup pool):
+> - Opening a pool on Leaderboard: about 17–21 → 4 (5 the first time in a session).
+> - A leaderboard push: about 17 → 6.
+> - A token refresh: about 17 → 0.
+> - Predictions + Members open, a member's page, then back: about 12 → 7 (the plan said ~5; the pool
+>   screen still re-reads its header on return, kept so changes made on a sub-page show at once).
+>
+> ⚠ **Not checked on a phone.** No development build here. The first open of each tab now shows a brief
+> spinner. Measure with the development request counter (Metro console, item 5) when a dev build exists.
+>
+> **Rollback:** republish `0b0158bb` / `10c8aeed`.
+
+### 👥 Members, Needs-you items and matches leave the change feed — 206 APPLIED, app LIVE, 207 after the gate
+
+> Item 7 of `drafts/2026-12-09_finishing_the_open_recommendations_plan.md`. Ryan: "Do all three".
+>
+> **Why:** the app's pool screen and member list each listened to every `pool_members` write in their
+> pool. About ten of every eleven writes are read markers, so one member opening Banter reloaded the
+> pool screen and member list on every co-member's phone.
+>
+> **Migration 206, APPLIED 2026-12-10 02:38 UTC** (version 20261210023812): a join, a leave, or a role,
+> paid or payment change is sent to `pool:{id}` as `member_change {op, user_id}`. Read markers and the
+> how-to-play flag never fire it. The message carries no member data (payment notes are admin-only).
+> Live function matches the file (md5 `93e8439d…`). Dry run before applying, rolled back: read marker,
+> how-to-play and same-role updates sent nothing; a paid flip, a join and a leave sent one each.
+>
+> **App update LIVE** (production, runtime 1.3.0, `e5affae1` on both, no `*`, ~02:44 UTC): iOS group
+> `0b0158bb`, Android group `10c8aeed`. They replace `0234d41b` / `a3e6d8e4` (item 6, the parent). Pushed
+> `9a48051a..e5affae1`; website unchanged, deploy `dpl_67wFTbXt…` green.
+> - The pool screen and member list reload on `member_change`, debounced 0.5 s plus up to 1 s of jitter
+>   (`mobile/lib/memberChanges.ts`).
+> - Needs-you items refresh on a push while open, on returning to the foreground, and after the app's
+>   own actions. Every server writer pushes right after inserting (`lib/push/badges.ts`,
+>   `lib/push/deadline-warnings.ts`; no database function inserts). With push off, new items show on
+>   the next foreground.
+> - Both World Cup `matches` listeners are removed (nothing written since 27 July). See the World Cup
+>   jobs note: build a `tournament:{id}` channel before the next tournament or any correction.
+> - **No code on the website or in the app listens to the change feed any more.** The guard test
+>   `lib/__tests__/changeFeedEmpty.guard.test.ts` fails if one comes back.
+>
+> ⚠ **Not checked as a signed-in user on a phone.**
+>
+> **Still to ship (one gate for 205 and 207):**
+> 1. **Gate:** most app launches on this update (`eas update:insights`), and a day of
+>    `realtime.subscription` empty with sessions open.
+> 2. **205 + 207** (their own yes): drop all five tables from `supabase_realtime`, each refusing while a
+>    subscription to it is open (202's pattern).
+> 3. **Final check (the plan's correction):** Realtime's polling count stays flat over a day with
+>    sessions open. If it does not, there is another fix to find.
+>
+> **Rollback:** app: republish `0234d41b` / `a3e6d8e4`; 206: drop both triggers and the function (in
+> the file). Old clients keep working until 207.
+
+### 💬 Chat leaves the change feed — 204 APPLIED, website + app LIVE, 205 after the gate
+
+> Item 6 of `drafts/2026-12-09_finishing_the_open_recommendations_plan.md`. Ryan chose option (a), pool
+> channels ("Go with (a)"), then "Do all three".
+>
+> **Why:** a change-feed listener makes the database decode every change and check it against every
+> listener's access rules. The website and the app held them on `pool_messages`,
+> `pool_pinned_messages`, and my own `pool_members` rows (read markers). The `pool:{id}` channel
+> already carries every message and reaction (022), and only members can join it.
+>
+> **Option (a) over (b), with today's numbers:** the heaviest app user follows 13 pools (Home's list;
+> the plan's 20 counted archived pools), against a limit of 100. (b) would have copied each message
+> ~10 times (last 90 days; the plan's 29 was the World Cup average), mostly to people without the app.
+>
+> **Migration 204, APPLIED 2026-12-10 02:13 UTC** (version 20261210021322): every pin, edit and unpin
+> is also sent to `pool:{id}` as `pin_change {op, record}`. Live function matches the file (md5
+> `bc0e8868…`). Dry-run before applying, signed in as a pool admin, rolled back: 4 private sends, right
+> topic. No one has ever pinned (0 rows), so it is silent for now.
+>
+> **Website LIVE** (`9a48051a`, pushed 02:13 UTC, `dpl_3ZbJxVw1…` ready; home 200, dashboard 307 to sign-in,
+> league API 401 unsigned):
+> - `lib/realtime/broadcastLease.ts` ports the app's lease. The browser client is a singleton that
+>   dedupes channels by topic, so three holders of `pool:{id}` on one page would cut each other off.
+> - The unread counter, the Banter tab and the pinned card lease `pool:{id}`.
+>
+> **App update LIVE** (production, runtime 1.3.0, `9a48051a` on both, no `*`, ~02:20 UTC): iOS group
+> `0234d41b`, Android group `a3e6d8e4`. They replace `867ff6c8` / `02e2f8bd` (item 5, on `0e510e10`, the
+> parent). Neither bundle contains any of the four old listener names.
+> - `HomeDataProvider` leases `message_insert` on each Home pool, bumps Home's badge and announces the
+>   message in-app (`lib/chatEvents.ts`).
+> - The Banter hook announces a read marker when it writes one; pending actions refetch on both.
+> - Four change-feed listeners are gone: `home-data-banter`, `pending-actions-banter`,
+>   `pending-actions-member`, `pool-banter-read`.
+> - Trade-off: reading a chat on the website no longer clears the app's dots while the app is open.
+>
+> **Rollback:** app: republish `867ff6c8` / `02e2f8bd`; website: revert `9a48051a`; 204: drop the trigger
+> and function (in the file). Old clients keep working until 205, because the tables stay published.
+>
+> ⚠ **Not checked as a signed-in user** on either the website or a phone.
+>
+> **Still to ship:**
+> 1. **Gate:** most app launches on the new update, and a day with no change-feed subscriptions to
+>    `pool_messages` or `pool_pinned_messages` (`realtime.subscription`).
+> 2. **Migration 205** (its own yes): drop both tables from `supabase_realtime`, refusing while any
+>    subscription to them is open (202's pattern). Rollback: add them back.
+
+### 💬 Banter on the app loads its chat once, when the sheet first opens — LIVE 2026-12-10
+
+> Item 5 of `drafts/2026-12-09_finishing_the_open_recommendations_plan.md`. Ryan: "Push and publish".
+>
+> **Before:** opening a pool on the app loaded its chat twice, before anyone tapped Banter. One copy was
+> for the button's unread number and one was inside the hidden sheet. That was about 22 of the ~43
+> requests a World Cup pool open takes.
+>
+> **Now** (`0e510e10`, pushed 2026-12-10 01:56 UTC; website deploy `dpl_H4N6i7bB…` green, app-only change):
+> - The Banter button shows Home's unread count for the pool, the same number as the pool card.
+> - The sheet starts its chat when it first finishes opening (gorhom `onChange`), never on the tap,
+>   so the load cannot stall the iOS open animation. A spinner shows while that first load runs. It
+>   stays loaded after, so a reopen is instant. The first open skips the extra refresh.
+> - Opening the sheet clears Home's count even when the sheet's own count is 0 (it leaves out blocked
+>   members; Home's does not).
+> - `pool:{id}` is held through `realtimeLease`, so one holder leaving no longer ends live chat for
+>   another.
+> - Development builds print one line per burst of requests to the Metro console
+>   (`lib/devRequestLog.ts`). The plan said Profile › Developer; that screen had another session's
+>   uncommitted edits.
+>
+> **App update** (production, runtime 1.3.0, `0e510e10` on both, no `*`): iOS group `867ff6c8`, Android
+> group `02e2f8bd`, published ~02:00 UTC. They replace `e0089a22` / `da6310d4` (item 4, on `00f100b9`,
+> the parent). Both bundles contain the new code; the production channel serves them.
+>
+> **Corrections to the plan:**
+> - The "live bug" was not reachable from inside the app: nothing opens the full-screen Banter page
+>   any more (the push tap opens the sheet). Only an outside link reaches it.
+> - Small change: the button now counts messages from blocked members, as Home's card always has.
+>
+> ⚠ **Not checked on a phone:** neither simulator has a SportPool development build, and native builds
+> cannot be made on this Mac. Guard tests pin each part of the change.
+>
+> **Measure:** the baseline is the 24 h before the ship, app requests only (`x_client_info`
+> `supabase-js-react-native`), off-season, 3 people: 13 chat page loads (`pool_messages … limit=50`),
+> 13 reaction reads, 8 member-list reads. After the update, chat page loads should come only from
+> Banter opens, about one per opened sheet rather than two per pool open.
+>
+> **Rollback:** republish `e0089a22` / `da6310d4`.
+
+### 📡 A fixture update goes out once per season, not once per pool — 203 APPLIED, website + app LIVE, per-pool sends still on
+
+> Item 4 of `drafts/2026-12-09_finishing_the_open_recommendations_plan.md` (recommendation 10). Ryan:
+> "Yes push and then apply the migrations".
+>
+> **Before:** `broadcast_league_fixtures()` (125) sent the same `fixtures_update` to every live pool
+> on a season, one send per pool. On 6 Dec that was 3,679 sends for 1,485 updates; the Premier League
+> has 8 live pools.
+>
+> **Migration 203, APPLIED 2026-12-09 20:54 UTC** (version 20261209205444):
+> - The function also sends each update once to `season:{id}:fixtures`, only for seasons a live pool
+>   plays. The live body matches the file (md5 `6aff98b5…`).
+> - The per-pool sends stay on, so nothing an existing client hears has changed. Until they go off,
+>   each update goes out one extra time.
+> - A read-only rule lets any signed-in user join `season:{uuid}:fixtures`. There is no write rule.
+> - The trigger is unchanged.
+> - Switches in `sync_settings` (none written; absent = on): `league_fixture_broadcast_season_topic`
+>   and `league_fixture_broadcast_per_pool`.
+> - Before applying, a dry run on temporary copies with a recording stub in place of `realtime.send`
+>   gave the right counts under every switch combination, and silence for a liveness-only stamp.
+>
+> **Website LIVE** (`00f100b9`, `dpl_6ZEWyVcG…` ready 20:56 UTC; Ryan: "Push it please"):
+> - The Showdown duel card listens on the season topic, only while a week is in play. The pool channel
+>   no longer binds fixture updates.
+> - The league route sends `league_season_id`.
+> - Checked: the league route still refuses unsigned calls; pages behave as before.
+> - ⚠ Not yet seen: a duel card updating from a season message. The first one comes with the next
+>   kickoff.
+>
+> **App update LIVE** (production, runtime 1.3.0, commit `00f100b9` on both, no `*`; Ryan: "Publish
+> it"): iOS group `e0089a22` and Android group `da6310d4`, published 2026-12-10 ~01:05 UTC. They
+> replace `fe2b0630` / `3afdfd78` (on `55f5c3a1`, an ancestor; only item 4's 8 app files changed).
+> - The match feed and the live duel listen on the season topic. The duel falls back to the pool
+>   topic when a cached league payload has no season id yet.
+> - Checked: both bundles carry the season topic; the production channel serves the new groups.
+> - ⚠ Not yet seen on a phone: a score arriving through the season topic.
+>
+> **Still to ship:**
+> 3. **Gate:**
+>    - the website live 48 h;
+>    - most app launches on the new update, on both platforms;
+>    - a full weekend of both sends with matching counts.
+>
+>    Then a settings write turns `league_fixture_broadcast_per_pool` off. That write is its own yes.
+> 4. **Weeks later:** a cleanup migration removes the per-pool loop.
+>
+> ⚠ **Not yet seen:** a real season send. There was no fixture movement in the 24 h before the apply.
+> The next kickoff is Fri 11 Dec 19:30 UTC (Premier League: Sat 12 Dec 15:00). Count with 203's VERIFY
+> query: the season count should equal the number of different updates.
+
+### 🔑 One sign-in check per API call, not two — LIVE 2026-12-09
+
+> Item 3 of `drafts/2026-12-09_finishing_the_open_recommendations_plan.md` (recommendation 11). Ryan
+> skipped the signed-in test-account check, then said "Yes push".
+>
+> **Before:** every website API call ran two sign-in lookups against Supabase Auth: one in the
+> proxy (`updateSession`) and one in the route itself.
+>
+> **Now** (`57bf37a3`, `dpl_5AvVhkSu…` ready 20:49 UTC):
+> - In production the proxy skips its lookup for `/api/*`, through `lib/proxyApiSkip.ts`.
+> - The route's own check stays, and it refreshes an expired token itself. Route handlers can set
+>   cookies.
+> - The decision reads only the path and the server's own environment, never anything the caller
+>   sends.
+> - Wherever the tester gate is on (the dev preview with its allowlist), API routes still go through
+>   the proxy as before.
+>
+> **Checked:**
+> - Unit tests (7) pin the rules.
+> - A local run with production settings behaved as before.
+> - On production after the deploy:
+>   - an unsigned API call gets the route's 401;
+>   - pages still redirect to `/login`;
+>   - the harness still returns 404;
+>   - signed-in API calls return 200 (Activity, home scoring, crews, avatar);
+>   - the only 4xx responses on the new deployment were my four probes.
+>
+> **Baseline to measure against:** about 758 `/auth/v1/user` lookups in the 24 h before the deploy,
+> all from the server.
+>
+> ⚠ **Not checked:** a cookie token that had expired, refreshed by a route. The route's client
+> refreshes it before checking, and no member has been refused since the deploy.
+
+### 📦 A league pool's all-picks download skips the World Cup path — LIVE 2026-12-09
+
+> Item 2 of `drafts/2026-12-09_finishing_the_open_recommendations_plan.md` (recommendation 4, step
+> 4). Ryan asked what it saves; the answer was "honestly, not much today". Then he said "Yes push".
+>
+> **Before:** a league pool's `/bulk` went through the World Cup path first: the cache switch, the
+> pool read twice, the entries read twice, and a World Cup picks read that always came back empty.
+> The league reads then ran one after another.
+>
+> **Now** (`7d0ac13d`, `dpl_8ib2kyqL…` ready 18:00 UTC), in `lib/pools/bulkResponse.ts`:
+> - the entries are read once, by `pool_entries.pool_id`;
+> - everything else is fetched together;
+> - the reveal gate and response keys are the same. Older app builds still read `predictions` and
+>   `outcomes`, and league Banter reads `matchScores`;
+> - World Cup pools are unchanged.
+>
+> **Checked:**
+> - `scripts/verify-bulk-lighter.ts` ran 105 comparisons (every member as viewer, plus a super admin,
+>   across all 21 league pools; 89,882 rows): 0 differences.
+> - Database requests per call fell from 10.07 to 6.07.
+> - A route test pins the reads and the gate.
+>
+> **Scale:** about 5 calls a day today, from league Banter on the website and old app builds. The
+> saving is wait time and growth, not database load.
+>
+> **Dropped from the old plan:**
+> - "Stop sending `matchScores`" (league Banter needs it).
+> - "Chunk by 200" (the largest pool still calling `/bulk` has 12 entries).
+
+### 🔒 The pool page stops sending members' email addresses — LIVE 2026-12-09
+
+> Item 1 of `drafts/2026-12-09_finishing_the_open_recommendations_plan.md` (from recommendation 8 of
+> *SportPool data from database to screen*). Ryan: "Yes start and work though each of these items",
+> then "Yes please push to production".
+>
+> **The leak.** `getPoolData` (`lib/poolData.ts`) selected `users.email` for every member with the
+> admin client. Its result goes into `PoolDetail`, a client component, so every viewer's browser
+> received every co-member's address, and the 45-second cache held them. Nothing on the page used it.
+>
+> **Fix** (`45f5a782`, `dpl_7jvzebKu…` ready 17:46 UTC):
+> - the field is dropped from the select and from the two page types;
+> - the analytics route's member read, which only counts entries, drops it too.
+>
+> **Checked.** Old and new reads were run side by side on the five largest pools (192, 156, 12, 10
+> and 10 members). They are identical apart from the field. The largest pool used to send 192
+> addresses, and the new read carries no email-shaped string. Guard test
+> `lib/__tests__/poolDataNoEmail.guard.test.ts` fails on the old select.
+
+### ✅ Presence keeps its heartbeats and leaves the change feed — DONE 2026-12-09
+
+> Recommendation 6 of *SportPool data from database to screen*, which is also step 2 of
+> recommendation 2. Plan: `drafts/2026-12-09_presence_off_the_change_feed_plan.md`. Ryan chose
+> "Keep heartbeats (Recommended)" over the doc's Realtime Presence, then said "Push", then "Apply
+> the migration".
+>
+> ⚠ **This departs from the doc**, which said to move presence to Realtime Presence. Presence ran on
+> Realtime Presence until 9 June (`b9a6cf8c`) and moved to heartbeats after iPhone Safari bugs: a
+> suspended page kept a dead websocket that looked open (`153777a5`, `048b104f`). A change-feed
+> listener was added on top for instant dots (`6aa34ba1`). Supabase also caps Presence at 50 messages
+> a second per project on Pro with the spend cap.
+>
+> **Where the cost was** (all database time since April: 24,391 minutes). Heartbeat writes: 3.68
+> million, 111 minutes (0.46%). The 10-second read: 143,549 calls, 9.2 minutes (0.04%). Change-feed
+> decoding: 5,933 minutes (24.3%), of which presence was 64% of the writes on 2 September. Today it is
+> near zero (2 people in 21 hours); this readies the next crowd moment.
+>
+> **Step 1, live** (`ae425546`, pushed `0cb34f47..3e9194db`, `dpl_EKdg4QiC` at 04:17 UTC).
+> - The website's `user-presence-changes` listener and its member cache are gone. Dots change on the
+>   10-second read, up to 10 s later instead of within a second.
+> - That read asks only for members online now (`user_presence!inner`, active, seen in the last
+>   60 s). Checked on production against SQL.
+> - Guard test `components/presence/__tests__/presenceNoChangeFeed.guard.test.ts` fails on the old file.
+> - The live bundle has the new filter and no listener. No app change: the app only writes heartbeats.
+>
+> **Step 2, applied 14:33 UTC** (version `20261209143344`, `presence_leaves_the_change_feed`):
+> migration `202_presence_leaves_the_change_feed.sql` dropped `user_presence` from
+> `supabase_realtime`. The feed now carries 5 tables: matches, pool_members, pool_messages,
+> pool_pinned_messages, user_pending_actions. Its guard found 0 subscriptions to the table, and 0 in
+> all, before and after. Heartbeats still write to the table; Realtime no longer decodes them.
+> Rollback: `alter publication supabase_realtime add table public.user_presence;`.
+>
+> ⚠ **Not checked:** the dots in a signed-in browser.
+
+### 📥 The Activity feed's XP rows come from the server — LIVE 2026-12-09
+
+> Recommendation 5, **step 2 of 2**. Plan: `drafts/2026-12-09_activity_without_per_entry_calls_plan.md`.
+> Ryan asked "why don't we finish recommendation 5 step two?", then said "Apply 201", "Run the
+> backfill", "Push it", "Publish the app update", and "Push it" for the zero-XP fix.
+>
+> **Why.** After step 1 the app still called `/analytics` once per World Cup entry, only to rebuild
+> the feed's "+XP" and badge rows. The scoring path already worked those events out when it stored
+> each entry's XP, and threw them away.
+>
+> **What shipped.**
+> - **Migration 201** (applied 03:37 UTC): `entry_xp_state.xp_events`, the XP events behind
+>   `total_xp`. The scoring path now stores them.
+> - **Backfill:** `scripts/backfill-xp-events.ts`, silent, writes only that column. It wrote only
+>   where a fresh total matched the stored one. Result: all 3,341 entries, 282,655 match rows and
+>   88,679 bonus rows; `updated_at` untouched.
+> - **`/activity?v=2&xp=1`** returns `xp_items` (`lib/activity/xpRows.ts`) with the phone's ids,
+>   titles and links. A badge row takes its real unlock time unless that's the 12 July backfill.
+> - **The app** (`55f5c3a1`, iOS `fe2b0630` / Android `3afdfd78`) uses `xp_items` and skips the
+>   membership read and the fan-out. With an older server it builds the rows itself as before.
+> - **All or nothing:** while any of a player's entries with XP has no stored events, the server
+>   sends nothing and the app builds the rows itself.
+>
+> **Checked.** The full comparison: all 524 World Cup pools, 3,978 entries, 382,076 rows. 3,970
+> entries are identical apart from badge dates; 4,958 badge rows now carry real unlock times. The
+> other 8 are Top Dog holder differences and one Legend.
+>
+> **⚠ A gap found after the push, fixed (`0cb34f47`, live 04:09 UTC).** The scoring path never stores
+> events for an entry with no picks or for a bracket entry. 559 never-played World Cup entries and
+> 998 bracket entries, all with zero XP, held **1,439 of 4,485 players** on the old path. Zero stored
+> XP now counts as no events: **49 players** remain on the old path, none with the app. They own the
+> 46 out-of-date entries (below) and three like them. Ryan chose not to fix those 46.
+>
+> **Also fixed:** the backfill's "already stored" check compared JSON text, but Postgres reorders
+> jsonb keys, so it never matched (`99d625cb`).
+>
+> **To measure:** `/analytics` calls per `/activity` load against step 1's baseline of 7.8.
+>
+> ⚠ **Not checked:** the feed on a device.
 
 ### 🟡 League matches in the RN app — BUILT 2026-09-02, ✅ DEPLOYED 2026-09-11 (app: runtime-1.2.0 OTAs from 2026-09-28)
 
@@ -3597,6 +5440,22 @@ That asymmetry *is* the design: a removal is **never** a loss, because the remov
 ## 🐞 Bugs — triage (unsorted severity)
 
 > Captured from the board's "Bug" column. Severity not yet assessed — promote into the sections above as they're triaged.
+
+### Changing your email moves your sign-in but not your profile `Bug` `Auth` `Mobile` — logged 2026-12-02
+- **Is:** The web Profile's email change (`app/profile/ProfilePage.tsx` ~1708) calls `supabase.auth.updateUser({ email })`. That moves the **sign-in** email. Its `users` update writes only username and full name, so `users.email` keeps the old address. Nothing syncs the two: the only trigger on `auth.users` is `on_auth_user_created`, which fires on insert. Every surface then shows the old address as "your email": the app's Account Information (`mobile/lib/useHomeData.ts:296` → `mobile/app/settings/account.tsx:62`) and the web Profile.
+- **Found:** On 2026-12-02 Ryan couldn't sign in on the web with the address his Profile and app both show. His sign-in email had been changed on 2026-11-03 and nothing on screen said so. Forgot password "did nothing" because `/recover` returns 200 for an address with no account (anti-enumeration). The form says "Check your email", and no email comes.
+- **Scale (production, 2026-12-02):** 19 accounts have `users.email <> auth.users.email`.
+  - In all 19, `users.email` is still the signup address.
+  - 16 show an email change (`email_change_sent_at`), spanning 2026-06-02 to 2026-11-03.
+  - **8 haven't signed in since their change.** Some may be locked out the way Ryan was.
+- **Knock-ons:**
+  - **Notice emails go to the old address.** `lib/notifications/outbox.ts:429` reads `users.email`.
+  - **The admin "Reset password" action fails silently** for these accounts. `app/api/admin/users/[id]/actions/route.ts` passes `users.email` to `resetPasswordForEmail`, and that address has no account.
+  - **The member can't switch back from the web Profile.** It compares the typed address against `users.email` (`emailChanged = email !== profile.email`), so re-entering the address it already shows counts as "no change".
+- **Touches:** a sync from `auth.users.email` to `users.email`, either a trigger on `UPDATE OF email` or the profile write; a backfill of the 19; the admin reset and the web Profile reading the sign-in email; the auth email change flow (confirmation behaviour).
+- ⚠️ **Decision needed before the backfill:** which address is right for each of the 19? The sign-in email is what works for signing in. But the old address may be the one the person actually reads. Ask before overwriting.
+- **Effort:** ~0.5–1 day, plus the backfill decision.
+- **Done when:** changing your email updates what the app and web show. The mismatch query returns 0 and is kept as a check script. Admin reset reaches the address the person signs in with.
 
 ### Mobile web-export breaks `eas update --platform all` `Bug` `Mobile`
 - **Is:** `eas update` with its default `--platform all` fails during the **web** export's static render — `mobile/lib/supabase.ts:16` calls `expo-secure-store`'s `getItemAsync` in a Node context where the native module doesn't exist (`getValueWithKeyAsync is not a function`), aborting the export. Native iOS/Android bundles export fine. Hit during the 2026-07-12 tie-break OTA.
@@ -5292,6 +7151,254 @@ from Ryan took it apart.
 into a late one (Decision 16). No timezone column, no `interruption-level`, no app capability. N6 of the
 notification plan shrinks to a per-member daily limit and the digest.
 
+### Decision 18 — Club crests everywhere; colour bars ready as the fallback
+
+Settled 2026-12-14 with Ryan, decision 1 of 7 from the design system review
+(`drafts/2026-12-13_design_system_review.md`):
+
+> **"I want to navigate back to team crests everywhere please. But I also want a detailed design plan
+> to migrate to bars everywhere."**
+
+The app replaced club crests with colour bars on 2026-09-19 (`350afc77`, after the IP audit); the
+website kept them, so the same club looked different on each platform.
+
+**What it means:**
+- **Club crests** go back into the app, so both platforms show crests.
+- **Competition logos** stay as monograms, and **national flags** are unchanged. This is assumed, not
+  yet confirmed. ⚠ **Ryan raised league logos on 2026-12-15** and agreed they are their own decision,
+  after he reads API-Football's terms (see build step 5 above). ⭐ **2026-12-16 Ryan chose: "Plan A exactly
+  how it was before we removed them"** — the six white league marks and the World Cup mark back in every
+  place they were on 18 September, app and website (reverses `5b93cba0` / `350afc77`, done under the IP
+  review). Plan `drafts/2026-12-16_league_marks_restore_plan.md`; not built. Risks flagged to him: the IP
+  review's §2, App Store rule 5.2.1 during the submission, and another session's unsaved work (his 4 Oct
+  wizard-monogram choice) that points the other way. ✅ **LIVE 2026-12-16** (Ryan: "Yes"): pushed
+  `4f22c9f7..f4256e19` (Vercel success; sportpool.io/competitions/39.png etc. serve again), app over the air
+  from a clean copy at `f4256e19` (no `*`): iOS group `1627b6d9`, Android group `7e7d2fcc`, all six marks in
+  each. Checked on the iPhone simulator, the Android emulator and the website locally. ⚠ Local master is still
+  not merged (the other session's unsaved files overlap: both `CompetitionRail` files, the identity tests,
+  `profile.tsx`).
+  ⭐ **Player photos too, 2026-12-16** (Ryan: "revert back to the player photos on this tab", then "Yes" to
+  build and to go live): the Line-ups pitch and the player sheet show the provider's player photos again
+  (`playerPhotoUrl()` derives `media.api-sports.io/football/players/<id>.png`; nothing stored), the 48pt photo
+  circle as before 22 September, and the number before the surname. Ryan chose to keep "15 Egan" knowing it
+  crowds the substitution markers on a back five and clips an edge minute. The Scouting people cards keep
+  their shirt-number design. Pushed `f4256e19..073102a1` (Vercel success); app over the air from a clean copy
+  at `073102a1`, iOS group `330f50d8`, Android group `6ade34a2`. Plan
+  `drafts/2026-12-16_player_photos_restore_plan.md`. Risk told: the IP review's §3, its highest-ranked item.
+  Also in the push: `82b65e8a` makes the league marks load on first use. The marks commit had stopped three
+  test files loading (61 tests not running); the app was never affected.
+  ⭐ **And the Scouting faces, 2026-12-16** (Ryan: "Add the players faces back to the scouting tab and sheet
+  too", then "Yes"): the people cards in the match's Scouting tab and in the scout sheet show each in-form
+  player's face again (the 21 September version), replacing the big shirt number in the club's colour.
+  Pushed `073102a1..919aa8b8` (Vercel success); app over the air from a clean copy at `919aa8b8`, iOS group
+  `2d49cec2`, Android group `dfa5dd1c`. Checked on the iPhone simulator and the
+  Android emulator.
+  ⭐ **Pick'em buttons say the club's name again, 2026-12-16** (Ryan: "bring back the full/shortened names…
+  instead of Manchester United it's Man United"; shown wrap / shrink / code at true size, he chose one line:
+  "I want all the buttons to be the same size"). The Results-depth buttons show the short name beside the crest,
+  one line, 14pt where it fits and shrinking to 0.7 at most (Werder Bremen needs 0.713 at 375pt; 77 of 96 clubs
+  fit at 14). This reverses step 5's "code beside the crest". Pushed `919aa8b8..796346d9` (Vercel success); app
+  over the air from a clean copy at `796346d9`, iOS group `4c872f4b`, Android group `dd7fe476`. Checked on the
+  iPhone simulator and the Android emulator.
+- Every club mark goes through one shared `ClubMark` per platform, with a crest/bar switch. Bars
+  everywhere is a designed, ready fallback.
+- **Plan:** `drafts/2026-12-14_club_marks_plan.md`. Part A restores the crests; Part B is the bars
+  design. Each step needs its own yes.
+
+**Still open, recorded once:** crests are hot-linked from API-Football and are only defensible if our
+plan's licence covers their logo images. Nobody has read those terms
+(`drafts/2026-09-13_ip_exposure_audit.md` §5, §14). Part B is the answer if they don't.
+
+### Decision 19 — Crew decisions live in Needs you on both platforms; the website's Activity gets a dot
+
+Settled 2026-12-14 with Ryan, decision 2 of 7 from the design system review: **"A, plus Activity dot."**
+
+His 2026-10-09 rule for the app (*crew decisions stay in Needs you, never Home*) now covers the
+website too.
+
+**Why the website differed:**
+- The 2 Oct crews launch put a Needs-you strip on the website Dashboard
+  (`components/crews/CrewNeedsStrip.tsx`), because the website had no Activity page yet and only 2 of
+  253 World Cup admins had the app.
+- The website's Activity page (7 Oct) then showed the same crew cards, so each decision appeared twice.
+
+**What changes (each build step still needs its own yes):**
+- **Remove the strip** from `app/dashboard/DashboardClient.tsx`, and its `readCrewNeeds` read from
+  `app/dashboard/page.tsx`.
+- **Add a dot to the website's Activity link,** in the header and the phone menu. It mirrors the app's
+  rule: an open Needs-you decision or an unread @mention (`mobile/app/(tabs)/_layout.tsx:65-70`). A
+  dot, never a number.
+  - It comes from one small, briefly cached read of the same Needs-you list the Activity page uses,
+    not a new query per page.
+  - Disclosure sentence: *"A dot shows when something in Activity needs you, and goes when you've
+    answered."*
+- **Ship both together,** so the strip never disappears before the dot exists.
+
+### Decision 20 — ⚠ AMENDED: no tab bar on the website; the top menu and phone hamburger stay, with the app's names
+
+> **⚠ AMENDED 2026-12-14, the same day, after Ryan saw the bar built and running in iPhone Safari:**
+> *"on safari i DO NOT WANT the app navigation bar I want the menu along the top and a hamburger menu
+> on smaller screen. put it back like before just update the names to align."*
+>
+> - **No bottom tab bar on the website**, on phones or anywhere else. The website keeps its links
+>   along the top, and the hamburger menu on smaller screens, listing every page as before.
+> - **The names align with the app:** "Dashboard" is **Home** in the header, the phone menu and branded
+>   pool headers (the address stays `/dashboard`). Branded pool headers also gain the Activity link
+>   they never had.
+> - **Decision 19 is unchanged:** the Activity dot sits on the header link, in the phone menu, and on
+>   the menu button; the Dashboard crew strip is gone.
+> - **Don't re-propose an app-style tab bar for the website.** The original text below is kept as
+>   the record of what was first chosen.
+
+Originally settled 2026-12-14 with Ryan, decision 3 of 7 from the design system review: **"A, four tabs now."**
+
+**What happened before:**
+- A home-screen-only bottom bar was built on 2026-03-12 (`bfb6e04e`).
+- It was dropped from `app/layout.tsx` two days later, by accident, inside an unrelated Banter commit
+  (`46c7c4f5`).
+- Activity was added to it on 2026-10-07 (`eb4733f9`) without anyone noticing it never rendered.
+- Since then, phone web has had only the menu button.
+
+**What it means:**
+- **Now:** a bottom tab bar for every phone-width visitor, not just home-screen ones, with the pages
+  that exist: **Home · Pools · Activity · Profile**. The Activity dot from Decision 19 lives on it.
+  The page is called **Home** everywhere, so the website header's "Dashboard" becomes "Home" to match
+  the app.
+- **Later:** a website **Results** page (fixtures and tables, like the app's Match Centre, per Ryan's
+  5 Dec note), then added as the fifth tab and in the desktop header. That's a build of its own, not
+  part of "now".
+- **Still to check when it's built:** the bar and the phone menu shouldn't list the same pages twice.
+  Safe areas, dark mode, and the 44px tap targets the accessibility review asked for.
+
+### Decision 21 — Faces on the website leaderboard, and one initials circle on both platforms
+
+Settled 2026-12-14 with Ryan, decision 4 of 7 from the design system review: **"A, faces
+everywhere."**
+
+**What it means:**
+- **Website leaderboard rows** go rank · face · name, the order Ryan chose for the app.
+- **The website podium** shows faces instead of medal emoji.
+- **A face is** the member's built avatar if they have one, otherwise their initials circle.
+- **The website's initials circle switches to the app's recipe:** a flat member colour, with letters
+  in `groundInkFor`, which is dark on all 22 grounds; white fails on every one. Today the website
+  draws white letters on a gradient (`components/ui/Avatar.tsx:90-104`). Its own Activity mention
+  card (`app/activity/cards.tsx:320`) already uses the app recipe.
+- **"Everywhere" includes** the website pool card's member faces and the Showdown ladder, which draw
+  initials only today where the app draws faces.
+
+**How, so the page stays light:** reuse Banter's `components/avatar/MemberFace.tsx`. It composes each
+member once, cuts the face with the shared crop and gives every row the same small image. Never the
+full inline `MemberAvatar`, which is about 3.3 MB of page for 50 rows (its own header says so). Each
+build step still needs its own yes.
+
+### Decision 22 — The website's pool card matches the app's Pools-tab card exactly
+
+Settled 2026-12-14 with Ryan, decision 5 of 7 from the design system review (options drawn at
+https://claude.ai/artifact/7C6LtpatQWBNiJdjxhFVCA). Ryan: *"I like the way that the home tab uses the
+pool cards because they're smaller and more unique, and they also have the avatars… On the pools tab,
+I like the way that that's laid out as well, so I think we just match what the app has. Except for on
+the New Home tab, that should just look like what the pool card looks like on the Pools page."* Read
+back and confirmed: **"Match exactly."**
+
+**What it means:**
+- **App: no change.** Its Home keeps the smaller cards with the faces of who's in the pool
+  (`mobile/components/home/PoolCard.tsx`). Its Pools tab keeps its card
+  (`mobile/components/pools/PoolListItem.tsx`, `mobile/lib/poolCardBlocks.ts`).
+- **Website: one card everywhere,** the app's Pools-tab card. That covers the new website Home
+  (Decision 20) and the Pools page. There's no small version on the website.
+- **What the website card loses,** each confirmed:
+  - the lock time;
+  - the action button ("6 of 10 picked →"), replaced by the app's status line;
+  - the labels above numbers, replaced by captions underneath;
+  - the Showdown "You vs opponent" band;
+  - the face stack, replaced by a member count.
+
+**How, so the two can't drift again:** the server already builds the app's card
+(`lib/pools/appCards.ts` behind `/api/me/pool-cards`). The website should render from that same shape,
+so the backend computes once and neither platform keeps its own copy of the tile rules.
+
+**Two notes for the build:**
+- The app card's amber "PREDICTIONS NEEDED" text measures 2.15:1. A readable amber goes in on both
+  platforms at once, so they still match.
+- The number typeface is Decision 23's.
+
+Each build step needs its own yes.
+
+**⚠ AMENDED 2026-12-16 — phones only** (Ryan: "The pool cards on the mobile web view should be the same
+cards used on the mobile app and scroll horizontally"). On the website's Home below the `md` width, the cards
+are the app's **Home** card (`components/pools/HomePoolCard.tsx`, a copy of
+`mobile/components/home/PoolCard.tsx`) in a sideways row that snaps card by card. Tablet and desktop Home, and
+the Pools page at every width, keep the Pools-tab card as decided above. The card's values come from
+`lib/pools/homeCard.ts`, whose test also reads the app card's source. The dashboard's card read now fetches
+members' built avatars (`faceAvatars`), as the app's does. LIVE 2026-12-16: pushed `796346d9..e537e8b7`, Vercel
+success. Plan `drafts/2026-12-16_web_home_phone_cards_plan.md`.
+
+**⚠ AMENDED AGAIN 2026-12-17 — tablet and desktop Home** (Ryan, 16 Dec: *"I think I want to create a pool
+card specifically for the web home version… the current pool card types would not work on the desktop web
+home tab version"*; 17 Dec, choosing option B from the canvas
+https://claude.ai/artifact/JsYL83YMrmntY3gakYj6XA: *"Option b but just a little wider to fit three pools
+to a row"*). From the `md` width up, the website's Home draws `components/pools/DesktopHomeCard.tsx`: the
+app's Home card (the big rank, the faces, the picks ring and points) on the full-size competition rail, with
+the Pools card's chips row and status line added. Two across on a tablet, three from 1024px; one or two
+pools keep a card's width. Phones keep the sideways row; **the Pools page keeps the Pools-tab card at every
+width.**
+- **One copy of each piece:** the chips row and the status line moved to `components/pools/cardParts.tsx`
+  (the Pools card imports them too), and `HomePoolCard` exports its rank, title, banner and footer. The
+  guard `components/pools/__tests__/homeCards.guard.test.ts` fails if a page draws the wrong card or the
+  desktop card draws a number or status of its own.
+- Website only: every value already came from `WebPoolCard`. No app change, no OTA.
+- LIVE 2026-12-17: `3d54da2c`, pushed `6d4fd0d2..3d54da2c`, Vercel success; checked on sportpool.io at
+  1440 wide (9 cards, three a row, 357 × 196). Plan `drafts/2026-12-17_desktop_home_card_plan.md`.
+
+### Decision 23 — Numbers are Geist Mono everywhere
+
+Settled 2026-12-14 with Ryan, decision 6 of 7 from the design system review: **"A, Geist Mono."**
+
+**Why it was needed:** the bold monospace numbers (ranks, points, scores) came in four faces:
+- Geist Mono on the website (`t-num`);
+- Menlo Bold on iPhone;
+- Roboto Mono Bold on Android in 2 places;
+- Android's plain, non-bold system monospace in 49 places, which skip the Roboto Mono the app loads
+  for exactly this reason (`mobile/app/_layout.tsx:94-98`).
+
+The app's own `typography.mono` names `'Menlo'`, which Android doesn't have, and is used 0 times.
+Copying the app's face wasn't possible, because Menlo exists only on Apple devices.
+
+**What it means:**
+- **The app loads Geist Mono** (`@expo-google-fonts/geist-mono`, 0.4.3 checked on npm), the same way
+  it loads Roboto Mono today, so it ships as an app update. Load the weights the website renders.
+- **One number style in `mobile/theme/typography.ts`** replaces the broken `mono` and the 53
+  hand-written `Platform.OS === 'ios' ? 'Menlo-Bold' : …` choices.
+- **Roboto Mono comes out** once nothing uses it.
+- **Re-measure the widths that were set for Menlo,** for example the leaderboard rank column's
+  "Menlo-Bold at 14 advances ~8.4pt a character". Check those screens on a phone.
+
+Each build step needs its own yes.
+
+### Decision 24 — The same light/dark choice on both platforms, in Settings
+
+Settled 2026-12-14 with Ryan, decision 7 of 7 from the design system review: **"A, same choices."**
+
+**Before:**
+- The website had a header button cycling *system → light → dark* (`components/ui/AppHeader.tsx:39-46`,
+  stored per browser in `localStorage['sport-pool-color-mode']`).
+- The app only followed the phone (`userInterfaceStyle: "automatic"`, `useTheme()` reading
+  `useColorScheme`).
+
+**What it means:**
+- **Both platforms offer *Automatic / Light / Dark* under Settings,** with Automatic as the default.
+  Each device remembers its own choice.
+- **The website's choice moves out of the header** into the same Settings spot, which suits the slimmer
+  header the tab bar brings (Decision 20).
+- **In the app, the choice has to reach every place that reads the scheme directly:**
+  - `useTheme()`;
+  - `_layout.tsx` and `Splash.tsx`, the two direct `useColorScheme` readers;
+  - the phone's own parts (status bar, keyboard, system sheets), through `Appearance.setColorScheme`.
+    Check the RN version supports it before building.
+- **An explicit Dark choice makes the known dark-mode faults easier to find** (the public demo pool,
+  white-on-fill buttons), so those fixes come first or alongside.
+
+Each build step needs its own yes.
 
 ## 💎 Later — monetization & cosmetics
 
