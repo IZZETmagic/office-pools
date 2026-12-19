@@ -10,8 +10,8 @@
 //
 // ⭐ A door with no `href` is a page not built yet. It draws with the app's "SOON" chip and opens
 // nothing — the app's rule (mobile/components/profile/HubTile.tsx): "visibly part of the plan,
-// never a door into an empty screen". Seasons and Scouting Report are steps 2 and 3 of
-// drafts/2026-12-19_profile_web_hub_plan.md.
+// never a door into an empty screen". Scouting Report is step 3 of
+// drafts/2026-12-19_profile_web_hub_plan.md (Seasons opened in step 2).
 //
 // PURE — no React, no Supabase — so the tests and the server pages share it.
 // =============================================================
@@ -42,7 +42,7 @@ export type Door = {
 }
 
 export const DOORS: readonly Door[] = [
-  { id: 'seasons', title: 'Seasons', href: null, icon: 'calendar', tint: 'primary', kind: 'feature',
+  { id: 'seasons', title: 'Seasons', href: '/profile/seasons', icon: 'calendar', tint: 'primary', kind: 'feature',
     teaser: 'Every competition you’ve played' },
   { id: 'trophies', title: 'Trophy Room', href: '/profile/trophies', icon: 'trophy.fill', tint: 'amber', kind: 'feature',
     teaser: 'Your badges' },

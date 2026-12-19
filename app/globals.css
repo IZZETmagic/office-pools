@@ -1494,6 +1494,16 @@ html.dark .mode-pill {
   background: color-mix(in srgb, var(--mode-base) 22%, transparent);
 }
 
+/* The mode's ink with no pill: Profile → Seasons labels each game card with its mode's colour and
+   name (the app's ModeGroup header). Same `getModeChip` properties, the same two inks. */
+.mode-ink {
+  color: var(--mode-ink);
+}
+
+html.dark .mode-ink {
+  color: var(--mode-ink-dark);
+}
+
 
 /* ---------------------------------------------------------------------------
    THE DUEL STRIP'S LIVE CHIP

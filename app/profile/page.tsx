@@ -6,6 +6,7 @@ import { AppHeader } from '@/components/ui/AppHeader'
 import { DOORS, archivedTeaser, crewsTeaser, hubStats, legacyTabTarget, trophyTeaser, type Door } from '@/lib/profile/doors'
 import { readHubFacts } from '@/lib/profile/hubRead'
 import { readProfile } from '@/lib/profile/profileRead'
+import { groupSeasons, seasonsTeaser } from '@/lib/profile/seasons'
 import { createAdminClient } from '@/lib/supabase/server'
 import { readMe } from './_doors/readMe'
 
@@ -61,8 +62,18 @@ export default async function ProfileServerPage({
   // Scored predictions, the app Profile's number: stored World Cup scores.
   const predictions = pools.reduce((sum, p) => sum + (p.accuracy?.completed ?? 0), 0)
 
+  // The app's hub counts its Seasons the same way: its pools grouped by competition, with no names
+  // read — a count needs none (mobile/app/(tabs)/profile.tsx). Archived pools are not in `pools`.
+  const seasons = groupSeasons(
+    pools.map((p) => ({ poolId: p.pool_id, poolName: p.pool_name, status: p.status, tournamentId: p.tournament_id })),
+    [],
+    new Set(),
+  )
+
   const teaserFor = (d: Door): string => {
     switch (d.id) {
+      case 'seasons':
+        return seasonsTeaser(seasons) ?? d.teaser
       case 'trophies':
         return trophyTeaser(facts.badges) ?? d.teaser
       case 'crews':

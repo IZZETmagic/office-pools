@@ -57,6 +57,9 @@ export type ProfileAccuracy = {
 export type ProfilePool = {
   pool_id: string
   pool_name: string
+  /** The competition and the pool's status: the hub's Seasons tile counts live and finished ones. */
+  tournament_id: string
+  status: string
   prediction_mode: string
   is_league: boolean
   /** Last Man Standing has no points and no rank: both are shown as "--". */
@@ -109,6 +112,8 @@ export function profilePools(cards: ProfileCard[], accuracyByEntry: Map<string, 
     return {
       pool_id: c.pool_id,
       pool_name: c.pool_name,
+      tournament_id: c.tournament_id,
+      status: c.status,
       prediction_mode: c.prediction_mode,
       is_league: c.league_season_id != null,
       is_last_man_standing: c.league_season_id != null && c.league_mode === 'last_man_standing',
