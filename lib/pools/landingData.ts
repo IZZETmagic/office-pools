@@ -16,6 +16,8 @@ import {
   type LandingShell,
   type LandingView,
   type TvBoard,
+  shareCopy,
+  type LandingShare,
 } from '@/lib/pools/landingView'
 import { readLeagueLeaderboard, type LeagueLeaderboard, type LeagueLeaderboardRow } from '@/lib/league/leaderboard'
 import { getLeagueSeasonCached } from '@/lib/league/season'
@@ -686,4 +688,32 @@ export async function readTvBoard(admin: SupabaseClient, pool: Pool): Promise<Tv
 export function tvColours(pool: Pool): { main: string; accent: string } {
   const c = colours(pool, one(pool.tournaments)?.external_league_id ?? null)
   return { main: c.main, accent: c.accent }
+}
+
+// ── The share preview (step 8) ─────────────────────────────────────────────────────────────
+
+/** The picture's look: the design's colours (with the league fallbacks), its logo or emoji, its league. */
+export type ShareLook = { main: string; accent: string; logoUrl: string | null; emoji: string | null; league: number | null; title: string }
+
+/**
+ * The share preview for a live landing page, from the pool row alone — no leaderboard, no member
+ * names (the preview travels further than the page). The caller checks the page is live first.
+ */
+export function readLandingShare(pool: Pool, now = Date.now()): { share: LandingShare; look: ShareLook } {
+  const tournament = one(pool.tournaments)
+  const league = tournament?.external_league_id ?? null
+  const c = colours(pool, league)
+  const kind = kindOf(pool)
+  const title = c.name || pool.pool_name
+  const share = shareCopy({
+    title,
+    kind,
+    competition: one(pool.league_seasons)?.competition_name ?? tournament?.name ?? 'the league',
+    seasonName: tournament?.name ?? 'SportPool',
+    depth: pool.league_depth === 'results' ? 'results' : 'scores',
+    tableLocked: kind === 'table' && !!pool.league_table_lock_at && new Date(pool.league_table_lock_at).getTime() <= now,
+    members: pool.pool_members?.[0]?.count ?? 0,
+    entry: entryLabel(pool.entry_fee, pool.entry_fee_currency),
+  })
+  return { share, look: { main: c.main, accent: c.accent, logoUrl: pool.brand_logo_url, emoji: pool.brand_emoji, league, title } }
 }

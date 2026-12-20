@@ -24,6 +24,13 @@ const nextConfig: NextConfig = {
   env: {
     KLIPY_WEB_KEY: process.env.NEXT_KLIPY_API_KEY ?? "",
   },
+  // The landing page's share picture (lib/pools/shareImage.tsx, Customize Design step 8) reads
+  // Nunito from assets/fonts and the league marks from public/competitions at render time. Listed
+  // here so the files ship with those functions whatever the automatic tracing finds.
+  outputFileTracingIncludes: {
+    "/play/**": ["./assets/fonts/**/*", "./public/competitions/**/*"],
+    "/dev-harness/**": ["./assets/fonts/**/*", "./public/competitions/**/*"],
+  },
   async redirects() {
     return [
       {

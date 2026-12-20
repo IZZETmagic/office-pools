@@ -270,3 +270,51 @@ export function gameCopy(
           }
   }
 }
+
+// ── The share preview (Customize Design step 8) ────────────────────────────────────────────
+
+/**
+ * What a shared landing link shows in a chat: the title and description under the picture, and the
+ * picture's own words (mockup: Customize Design canvas → Share preview). The words follow the game,
+ * and say "Join" while joining makes sense. No member is named: the preview travels further than
+ * the page.
+ */
+export type LandingShare = {
+  title: string
+  description: string
+  kicker: string
+  heading: [string, string]
+  meta: string
+}
+
+export function shareCopy(p: {
+  title: string
+  kind: LandingKind
+  /** "Premier League", for the words. */
+  competition: string
+  /** "Premier League 2026/27", for the kicker. */
+  seasonName: string
+  depth: 'results' | 'scores' | null
+  tableLocked: boolean
+  members: number
+  entry: string
+}): LandingShare {
+  const line2 =
+    p.kind === 'world_cup'
+      ? 'World Cup Pool'
+      : gameCopy(p.kind, { competition: p.competition, depth: p.depth, tableLocked: p.tableLocked }).line2
+  const heading: [string, string] = p.kind === 'world_cup' ? [`${p.title}’s`, line2] : [p.title, line2]
+  const joinable = !(p.kind === 'table' && p.tableLocked)
+  const meta = !joinable
+    ? `${plural(p.members, 'player')} · Predictions closed`
+    : p.members === 0
+      ? `Be the first to join · ${p.entry}`
+      : `Join ${plural(p.members, 'player')} · ${p.entry}`
+  return {
+    title: p.kind === 'world_cup' ? `${p.title}’s World Cup Pool` : p.title,
+    description: `${line2} · ${joinable ? p.entry : 'Predictions closed'} · on SportPool`,
+    kicker: `${p.seasonName} · ${MODE_LABEL[p.kind]}`,
+    heading,
+    meta,
+  }
+}

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'fs'
 import { resolve } from 'path'
 import { contrastRatio } from '@/lib/design/colourOnSurface'
-import { entryLabel, gameCopy, lightSurfaceButton, plural, prizeList, wordsOn } from '../landingView'
+import { entryLabel, gameCopy, lightSurfaceButton, plural, prizeList, shareCopy, wordsOn } from '../landingView'
 
 // The landing page's words and colour rules (Customize Design step 7).
 
@@ -81,5 +81,49 @@ describe('what a public page may show (source guards)', () => {
   it('the Last Man Standing section draws no rank', () => {
     const lms = sections.slice(sections.indexOf("case 'last_man_standing'"), sections.indexOf("case 'table'"))
     expect(lms).not.toMatch(/<Board|<Rank|current_rank/)
+  })
+})
+
+describe('the share preview (step 8)', () => {
+  const base = { title: 'Office Premier League Pool', competition: 'Premier League', seasonName: 'Premier League 2026/27', depth: 'scores' as const, tableLocked: false, members: 1, entry: 'Free to play' }
+
+  it('matches the mockup for an open Pick’em pool', () => {
+    const s = shareCopy({ ...base, kind: 'pickem' })
+    expect(s.title).toBe('Office Premier League Pool')
+    expect(s.description).toBe('Predict every Premier League match · Free to play · on SportPool')
+    expect(s.kicker).toBe('Premier League 2026/27 · Pick’em')
+    expect(s.meta).toBe('Join 1 player · Free to play')
+  })
+
+  it('follows the game: a closed Table says so instead of Join', () => {
+    const s = shareCopy({ ...base, title: 'Predict the Table', kind: 'table', tableLocked: true, members: 6 })
+    expect(s.meta).toBe('6 players · Predictions closed')
+    expect(s.description).toMatch(/Predictions closed · on SportPool$/)
+  })
+
+  it('a World Cup pool reads like the old page, and an empty pool invites the first player', () => {
+    const s = shareCopy({ ...base, title: 'Road To Glory', kind: 'world_cup', seasonName: 'FIFA World Cup 2026', members: 0, entry: '$20.00 entry' })
+    expect(s.heading).toEqual(['Road To Glory’s', 'World Cup Pool'])
+    expect(s.meta).toBe('Be the first to join · $20.00 entry')
+  })
+
+  it('names nobody: no member appears in any of its words', () => {
+    const s = shareCopy({ ...base, kind: 'showdown', members: 12 })
+    expect(Object.keys(s).sort()).toEqual(['description', 'heading', 'kicker', 'meta', 'title'])
+  })
+})
+
+describe('an off or finished page shares nothing of its pool (source guards)', () => {
+  const og = readFileSync(resolve(process.cwd(), 'app/play/[slug]/opengraph-image.tsx'), 'utf8')
+  const page = readFileSync(resolve(process.cwd(), 'app/play/[slug]/page.tsx'), 'utf8')
+  const tw = readFileSync(resolve(process.cwd(), 'app/play/[slug]/twitter-image.tsx'), 'utf8')
+
+  it('the picture is SportPool’s own unless the page is live', () => {
+    expect(og).toMatch(/if \(!pool \|\| landingState\(pool\) !== 'live'\) return sportPoolShareImage\(\)/)
+  })
+
+  it('the page sets no images, so the picture files decide them, and Twitter gets the same picture', () => {
+    expect(page).not.toMatch(/\bimages\s*:\s*[[{]/)
+    expect(tw).toMatch(/import Image from '\.\/opengraph-image'/)
   })
 })
