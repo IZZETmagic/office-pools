@@ -24,9 +24,11 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   if (!pool) return {}
   const url = `/play/${slug}`
   const state = landingState(pool)
-  // Off or finished: say so, and nothing of the pool. (No images: the picture file decides those.)
+  // Off, finished or taken down: say so, and nothing of the pool. (No images: the picture file
+  // decides those.)
   if (state !== 'live') {
-    const title = state === 'finished' ? 'This pool has finished' : 'This pool’s page is turned off'
+    const title =
+      state === 'finished' ? 'This pool has finished' : state === 'removed' ? 'This page isn’t available' : 'This pool’s page is turned off'
     return { title, openGraph: { title, url, type: 'website' }, twitter: { card: 'summary_large_image', title } }
   }
   const { share } = readLandingShare(pool as Parameters<typeof readLandingShare>[0])

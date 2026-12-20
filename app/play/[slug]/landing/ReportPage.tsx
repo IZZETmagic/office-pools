@@ -55,14 +55,14 @@ export function ReportPage({ slug }: { slug: string }) {
       </button>
       <Modal isOpen={open} onClose={close} title="Report this page" size="sm">
         {sent ? (
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-4 overflow-y-auto px-4 pb-6 pt-4 text-left sm:px-6">
             <p className="text-base text-ink">Thanks. We’ll take a look.</p>
             <Button type="button" fullWidth onClick={close}>
               Done
             </Button>
           </div>
         ) : (
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-3 overflow-y-auto px-4 pb-6 pt-4 text-left sm:px-6">
             <p className="text-sm text-muted">sportpool.io/play/{slug} · We don’t need your name.</p>
             <fieldset className="flex flex-col gap-2">
               <legend className="mb-2 text-sm font-extrabold text-ink">What’s wrong?</legend>

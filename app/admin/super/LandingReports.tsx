@@ -135,7 +135,7 @@ export function LandingReports() {
                 ['First report', 'text-left'],
                 ['', 'text-right'],
               ].map(([t, a], i) => (
-                <th key={i} scope="col" className={`px-4 py-3 t-caption sp-text-slate ${a}`}>
+                <th key={i} scope="col" className={`whitespace-nowrap px-4 py-3 t-caption sp-text-slate ${a}`}>
                   {t}
                 </th>
               ))}
