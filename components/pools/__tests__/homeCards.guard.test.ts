@@ -71,7 +71,9 @@ describe('DesktopHomeCard is built from the other cards’ pieces', () => {
   const appCard = code(read('components/pools/AppPoolCard.tsx'))
 
   it('takes the rank, faces, ring and title from HomePoolCard', () => {
-    for (const piece of ['HomeCardTitle', 'HomeCardRank', 'HomeCardFooter', 'HomeCardBrandBanner']) {
+    // (The old brand banner, HomeCardBrandBanner, went with card "A · Full colour", 2026-12-20: the
+    // title, rank and footer pieces draw a design themselves when given `brand`.)
+    for (const piece of ['HomeCardTitle', 'HomeCardRank', 'HomeCardFooter']) {
       expect(desk).toMatch(new RegExp(`<${piece}\\b`))
     }
     expect(desk).toMatch(/from '\.\/HomePoolCard'/)
@@ -99,5 +101,29 @@ describe('DesktopHomeCard is built from the other cards’ pieces', () => {
   it('the Pools card keeps no status line of its own', () => {
     expect(appCard).not.toMatch(/function (Status|Chip)\b/)
     expect(appCard).not.toMatch(/Predictions needed/)
+  })
+})
+
+describe('a pool with its own design: card "A · Full colour" on all three cards (Ryan, 2026-12-20)', () => {
+  const files = ['components/pools/AppPoolCard.tsx', 'components/pools/HomePoolCard.tsx', 'components/pools/DesktopHomeCard.tsx']
+
+  it('each takes the gradient from the shared rules, never its own colour sum', () => {
+    for (const f of files) {
+      const src = code(read(f))
+      expect(src, f).toMatch(/designGradient\(/)
+      expect(src, f).toMatch(/from '@\/lib\/pools\/design'/)
+      // The old 5% wash of the brand colour is gone from every card.
+      expect(src, f).not.toMatch(/brand\.color\}0D/)
+      expect(src, f).not.toMatch(/linear-gradient/)
+    }
+  })
+
+  it('each sits in the dark scope, so the dots and amber take their dark shades on the colour', () => {
+    for (const f of files) expect(code(read(f)), f).toMatch(/dark-scope/)
+  })
+
+  it('the logo tile is one piece (cardParts BrandMark), not three', () => {
+    expect(code(read('components/pools/cardParts.tsx'))).toMatch(/export function BrandMark\b/)
+    for (const f of files) expect(code(read(f)), f).not.toMatch(/<img\b/)
   })
 })

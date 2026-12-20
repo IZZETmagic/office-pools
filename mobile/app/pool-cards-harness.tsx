@@ -1,0 +1,182 @@
+// Dev harness: the app's three pool cards — the Home card, the Pools-tab card and the Discover card
+// — plain and in Customize Design's "A · Full colour", from sample pools. Open it in a dev build
+// with the link `officepools://pool-cards-harness`. Nothing here reads or writes the database.
+//
+// ⚠⚠ `__DEV__` IS LOAD-BEARING: a production bundle renders nothing here (Metro strips the branch
+// only because the check is a literal `__DEV__`). Sample pools and people only.
+
+import { Stack } from 'expo-router';
+import { ScrollView, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { PoolCard } from '@/components/home/PoolCard';
+import { DiscoverPoolCard } from '@/components/pools/DiscoverPoolCard';
+import { PoolListItem } from '@/components/pools/PoolListItem';
+import { Text } from '@/components/ui';
+import type { HomeLeagueFacts } from '@/lib/api';
+import type { DiscoverPool } from '@/lib/useDiscoverPools';
+import type { PoolSummary } from '@/lib/useHomeData';
+import { useTheme } from '@/theme';
+
+const RTG_LOGO =
+  'https://ujthamlehjyubbzxbnes.supabase.co/storage/v1/object/public/pool-logos/the-road-to-glory-logo.png';
+
+const MEMBERS = [
+  { userId: 'u1', initials: 'TW', avatarBuild: null, avatarColour: null },
+  { userId: 'u2', initials: 'DA', avatarBuild: null, avatarColour: null },
+  { userId: 'u3', initials: 'IC', avatarBuild: null, avatarColour: null },
+];
+
+const base = (o: Partial<PoolSummary> & Pick<PoolSummary, 'poolId' | 'poolName'>): PoolSummary => ({
+  poolCode: 'SAMPLE01',
+  predictionMode: 'full_tournament',
+  leagueMode: null,
+  brandName: null,
+  brandEmoji: null,
+  brandColor: null,
+  brandAccent: null,
+  brandLogoUrl: null,
+  status: 'open',
+  predictionDeadline: null,
+  tournamentId: 't1',
+  externalLeagueId: 39,
+  memberCount: 12,
+  members: MEMBERS,
+  currentRank: 2,
+  totalPoints: 7600,
+  level: { number: 6, name: 'Analyst' },
+  totalEntries: 12,
+  hasScoringStarted: true,
+  hasSubmittedPredictions: true,
+  needsPredictions: false,
+  picksDue: false,
+  predictionsCompleted: 10,
+  predictionsTotal: 10,
+  isSingleDecision: false,
+  league: null,
+  role: 'member',
+  joinedAt: '2026-08-01T00:00:00Z',
+  isPrivate: true,
+  formResults: ['exact', 'winner', 'miss', 'winner_gd', 'winner'],
+  accuracyStats: null,
+  unreadBanterCount: 0,
+  ...o,
+});
+
+const SHOWDOWN = {
+  leagueMode: 'showdown',
+  openMatchweek: 17,
+  matchweekCount: 38,
+  showdown: { duelPoints: 2000, won: 4, tied: 1, lost: 3, recentDuels: ['won', 'lost', 'tied', 'bye', 'won'] },
+  lms: null,
+} as unknown as HomeLeagueFacts;
+
+const CARDS: PoolSummary[] = [
+  base({
+    poolId: 'p-rtg',
+    poolName: 'The Road To Glory',
+    brandName: 'Road To Glory',
+    brandColor: '#0F2A44',
+    brandAccent: '#E3A12B',
+    brandLogoUrl: RTG_LOGO,
+    status: 'completed',
+    externalLeagueId: 1,
+    role: 'admin',
+    memberCount: 35,
+    currentRank: 7,
+    totalEntries: 42,
+    totalPoints: 8150,
+    level: { number: 9, name: 'Oracle' },
+    formResults: ['miss', 'miss', 'miss', 'winner', 'miss'],
+  }),
+  base({
+    poolId: 'p-red',
+    poolName: 'Friday Night Showdown at the Red Lion',
+    predictionMode: 'league_pickem',
+    leagueMode: 'showdown',
+    league: SHOWDOWN,
+    brandName: 'The Red Lion',
+    brandColor: '#7A1020',
+    brandEmoji: '🦁',
+    currentRank: 4,
+    totalPoints: 5250,
+    hasSubmittedPredictions: false,
+    needsPredictions: true,
+    predictionsCompleted: 3,
+    unreadBanterCount: 3,
+  }),
+  base({
+    poolId: 'p-green',
+    poolName: 'Greenfield Office Pool',
+    brandName: 'Greenfield Office',
+    brandColor: '#0B5D3B',
+    brandAccent: '#34D972',
+    hasScoringStarted: false,
+    currentRank: null,
+    predictionsCompleted: 6,
+    hasSubmittedPredictions: false,
+    needsPredictions: true,
+  }),
+  base({ poolId: 'p-plain', poolName: 'Prem 2026/27 Pick’em', role: 'admin' }),
+];
+
+const discover = (o: Partial<DiscoverPool> & Pick<DiscoverPool, 'poolId' | 'poolName'>): DiscoverPool => ({
+  poolCode: 'SAMPLE02',
+  description: 'Fridays at the Red Lion. One duel a week, bragging rights all season.',
+  predictionMode: 'league_pickem',
+  leagueMode: 'showdown',
+  leagueDepth: null,
+  leagueStartMatchweek: null,
+  leagueTableLockAt: null,
+  externalLeagueId: 39,
+  createdAt: '2026-08-01T00:00:00Z',
+  brandName: null,
+  brandEmoji: null,
+  brandColor: null,
+  brandAccent: null,
+  brandLogoUrl: null,
+  status: 'open',
+  predictionDeadline: null,
+  memberCount: 18,
+  adminName: 'redlion',
+  seasonClock: null,
+  ...o,
+});
+
+const DISCOVER: DiscoverPool[] = [
+  discover({ poolId: 'd-red', poolName: 'Friday Night Showdown', brandName: 'The Red Lion', brandColor: '#7A1020', brandEmoji: '🦁' }),
+  discover({
+    poolId: 'd-rtg',
+    poolName: 'The Road To Glory',
+    brandName: 'Road To Glory',
+    brandColor: '#0F2A44',
+    brandAccent: '#E3A12B',
+    brandLogoUrl: RTG_LOGO,
+    description: null,
+  }),
+  discover({ poolId: 'd-plain', poolName: 'Prem Showdown League', description: null }),
+];
+
+export default function PoolCardsHarness() {
+  const theme = useTheme();
+  if (!__DEV__) return null;
+  return (
+    <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: theme.colors.snow }}>
+      <Stack.Screen options={{ headerShown: false }} />
+      <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 48 }}>
+        <Text variant="caption" color="slate">Home</Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12 }}>
+          {CARDS.map((p) => <PoolCard key={p.poolId} pool={p} />)}
+        </ScrollView>
+        <Text variant="caption" color="slate">Pools</Text>
+        <View style={{ gap: 12 }}>
+          {CARDS.map((p) => <PoolListItem key={p.poolId} pool={p} />)}
+        </View>
+        <Text variant="caption" color="slate">Discover</Text>
+        <View style={{ gap: 12 }}>
+          {DISCOVER.map((p) => <DiscoverPoolCard key={p.poolId} pool={p} />)}
+        </View>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}

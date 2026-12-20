@@ -35,6 +35,7 @@ export function toPoolSummary(card: PoolCardWire): PoolSummary {
     brandName: card.brandName,
     brandEmoji: card.brandEmoji,
     brandColor: card.brandColor,
+    brandAccent: card.brandAccent ?? null,
     brandLogoUrl: card.brandLogoUrl,
     status: card.status,
     predictionDeadline: card.predictionDeadline,

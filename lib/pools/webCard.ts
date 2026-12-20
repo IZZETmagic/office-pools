@@ -36,7 +36,7 @@ export type WebPoolCard = {
   isAdmin: boolean
   memberCount: number
   /** A branded pool shows its banner instead of the competition band — the app's rule. */
-  brand: { name: string; color: string; logoUrl: string | null; emoji: string | null } | null
+  brand: { name: string; color: string; accent: string | null; logoUrl: string | null; emoji: string | null } | null
   /** The finished pool's label ("Completed"), or null while it is still being played. */
   finishedLabel: string | null
   cells: WebCardCell[]
@@ -60,7 +60,7 @@ export function toWebPoolCard(card: AppPoolCard): WebPoolCard {
     // The one rule (lib/pools/design.ts): a banner name and a usable main colour.
     brand:
       card.brandName && color
-        ? { name: card.brandName, color, logoUrl: card.brandLogoUrl, emoji: card.brandEmoji }
+        ? { name: card.brandName, color, accent: normalizeHex(card.brandAccent), logoUrl: card.brandLogoUrl, emoji: card.brandEmoji }
         : null,
     finishedLabel: finished ? poolStatusDisplay({ status: card.status }).label : null,
     cells: poolCardBlocks(card).map((b): WebCardCell => {

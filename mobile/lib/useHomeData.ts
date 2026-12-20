@@ -46,6 +46,11 @@ export type PoolSummary = {
   brandName: string | null;
   brandEmoji: string | null;
   brandColor: string | null;
+  /**
+   * The design's accent. Optional so a card cached on the phone before it existed still reads —
+   * `cardDesign` falls back to white.
+   */
+  brandAccent?: string | null;
   brandLogoUrl: string | null;
   status: string;
   predictionDeadline: string | null;

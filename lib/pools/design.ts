@@ -83,6 +83,20 @@ export function wordsOnAccent(accent: string, main: string | null): string {
   return INK
 }
 
+/** The darker end of a design's card gradient: the main colour at half its brightness. */
+export function designShade(hex: string, keep = 0.5): string {
+  const h = normalizeHex(hex) ?? '#000000'
+  const n = parseInt(h.slice(1), 16)
+  const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((c) => Math.round(c * keep))
+  return `#${ch.map((c) => c.toString(16).padStart(2, '0')).join('').toUpperCase()}`
+}
+
+/** The full-colour card's background (card "A · Full colour", Ryan 2026-12-20). */
+export function designGradient(hex: string): string {
+  const h = normalizeHex(hex) ?? '#000000'
+  return `linear-gradient(155deg, ${h} 0%, ${designShade(h)} 100%)`
+}
+
 // ── does this pool have a design? ───────────────────────────────────────────────────────────────
 
 /** The one rule: a banner name and a usable main colour. A logo or emoji is optional. */

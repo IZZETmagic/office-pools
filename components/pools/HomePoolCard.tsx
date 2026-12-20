@@ -18,6 +18,10 @@
 //
 // Its pieces are exported for DesktopHomeCard (Ryan, 2026-12-17: the same card, three across on
 // desktop), so the two Home cards draw the rank, the faces and the ring from one place.
+//
+// A pool with its own design gets card "A · Full colour" (Ryan, 2026-12-20): the same content on
+// its main colour, the logo on a white tile beside the name, the accent on the picks ring. Each
+// piece takes `brand` and draws itself in white; the card sits in `.dark-scope`.
 // =============================================================
 
 import Link from 'next/link'
@@ -25,8 +29,12 @@ import { CompetitionRail } from '@/components/competitions/CompetitionRail'
 import { PersonFace } from '@/components/avatar/PersonFace'
 import { ProgressRing } from '@/components/ui/ProgressRing'
 import { getCompetitionColor } from '@/lib/design/competitionColor'
+import { designGradient, designShade } from '@/lib/pools/design'
 import type { HomeCardFace, HomeCardView } from '@/lib/pools/homeCard'
 import type { WebPoolCard } from '@/lib/pools/webCard'
+import { BrandMark } from './cardParts'
+
+type Brand = NonNullable<WebPoolCard['brand']>
 
 export function HomePoolCard({
   card,
@@ -36,52 +44,50 @@ export function HomePoolCard({
   /** Unread Banter messages — the red count beside the name, as in the app. */
   unreadCount?: number
 }) {
-  const accent = card.brand ? card.brand.color : getCompetitionColor(card.externalLeagueId)
+  // ⚠ `flex-none` and a fixed 244 × 180, so the row scrolls rather than squeezing
+  // the cards; `snap-start` so a swipe lands on a card's edge, as in the app.
+  const frame = 'flex flex-none w-[244px] h-[180px] snap-start overflow-hidden rounded-card shadow-card active:opacity-85 transition-opacity'
+  const brand = card.brand
+  if (brand) {
+    return (
+      <Link
+        href={`/pools/${card.poolId}`}
+        className={`dark-scope ${frame} flex-col gap-2 p-3`}
+        style={{ background: designGradient(brand.color) }}
+      >
+        <HomeCardTitle name={card.poolName} unreadCount={unreadCount} brand={brand} />
+        <HomeCardRank home={card.home} brand={brand} />
+        <div className="flex-1" />
+        <HomeCardFooter card={card} accent={brand.accent ?? '#FFFFFF'} brand={brand} />
+      </Link>
+    )
+  }
 
   return (
     <Link
       href={`/pools/${card.poolId}`}
-      // ⚠ `flex-none` and a fixed 244 × 180, so the row scrolls rather than squeezing
-      // the cards; `snap-start` so a swipe lands on a card's edge, as in the app.
-      className="flex flex-none w-[244px] h-[180px] snap-start overflow-hidden rounded-card bg-surface shadow-card dark:shadow-none dark:border dark:border-border-subtle active:opacity-85 transition-opacity"
-      style={card.brand ? { backgroundColor: `${card.brand.color}0D` } : undefined}
+      className={`${frame} bg-surface dark:shadow-none dark:border dark:border-border-subtle`}
     >
-      {/* A branded pool shows its banner instead of the rail — one identity per card. */}
-      {!card.brand && <CompetitionRail externalLeagueId={card.externalLeagueId} size="compact" />}
+      <CompetitionRail externalLeagueId={card.externalLeagueId} size="compact" />
 
       <div className="flex flex-1 min-w-0 flex-col">
-        {card.brand && <HomeCardBrandBanner brand={card.brand} />}
-
         <div className="flex flex-1 min-h-0 flex-col gap-2 p-3">
           <HomeCardTitle name={card.poolName} unreadCount={unreadCount} />
           <HomeCardRank home={card.home} />
           <div className="flex-1" />
-          <HomeCardFooter card={card} accent={accent} />
+          <HomeCardFooter card={card} accent={getCompetitionColor(card.externalLeagueId)} />
         </div>
       </div>
     </Link>
   )
 }
 
-/** A branded pool's banner, in place of the competition rail. */
-export function HomeCardBrandBanner({ brand }: { brand: NonNullable<WebPoolCard['brand']> }) {
+/** The pool's name on up to two lines, with the unread Banter count beside it — and a design's logo before it. */
+export function HomeCardTitle({ name, unreadCount, brand }: { name: string; unreadCount: number; brand?: Brand }) {
   return (
-    <div className="flex items-center gap-1 px-2.5 py-2" style={{ backgroundColor: brand.color }}>
-      {brand.logoUrl ? (
-        <img src={brand.logoUrl} alt="" className="w-4 h-4 rounded-[3px] object-cover" />
-      ) : brand.emoji ? (
-        <span className="text-xs leading-none" aria-hidden="true">{brand.emoji}</span>
-      ) : null}
-      <span className="text-[11px] font-bold text-white tracking-[0.3px] truncate">{brand.name}</span>
-    </div>
-  )
-}
-
-/** The pool's name on up to two lines, with the unread Banter count beside it. */
-export function HomeCardTitle({ name, unreadCount }: { name: string; unreadCount: number }) {
-  return (
-    <div className="flex items-start gap-1.5">
-      <h4 className="flex-1 min-w-0 line-clamp-2 text-base leading-5 font-bold text-ink">{name}</h4>
+    <div className={`flex gap-1.5 ${brand ? 'items-center gap-2' : 'items-start'}`}>
+      {brand && <BrandMark brand={brand} size={22} pad={2} />}
+      <h4 className={`flex-1 min-w-0 line-clamp-2 text-base leading-5 font-bold ${brand ? 'text-white' : 'text-ink'}`}>{name}</h4>
       {unreadCount > 0 && (
         <span className="mt-0.5 min-w-[20px] h-[18px] px-[5px] rounded-[9px] bg-danger-fill text-on-danger text-[10px] font-bold flex items-center justify-center shrink-0">
           {unreadCount > 99 ? '99+' : unreadCount}
@@ -92,44 +98,47 @@ export function HomeCardTitle({ name, unreadCount }: { name: string; unreadCount
 }
 
 /** The rank, large, with "of N" beside it. */
-export function HomeCardRank({ home }: { home: HomeCardView }) {
+export function HomeCardRank({ home, brand }: { home: HomeCardView; brand?: Brand }) {
+  const rankTone = brand ? (home.rankMuted ? 'text-white/60' : 'text-white') : home.rankMuted ? 'text-muted' : 'text-ink'
   return (
     <div className="flex items-baseline gap-1">
-      <span className={`font-mono font-bold text-[32px] leading-9 ${home.rankMuted ? 'text-muted' : 'text-ink'}`}>
+      <span className={`font-mono font-bold text-[32px] leading-9 ${rankTone}`}>
         {home.rank}
       </span>
-      {home.of && <span className="text-sm font-medium text-muted">{home.of}</span>}
+      {home.of && <span className={`text-sm font-medium ${brand ? 'text-white/70' : 'text-muted'}`}>{home.of}</span>}
     </div>
   )
 }
 
 /** The faces and "+N", against the picks ring and the points. */
-export function HomeCardFooter({ card, accent }: { card: WebPoolCard; accent: string }) {
+export function HomeCardFooter({ card, accent, brand }: { card: WebPoolCard; accent: string; brand?: Brand }) {
   return (
     <div className="flex items-center justify-between">
-      <Faces faces={card.home.faces} more={card.home.more} />
+      {/* On the colour, each face's ring is the colour where the faces sit (low on the gradient). */}
+      <Faces faces={card.home.faces} more={card.home.more} ring={brand ? designShade(brand.color, 0.62) : undefined} />
       <div className="flex items-center gap-1.5">
         <ProgressRing
           completed={card.ring.completed}
           total={card.ring.total}
           singleDecision={card.ring.singleDecision}
           accent={accent}
+          onBrand={!!brand}
         />
-        <span className="text-[11px] leading-[14px] font-bold text-muted">{card.home.points}</span>
+        <span className={`text-[11px] leading-[14px] font-bold ${brand ? 'text-white/80' : 'text-muted'}`}>{card.home.points}</span>
       </div>
     </div>
   )
 }
 
 /** 24px faces, overlapping by 6, each in a 1.5px ring of the card's own surface — the app's stack. */
-function Faces({ faces, more }: { faces: HomeCardFace[]; more: number }) {
+function Faces({ faces, more, ring }: { faces: HomeCardFace[]; more: number; ring?: string }) {
   return (
     <span className="flex items-center">
       {faces.map((f, i) => (
         <span
           key={f.userId}
-          className="inline-flex rounded-pill border-[1.5px] border-surface"
-          style={{ marginLeft: i === 0 ? 0 : -6 }}
+          className={`inline-flex rounded-pill border-[1.5px] ${ring ? '' : 'border-surface'}`}
+          style={{ marginLeft: i === 0 ? 0 : -6, ...(ring ? { borderColor: ring } : {}) }}
         >
           <PersonFace
             person={{
@@ -142,7 +151,7 @@ function Faces({ faces, more }: { faces: HomeCardFace[]; more: number }) {
           />
         </span>
       ))}
-      {more > 0 && <span className="ml-1 text-[10px] font-bold text-muted">+{more}</span>}
+      {more > 0 && <span className={`ml-1 text-[10px] font-bold ${ring ? 'text-white/70' : 'text-muted'}`}>+{more}</span>}
     </span>
   )
 }

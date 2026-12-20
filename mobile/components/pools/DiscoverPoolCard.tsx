@@ -1,5 +1,6 @@
 import { Text as RNText, View } from 'react-native';
 
+import { BannerName, BrandMark, DesignBackground, ON_DESIGN_PALETTE } from './FullColour';
 import { BlockShell, Divider } from './PoolListItem';
 import { CompetitionRail } from '@/components/CompetitionRail';
 import { Icon, Text, Pressable } from '@/components/ui';
@@ -12,6 +13,7 @@ import {
 } from '@/lib/discoverCard';
 import { withLightness } from '@/lib/design/oklch';
 import { getModeChip, getModeName } from '@/lib/design/poolMode';
+import { cardDesign, ON_DESIGN } from '@/lib/poolDesign';
 import type { DiscoverPool } from '@/lib/useDiscoverPools';
 import { fontFamilies, useTheme, withOpacity } from '@/theme';
 
@@ -42,17 +44,13 @@ type DiscoverPoolCardProps = {
 // migration 184 and `useDiscoverPools`.
 // =============================================================
 
-function brandHex(hex: string | null): string | null {
-  if (!hex) return null;
-  return hex.startsWith('#') ? hex : `#${hex}`;
-}
-
 export function DiscoverPoolCard({ pool, onPress, variant = 'list' }: DiscoverPoolCardProps) {
   const theme = useTheme();
   const isHero = variant === 'hero';
   const isDark = theme.mode === 'dark';
-  const brandColor = brandHex(pool.brandColor);
-  const isBranded = Boolean(pool.brandName && brandColor);
+  // A pool with its own design gets card "A · Full colour" (Ryan, 2026-12-20), as on My Pools:
+  // the same content in white on its main colour, the logo on a white tile. FullColour.tsx.
+  const design = cardDesign(pool);
   const modeLabel = getModeName(pool.predictionMode, pool.leagueMode);
   const modeChip = getModeChip(pool.predictionMode, pool.leagueMode, isDark);
   const style = predictionStyleOf(pool);
@@ -63,13 +61,19 @@ export function DiscoverPoolCard({ pool, onPress, variant = 'list' }: DiscoverPo
   const countdown = formatCountdown(facts.lockAt, now);
   // Under a day, the countdown takes the amber the app uses for "picks needed",
   // lifted or deepened so it reads on the strip in either theme.
-  const soonColor = withLightness(theme.colors.amber, isDark ? 0.82 : 0.52);
+  // On a design's colour the dark theme's amber reads, whatever the app's theme.
+  const soonColor = design
+    ? withLightness(ON_DESIGN_PALETTE.amber, 0.82)
+    : withLightness(theme.colors.amber, isDark ? 0.82 : 0.52);
+  const ink = design ? ON_DESIGN.text : theme.colors.ink;
+  const labelColor = design ? ON_DESIGN.caption : undefined;
+  const dividerColor = design ? ON_DESIGN.divider : undefined;
 
   const since = formatSince(pool.createdAt);
   const footer = pool.adminName ? `Run by ${pool.adminName} · since ${since}` : `Since ${since}`;
 
   const cardStyle = {
-    backgroundColor: isBranded && brandColor ? withOpacity(brandColor, 0.05) : theme.colors.surface,
+    backgroundColor: design ? undefined : theme.colors.surface,
     borderRadius: theme.radii.lg,
     borderCurve: 'continuous' as const,
     overflow: 'hidden' as const,
@@ -80,63 +84,59 @@ export function DiscoverPoolCard({ pool, onPress, variant = 'list' }: DiscoverPo
 
   const body = (
     <>
-      {/* The competition, named down the side — as on the My Pools card. A
-          branded pool shows its banner instead; one identity per card. */}
-      {!isBranded ? (
+      {/* The competition, named down the side — as on the My Pools card. A pool with its own
+          design is in its colour instead; one identity per card. */}
+      {design ? (
+        <DesignBackground design={design} />
+      ) : (
         <CompetitionRail externalLeagueId={pool.externalLeagueId} size="default" />
-      ) : null}
+      )}
 
       <View style={{ flex: 1 }}>
-        {isBranded && brandColor ? (
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: theme.spacing.xs,
-              backgroundColor: brandColor,
-              paddingHorizontal: theme.spacing.md,
-              paddingVertical: theme.spacing.xs + 2,
-            }}
-          >
-            {pool.brandEmoji ? <RNText style={{ fontSize: 12 }}>{pool.brandEmoji}</RNText> : null}
-            <RNText
-              style={{
-                fontFamily: fontFamilies.bold,
-                fontSize: 11,
-                color: '#FFFFFF',
-                letterSpacing: 0.3,
-              }}
-              numberOfLines={1}
-            >
-              {pool.brandName}
-            </RNText>
-          </View>
-        ) : null}
-
-        <View style={{ padding: theme.spacing.md, gap: theme.spacing.sm }}>
+        <View style={{ padding: design ? 14 : theme.spacing.md, gap: theme.spacing.sm }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>
-            <Text
-              numberOfLines={isHero ? 2 : 1}
-              style={{
-                flex: 1,
-                fontFamily: isHero ? fontFamilies.black : fontFamilies.bold,
-                fontSize: isHero ? 22 : 18,
-                lineHeight: isHero ? 28 : 24,
-                color: theme.colors.ink,
-              }}
-            >
-              {pool.poolName}
-            </Text>
-            {isHero ? null : <Icon name="chevron.right" color="slate" size={14} weight="semibold" />}
+            {design ? <BrandMark design={design} size={34} pad={3} /> : null}
+            <View style={{ flex: 1, minWidth: 0 }}>
+              {design ? <BannerName design={design} /> : null}
+              <Text
+                numberOfLines={isHero ? 2 : 1}
+                style={{
+                  fontFamily: isHero ? fontFamilies.black : fontFamilies.bold,
+                  fontSize: isHero ? 22 : 18,
+                  lineHeight: isHero ? 28 : 24,
+                  color: ink,
+                }}
+              >
+                {pool.poolName}
+              </Text>
+            </View>
+            {isHero ? null : (
+              <Icon
+                name="chevron.right"
+                color="slate"
+                tint={design ? ON_DESIGN.soft : undefined}
+                size={14}
+                weight="semibold"
+              />
+            )}
           </View>
 
           <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: theme.spacing.xs }}>
-            <Pill label={modeLabel} background={withOpacity(modeChip.base, modeChip.tint)} color={modeChip.ink} />
-            {depth ? <Pill label={depth} background={theme.colors.mist} color={theme.colors.slate} /> : null}
+            {design ? (
+              <>
+                <Pill label={modeLabel} background={ON_DESIGN.chip} color={ON_DESIGN.text} />
+                {depth ? <Pill label={depth} background={ON_DESIGN.chip} color={ON_DESIGN.text} /> : null}
+              </>
+            ) : (
+              <>
+                <Pill label={modeLabel} background={withOpacity(modeChip.base, modeChip.tint)} color={modeChip.ink} />
+                {depth ? <Pill label={depth} background={theme.colors.mist} color={theme.colors.slate} /> : null}
+              </>
+            )}
           </View>
 
           {pool.description ? (
-            <Text variant="body" color="slate" numberOfLines={2}>
+            <Text variant="body" color="slate" numberOfLines={2} style={design ? { color: ON_DESIGN.quiet } : undefined}>
               {pool.description}
             </Text>
           ) : null}
@@ -146,7 +146,7 @@ export function DiscoverPoolCard({ pool, onPress, variant = 'list' }: DiscoverPo
             style={{
               flexDirection: 'row',
               alignItems: 'center',
-              backgroundColor: theme.colors.snow,
+              backgroundColor: design ? ON_DESIGN.strip : theme.colors.snow,
               borderRadius: theme.radii.md,
               borderCurve: 'continuous',
               paddingVertical: theme.spacing.md,
@@ -156,34 +156,37 @@ export function DiscoverPoolCard({ pool, onPress, variant = 'list' }: DiscoverPo
           >
             <BlockShell
               value={String(pool.memberCount)}
-              valueColor={theme.colors.ink}
+              valueColor={ink}
               label={pool.memberCount === 1 ? 'Player' : 'Players'}
+              labelColor={labelColor}
             />
             {facts.matchweek ? (
               <>
-                <Divider />
+                <Divider color={dividerColor} />
                 {/* A pool that starts later than the open week says so, rather
                     than implying you would be picking this weekend. */}
                 <BlockShell
                   value={`${facts.matchweek.startsAt ?? facts.matchweek.current}/${facts.matchweek.total}`}
-                  valueColor={theme.colors.ink}
+                  valueColor={ink}
                   label={facts.matchweek.startsAt != null ? 'Starts' : 'Matchweek'}
+                  labelColor={labelColor}
                 />
               </>
             ) : null}
             {countdown ? (
               <>
-                <Divider />
+                <Divider color={dividerColor} />
                 <BlockShell
                   value={countdown.text}
-                  valueColor={countdown.soon ? soonColor : theme.colors.ink}
+                  valueColor={countdown.soon ? soonColor : ink}
                   label={pool.leagueMode === 'table' ? 'Table locks' : 'Picks lock'}
+                  labelColor={labelColor}
                 />
               </>
             ) : null}
           </View>
 
-          <Text variant="caption" color="slate" numberOfLines={1}>
+          <Text variant="caption" color="slate" numberOfLines={1} style={design ? { color: ON_DESIGN.soft } : undefined}>
             {footer}
           </Text>
         </View>

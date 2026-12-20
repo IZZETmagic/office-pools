@@ -12,6 +12,11 @@
 // Draws a `WebPoolCard` (lib/pools/webCard.ts), which the page builds on the server from the app's
 // own card data through the shared rules — so this file decides nothing about what a game shows,
 // only how it's laid out. Spacing, radii and type sizes are the app card's, in the app's tokens.
+//
+// A pool with its own design (Customize Design) gets card "A · Full colour" (Ryan, 2026-12-20): the
+// whole card in its main colour, the logo on a white tile, the banner name over the pool name, the
+// SAME chips, numbers and status line in white, the accent on the picks ring and the status mark.
+// It sits in `.dark-scope` so the result dots and the amber take their dark shades on the colour.
 // =============================================================
 
 import Link from 'next/link'
@@ -19,8 +24,9 @@ import { Fragment } from 'react'
 import { ProgressRing } from '@/components/ui/ProgressRing'
 import { CompetitionRail } from '@/components/competitions/CompetitionRail'
 import { getCompetitionColor } from '@/lib/design/competitionColor'
+import { designGradient } from '@/lib/pools/design'
 import type { WebCardCell, WebPoolCard } from '@/lib/pools/webCard'
-import { CardChips, CardStatusLine } from './cardParts'
+import { BrandMark, CardChips, CardStatusLine } from './cardParts'
 
 /** The app's result-dot colours (PoolListItem's FORM_COLOR), so a dot means the same on both. */
 const FORM_COLOR: Record<string, string> = {
@@ -50,33 +56,17 @@ export function AppPoolCard({
   /** Staggers the fade-up. */
   index?: number
 }) {
-  const accent = card.brand ? card.brand.color : getCompetitionColor(card.externalLeagueId)
+  if (card.brand) return <FullColourPoolCard card={card} brand={card.brand} unreadCount={unreadCount} index={index} />
+  const accent = getCompetitionColor(card.externalLeagueId)
   return (
     <Link
       href={`/pools/${card.poolId}`}
       className="flex h-full overflow-hidden rounded-card bg-surface shadow-card dark:shadow-none dark:border dark:border-border-subtle hover:-translate-y-0.5 hover:shadow-md active:scale-[0.98] transition-all duration-200 animate-fade-up"
-      style={{
-        animationDelay: `${index * 0.06}s`,
-        // A branded pool's card takes a wash of its colour, as in the app.
-        ...(card.brand ? { backgroundColor: `${card.brand.color}0D` } : {}),
-      }}
+      style={{ animationDelay: `${index * 0.06}s` }}
     >
-      {/* A branded pool shows its banner instead of the band — one identity per card. */}
-      {!card.brand && <CompetitionRail externalLeagueId={card.externalLeagueId} size="default" />}
+      <CompetitionRail externalLeagueId={card.externalLeagueId} size="default" />
 
       <div className="flex flex-1 min-w-0 flex-col">
-        {card.brand && (
-          <div className="flex items-center gap-1 px-3 py-1.5" style={{ backgroundColor: card.brand.color }}>
-            {card.brand.logoUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element -- the brand's own uploaded logo, 16px
-              <img src={card.brand.logoUrl} alt="" className="w-4 h-4 rounded-[3px] object-cover" />
-            ) : card.brand.emoji ? (
-              <span className="text-xs leading-none" aria-hidden="true">{card.brand.emoji}</span>
-            ) : null}
-            <span className="text-[11px] font-bold text-white tracking-[0.3px] truncate">{card.brand.name}</span>
-          </div>
-        )}
-
         <div className="flex flex-1 flex-col gap-3 p-3">
           {/* Name, then the chips */}
           <div className="flex flex-col gap-1">
@@ -111,14 +101,67 @@ export function AppPoolCard({
   )
 }
 
-function Cell({ cell, card, accent }: { cell: WebCardCell; card: WebPoolCard; accent: string }) {
+/** Card "A · Full colour": the same content as the card above, on the pool's own colour. */
+function FullColourPoolCard({
+  card,
+  brand,
+  unreadCount,
+  index,
+}: {
+  card: WebPoolCard
+  brand: NonNullable<WebPoolCard['brand']>
+  unreadCount: number
+  index: number
+}) {
+  const accent = brand.accent ?? '#FFFFFF'
+  return (
+    <Link
+      href={`/pools/${card.poolId}`}
+      className="dark-scope flex h-full flex-col gap-3 overflow-hidden rounded-card p-3.5 shadow-card hover:-translate-y-0.5 hover:shadow-md active:scale-[0.98] transition-all duration-200 animate-fade-up"
+      style={{ animationDelay: `${index * 0.06}s`, background: designGradient(brand.color) }}
+    >
+      {/* The logo, the banner name over the pool name, the unread count */}
+      <div className="flex items-center gap-3">
+        <BrandMark brand={brand} size={34} pad={3} />
+        <div className="flex-1 min-w-0">
+          <p className="truncate text-[10px] leading-[13px] font-extrabold uppercase tracking-[1px] text-white/70">{brand.name}</p>
+          <h4 className="truncate text-base leading-5 font-bold text-white">{card.poolName}</h4>
+        </div>
+        {unreadCount > 0 && (
+          <span className="min-w-[22px] h-5 px-1.5 rounded-pill bg-danger-fill text-on-danger text-[11px] font-bold flex items-center justify-center shrink-0">
+            {unreadCount > 99 ? '99+' : unreadCount}
+          </span>
+        )}
+      </div>
+
+      <CardChips card={card} onBrand />
+
+      {/* The same stat strip, white on a darker band */}
+      <div className="flex items-center gap-1 rounded-control bg-black/[0.28] py-3 px-2">
+        {card.cells.map((cell, i) => (
+          <Fragment key={`${cell.kind}-${i}`}>
+            {i > 0 && <span aria-hidden="true" className="w-px self-stretch bg-white/[0.12]" />}
+            <Cell cell={cell} card={card} accent={accent} onBrand />
+          </Fragment>
+        ))}
+      </div>
+
+      <div className="mt-auto flex items-center gap-1">
+        <CardStatusLine card={card} onBrand />
+      </div>
+    </Link>
+  )
+}
+
+function Cell({ cell, card, accent, onBrand = false }: { cell: WebCardCell; card: WebPoolCard; accent: string; onBrand?: boolean }) {
   if (cell.kind === 'value') {
+    const tone = onBrand ? (cell.muted ? 'text-white/60' : 'text-white') : cell.muted ? 'text-muted' : 'text-ink'
     return (
       <span className="flex flex-1 min-w-0 flex-col items-center gap-1">
-        <span className={`font-mono text-[13px] font-bold leading-4 truncate max-w-full ${cell.muted ? 'text-muted' : 'text-ink'}`}>
+        <span className={`font-mono text-[13px] font-bold leading-4 truncate max-w-full ${tone}`}>
           {cell.value}
         </span>
-        <Caption>{cell.caption}</Caption>
+        <Caption onBrand={onBrand}>{cell.caption}</Caption>
       </span>
     )
   }
@@ -134,13 +177,13 @@ function Cell({ cell, card, accent }: { cell: WebCardCell; card: WebPoolCard; ac
               <span
                 key={i}
                 aria-hidden="true"
-                className={`block w-[7px] h-[7px] rounded-pill ${colour ? '' : 'bg-mist'}`}
+                className={`block w-[7px] h-[7px] rounded-pill ${colour ? '' : onBrand ? 'bg-white/20' : 'bg-mist'}`}
                 style={colour ? { backgroundColor: colour } : undefined}
               />
             )
           })}
         </span>
-        <Caption>{cell.caption}</Caption>
+        <Caption onBrand={onBrand}>{cell.caption}</Caption>
       </span>
     )
   }
@@ -151,12 +194,17 @@ function Cell({ cell, card, accent }: { cell: WebCardCell; card: WebPoolCard; ac
         total={card.ring.total}
         singleDecision={card.ring.singleDecision}
         accent={accent}
+        onBrand={onBrand}
       />
-      <Caption>{cell.caption}</Caption>
+      <Caption onBrand={onBrand}>{cell.caption}</Caption>
     </span>
   )
 }
 
-function Caption({ children }: { children: React.ReactNode }) {
-  return <span className="text-[10px] leading-[13px] font-medium text-muted truncate max-w-full">{children}</span>
+function Caption({ children, onBrand = false }: { children: React.ReactNode; onBrand?: boolean }) {
+  return (
+    <span className={`text-[10px] leading-[13px] font-medium truncate max-w-full ${onBrand ? 'text-white/[0.68]' : 'text-muted'}`}>
+      {children}
+    </span>
+  )
 }

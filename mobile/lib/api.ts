@@ -1614,6 +1614,11 @@ export type PoolCardWire = {
   brandName: string | null;
   brandEmoji: string | null;
   brandColor: string | null;
+  /**
+   * The design's accent (Customize Design step 2). OPTIONAL on the wire: a server from before it
+   * sends nothing, and the card then marks its ring and status in white.
+   */
+  brandAccent?: string | null;
   brandLogoUrl: string | null;
   status: string;
   /** A league pool's is the open matchweek's lock, not the season end. */

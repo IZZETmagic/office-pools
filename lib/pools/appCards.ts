@@ -35,6 +35,7 @@ export type AppPoolRow = CardPoolRow & {
   brand_name: string | null
   brand_emoji: string | null
   brand_color: string | null
+  brand_accent?: string | null
   brand_logo_url: string | null
   is_private: boolean | null
 }
@@ -83,6 +84,8 @@ export type AppPoolCard = {
   brandName: string | null
   brandEmoji: string | null
   brandColor: string | null
+  /** The design's accent (the picks ring and status on the full-colour card). Added for Customize Design step 2. */
+  brandAccent: string | null
   brandLogoUrl: string | null
   status: string
   /** A league pool's is the open matchweek's lock, not the season end. */
@@ -150,6 +153,7 @@ export function toAppPoolCard(
     brandName: card.brand_name,
     brandEmoji: card.brand_emoji,
     brandColor: card.brand_color,
+    brandAccent: card.brand_accent ?? null,
     brandLogoUrl: card.brand_logo_url,
     status: card.status,
     predictionDeadline: card.prediction_deadline,
@@ -278,7 +282,7 @@ export async function readAppPoolCards(
           pool_id, pool_name, pool_code, status, archived_at, is_private,
           prediction_deadline, prediction_mode, tournament_id,
           league_mode, league_season_id, league_table_lock_at, league_start_matchweek,
-          brand_name, brand_emoji, brand_color, brand_logo_url
+          brand_name, brand_emoji, brand_color, brand_accent, brand_logo_url
         ),
         pool_entries(entry_id, has_submitted_predictions, current_rank, scored_total_points)
       `)

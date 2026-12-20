@@ -36,6 +36,7 @@ export function ProgressRing({
   accent,
   size = 24,
   stroke = 2.5,
+  onDesign = false,
 }: {
   completed: number;
   total: number;
@@ -43,6 +44,12 @@ export function ProgressRing({
   accent: string;
   size?: number;
   stroke?: number;
+  /**
+   * On a full-colour card (Customize Design): the arc is the design's accent exactly as chosen —
+   * the card is always the pool's own deep colour, so there is no app surface to lift it against —
+   * the track is a faint white and the count is white. The website's ring takes the same option.
+   */
+  onDesign?: boolean;
 }) {
   const theme = useTheme();
 
@@ -52,7 +59,7 @@ export function ProgressRing({
   // the arc was there and could not be seen. A colour that already clears 3:1 comes back
   // unchanged, so every light ring but the World Cup's gold is exactly as it was. The website's
   // ring does the same through `lib/design/colourOnSurface.ts`, held to this by a test.
-  const ring = clubOnSurface(accent, theme.colors.surface, 3);
+  const ring = onDesign ? accent : clubOnSurface(accent, theme.colors.surface, 3);
 
   const radius = (size - stroke) / 2;
   const circumference = 2 * Math.PI * radius;
@@ -72,7 +79,7 @@ export function ProgressRing({
           cx={size / 2}
           cy={size / 2}
           r={radius}
-          stroke={theme.colors.mist}
+          stroke={onDesign ? 'rgba(255,255,255,0.18)' : theme.colors.mist}
           strokeWidth={stroke}
           fill="none"
         />
@@ -109,7 +116,7 @@ export function ProgressRing({
           style={{
             fontFamily: 'Nunito_700Bold',
             fontSize: Math.max(8, Math.round(size * 0.34)),
-            color: theme.colors.ink,
+            color: onDesign ? '#FFFFFF' : theme.colors.ink,
           }}
         >
           {label}

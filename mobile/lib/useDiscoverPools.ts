@@ -26,6 +26,8 @@ export type DiscoverPool = {
   brandName: string | null;
   brandEmoji: string | null;
   brandColor: string | null;
+  brandAccent: string | null;
+  brandLogoUrl: string | null;
   status: string;
   predictionDeadline: string | null;
   memberCount: number;
@@ -47,7 +49,7 @@ export const DISCOVER_POOL_COLUMNS = `
   pool_id, pool_name, pool_code, description,
   prediction_mode, league_mode, league_depth, league_start_matchweek,
   league_table_lock_at, league_season_id,
-  brand_name, brand_emoji, brand_color,
+  brand_name, brand_emoji, brand_color, brand_accent, brand_logo_url,
   status, prediction_deadline, is_private, created_at,
   tournaments(external_league_id),
   admin:users!pools_admin_user_id_fkey(username, full_name)
@@ -67,6 +69,8 @@ export type DiscoverPoolRow = {
   brand_name: string | null;
   brand_emoji: string | null;
   brand_color: string | null;
+  brand_accent: string | null;
+  brand_logo_url: string | null;
   status: string;
   prediction_deadline: string | null;
   is_private: boolean;
@@ -137,6 +141,8 @@ export async function toDiscoverPools(rows: DiscoverPoolRow[]): Promise<Discover
     brandName: row.brand_name,
     brandEmoji: row.brand_emoji,
     brandColor: row.brand_color,
+    brandAccent: row.brand_accent,
+    brandLogoUrl: row.brand_logo_url,
     status: row.status,
     predictionDeadline: row.prediction_deadline,
     // ⚠ A PRIVATE POOL IS NOT IN 184'S RESULT — the preview tops this up with

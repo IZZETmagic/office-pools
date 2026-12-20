@@ -1,12 +1,14 @@
-import { Image, Text as RNText, View } from 'react-native';
+import { Text as RNText, View } from 'react-native';
 
 import { MemberAvatar } from '@/components/avatar/MemberAvatar';
 import { CompetitionRail } from '@/components/CompetitionRail';
+import { BrandMark, DesignBackground } from '@/components/pools/FullColour';
 import { ProgressRing, Text, Pressable } from '@/components/ui';
 import { avatarBackgroundFor, avatarIndexFor, groundInkFor } from '@/lib/avatarGradient';
 import { getCompetitionColor } from '@/lib/design/competition';
+import { cardDesign, designShade, ON_DESIGN, type CardDesign } from '@/lib/poolDesign';
 import type { PoolCardMember, PoolSummary } from '@/lib/useHomeData';
-import { fontFamilies, useTheme, withOpacity } from '@/theme';
+import { fontFamilies, useTheme } from '@/theme';
 
 type PoolCardProps = {
   pool: PoolSummary;
@@ -26,19 +28,16 @@ type PoolCardProps = {
 // league pools and the mode is named on the pool detail. Revisit when the rest
 // of the card is wired in.
 
-function brandHex(hex: string | null): string | null {
-  if (!hex) return null;
-  return hex.startsWith('#') ? hex : `#${hex}`;
-}
+// A pool with its own design (Customize Design) gets card "A · Full colour" (Ryan, 2026-12-20):
+// the same content on its main colour, the logo on a white tile beside the name, the accent on the
+// picks ring. The website's HomePoolCard draws the same. See components/pools/FullColour.tsx.
 
 export function PoolCard({ pool, onPress }: PoolCardProps) {
   const theme = useTheme();
-  const brandColor = brandHex(pool.brandColor);
-  const isBranded = Boolean(pool.brandName && brandColor);
-  // The progress ring's colour. A branded pool keeps its own brand — that is
-  // the whole point of branding it — and everything else takes the
-  // competition's, so the ring and the rail agree.
-  const accent = isBranded && brandColor ? brandColor : getCompetitionColor(pool.externalLeagueId);
+  const design = cardDesign(pool);
+  if (design) return <FullColourPoolCard pool={pool} design={design} onPress={onPress} />;
+  // The progress ring's colour: the competition's, so the ring and the rail agree.
+  const accent = getCompetitionColor(pool.externalLeagueId);
 
   return (
     <Pressable
@@ -57,54 +56,16 @@ export function PoolCard({ pool, onPress }: PoolCardProps) {
         width: 244,
         height: 180,
         borderRadius: theme.radii.lg,
-        backgroundColor: isBranded && brandColor ? withOpacity(brandColor, 0.05) : theme.colors.surface,
+        backgroundColor: theme.colors.surface,
         overflow: 'hidden',
         flexDirection: 'row',
         opacity: pressed ? 0.85 : 1,
         ...theme.shadows.card,
       })}
     >
-      {/* A branded pool shows its banner instead of the rail, as the web card
-          does — two competing identities on one card is one too many. */}
-      {!isBranded ? (
-        <CompetitionRail externalLeagueId={pool.externalLeagueId} size="compact" />
-      ) : null}
+      <CompetitionRail externalLeagueId={pool.externalLeagueId} size="compact" />
 
       <View style={{ flex: 1 }}>
-        {isBranded && brandColor ? (
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 4,
-              backgroundColor: brandColor,
-              paddingHorizontal: 10,
-              paddingVertical: 8,
-            }}
-          >
-            {pool.brandLogoUrl ? (
-              <Image
-                source={{ uri: pool.brandLogoUrl }}
-                style={{ width: 16, height: 16, borderRadius: 3 }}
-                resizeMode="cover"
-              />
-            ) : pool.brandEmoji ? (
-              <RNText style={{ fontSize: 12 }}>{pool.brandEmoji}</RNText>
-            ) : null}
-            <RNText
-              style={{
-                fontFamily: 'Nunito_700Bold',
-                fontSize: 11,
-                color: '#FFFFFF',
-                letterSpacing: 0.3,
-              }}
-              numberOfLines={1}
-            >
-              {pool.brandName}
-            </RNText>
-          </View>
-        ) : null}
-
         <View style={{ flex: 1, padding: 12, gap: 8 }}>
           <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 6 }}>
             <Text variant="cardTitle" numberOfLines={2} style={{ flex: 1 }}>
@@ -195,6 +156,103 @@ export function PoolCard({ pool, onPress }: PoolCardProps) {
   );
 }
 
+/** Card "A · Full colour": the same 244 × 180 card, its content in white on the pool's colour. */
+function FullColourPoolCard({
+  pool,
+  design,
+  onPress,
+}: {
+  pool: PoolSummary;
+  design: CardDesign;
+  onPress?: () => void;
+}) {
+  const theme = useTheme();
+  const ranked = pool.hasScoringStarted && pool.currentRank !== null;
+  return (
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => ({
+        width: 244,
+        height: 180,
+        borderRadius: theme.radii.lg,
+        overflow: 'hidden',
+        padding: 12,
+        gap: 8,
+        opacity: pressed ? 0.85 : 1,
+        ...theme.shadows.card,
+      })}
+    >
+      <DesignBackground design={design} />
+
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <BrandMark design={design} size={22} pad={2} />
+        <Text variant="cardTitle" numberOfLines={2} style={{ flex: 1, color: ON_DESIGN.text }}>
+          {pool.poolName}
+        </Text>
+        {pool.unreadBanterCount > 0 ? (
+          <View
+            style={{
+              minWidth: 20,
+              height: 18,
+              paddingHorizontal: 5,
+              borderRadius: 9,
+              backgroundColor: theme.colors.dangerFill,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <RNText style={{ fontFamily: fontFamilies.bold, fontSize: 10, color: theme.colors.onDanger }}>
+              {pool.unreadBanterCount > 99 ? '99+' : pool.unreadBanterCount}
+            </RNText>
+          </View>
+        ) : null}
+      </View>
+
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4 }}>
+        <RNText
+          style={{
+            fontFamily: fontFamilies.num,
+            fontSize: 32,
+            lineHeight: 36,
+            color: ranked ? ON_DESIGN.text : ON_DESIGN.muted,
+          }}
+        >
+          {ranked ? `#${pool.currentRank}` : '—'}
+        </RNText>
+        {ranked ? (
+          <Text variant="body" style={{ color: ON_DESIGN.soft }}>
+            of {pool.totalEntries.toLocaleString()}
+          </Text>
+        ) : null}
+      </View>
+
+      <View style={{ flex: 1 }} />
+
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        {/* Each face's ring is the colour where the faces sit, low on the gradient. */}
+        <MemberAvatars
+          members={pool.members}
+          totalMembers={pool.memberCount}
+          ringColor={designShade(design.color, 0.62)}
+          moreColor={ON_DESIGN.soft}
+        />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <ProgressRing
+            completed={pool.predictionsCompleted}
+            total={pool.predictionsTotal}
+            singleDecision={pool.isSingleDecision}
+            accent={design.accent}
+            onDesign
+          />
+          <Text variant="caption" style={{ color: 'rgba(255,255,255,0.80)' }}>
+            {pool.totalPoints.toLocaleString()} pts
+          </Text>
+        </View>
+      </View>
+    </Pressable>
+  );
+}
+
 const STACK_SIZE = 24;
 /** The gap-making ring drawn between overlapping heads, in the card's own surface colour. */
 const RING_WIDTH = 1.5;
@@ -212,7 +270,18 @@ const RING_WIDTH = 1.5;
  * ⚠ That also makes this agree with the profile card and the web, which have
  * always derived the ground from the id.
  */
-function MemberAvatars({ members, totalMembers }: { members: PoolCardMember[]; totalMembers: number }) {
+function MemberAvatars({
+  members,
+  totalMembers,
+  ringColor,
+  moreColor,
+}: {
+  members: PoolCardMember[];
+  totalMembers: number;
+  /** The gap ring between heads — the card's surface, or a design's colour on a full-colour card. */
+  ringColor?: string;
+  moreColor?: string;
+}) {
   const theme = useTheme();
   // ⚠ DEFENSIVE, and the real fix is the CACHE_VERSION bump that discards any
   // payload written before `members` existed. This is the second line: a cold
@@ -252,7 +321,7 @@ function MemberAvatars({ members, totalMembers }: { members: PoolCardMember[]; t
          */
         const ring = {
           borderWidth: RING_WIDTH,
-          borderColor: theme.colors.surface,
+          borderColor: ringColor ?? theme.colors.surface,
           borderRadius: STACK_SIZE / 2 + RING_WIDTH,
           marginLeft: i === 0 ? 0 : -6,
         } as const;
@@ -289,7 +358,7 @@ function MemberAvatars({ members, totalMembers }: { members: PoolCardMember[]; t
           style={{
             fontFamily: fontFamilies.bold,
             fontSize: 10,
-            color: theme.colors.slate,
+            color: moreColor ?? theme.colors.slate,
             marginLeft: 4,
           }}
         >

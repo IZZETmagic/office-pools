@@ -1,14 +1,22 @@
 import { router } from 'expo-router';
 import { Fragment, useState } from 'react';
-import { Image, Share, Text as RNText, View } from 'react-native';
+import { Share, Text as RNText, View } from 'react-native';
 
 import { CompetitionRail } from '@/components/CompetitionRail';
+import {
+  BannerName,
+  BrandMark,
+  DesignBackground,
+  DesignChip,
+  ON_DESIGN_PALETTE,
+} from '@/components/pools/FullColour';
 import { Icon, ProgressRing, Text, Pressable } from '@/components/ui';
 import { ActionSheet, type ActionSheetOption } from '@/components/ui/ActionSheet';
 import { getCompetitionColor } from '@/lib/design/competition';
 import { getModeChip, getModeName } from '@/lib/design/poolMode';
 import { isAskingForPicks, isWaitingForPicks } from '@/lib/needsPredictions';
 import { poolCardBlocks, type PoolCardBlock } from '@/lib/poolCardBlocks';
+import { cardDesign, ON_DESIGN, type CardDesign } from '@/lib/poolDesign';
 import { isPoolFinished, poolStatusDisplay } from '@/lib/poolStatus';
 import { usePendingActionsOptional } from '@/lib/usePendingActions';
 import type { PoolSummary } from '@/lib/useHomeData';
@@ -24,6 +32,11 @@ import { fontFamilies, useTheme, withOpacity } from '@/theme';
 // The bar now carries the COMPETITION (CompetitionRail) and the mode moved to a
 // coloured pill — the same two-part split the web made on 2026-08-29 and the
 // home card took on 2026-09-02. This card is the last one to catch up.
+//
+// A pool with its own design (Customize Design) gets card "A · Full colour" (Ryan, 2026-12-20): the
+// whole card in its main colour, the logo on a white tile, the banner name over the pool name, the
+// SAME chips, blocks and status in white, the accent on the ring and the status mark. The website's
+// AppPoolCard draws the same. Shared pieces: components/pools/FullColour.tsx.
 
 type PoolListItemProps = {
   pool: PoolSummary;
@@ -56,11 +69,6 @@ const DUEL_COLOR = (c: DotColors): Record<string, string> => ({
   bye: c.tierNone,
 });
 
-function brandHex(hex: string | null): string | null {
-  if (!hex) return null;
-  return hex.startsWith('#') ? hex : `#${hex}`;
-}
-
 export function PoolListItem({ pool, onPress }: PoolListItemProps) {
   const theme = useTheme();
   const pending = usePendingActionsOptional();
@@ -73,8 +81,7 @@ export function PoolListItem({ pool, onPress }: PoolListItemProps) {
   const pendingActions = pending?.poolPendingCount?.(pool.poolId) ?? 0;
   const totalCount = banterUnread + pendingActions;
   const countLabel = totalCount > 99 ? '99+' : String(totalCount);
-  const brandColor = brandHex(pool.brandColor);
-  const isBranded = Boolean(pool.brandName && brandColor);
+  const design = cardDesign(pool);
   // ⚠ BOTH ARGUMENTS, ALWAYS. `predictionMode` alone cannot name a league pool
   // — all four league games carry `league_pickem` and the game itself is only
   // in `leagueMode`. Passing one is what produced "Pool".
@@ -107,12 +114,10 @@ export function PoolListItem({ pool, onPress }: PoolListItemProps) {
   // migration 025b forbids outright.
   const isFinished = isPoolFinished(pool);
   const finishedLabel = poolStatusDisplay(pool).label;
-  // The ring's colour. A branded pool keeps its own brand — that is the whole
-  // point of branding it — and everything else takes the COMPETITION's, so the
-  // ring and the rail agree. It used to take the mode gradient's second stop,
-  // which is why a Premier League ring was World Cup blue.
-  const accentColor =
-    isBranded && brandColor ? brandColor : getCompetitionColor(pool.externalLeagueId);
+  // The ring's colour: a design's accent, else the COMPETITION's, so the ring and the rail agree.
+  // It used to take the mode gradient's second stop, which is why a Premier League ring was World
+  // Cup blue.
+  const accentColor = design ? design.accent : getCompetitionColor(pool.externalLeagueId);
   const blocks = poolCardBlocks(pool);
 
   async function shareInvite() {
@@ -175,7 +180,7 @@ export function PoolListItem({ pool, onPress }: PoolListItemProps) {
       onLongPress={() => setMenuOpen(true)}
       delayLongPress={350}
       style={({ pressed }) => ({
-        backgroundColor: isBranded && brandColor ? withOpacity(brandColor, 0.05) : theme.colors.surface,
+        backgroundColor: design ? undefined : theme.colors.surface,
         borderRadius: theme.radii.lg,
         overflow: 'hidden',
         flexDirection: 'row',
@@ -183,8 +188,23 @@ export function PoolListItem({ pool, onPress }: PoolListItemProps) {
         ...theme.shadows.card,
       })}
     >
-      {/* A branded pool shows its banner instead of the rail, as the web card
-          does — two competing identities on one card is one too many.
+      {design ? (
+        <>
+          <DesignBackground design={design} />
+          <FullColourBody
+            pool={pool}
+            design={design}
+            countLabel={totalCount > 0 ? countLabel : null}
+            isAdmin={isAdmin}
+            finishedLabel={isFinished ? finishedLabel : null}
+            modeLabel={modeLabel}
+            status={needsPredictions ? 'needed' : waitingForPicks ? 'open' : 'submitted'}
+            blocks={blocks}
+          />
+        </>
+      ) : (
+      <>
+      {/* The competition, down the side (a pool with its own design is drawn above instead).
 
           ⚠ `default` (46px), NOT the home card's `compact` (30px). At compact's
           22px mark the three wordmark lockups — La Liga, the Bundesliga and
@@ -193,45 +213,9 @@ export function PoolListItem({ pool, onPress }: PoolListItemProps) {
           This is a FULL-WIDTH list row and is the one surface that can afford
           the readable mark, so it takes it. The width it costs is paid for
           below. */}
-      {!isBranded ? (
-        <CompetitionRail externalLeagueId={pool.externalLeagueId} size="default" />
-      ) : null}
+      <CompetitionRail externalLeagueId={pool.externalLeagueId} size="default" />
 
       <View style={{ flex: 1 }}>
-        {isBranded && brandColor ? (
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: theme.spacing.xs,
-              backgroundColor: brandColor,
-              paddingHorizontal: theme.spacing.md,
-              paddingVertical: theme.spacing.xs + 2,
-            }}
-          >
-            {pool.brandLogoUrl ? (
-              <Image
-                source={{ uri: pool.brandLogoUrl }}
-                style={{ width: 16, height: 16, borderRadius: 3 }}
-                resizeMode="cover"
-              />
-            ) : pool.brandEmoji ? (
-              <RNText style={{ fontSize: 12 }}>{pool.brandEmoji}</RNText>
-            ) : null}
-            <RNText
-              style={{
-                fontFamily: fontFamilies.bold,
-                fontSize: 11,
-                color: '#FFFFFF',
-                letterSpacing: 0.3,
-              }}
-              numberOfLines={1}
-            >
-              {pool.brandName}
-            </RNText>
-          </View>
-        ) : null}
-
         {/* ⚠ `md` PADDING, NOT `lg`, AND THE STRIP BELOW IS TIGHTER STILL —
             this is where the rail's extra 41px is paid back. Ryan chose to keep
             all five stats (2026-09-05), and five blocks only survive the wider
@@ -366,6 +350,8 @@ export function PoolListItem({ pool, onPress }: PoolListItemProps) {
           </View>
         </View>
       </View>
+      </>
+      )}
     </Pressable>
     <ActionSheet<MenuAction>
       visible={menuOpen}
@@ -375,6 +361,132 @@ export function PoolListItem({ pool, onPress }: PoolListItemProps) {
       onSelect={onMenuSelect}
     />
     </>
+  );
+}
+
+/**
+ * Card "A · Full colour": the same name, chips, blocks and status as the plain card, in white on
+ * the pool's own colour. The parent decides every value (status, labels, blocks); this only draws.
+ */
+function FullColourBody({
+  pool,
+  design,
+  countLabel,
+  isAdmin,
+  finishedLabel,
+  modeLabel,
+  status,
+  blocks,
+}: {
+  pool: PoolSummary;
+  design: CardDesign;
+  countLabel: string | null;
+  isAdmin: boolean;
+  finishedLabel: string | null;
+  modeLabel: string;
+  status: 'needed' | 'open' | 'submitted';
+  blocks: PoolCardBlock[];
+}) {
+  const theme = useTheme();
+  return (
+    <View style={{ flex: 1, padding: 14, gap: theme.spacing.md }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>
+        <BrandMark design={design} size={34} pad={3} />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <BannerName design={design} />
+          <Text variant="cardTitle" numberOfLines={1} style={{ color: ON_DESIGN.text }}>
+            {pool.poolName}
+          </Text>
+        </View>
+        {countLabel ? (
+          <View
+            style={{
+              minWidth: 22,
+              height: 20,
+              paddingHorizontal: 6,
+              borderRadius: 10,
+              backgroundColor: theme.colors.dangerFill,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <RNText
+              style={{
+                fontFamily: fontFamilies.bold,
+                fontSize: 11,
+                color: theme.colors.onDanger,
+                includeFontPadding: false,
+              }}
+            >
+              {countLabel}
+            </RNText>
+          </View>
+        ) : null}
+      </View>
+
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm, flexWrap: 'wrap' }}>
+        {isAdmin ? <DesignChip label="ADMIN" /> : null}
+        {finishedLabel ? <DesignChip label={finishedLabel.toUpperCase()} /> : null}
+        <DesignChip label={modeLabel} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+          <Icon name="person.2.fill" size={11} tint="rgba(255,255,255,0.75)" />
+          <Text variant="detail" style={{ color: 'rgba(255,255,255,0.75)' }}>
+            {pool.memberCount}
+          </Text>
+        </View>
+      </View>
+
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          backgroundColor: ON_DESIGN.strip,
+          borderRadius: theme.radii.md,
+          paddingVertical: theme.spacing.md,
+          paddingHorizontal: theme.spacing.sm,
+          gap: theme.spacing.xs,
+        }}
+      >
+        {blocks.map((b, i) => (
+          <Fragment key={`${b.kind}-${i}`}>
+            {i > 0 ? <Divider color={ON_DESIGN.divider} /> : null}
+            <Block block={b} pool={pool} accent={design.accent} onDesign />
+          </Fragment>
+        ))}
+      </View>
+
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs }}>
+        {finishedLabel ? (
+          <>
+            <Icon name="trophy.fill" size={14} tint={ON_DESIGN.quiet} />
+            <Text variant="caption" style={{ color: ON_DESIGN.quiet }}>
+              {finishedLabel} &middot; final standings
+            </Text>
+          </>
+        ) : status === 'needed' ? (
+          <>
+            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: ON_DESIGN_PALETTE.amber }} />
+            <Text variant="caption" style={{ color: ON_DESIGN.text }}>
+              Predictions needed
+            </Text>
+          </>
+        ) : status === 'open' ? (
+          <>
+            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: design.accent }} />
+            <Text variant="caption" style={{ color: ON_DESIGN.quiet }}>
+              Picks open
+            </Text>
+          </>
+        ) : (
+          <>
+            <Icon name="checkmark.circle.fill" size={14} tint={design.accent} />
+            <Text variant="caption" style={{ color: ON_DESIGN.quiet }}>
+              Submitted
+            </Text>
+          </>
+        )}
+      </View>
+    </View>
   );
 }
 
@@ -402,19 +514,26 @@ function Block({
   block,
   pool,
   accent,
+  onDesign = false,
 }: {
   block: PoolCardBlock;
   pool: PoolSummary;
   accent: string;
+  /** On a full-colour card: white values and captions, the dark theme's dots. */
+  onDesign?: boolean;
 }) {
   const theme = useTheme();
+  const strong = onDesign ? ON_DESIGN.text : theme.colors.ink;
+  const weak = onDesign ? ON_DESIGN.muted : theme.colors.slate;
+  const labelColor = onDesign ? ON_DESIGN.caption : undefined;
 
   if (block.kind === 'rank') {
     return (
       <BlockShell
         value={block.show ? `#${block.rank}` : '—'}
-        valueColor={block.show ? theme.colors.ink : theme.colors.slate}
+        valueColor={block.show ? strong : weak}
         label={block.show ? `of ${block.totalEntries.toLocaleString()}` : 'Rank'}
+        labelColor={labelColor}
       />
     );
   }
@@ -422,8 +541,8 @@ function Block({
   if (block.kind === 'dots') {
     return (
       <View style={{ flex: 1, alignItems: 'center', gap: theme.spacing.xs }}>
-        <FormSparkline results={block.dots} palette={block.palette} />
-        <Text variant="detail" color="slate" numberOfLines={1}>
+        <FormSparkline results={block.dots} palette={block.palette} onDesign={onDesign} />
+        <Text variant="detail" color="slate" numberOfLines={1} style={labelColor ? { color: labelColor } : undefined}>
           {block.label}
         </Text>
       </View>
@@ -447,8 +566,9 @@ function Block({
           accent={accent}
           size={22}
           stroke={2.5}
+          onDesign={onDesign}
         />
-        <Text variant="detail" color="slate" numberOfLines={1}>
+        <Text variant="detail" color="slate" numberOfLines={1} style={labelColor ? { color: labelColor } : undefined}>
           {block.label}
         </Text>
       </View>
@@ -458,8 +578,9 @@ function Block({
   return (
     <BlockShell
       value={block.value}
-      valueColor={block.muted ? theme.colors.slate : theme.colors.ink}
+      valueColor={block.muted ? weak : strong}
       label={block.sub ?? block.label}
+      labelColor={labelColor}
     />
   );
 }
@@ -474,10 +595,13 @@ export function BlockShell({
   value,
   valueColor,
   label,
+  labelColor,
 }: {
   value: string;
   valueColor: string;
   label: string;
+  /** A full-colour card's caption white; otherwise the theme's slate. */
+  labelColor?: string;
 }) {
   const theme = useTheme();
   return (
@@ -492,21 +616,21 @@ export function BlockShell({
       >
         {value}
       </RNText>
-      <Text variant="detail" color="slate" numberOfLines={1}>
+      <Text variant="detail" color="slate" numberOfLines={1} style={labelColor ? { color: labelColor } : undefined}>
         {label}
       </Text>
     </View>
   );
 }
 
-export function Divider() {
+export function Divider({ color }: { color?: string } = {}) {
   const theme = useTheme();
   return (
     <View
       style={{
         width: theme.borders.thin,
         alignSelf: 'stretch',
-        backgroundColor: withOpacity(theme.colors.silver, 0.25),
+        backgroundColor: color ?? withOpacity(theme.colors.silver, 0.25),
       }}
     />
   );
@@ -520,9 +644,20 @@ export function Divider() {
  * lost. Painting a duel in the accuracy colours would say the two strips mean
  * the same thing, and gold — the top accuracy tier — would land on a draw.
  */
-function FormSparkline({ results, palette }: { results: string[]; palette: 'form' | 'duel' }) {
+function FormSparkline({
+  results,
+  palette,
+  onDesign = false,
+}: {
+  results: string[];
+  palette: 'form' | 'duel';
+  onDesign?: boolean;
+}) {
   const theme = useTheme();
-  const paint = palette === 'duel' ? DUEL_COLOR(theme.colors) : FORM_COLOR(theme.colors);
+  // On a full-colour card the dots take the DARK theme's shades whatever the app's theme.
+  const colors = onDesign ? ON_DESIGN_PALETTE : theme.colors;
+  const paint = palette === 'duel' ? DUEL_COLOR(colors) : FORM_COLOR(colors);
+  const empty = onDesign ? ON_DESIGN.emptyDot : theme.colors.mist;
   return (
     <View style={{ flexDirection: 'row', gap: 3, alignItems: 'center', height: 18 }}>
       {Array.from({ length: 5 }).map((_, i) => {
@@ -534,7 +669,7 @@ function FormSparkline({ results, palette }: { results: string[]; palette: 'form
               width: 7,
               height: 7,
               borderRadius: 3.5,
-              backgroundColor: (r ? paint[r] : undefined) ?? theme.colors.mist,
+              backgroundColor: (r ? paint[r] : undefined) ?? empty,
             }}
           />
         );

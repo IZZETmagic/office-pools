@@ -15,14 +15,18 @@
 // card's (./cardParts.tsx). Only the frame is new: the full-size competition rail (a desktop card
 // can afford it — see CompetitionRail's SIZES), a fluid width, and the Pools card's hover.
 // It reads nothing the other cards don't: every value comes from `WebPoolCard`.
+//
+// A pool with its own design gets card "A · Full colour" (Ryan, 2026-12-20), built from the same
+// pieces with `brand` passed, so each draws itself in white on the pool's main colour.
 // =============================================================
 
 import Link from 'next/link'
 import { CompetitionRail } from '@/components/competitions/CompetitionRail'
 import { getCompetitionColor } from '@/lib/design/competitionColor'
+import { designGradient } from '@/lib/pools/design'
 import type { WebPoolCard } from '@/lib/pools/webCard'
 import { CardChips, CardStatusLine } from './cardParts'
-import { HomeCardBrandBanner, HomeCardFooter, HomeCardRank, HomeCardTitle } from './HomePoolCard'
+import { HomeCardFooter, HomeCardRank, HomeCardTitle } from './HomePoolCard'
 
 export function DesktopHomeCard({
   card,
@@ -35,23 +39,38 @@ export function DesktopHomeCard({
   /** Staggers the fade-up, as on the Pools page. */
   index?: number
 }) {
-  const accent = card.brand ? card.brand.color : getCompetitionColor(card.externalLeagueId)
+  const frame =
+    'flex h-full min-h-[196px] overflow-hidden rounded-card shadow-card hover:-translate-y-0.5 hover:shadow-md active:scale-[0.98] transition-all [transition-duration:var(--motion-base)] animate-fade-up'
+  const brand = card.brand
+  if (brand) {
+    return (
+      <Link
+        href={`/pools/${card.poolId}`}
+        className={`dark-scope ${frame} flex-col gap-2 p-3`}
+        style={{ animationDelay: `${index * 0.06}s`, background: designGradient(brand.color) }}
+      >
+        <HomeCardTitle name={card.poolName} unreadCount={unreadCount} brand={brand} />
+        <CardChips card={card} onBrand />
+        <HomeCardRank home={card.home} brand={brand} />
+        <div className="flex-1" />
+        <HomeCardFooter card={card} accent={brand.accent ?? '#FFFFFF'} brand={brand} />
+        <div className="flex items-center gap-1">
+          <CardStatusLine card={card} onBrand />
+        </div>
+      </Link>
+    )
+  }
+
+  const accent = getCompetitionColor(card.externalLeagueId)
   return (
     <Link
       href={`/pools/${card.poolId}`}
-      className="flex h-full min-h-[196px] overflow-hidden rounded-card bg-surface shadow-card dark:shadow-none dark:border dark:border-border-subtle hover:-translate-y-0.5 hover:shadow-md active:scale-[0.98] transition-all [transition-duration:var(--motion-base)] animate-fade-up"
-      style={{
-        animationDelay: `${index * 0.06}s`,
-        // A branded pool's card takes a wash of its colour, as in the app.
-        ...(card.brand ? { backgroundColor: `${card.brand.color}0D` } : {}),
-      }}
+      className={`${frame} bg-surface dark:shadow-none dark:border dark:border-border-subtle`}
+      style={{ animationDelay: `${index * 0.06}s` }}
     >
-      {/* A branded pool shows its banner instead of the rail — one identity per card. */}
-      {!card.brand && <CompetitionRail externalLeagueId={card.externalLeagueId} size="default" />}
+      <CompetitionRail externalLeagueId={card.externalLeagueId} size="default" />
 
       <div className="flex flex-1 min-w-0 flex-col">
-        {card.brand && <HomeCardBrandBanner brand={card.brand} />}
-
         <div className="flex flex-1 flex-col gap-2 p-3">
           <HomeCardTitle name={card.poolName} unreadCount={unreadCount} />
           <CardChips card={card} />

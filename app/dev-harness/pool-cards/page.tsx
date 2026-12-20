@@ -1,0 +1,145 @@
+'use client'
+
+// Dev harness: the website's three pool cards — the Pools-page card (AppPoolCard), the phone Home
+// card (HomePoolCard) and the desktop Home card (DesktopHomeCard) — plain and in Customize Design's
+// "A · Full colour", in light and dark side by side. The REAL components render from sample
+// `WebPoolCard`s, so every status, logo fallback and game can be seen without a pool that has them.
+// Production never serves /dev-harness (see ../layout.tsx). Sample pools and people only.
+
+import { AppPoolCard } from '@/components/pools/AppPoolCard'
+import { DesktopHomeCard } from '@/components/pools/DesktopHomeCard'
+import { HomePoolCard } from '@/components/pools/HomePoolCard'
+import type { WebPoolCard } from '@/lib/pools/webCard'
+
+const LOGO =
+  'data:image/svg+xml;utf8,' +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" fill="#0F2A44"/><path d="M8 30 20 8l12 22z" fill="#E3A12B"/><circle cx="20" cy="24" r="4" fill="#fff"/></svg>',
+  )
+
+const face = (userId: string, fullName: string) => ({ userId, fullName, avatarBuild: null, avatarColour: null })
+const FACES = [face('u1', 'Tom West'), face('u2', 'Dana Aru'), face('u3', 'Ines Cole')]
+
+const base = (o: Partial<WebPoolCard> & Pick<WebPoolCard, 'poolId' | 'poolName'>): WebPoolCard => ({
+  externalLeagueId: 39,
+  predictionMode: 'league_pickem',
+  leagueMode: 'pickem',
+  isAdmin: false,
+  memberCount: 12,
+  brand: null,
+  finishedLabel: null,
+  cells: [
+    { kind: 'value', value: '#2', caption: 'of 12', muted: false },
+    { kind: 'value', value: '7,600', caption: 'Points', muted: false },
+    { kind: 'dots', caption: 'Form', palette: 'form', dots: ['exact', 'winner', 'miss', 'winner_gd', 'winner'] },
+    { kind: 'ring', caption: 'Picks' },
+  ],
+  status: { kind: 'submitted' },
+  ring: { completed: 10, total: 10, singleDecision: false },
+  home: { rank: '#2', of: 'of 12', rankMuted: false, faces: FACES, more: 9, points: '7,600 pts' },
+  ...o,
+})
+
+const CARDS: WebPoolCard[] = [
+  // The Road To Glory's shape: logo, gold accent, a finished pool.
+  base({
+    poolId: 'p-rtg',
+    poolName: 'The Road To Glory',
+    predictionMode: 'full_tournament',
+    leagueMode: null,
+    externalLeagueId: 1,
+    isAdmin: true,
+    memberCount: 35,
+    brand: { name: 'Road To Glory', color: '#0F2A44', accent: '#E3A12B', logoUrl: LOGO, emoji: null },
+    finishedLabel: 'Completed',
+    cells: [
+      { kind: 'value', value: '#7', caption: 'of 42', muted: false },
+      { kind: 'value', value: '8,150', caption: 'Points', muted: false },
+      { kind: 'value', value: 'Lv.9', caption: 'Oracle', muted: false },
+      { kind: 'dots', caption: 'Form', palette: 'form', dots: ['miss', 'miss', 'miss', 'winner', 'miss'] },
+      { kind: 'ring', caption: 'Picks' },
+    ],
+    status: { kind: 'finished', label: 'Completed' },
+    home: { rank: '#7', of: 'of 42', rankMuted: false, faces: FACES, more: 32, points: '8,150 pts' },
+  }),
+  // An emoji, no accent chosen (white marks), a Showdown that needs picks.
+  base({
+    poolId: 'p-red',
+    poolName: 'Friday Night Showdown at the Red Lion',
+    leagueMode: 'showdown',
+    brand: { name: 'The Red Lion', color: '#7A1020', accent: null, logoUrl: null, emoji: '🦁' },
+    cells: [
+      { kind: 'value', value: '#4', caption: 'of 12', muted: false },
+      { kind: 'value', value: '5,250', caption: 'Points', muted: false },
+      { kind: 'value', value: '4-1-3', caption: 'W-T-L', muted: false },
+      { kind: 'dots', caption: 'Form', palette: 'duel', dots: ['won', 'lost', 'tied', 'bye', 'won'] },
+      { kind: 'ring', caption: 'Picks' },
+    ],
+    status: { kind: 'needed' },
+    ring: { completed: 3, total: 10, singleDecision: false },
+    home: { rank: '#4', of: 'of 12', rankMuted: false, faces: FACES, more: 9, points: '5,250 pts' },
+  }),
+  // No logo and no emoji (the banner name's letter), a Last Man pool with picks open.
+  base({
+    poolId: 'p-green',
+    poolName: 'Office Last Man',
+    leagueMode: 'last_man_standing',
+    memberCount: 3,
+    brand: { name: 'Greenfield Office', color: '#0B5D3B', accent: '#34D972', logoUrl: null, emoji: null },
+    cells: [
+      { kind: 'value', value: '2', caption: 'in 6', muted: false },
+      { kind: 'value', value: '2', caption: 'of 20', muted: false },
+      { kind: 'value', value: '—', caption: 'of 3', muted: true },
+      { kind: 'ring', caption: 'Picks' },
+    ],
+    status: { kind: 'open' },
+    ring: { completed: 0, total: 1, singleDecision: true },
+    home: { rank: '—', of: null, rankMuted: true, faces: FACES.slice(0, 2), more: 1, points: '0 pts' },
+  }),
+  // A plain card beside them.
+  base({ poolId: 'p-plain', poolName: 'Prem 2026/27 Showdown', leagueMode: 'showdown', isAdmin: true, status: { kind: 'open' } }),
+]
+
+function Panel({ dark, children }: { dark: boolean; children: React.ReactNode }) {
+  // `dark` turns on the dark: variants inside, `dark-scope` the dark tokens — together, the dark theme.
+  return (
+    <section className={`${dark ? 'dark dark-scope' : ''} bg-snow p-6 flex flex-col gap-8`}>
+      <h2 className="text-sm font-bold text-muted uppercase tracking-[1.5px]">{dark ? 'Dark' : 'Light'}</h2>
+      {children}
+    </section>
+  )
+}
+
+function Cards() {
+  return (
+    <>
+      <div className="flex flex-col gap-3">
+        <h3 className="text-xs font-bold text-muted">Pools page</h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {CARDS.map((c, i) => <AppPoolCard key={c.poolId} card={c} unreadCount={i === 1 ? 3 : 0} index={i} />)}
+        </div>
+      </div>
+      <div className="flex flex-col gap-3">
+        <h3 className="text-xs font-bold text-muted">Home, phone</h3>
+        <div className="flex gap-3 overflow-x-auto pb-2">
+          {CARDS.map((c, i) => <HomePoolCard key={c.poolId} card={c} unreadCount={i === 1 ? 3 : 0} />)}
+        </div>
+      </div>
+      <div className="flex flex-col gap-3">
+        <h3 className="text-xs font-bold text-muted">Home, desktop</h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {CARDS.map((c, i) => <DesktopHomeCard key={c.poolId} card={c} unreadCount={i === 1 ? 3 : 0} index={i} />)}
+        </div>
+      </div>
+    </>
+  )
+}
+
+export default function PoolCardsHarness() {
+  return (
+    <main className="grid grid-cols-1 xl:grid-cols-2">
+      <Panel dark={false}><Cards /></Panel>
+      <Panel dark><Cards /></Panel>
+    </main>
+  )
+}

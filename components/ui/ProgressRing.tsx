@@ -19,6 +19,7 @@ export function ProgressRing({
   accent,
   size = 22,
   stroke = 2.5,
+  onBrand = false,
 }: {
   completed: number
   total: number
@@ -27,6 +28,12 @@ export function ProgressRing({
   accent: string
   size?: number
   stroke?: number
+  /**
+   * On a full-colour card (Customize Design): the arc is the accent exactly as chosen — the card is
+   * always the pool's own dark colour, so there is no page surface to lift it against — and the
+   * track is a faint white.
+   */
+  onBrand?: boolean
 }) {
   const radius = (size - stroke) / 2
   const circumference = 2 * Math.PI * radius
@@ -40,13 +47,21 @@ export function ProgressRing({
   const ringStyle = {
     width: size,
     height: size,
-    '--ring-light': colourOnSurface(accent, palette.surface.light, 3),
-    '--ring-dark': colourOnSurface(accent, palette.surface.dark, 3),
+    '--ring-light': onBrand ? accent : colourOnSurface(accent, palette.surface.light, 3),
+    '--ring-dark': onBrand ? accent : colourOnSurface(accent, palette.surface.dark, 3),
   } as CSSProperties
   return (
     <span className="relative inline-flex items-center justify-center" style={ringStyle}>
       <svg width={size} height={size} className="absolute inset-0" aria-hidden="true">
-        <circle cx={size / 2} cy={size / 2} r={radius} className="stroke-mist" strokeWidth={stroke} fill="none" />
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          className={onBrand ? undefined : 'stroke-mist'}
+          stroke={onBrand ? 'rgba(255,255,255,0.18)' : undefined}
+          strokeWidth={stroke}
+          fill="none"
+        />
         {pct > 0 && (
           <circle
             cx={size / 2}
