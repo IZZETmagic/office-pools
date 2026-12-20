@@ -117,6 +117,83 @@ export function selectedTabColours(main: string, accent: string | null): { fill:
   return a ? { fill: a, ink: wordsOnAccent(a, m) } : { fill: m, ink: WHITE }
 }
 
+// ── the swatches on the Colours screen ───────────────────────────────────────────────────────────
+
+/** The main colours offered (Customize Design mockups). Every one carries white text at 4.5 : 1 or more. */
+export const MAIN_SWATCHES = [
+  { hex: '#0F2A44', name: 'Navy' },
+  { hex: '#7A1020', name: 'Claret' },
+  { hex: '#0B5D3B', name: 'Green' },
+  { hex: '#3D195B', name: 'Purple' },
+  { hex: '#0067B1', name: 'Blue' },
+  { hex: '#C2410C', name: 'Orange' },
+  { hex: '#111827', name: 'Black' },
+  { hex: '#0E7490', name: 'Teal' },
+] as const
+
+/** The accents offered. Words on an accent pick their own colour (`wordsOnAccent`). */
+export const ACCENT_SWATCHES = [
+  { hex: '#E3A12B', name: 'Gold' },
+  { hex: '#FFFFFF', name: 'White' },
+  { hex: '#34D972', name: 'Lime' },
+  { hex: '#F87171', name: 'Coral' },
+  { hex: '#7FA4FF', name: 'Sky' },
+  { hex: '#F472B6', name: 'Pink' },
+] as const
+
+/** A swatch's name, or the colour itself ("#12AB34") when it isn't one of them. */
+export function colourName(hex: string | null | undefined): string | null {
+  const h = normalizeHex(hex)
+  if (!h) return null
+  return [...MAIN_SWATCHES, ...ACCENT_SWATCHES].find((s) => s.hex === h)?.name ?? h
+}
+
+/**
+ * The nearest darker shade of a colour that carries white text — offered under the "too light" error.
+ * Null if the colour already reads (nothing to suggest) or isn't a colour.
+ */
+export function closestReadable(hex: string | null | undefined): string | null {
+  const h = normalizeHex(hex)
+  if (!h || whiteIsReadableOn(h)) return null
+  for (let keep = 0.96; keep > 0; keep -= 0.04) {
+    const shade = designShade(h, keep)
+    if (whiteIsReadableOn(shade)) return shade
+  }
+  return '#000000'
+}
+
+// ── landing pages: closed to pool admins until they can be run safely ─────────────────────────────
+
+/**
+ * Pool admins can't turn a landing page on, or set its address or prizes, until build plan steps 7–9
+ * ship together (a page for every game, the share preview, report and take-down) — "before any pool
+ * admin can turn a landing page on" (Customize Design build plan, Order). Super admins could already,
+ * from Super Admin, and still can. Flip this when 7–9 are live; nothing else needs to change.
+ */
+export const LANDING_PAGES_OPEN = false
+
+export function canEditLanding(who: { isSuperAdmin: boolean }): boolean {
+  return LANDING_PAGES_OPEN || who.isSuperAdmin
+}
+
+/**
+ * Does a save touch the landing page? Turning it OFF doesn't count (anyone who can customize may), and
+ * neither does "Reset to SportPool look", which only ever turns a page off.
+ */
+export function touchesLanding(input: unknown): boolean {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return false
+  const p = input as Record<string, unknown>
+  if (p.reset === true) return false
+  return 'slug' in p || 'prizes' in p || 'showDescription' in p || ('landingOn' in p && p.landingOn !== false)
+}
+
+/** Free-address ideas when the one asked for is taken: the year, "the-", "-pool", "-2". */
+export function slugCandidates(slug: string, year: number): string[] {
+  const s = slug.trim().toLowerCase().replace(/^the-/, '')
+  const out = [`${s}-${year}`, `the-${s}`, `${s}-pool`, `${s}-2`]
+  return [...new Set(out)].filter((c) => c !== slug && slugProblem(c) === null)
+}
+
 // ── does this pool have a design? ───────────────────────────────────────────────────────────────
 
 /** The one rule: a banner name and a usable main colour. A logo or emoji is optional. */

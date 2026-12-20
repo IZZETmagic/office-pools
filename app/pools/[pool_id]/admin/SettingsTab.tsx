@@ -16,6 +16,7 @@ import { POOL_MODE_INFO, type PredictionMode } from '@/lib/poolModeInfo'
 import { leagueModeInfo, type LeagueMode, type LeagueDepth } from '@/lib/leagueModeInfo'
 import { LocalTime } from '@/components/LocalTime'
 import { DatePicker } from '@/components/ui/DatePicker'
+import { CustomizeDesignCard } from '@/components/pools/customize/CustomizeDesignCard'
 import { TimePicker } from '@/components/ui/TimePicker'
 
 type SettingsTabProps = {
@@ -900,8 +901,8 @@ export function SettingsTab({ pool, setPool, members, currentUserId, onDirtyChan
           card at once, which is what left them at ragged content heights. */}
       <div className="flex flex-col gap-4">
 
-        {/* Share & Invite beside Pool Mode. One grid on default stretch, so the
-            two match height without either carrying a fixed one. */}
+        {/* Share & Invite beside Customize Design, then Pool Mode across. One grid on default
+            stretch, so the pair match height without either carrying a fixed one. */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
 
         {/* Share & Invite. The QR is inline rather than behind a modal so an
@@ -957,11 +958,16 @@ export function SettingsTab({ pool, setPool, members, currentUserId, onDirtyChan
           </div>
         </Card>
 
+        {/* ── Customize Design ── second, under Share & Invite (Ryan, 2026-12-20). The card
+            is the way into /pools/[id]/customize (option B). */}
+        <CustomizeDesignCard pool={pool} />
+
         {/* ── Pool Mode ──
             Read-only. The mode is fixed when the pool is created because it
             determines the shape of every prediction already stored, so this
-            card explains the mode rather than offering to change it. */}
-        <Card padding="sm" className="flex flex-col">
+            card explains the mode rather than offering to change it. Full width
+            since Customize Design took the place beside Share & Invite. */}
+        <Card padding="sm" className="flex flex-col lg:col-span-2">
           <Caption
             trailing={
               <span className="inline-flex items-center px-2 py-0.5 rounded-pill t-detail font-bold bg-primary-600/12 text-primary-800">

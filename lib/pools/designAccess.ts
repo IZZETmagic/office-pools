@@ -15,7 +15,7 @@ export function logoBase(): string {
 }
 
 type Access =
-  | { ok: true; userId: string; admin: ReturnType<typeof createAdminClient>; pool: Record<string, unknown> }
+  | { ok: true; userId: string; isSuperAdmin: boolean; admin: ReturnType<typeof createAdminClient>; pool: Record<string, unknown> }
   | { ok: false; response: NextResponse }
 
 /**
@@ -40,5 +40,5 @@ export async function designAccess(poolId: string): Promise<Access> {
   }
   const row = pool as unknown as Record<string, unknown>
   if (row.archived_at) return { ok: false, response: NextResponse.json({ error: 'This pool is archived.' }, { status: 409 }) }
-  return { ok: true, userId: userData.user_id, admin, pool: row }
+  return { ok: true, userId: userData.user_id, isSuperAdmin: !!userData.is_super_admin, admin, pool: row }
 }

@@ -80,6 +80,9 @@ export type PoolData = {
   brand_landing_url: string | null
   brand_logo_url: string | null
   brand_slug: string | null
+  /** Customize Design (migration 217): the landing page's switch, and whether it shows the description. */
+  brand_landing_on?: boolean
+  brand_show_description?: boolean
 }
 
 export type MemberData = {

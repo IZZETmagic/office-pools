@@ -1,9 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { validateDesignPatch } from '@/lib/pools/design'
+import { canEditLanding, slugCandidates, slugProblem, touchesLanding, validateDesignPatch } from '@/lib/pools/design'
 import { DESIGN_SELECT, designAccess, logoBase } from '@/lib/pools/designAccess'
+import type { createAdminClient } from '@/lib/supabase/server'
 
 // GET   /api/pools/:pool_id/design — the pool's design, for its Customize Design pages.
+//       ?slug=x — is that web address free for this pool? { available, error? }
 // PATCH /api/pools/:pool_id/design — save part of it. Body: DesignPatch (lib/pools/design.ts).
+//
+// ⚠ LANDING PAGES ARE CLOSED TO POOL ADMINS (`canEditLanding`) until build plan steps 7–9 ship. A save
+// that turns a page on or sets its address, prizes or description is refused for them; super admins
+// keep the power they had in Super Admin.
 //
 // Customize Design, step 1. Pool admins (free for now) and super admins. Every value is checked by
 // `validateDesignPatch`, then written with the service role — migration 217 refuses the design
@@ -14,24 +20,51 @@ import { DESIGN_SELECT, designAccess, logoBase } from '@/lib/pools/designAccess'
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
-export async function GET(_request: NextRequest, { params }: { params: Promise<{ pool_id: string }> }) {
+export async function GET(request: NextRequest, { params }: { params: Promise<{ pool_id: string }> }) {
   const { pool_id } = await params
   const access = await designAccess(pool_id)
   if (!access.ok) return access.response
+
+  const asked = request.nextUrl.searchParams.get('slug')
+  if (asked !== null) {
+    if (!canEditLanding({ isSuperAdmin: access.isSuperAdmin })) {
+      return NextResponse.json({ error: 'Landing pages aren’t open yet.' }, { status: 403 })
+    }
+    const slug = asked.trim().toLowerCase()
+    const problem = slugProblem(slug)
+    if (problem === 'reserved') return NextResponse.json({ available: false, error: 'This address isn’t available.' })
+    if (problem) return NextResponse.json({ available: false })
+    const { data: taken } = await access.admin.from('pools').select('pool_id').eq('brand_slug', slug).neq('pool_id', pool_id).maybeSingle()
+    return NextResponse.json(taken ? { available: false, error: 'Another pool already has this address.' } : { available: true })
+  }
+
   return NextResponse.json({ design: access.pool })
+}
+
+/** Up to two of `slugCandidates` that no pool holds. */
+async function freeSuggestions(admin: ReturnType<typeof createAdminClient>, slug: string): Promise<string[]> {
+  const candidates = slugCandidates(slug, new Date().getFullYear() + 1)
+  if (!candidates.length) return []
+  const { data } = await admin.from('pools').select('brand_slug').in('brand_slug', candidates)
+  const held = new Set((data ?? []).map((r) => r.brand_slug as string))
+  return candidates.filter((c) => !held.has(c)).slice(0, 2)
 }
 
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ pool_id: string }> }) {
   const { pool_id } = await params
   const access = await designAccess(pool_id)
   if (!access.ok) return access.response
-  const { admin, pool, userId } = access
+  const { admin, pool, userId, isSuperAdmin } = access
 
   let body: unknown
   try {
     body = await request.json()
   } catch {
     return NextResponse.json({ errors: { body: 'Nothing to save.' } }, { status: 400 })
+  }
+
+  if (touchesLanding(body) && !canEditLanding({ isSuperAdmin })) {
+    return NextResponse.json({ errors: { body: 'Landing pages aren’t open yet.' } }, { status: 403 })
   }
 
   const base = logoBase()
@@ -44,7 +77,12 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   // this gives the admin the sentence instead of a 500.
   if (typeof update.brand_slug === 'string' && update.brand_slug !== pool.brand_slug) {
     const { data: taken } = await admin.from('pools').select('pool_id').eq('brand_slug', update.brand_slug).neq('pool_id', pool_id).maybeSingle()
-    if (taken) return NextResponse.json({ errors: { slug: 'Another pool already has this address.' } }, { status: 409 })
+    if (taken) {
+      return NextResponse.json(
+        { errors: { slug: 'Another pool already has this address.' }, suggestions: await freeSuggestions(admin, update.brand_slug) },
+        { status: 409 },
+      )
+    }
   }
 
   const { data: saved, error } = await admin.from('pools').update(update).eq('pool_id', pool_id).select(DESIGN_SELECT).single()
