@@ -151,6 +151,15 @@ function getStatusLabel(status: string): string {
 // =====================
 // MAIN COMPONENT
 // =====================
+/**
+ * The cards' layout, My Pools and Discover alike: a column on a phone (at most 540px wide when
+ * there are three or fewer, as before), then Home's grid — two across on a tablet, three from
+ * 1024px (Ryan, 2026-12-19: "Build B"). The columns are fixed fractions, so one or two pools keep
+ * a card's width rather than stretching; the card is still the Pools-tab card (Decision 22).
+ */
+const CARD_GRID = (count: number) =>
+  `space-y-2.5 md:grid md:grid-cols-2 md:gap-4 md:space-y-0 lg:grid-cols-3${count <= 3 ? ' max-w-[540px] md:max-w-none' : ''}`
+
 export function PoolsClient({ user, pools, stats }: PoolsClientProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -304,8 +313,10 @@ export function PoolsClient({ user, pools, stats }: PoolsClientProps) {
     <div className="min-h-screen bg-surface-secondary">
       <AppHeader isSuperAdmin={user.is_super_admin} />
 
-      {/* Hero header */}
-      <div className="bg-gradient-to-br from-primary-600 via-primary-700 to-success-600 dark:from-[oklch(0.22_0.08_262)] dark:via-[oklch(0.18_0.06_264)] dark:to-[oklch(0.20_0.05_165)]">
+      {/* Hero header — phones only (Ryan, 2026-12-19: "Build B" from the desktop options canvas).
+          From a tablet up the page opens on the app's own Pools title instead (below), and the
+          hero's three numbers move into the count line, so nothing it said is lost. */}
+      <div className="md:hidden bg-gradient-to-br from-primary-600 via-primary-700 to-success-600 dark:from-[oklch(0.22_0.08_262)] dark:via-[oklch(0.18_0.06_264)] dark:to-[oklch(0.20_0.05_165)]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-10">
           <div className="flex items-center gap-3 sm:gap-5">
             <div className="w-12 h-12 sm:w-24 sm:h-24 rounded-pill bg-white/20 dark:bg-white/10 backdrop-blur-sm flex items-center justify-center text-white text-base sm:text-3xl font-bold border-2 border-white/30 dark:border-white/15 shadow-lg shrink-0">
@@ -356,8 +367,19 @@ export function PoolsClient({ user, pools, stats }: PoolsClientProps) {
       </div>
 
       <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
-        {/* Tab bar + Action buttons */}
-        <div className="flex items-center justify-between mb-6">
+        {/* Tab bar + Action buttons. From a tablet up they sit on the title row, to the right of
+            the app's Pools title ("Your Pools" / "Discover Pools", word for word as in the app's
+            Pools tab). One tab bar either way — its sliding pill measures this element. */}
+        <div className="flex items-center justify-between mb-6 md:items-end md:gap-4">
+          <div className="hidden md:flex flex-col gap-1">
+            <h1 className="text-2xl font-black text-ink">
+              {activeTab === 'my-pools' ? 'Your' : 'Discover'} <span className="text-2xl text-primary-600">Pools</span>
+            </h1>
+            <p className="text-sm font-medium text-muted">
+              {activeTab === 'my-pools' ? 'Where the banter begins' : 'Find a pool to join'}
+            </p>
+          </div>
+          <div className="flex flex-1 items-center justify-between md:flex-none md:justify-end md:gap-3">
           <div ref={poolTabRef} className="relative flex gap-1 bg-mist rounded-pill p-1">
             <div
               className={`absolute top-1 bottom-1 bg-surface rounded-pill shadow-sm pointer-events-none ${poolTabReady ? 'transition-all duration-300 ease-out' : ''}`}
@@ -405,6 +427,7 @@ export function PoolsClient({ user, pools, stats }: PoolsClientProps) {
               <Icon name="plus" size={16} weight="semibold" />
               Create
             </button>
+          </div>
           </div>
         </div>
 
@@ -494,13 +517,16 @@ export function PoolsClient({ user, pools, stats }: PoolsClientProps) {
               <>
                 <p className="text-sm text-muted mb-3">
                   {filteredPools.length} pool{filteredPools.length !== 1 ? 's' : ''}
-                  {searchQuery || statusFilter !== 'all' ? ' found' : ''}
+                  {searchQuery || statusFilter !== 'all' ? (
+                    ' found'
+                  ) : (
+                    // The phone hero's numbers, from a tablet up (where the hero isn't drawn).
+                    <span className="hidden md:inline">
+                      {' '}· {stats.activePools} active · {formatNumber(stats.totalPoints)} points
+                    </span>
+                  )}
                 </p>
-                <div className={
-                  filteredPools.length <= 3
-                    ? 'max-w-[540px] space-y-2.5'
-                    : 'space-y-2.5 md:grid md:grid-cols-2 md:gap-4 md:space-y-0'
-                }>
+                <div className={CARD_GRID(filteredPools.length)}>
                   {/* The app's Pools-tab card (design review Decision 22, "Match exactly"). */}
                   {filteredPools.map((pool, i) => (
                     <AppPoolCard
@@ -551,11 +577,7 @@ export function PoolsClient({ user, pools, stats }: PoolsClientProps) {
                 <p className="text-sm text-muted mb-3">
                   {sortedDiscoverResults.length} public pool{sortedDiscoverResults.length !== 1 ? 's' : ''} found
                 </p>
-                <div className={
-                  sortedDiscoverResults.length <= 3
-                    ? 'max-w-[540px] space-y-2.5'
-                    : 'space-y-2.5 md:grid md:grid-cols-2 md:gap-4 md:space-y-0'
-                }>
+                <div className={CARD_GRID(sortedDiscoverResults.length)}>
                   {sortedDiscoverResults.map((pool, i) => {
                     const deadline = deadlineChip(pool.prediction_deadline)
 
