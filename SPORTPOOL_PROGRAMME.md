@@ -3779,6 +3779,15 @@ registers are not decoration.
 >   - **Open:** the TV board (`/tv/[slug]`) finds its pool by the same web address, so it comes with the landing
 >     page unless it's hidden. And the page shows members' names to anyone with the link, so members should be
 >     told, or names kept to signed-in visitors.
+> - **Decided 2026-12-20: a pool with a landing page can still join a crew.** Ryan: **"Yes, let them join"**.
+>   Today the code refuses (`lib/crews/store.ts:355`, "This pool can't be linked to a crew") and leaves such
+>   pools out of the crew's list (`lib/crews/read.ts:309`). That rule was written when only sponsor pools had a
+>   landing page. It comes out when admins get landing pages, so a friends' pool never drops out of its crew.
+> - **Also found 2026-12-20, open:** search engines can index `/play/` pages, members' names included
+>   (`app/robots.ts` allows it); anyone could pose as a company or club at `/play/anything` (needs reserved
+>   addresses, a report link and a take-down switch); uploaded logos aren't reviewed; the landing page has no share
+>   preview of its own, so an invite shows the generic SportPool card; whether the design carries over when a pool
+>   is rebuilt for next season; the emails don't use the design (a choice to make).
 > - **The card, chosen 2026-12-20: "A · Full colour"** (options canvas https://claude.ai/artifact/FZGVPE1U39XPp8MaW8DsG7).
 >   The whole Pools card and Home card are the pool's main colour (a gradient to a darker shade); the logo sits on
 >   a white tile (an emoji on a light tile), the banner name in small capitals over the pool name; chips and numbers
