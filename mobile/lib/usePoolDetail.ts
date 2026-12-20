@@ -49,6 +49,8 @@ export type PoolDetailInfo = {
   brandName: string | null;
   brandEmoji: string | null;
   brandColor: string | null;
+  /** The design's accent (Customize Design step 3): the selected tab is filled with it. */
+  brandAccent: string | null;
   brandLogoUrl: string | null;
   predictionDeadline: string | null;
   status: string;
@@ -121,7 +123,7 @@ async function fetchPoolDetail(
       supabase
         .from('pools')
         .select(
-          'pool_id, pool_name, pool_code, description, prediction_mode, brand_name, brand_emoji, brand_color, brand_logo_url, prediction_deadline, status, accepting_members, max_participants, max_entries_per_user, is_private, admin_user_id, created_at, entry_fee, entry_fee_currency, league_mode, league_depth, league_season_id, league_table_lock_at, league_start_matchweek, league_seasons(competition_name)',
+          'pool_id, pool_name, pool_code, description, prediction_mode, brand_name, brand_emoji, brand_color, brand_accent, brand_logo_url, prediction_deadline, status, accepting_members, max_participants, max_entries_per_user, is_private, admin_user_id, created_at, entry_fee, entry_fee_currency, league_mode, league_depth, league_season_id, league_table_lock_at, league_start_matchweek, league_seasons(competition_name)',
         )
         .eq('pool_id', poolId)
         .maybeSingle(),
@@ -188,6 +190,7 @@ async function fetchPoolDetail(
     brand_name: string | null;
     brand_emoji: string | null;
     brand_color: string | null;
+    brand_accent: string | null;
     brand_logo_url: string | null;
     prediction_deadline: string | null;
     status: string;
@@ -231,6 +234,7 @@ async function fetchPoolDetail(
       brandName: poolRow.brand_name,
       brandEmoji: poolRow.brand_emoji,
       brandColor: poolRow.brand_color,
+      brandAccent: poolRow.brand_accent,
       brandLogoUrl: poolRow.brand_logo_url,
       predictionDeadline: poolRow.prediction_deadline,
       status: poolRow.status,

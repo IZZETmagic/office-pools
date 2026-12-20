@@ -27,6 +27,42 @@ export function designShade(hex: string, keep = 0.5): string {
   return `#${ch.map((c) => c.toString(16).padStart(2, '0')).join('').toUpperCase()}`;
 }
 
+/** WCAG contrast between two colours — the website's `contrastRatio` (lib/design/colourOnSurface.ts). */
+export function contrastRatio(a: string, b: string): number {
+  const lum = (hex: string) => {
+    const x = hex.replace('#', '');
+    const [r, g, bl] = [0, 2, 4].map((i) => parseInt(x.slice(i, i + 2), 16) / 255);
+    const f = (c: number) => (c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
+    return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(bl);
+  };
+  const [x, y] = [lum(a), lum(b)];
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+}
+
+const WHITE = '#FFFFFF';
+const INK = '#1B2340';
+const MIN_TEXT_CONTRAST = 4.5;
+
+/**
+ * The colour for words on the accent: white when it reads, else the main colour, else ink. White on
+ * The Road To Glory's gold reads at about 2 : 1, so its selected tab is written in navy.
+ */
+export function wordsOnAccent(accent: string, main: string | null): string {
+  if (contrastRatio(WHITE, accent) >= MIN_TEXT_CONTRAST) return WHITE;
+  if (main && contrastRatio(main, accent) >= MIN_TEXT_CONTRAST) return main;
+  return INK;
+}
+
+/**
+ * The selected tab on a designed pool (Customize Design step 3): filled with the accent, the words
+ * in whatever reads on it. With no accent chosen, the main colour and white.
+ */
+export function selectedTabColours(main: string, accent: string | null): { fill: string; ink: string } {
+  const m = normalizeHex(main) ?? INK;
+  const a = normalizeHex(accent);
+  return a ? { fill: a, ink: wordsOnAccent(a, m) } : { fill: m, ink: WHITE };
+}
+
 /** The one rule: a banner name and a usable main colour. A logo or emoji is optional. */
 export function hasCustomDesign(pool: { brandName?: string | null; brandColor?: string | null }): boolean {
   return !!pool.brandName?.trim() && normalizeHex(pool.brandColor) !== null;

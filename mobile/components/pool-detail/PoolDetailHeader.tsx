@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, Text, Pressable } from '@/components/ui';
 import { getModeChip, getModeLongName } from '@/lib/design/poolMode';
+import { cardDesign } from '@/lib/poolDesign';
 import type { PoolDetailInfo } from '@/lib/usePoolDetail';
 import { fontFamilies, useTheme, withOpacity } from '@/theme';
 
@@ -12,11 +13,6 @@ import { fontFamilies, useTheme, withOpacity } from '@/theme';
 // pool card's pill uses. This file used to hold its own three-entry tables
 // (the World Cup's bracket modes only), so every league pool's header read
 // "Pool" in the primary blue — whichever of the four games it was.
-
-function brandHex(hex: string | null): string | null {
-  if (!hex) return null;
-  return hex.startsWith('#') ? hex : `#${hex}`;
-}
 
 /** Darken a hex color toward black by `amount` (0..1) for gradient depth. */
 function shade(hex: string, amount: number): string {
@@ -36,8 +32,10 @@ export function PoolDetailHeader({ pool }: PoolDetailHeaderProps) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const modeLabel = getModeLongName(pool.predictionMode, pool.leagueMode);
-  const brandColor = brandHex(pool.brandColor);
-  const isBranded = Boolean(pool.brandName && brandColor);
+  // The one rule for "has a design" (a banner name and a usable colour), shared with the cards.
+  const design = cardDesign(pool);
+  const brandColor = design ? design.color : null;
+  const isBranded = design !== null;
   const modeChip = getModeChip(pool.predictionMode, pool.leagueMode, theme.mode === 'dark');
 
   async function handleShare() {

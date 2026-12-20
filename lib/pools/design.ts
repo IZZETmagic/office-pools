@@ -97,6 +97,26 @@ export function designGradient(hex: string): string {
   return `linear-gradient(155deg, ${h} 0%, ${designShade(h)} 100%)`
 }
 
+/**
+ * The top of a designed pool on the website (Step 3, matched to the app's header): the main colour
+ * at the top left, darkening to about a third of its brightness at the bottom right.
+ */
+export function designHeaderGradient(hex: string): string {
+  const h = normalizeHex(hex) ?? '#000000'
+  return `linear-gradient(135deg, ${h} 0%, ${designShade(h, 0.72)} 60%, ${designShade(h, 0.35)} 100%)`
+}
+
+/**
+ * The selected tab on a designed pool: filled with the accent, the words in whatever reads on it
+ * (`wordsOnAccent`). With no accent chosen, the main colour and white — which always reads, since the
+ * main colour must carry white text.
+ */
+export function selectedTabColours(main: string, accent: string | null): { fill: string; ink: string } {
+  const m = normalizeHex(main) ?? INK
+  const a = normalizeHex(accent)
+  return a ? { fill: a, ink: wordsOnAccent(a, m) } : { fill: m, ink: WHITE }
+}
+
 // ── does this pool have a design? ───────────────────────────────────────────────────────────────
 
 /** The one rule: a banner name and a usable main colour. A logo or emoji is optional. */

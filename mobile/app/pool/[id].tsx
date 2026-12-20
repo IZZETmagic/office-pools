@@ -60,6 +60,7 @@ import { useLeaguePool } from '@/lib/useLeaguePool';
 import { useReportActivePool } from '@/lib/PresenceProvider';
 import { useManualRefresh } from '@/lib/useManualRefresh';
 import { usePendingActions } from '@/lib/usePendingActions';
+import { cardDesign, selectedTabColours } from '@/lib/poolDesign';
 import { usePoolDetail } from '@/lib/usePoolDetail';
 import { useScreenStatusBar } from '@/lib/useScreenStatusBar';
 import { useTheme } from '@/theme';
@@ -641,12 +642,11 @@ export default function PoolDetailScreen() {
   // positive entry fee in Settings. Drives both the Fees tab visibility
   // in the tab bar and the Fees & Prize Pool card in PoolInfoTab.
   const feesEnabled = (data?.pool.entryFee ?? 0) > 0;
-  const rawBrandColor = data?.pool.brandColor ?? null;
-  const accentColor = rawBrandColor
-    ? rawBrandColor.startsWith('#')
-      ? rawBrandColor
-      : `#${rawBrandColor}`
-    : null;
+  // A pool's own design, by the one rule (a banner name and a usable colour) — the cards and the
+  // header use the same. Its main colour tints the screen; its accent fills the selected tab.
+  const design = data ? cardDesign(data.pool) : null;
+  const accentColor = design ? design.color : null;
+  const selectedTab = design ? selectedTabColours(design.color, data?.pool.brandAccent ?? null) : null;
   // ⚠ Same FIVE arguments as the tab bar's own call, and they have to stay that
   // way: this list orders the PAGER PAGES and that one orders the PILLS. If they
   // disagree, tapping a pill scrolls to somebody else's tab.
@@ -789,6 +789,7 @@ export default function PoolDetailScreen() {
         isLeague={isLeague}
         pageOffset={pageOffset}
         accentColor={accentColor}
+        selectedFill={selectedTab}
         poolId={poolIdForTabs}
         leagueMode={leagueMode}
         // The Showdown band is lit from both edges, stays dark in both app

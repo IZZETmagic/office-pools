@@ -44,6 +44,19 @@ describe("the app's design rules mirror the website's", () => {
     }
   })
 
+  it('picks the same selected-tab colours and readable words', () => {
+    const mains = ['#0F2A44', '#7A1020', '#0B5D3B', '#111827']
+    const accents = ['#E3A12B', '#FFFFFF', '#34D972', '#F87171', '#7FA4FF', '#0067B1', null]
+    for (const m of mains) {
+      for (const a of accents) {
+        expect(app.selectedTabColours(m, a), `${m} / ${a}`).toEqual(web.selectedTabColours(m, a))
+        if (a) expect(app.wordsOnAccent(a, m)).toBe(web.wordsOnAccent(a, m))
+      }
+    }
+    // The Road To Glory: gold, written in its navy (white on gold is about 2 : 1).
+    expect(app.selectedTabColours('#0F2A44', '#E3A12B')).toEqual({ fill: '#E3A12B', ink: '#0F2A44' })
+  })
+
   it('gives a card the website draws: accent, else white; logo or emoji or nothing', () => {
     expect(app.cardDesign({ brandName: 'X', brandColor: null })).toBeNull()
     const rtg = app.cardDesign({

@@ -66,6 +66,12 @@ type PoolTabBarProps = {
   /** Overrides the active-pill color (used for branded pools). */
   accentColor?: string | null;
   /**
+   * A designed pool's selected tab (Customize Design step 3): FILLED with the design's accent, the
+   * words in the colour that reads on it (`selectedTabColours` in lib/poolDesign). Replaces the 12%
+   * tint of the main colour, which on a deep colour such as navy all but vanished in dark mode.
+   */
+  selectedFill?: { fill: string; ink: string } | null;
+  /**
    * Pool the tab bar belongs to. Used to look up notification-dot state via
    * usePendingActions — e.g., Form tab gets a red dot when this pool has any
    * unacknowledged badge_unlock or level_up rows, Predictions tab gets one
@@ -195,6 +201,7 @@ export function PoolTabBar({
   isLeague = false,
   pageOffset,
   accentColor,
+  selectedFill = null,
   poolId,
   leagueMode = null,
   onDarkBand = false,
@@ -231,9 +238,10 @@ export function PoolTabBar({
   // background, fall back to the secondary accent so the active pill remains
   // legible (e.g. a near-white brand on light mode, or a deep navy on dark).
   const proposed = accentColor ?? theme.colors.primary;
-  const activeColor =
+  const tinted =
     colorDistance(proposed, theme.colors.snow) < 80 ? theme.colors.accent : proposed;
-  const activeBg = withOpacity(activeColor, 0.12);
+  const activeColor = selectedFill ? selectedFill.ink : tinted;
+  const activeBg = selectedFill ? selectedFill.fill : withOpacity(tinted, 0.12);
   /**
    * ⚠ TRANSLUCENT ONLY OVER A LIT HEADER. `mist` is a solid fill, and on the
    * Showdown band it reads as a row of flat patches punched out of the glow.
