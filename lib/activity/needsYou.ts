@@ -28,11 +28,11 @@ export type ActivityLink = {
  * `crews=1` — a build without CrewNeedsCard would render them as a generic card with one tap,
  * an empty deadline pill and no way to answer. See the activity route.
  */
-export type NeedKind = 'pick' | 'lms' | 'table' | 'crew_seat' | 'crew_invite' | 'crew_save'
+export type NeedKind = 'pick' | 'lms' | 'table' | 'crew_seat' | 'crew_invite' | 'crew_save' | 'public_page'
 
-/** A crew card's buttons. The client knows which route each one calls. */
+/** A crew card's buttons — and the public-page card's (218). The client knows which route each one calls. */
 export type NeedAction = {
-  id: 'take' | 'decline' | 'join' | 'save' | 'dismiss'
+  id: 'take' | 'decline' | 'join' | 'save' | 'dismiss' | 'hide_name' | 'keep_name'
   label: string
   style: 'primary' | 'secondary'
 }
@@ -57,6 +57,8 @@ export type NeedItem = {
   actions?: NeedAction[]
   /** Crew cards only. */
   crew?: { crew_id: string | null; name: string; invite_id?: string; people?: number }
+  /** The public-page card only (218): the page's address, for "See the page". */
+  page?: { slug: string }
 }
 
 /** Soonest deadline first; cards with no deadline after every card with one. */

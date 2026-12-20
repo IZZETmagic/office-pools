@@ -9,7 +9,14 @@
 import type { NeedAction, NeedItem } from '@/lib/activity/needsYou'
 
 export type CrewActionPlan =
-  | { kind: 'request'; url: string; body: Record<string, string>; then: 'refresh' | { goTo: string } }
+  | {
+      kind: 'request'
+      url: string
+      body: Record<string, string>
+      /** Sent instead of `body` when set (the public-page card's boolean). */
+      json?: Record<string, boolean>
+      then: 'refresh' | { goTo: string }
+    }
   | { kind: 'open-save' }
   | { kind: 'none' }
 
@@ -43,5 +50,10 @@ export function crewActionPlan(item: NeedItem, action: NeedAction['id']): CrewAc
       return { kind: 'request', url: `/api/pools/${poolId}/crew-prompt/dismiss`, body: {}, then: 'refresh' }
     case 'save':
       return { kind: 'open-save' }
+    // The public-page card (Customize Design, 218). The route reads a real boolean, so `json`.
+    case 'hide_name':
+      return { kind: 'request', url: `/api/pools/${poolId}/public-page`, body: {}, json: { hide: true }, then: 'refresh' }
+    case 'keep_name':
+      return { kind: 'request', url: `/api/pools/${poolId}/public-page`, body: {}, json: { hide: false }, then: 'refresh' }
   }
 }

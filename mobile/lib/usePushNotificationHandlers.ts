@@ -60,6 +60,8 @@ function routeFor(
     // a notification. Older builds have no case for these and simply open the app.
     case 'crew_seat':
     case 'crew_invite':
+    // A pool's public page turned on (Customize Design, 218): the card with its two buttons.
+    case 'public_page':
       return { pathname: '/(tabs)/activity' };
     default:
       return null;

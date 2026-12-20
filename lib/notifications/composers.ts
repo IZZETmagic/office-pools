@@ -20,6 +20,7 @@ import { composeLmsPickOpen, composeLmsPickReminder } from '@/lib/league/lmsNoti
 import { composeMemberRemoved, composePointsAdjusted, composePoolArchived, composePoolRestored } from '@/lib/pools/adminNotices'
 import { composeChatMention, composeChatMessage } from '@/lib/banter/chatNotices'
 import { composePoolCountdown, composePoolCountdownAdmin } from '@/lib/pools/countdown'
+import { composePublicPageOn } from '@/lib/pools/publicPage'
 import type { Composed, Composer, OutboxRow } from './outbox'
 
 /**
@@ -103,6 +104,8 @@ export const COMPOSERS: Partial<Record<string, Composer>> = {
   pool_restored: composePoolRestored,
   points_adjusted: composePointsAdjusted,
   member_removed: composeMemberRemoved,
+  // Customize Design (218): a pool's public page turned on — queued by the design route.
+  public_page_on: composePublicPageOn,
   // Chat (N3, 2026-10-06) — built from the stored message, never from a request.
   chat_message: composeChatMessage,
   chat_mention: composeChatMention,

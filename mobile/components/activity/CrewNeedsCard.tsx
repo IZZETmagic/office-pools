@@ -28,14 +28,22 @@ export function CrewNeedsCard({
   const [busy, setBusy] = useState<NeedAction['id'] | null>(null);
   const urgent = item.deadline_at !== null && Date.parse(item.deadline_at) - Date.now() < 86_400_000;
 
+  // The public-page card (Customize Design, 218) shares this card.
+  const isPage = item.kind === 'public_page';
   const eyebrow =
-    item.kind === 'crew_save' ? (item.pool_name || 'Your pool').toUpperCase() : (item.crew?.name ?? 'Crew').toUpperCase();
+    item.kind === 'crew_save'
+      ? (item.pool_name || 'Your pool').toUpperCase()
+      : isPage
+        ? 'PUBLIC PAGE'
+        : (item.crew?.name ?? 'Crew').toUpperCase();
   const footnote =
     item.kind === 'crew_seat'
       ? `${item.made} of ${item.total} in`
       : item.kind === 'crew_save'
         ? 'Only you see this'
-        : 'Join once';
+        : isPage
+          ? 'Anyone with the link'
+          : 'Join once';
 
   async function run(action: NeedAction) {
     if (busy) return;
@@ -62,7 +70,7 @@ export function CrewNeedsCard({
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: theme.spacing.sm }}>
         <View style={{ flex: 1, gap: 2 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-            <Icon name="person.3.fill" size={11} tint={theme.colors.primary} />
+            <Icon name={isPage ? 'eye' : 'person.3.fill'} size={11} tint={theme.colors.primary} />
             <RNText
               numberOfLines={1}
               style={{ flexShrink: 1, fontFamily: fontFamilies.black, fontSize: 9.5, letterSpacing: 0.6, color: theme.colors.primaryText }}

@@ -28,6 +28,7 @@ import {
   answerCrewInvite,
   answerCrewSeat,
   dismissCrewPrompt,
+  answerPublicPage,
   isCrewNeed,
   type ActivityLink,
   type NeedAction,
@@ -136,6 +137,10 @@ export default function ActivityScreen() {
             break;
           case 'dismiss':
             await dismissCrewPrompt(item.pool_id);
+            break;
+          case 'hide_name':
+          case 'keep_name':
+            await answerPublicPage(item.pool_id, action.id === 'hide_name');
             break;
         }
         void refresh();

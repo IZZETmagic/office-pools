@@ -2,6 +2,8 @@ import { createAdminClient } from '@/lib/supabase/server'
 import { getScoringSource, readEntryScoring } from '@/lib/scoring/readSource'
 
 export type LeaderboardPlayer = {
+  /** The member, so a public page can show initials for one who hides their name (218). */
+  userId?: string
   rank: number
   name: string
   points: number
@@ -85,6 +87,7 @@ export async function getLeaderboardForPool(poolId: string): Promise<{ players: 
       const currentRank = s.current_rank ?? 999
       const previousRank = s.previous_rank ?? currentRank
       entries.push({
+        userId: (member as any).user_id,
         rank: currentRank,
         name: entryName,
         points: s.scored_total_points ?? 0,

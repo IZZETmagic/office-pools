@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { canEditLanding, slugCandidates, slugProblem, touchesLanding, validateDesignPatch } from '@/lib/pools/design'
 import { DESIGN_SELECT, designAccess, logoBase } from '@/lib/pools/designAccess'
+import { landingState } from '@/lib/pools/landing'
+import { queuePublicPageOn } from '@/lib/pools/publicPage'
 import type { createAdminClient } from '@/lib/supabase/server'
 
 // GET   /api/pools/:pool_id/design — the pool's design, for its Customize Design pages, and whether
@@ -105,6 +107,18 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     summary: `Updated the design of "${pool.pool_name as string}"`,
     details: { updated_fields: Object.keys(update), ...update },
   })
+
+  // The page just went public (Customize Design, 218): every other member is told once — a push, and
+  // the "This pool has a public page" card in Activity, which needs no queueing (it reads the pool).
+  // The admin who turned it on has answered by doing it. Best effort: the save stands either way.
+  if (landingState(pool as Parameters<typeof landingState>[0]) !== 'live' && landingState(saved as Parameters<typeof landingState>[0]) === 'live') {
+    try {
+      await admin.from('pool_members').update({ public_page_seen_at: new Date().toISOString() }).eq('pool_id', pool_id).eq('user_id', userId)
+      await queuePublicPageOn(admin, { poolId: pool_id, actorId: userId })
+    } catch (err) {
+      console.error('[design] public page notice failed', err)
+    }
+  }
 
   return NextResponse.json({ design: saved })
 }

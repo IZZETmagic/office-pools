@@ -13,6 +13,7 @@
 import type { createAdminClient } from '@/lib/supabase/server'
 import { readLeagueNeeds, type LeagueActivityPool } from './readLeagueActivity'
 import { readCrewNeeds } from '@/lib/crews/needs'
+import { readPublicPageNeeds } from '@/lib/pools/publicPage'
 import { activityDotOn, isMentionOf, mentionMatcher } from './dotRule'
 
 type Admin = ReturnType<typeof createAdminClient>
@@ -49,6 +50,9 @@ export async function readActivityDot(admin: Admin, userId: string, now: number)
       return []
     }),
   ])
+  // The public-page card (218) lights the dot too. This route is the website's, which has the card.
+  const publicPage = await readPublicPageNeeds(admin, userId).catch(() => [])
+  if (publicPage.length > 0) return true
   if (membershipRes.error) throw new Error(`memberships: ${membershipRes.error.message}`)
   if (crewNeeds.length > 0) return true
 

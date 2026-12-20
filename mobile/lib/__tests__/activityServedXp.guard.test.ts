@@ -17,7 +17,7 @@ const feed = readFileSync(join(__dirname, '..', 'useActivity.ts'), 'utf8')
 
 describe('served XP rows', () => {
   it('the feed request asks for them', () => {
-    expect(api).toMatch(/\/activity\?v=2&crews=1&xp=1\$\{cursor\}/)
+    expect(api).toMatch(/\/activity\?v=2&crews=1&xp=1(&pp=1)?\$\{cursor\}/)
   })
   it('the feed uses them, before any per-entry call', () => {
     const served = feed.indexOf('if (res.xp_items) {')

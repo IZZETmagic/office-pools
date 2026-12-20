@@ -17,6 +17,7 @@ import {
 import { pageWeeks, slicePage } from '@/lib/activity/page'
 import { sortNeeds, type ActivityLink, type NeedItem } from '@/lib/activity/needsYou'
 import { readCrewNeeds } from '@/lib/crews/needs'
+import { readPublicPageNeeds } from '@/lib/pools/publicPage'
 import { activityApiVersion } from '@/lib/activity/version'
 import { readXpItems } from '@/lib/activity/xpRows'
 import { isMentionOf, mentionMatcher } from '@/lib/activity/dotRule'
@@ -201,6 +202,8 @@ async function handleGET(
   // in both orders: the old server ignores `crews`, the new one adds the cards. A build that
   // doesn't send it never sees a card it can't act on.
   const withCrews = v2 && search.get('crews') === '1'
+  // `pp=1`: a build that can answer the public-page card (Customize Design, 218). Same rule as `crews`.
+  const withPublicPage = v2 && search.get('pp') === '1'
   // The feed's XP rows, served from stored data (lib/activity/xpRows.ts) — for a
   // build that asks, so it can stop calling `/analytics` once per entry
   // (recommendation 5, step 2). A capability flag for the same reason as
@@ -977,14 +980,22 @@ async function handleGET(
     }),
     adminClient.from('user_activity_seen').select('seen_at').eq('user_id', user_id).maybeSingle(),
   ])
-  const crewNeeds =
+  const [crewOnly, publicPage] = await Promise.all([
     withCrews && !before
-      ? await readCrewNeeds(adminClient, user_id, now).catch((err) => {
+      ? readCrewNeeds(adminClient, user_id, now).catch((err) => {
           // Same rule as the league cards: a crew failure must not take the feed down.
           console.error('[activity] crew needs failed', err)
           return [] as NeedItem[]
         })
-      : []
+      : Promise.resolve([] as NeedItem[]),
+    withPublicPage && !before
+      ? readPublicPageNeeds(adminClient, user_id).catch((err) => {
+          console.error('[activity] public page needs failed', err)
+          return [] as NeedItem[]
+        })
+      : Promise.resolve([] as NeedItem[]),
+  ])
+  const crewNeeds = [...crewOnly, ...publicPage]
   if (seenRes.error) console.error('[activity] seen_at read failed', seenRes.error.message)
   const seenAt = (seenRes.data as { seen_at?: string } | null)?.seen_at ?? null
 

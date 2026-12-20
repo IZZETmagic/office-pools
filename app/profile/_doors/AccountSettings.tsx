@@ -38,6 +38,72 @@ export function AccountSettings({ profile }: { profile: AccountProfile }) {
 }
 
 /**
+ * "Hide my name on public pages" (Customize Design, 218): initials instead of your name on pool
+ * landing pages and TV boards. The app's Profile → Account → Privacy has the same switch. Hidden
+ * until the setting is read, so it never flips from a guess.
+ */
+function PublicNameCard() {
+  const { showToast } = useToast()
+  const [hide, setHide] = useState<boolean | null>(null)
+  const [saving, setSaving] = useState(false)
+  useEffect(() => {
+    let live = true
+    fetch('/api/me/public-name', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j: { hide?: boolean } | null) => live && setHide(typeof j?.hide === 'boolean' ? j.hide : null))
+      .catch(() => {})
+    return () => {
+      live = false
+    }
+  }, [])
+  if (hide === null) return null
+  const toggle = async () => {
+    setSaving(true)
+    try {
+      const res = await fetch('/api/me/public-name', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ hide: !hide }),
+      })
+      const j = (await res.json().catch(() => ({}))) as { hide?: boolean; error?: string }
+      if (!res.ok || typeof j.hide !== 'boolean') throw new Error(j.error ?? 'Could not save. Try again.')
+      setHide(j.hide)
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : 'Could not save. Try again.', 'error')
+    } finally {
+      setSaving(false)
+    }
+  }
+  return (
+    <Card>
+      <div className="flex items-center gap-3 mb-4">
+        <div className="w-8 h-8 rounded-control bg-primary-50 flex items-center justify-center">
+          <Icon name="eye.slash" size={16} weight="semibold" className="text-primary-text" />
+        </div>
+        <h4 className="text-base font-semibold text-ink">Public pages</h4>
+      </div>
+      <div className="flex items-center justify-between gap-3 bg-snow rounded-control p-4">
+        <div>
+          <p className="text-sm font-medium text-ink">Hide my name on public pages</p>
+          <p className="text-xs text-muted mt-0.5">Shows your initials instead</p>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={hide}
+          aria-label="Hide my name on public pages"
+          disabled={saving}
+          onClick={toggle}
+          className={`relative h-[30px] w-[52px] shrink-0 rounded-pill transition-colors disabled:opacity-60 ${hide ? 'bg-success-fill' : 'bg-silver'}`}
+        >
+          <span className={`absolute top-[3px] h-6 w-6 rounded-pill bg-white shadow transition-[left] ${hide ? 'left-[25px]' : 'left-[3px]'}`} />
+        </button>
+      </div>
+    </Card>
+  )
+}
+
+/**
  * Blocked members (158) — where a block is undone. Blocking happens from a message's menu in
  * Banter. RLS returns only the viewer's own rows; the people listed are never told.
  */
@@ -397,6 +463,8 @@ function AccountSettingsTab({
           </Button>
         </div>
       </Card>
+
+      <PublicNameCard />
 
       <BlockedMembersCard supabase={supabase} />
 

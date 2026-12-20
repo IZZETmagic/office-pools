@@ -840,7 +840,7 @@ export type ActivityLink = {
 
 /** A crew card's button. Which route each one calls lives in the Activity screen. */
 export type NeedAction = {
-  id: 'take' | 'decline' | 'join' | 'save' | 'dismiss';
+  id: 'take' | 'decline' | 'join' | 'save' | 'dismiss' | 'hide_name' | 'keep_name';
   label: string;
   style: 'primary' | 'secondary';
 };
@@ -853,7 +853,7 @@ export type NeedAction = {
  */
 export type NeedsYouItem = {
   id: string;
-  kind: 'pick' | 'lms' | 'table' | 'crew_seat' | 'crew_invite' | 'crew_save';
+  kind: 'pick' | 'lms' | 'table' | 'crew_seat' | 'crew_invite' | 'crew_save' | 'public_page';
   pool_id: string;
   pool_name: string;
   entry_id: string;
@@ -870,10 +870,13 @@ export type NeedsYouItem = {
   actions?: NeedAction[];
   /** Crew cards only. */
   crew?: { crew_id: string | null; name: string; invite_id?: string; people?: number };
+  /** The public-page card only (Customize Design, 218): the page's address. */
+  page?: { slug: string };
 };
 
+/** Cards with their own buttons: the crew cards, and the public-page card (218, asked for with `pp=1`). */
 export const isCrewNeed = (n: NeedsYouItem): boolean =>
-  n.kind === 'crew_seat' || n.kind === 'crew_invite' || n.kind === 'crew_save';
+  n.kind === 'crew_seat' || n.kind === 'crew_invite' || n.kind === 'crew_save' || n.kind === 'public_page';
 
 export type ActivityFeedResponse = {
   items: ActivityFeedItemRaw[];
@@ -905,7 +908,7 @@ export function fetchUserActivity(userId: string, before?: string | null) {
   // ⚠ `crews=1` is a CAPABILITY FLAG, not a version: it asks for the crew cards this build can
   // answer (CrewNeedsCard). A server that predates Crews ignores it and answers v2 as before —
   // which is why this is not `v=3`, which an old server would answer with v1 and no Needs You.
-  return apiFetch<ActivityFeedResponse>(`/api/users/${userId}/activity?v=2&crews=1&xp=1${cursor}`);
+  return apiFetch<ActivityFeedResponse>(`/api/users/${userId}/activity?v=2&crews=1&xp=1&pp=1${cursor}`);
 }
 
 // ── Crews ────────────────────────────────────────────────────────────────────
@@ -926,6 +929,23 @@ export function saveCrewFromPool(poolId: string, name: string) {
     method: 'POST',
     body: { pool_id: poolId, name },
   });
+}
+
+/**
+ * "This pool has a public page" (Customize Design, 218): Show my initials (`hide: true`, which turns
+ * on the switch for every public page) or Keep my name. Either way the card goes.
+ */
+export function answerPublicPage(poolId: string, hide: boolean) {
+  return apiFetch<{ ok: true; hide: boolean }>(`/api/pools/${poolId}/public-page`, { method: 'POST', body: { hide } });
+}
+
+/** Profile → Account → "Hide my name on public pages" (218). */
+export function fetchPublicName() {
+  return apiFetch<{ hide: boolean }>('/api/me/public-name');
+}
+
+export function savePublicName(hide: boolean) {
+  return apiFetch<{ hide: boolean }>('/api/me/public-name', { method: 'PUT', body: { hide } });
 }
 
 /** "Keep this group together?" → Not now. For good. */

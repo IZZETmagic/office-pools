@@ -30,22 +30,32 @@ export function CrewNeedCard({
 }) {
   // The eyebrow names the GROUP — except on Keep this group together?, where there is no crew yet
   // and the pool is the thing being asked about.
-  const eyebrow = item.kind === 'crew_save' ? item.pool_name || 'Your pool' : item.crew?.name ?? 'Crew'
+  // The public-page card (Customize Design, 218) shares this card: its eyebrow opens the page.
+  const isPage = item.kind === 'public_page'
+  const eyebrow = item.kind === 'crew_save' ? item.pool_name || 'Your pool' : isPage ? 'Public page' : item.crew?.name ?? 'Crew'
   const eyebrowHref =
     item.kind === 'crew_save'
       ? `/pools/${encodeURIComponent(item.pool_id)}`
-      : item.kind === 'crew_seat' && item.crew?.crew_id
-        ? `/crews/${encodeURIComponent(item.crew.crew_id)}`
-        : null
+      : isPage && item.page?.slug
+        ? `/play/${encodeURIComponent(item.page.slug)}`
+        : item.kind === 'crew_seat' && item.crew?.crew_id
+          ? `/crews/${encodeURIComponent(item.crew.crew_id)}`
+          : null
   const footnote =
-    item.kind === 'crew_seat' ? `${item.made} of ${item.total} in` : item.kind === 'crew_save' ? 'Only you see this' : 'Join once'
+    item.kind === 'crew_seat'
+      ? `${item.made} of ${item.total} in`
+      : item.kind === 'crew_save'
+        ? 'Only you see this'
+        : isPage
+          ? 'Anyone with the link'
+          : 'Join once'
 
   return (
     <div className="bg-surface rounded-card border-[1.5px] border-primary-600 p-4 flex flex-col gap-3">
       <div className="flex items-start gap-2">
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-1.5 text-primary-text">
-            <Icon name="person.3.fill" size={12} />
+            <Icon name={isPage ? 'eye' : 'person.3.fill'} size={12} />
             {eyebrowHref ? (
               <Link href={eyebrowHref} className="truncate text-[10px] font-black tracking-[0.6px] uppercase hover:underline">
                 {eyebrow}

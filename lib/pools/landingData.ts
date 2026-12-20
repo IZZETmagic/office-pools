@@ -24,6 +24,7 @@ import { buildDuelRecords } from '@/lib/league/duelRecord'
 import type { DuelRow } from '@/lib/league/duels'
 import { getLeaderboardForPool } from '@/app/play/[slug]/getLeaderboard'
 import { getTournamentSummary } from '@/app/play/[slug]/getTournamentSummary'
+import { hiddenNames, publicName } from '@/lib/pools/publicPage'
 
 // =============================================================
 // Build a pool's landing page from stored rows (Customize Design step 7)
@@ -71,9 +72,12 @@ type Pool = Record<string, unknown> & {
 
 const one = <T,>(v: T | T[] | null | undefined): T | null => (Array.isArray(v) ? (v[0] ?? null) : (v ?? null))
 
-/** The name a member plays under in this pool. (Piece 4 adds "Hide my name on public pages".) */
-function nameOf(row: Pick<LeagueLeaderboardRow, 'entry_name' | 'username'>): string {
-  return row.entry_name?.trim() || row.username || 'Player'
+/**
+ * The name a member plays under in this pool, or their initials if they hide their name on public
+ * pages (218). `hidden` is read once per page (hiddenNames).
+ */
+function nameOf(row: Pick<LeagueLeaderboardRow, 'entry_name' | 'username' | 'user_id'>, hidden: Set<string>): string {
+  return publicName(row.entry_name?.trim() || row.username || 'Player', hidden.has(row.user_id))
 }
 
 function kindOf(pool: Pool): LandingKind {
@@ -90,7 +94,7 @@ function kindOf(pool: Pool): LandingKind {
 
 export async function readLandingView(admin: SupabaseClient, pool: Pool, now = Date.now()): Promise<LandingView> {
   const kind = kindOf(pool)
-  return kind === 'world_cup' ? worldCupView(pool) : leagueView(admin, pool, kind, now)
+  return kind === 'world_cup' ? worldCupView(admin, pool) : leagueView(admin, pool, kind, now)
 }
 
 // ── The frame's colours and fixed parts ───────────────────────────────────────────────────
@@ -132,15 +136,16 @@ function boardFoot(shown: number, total: number): string {
 
 // ── World Cup ──────────────────────────────────────────────────────────────────────────────
 
-async function worldCupView(pool: Pool): Promise<LandingView> {
+async function worldCupView(admin: SupabaseClient, pool: Pool): Promise<LandingView> {
   const tournament = one(pool.tournaments)
   const base = baseShell(pool, tournament?.external_league_id ?? null)
   const [{ players, isMock }, summary] = await Promise.all([getLeaderboardForPool(pool.pool_id), getTournamentSummary(pool.tournament_id)])
+  const hidden = await hiddenNames(admin, players.map((p) => p.userId ?? ''))
   const pre = summary.phase === 'pre'
   const rows: LandingRow[] = isMock
     ? []
     : players.slice(0, 10).map((p) => ({
-        name: p.name,
+        name: publicName(p.name, !!p.userId && hidden.has(p.userId)),
         points: p.points.toLocaleString('en-US'),
         move: p.move,
         form: p.form.map((f) => (f === 'miss' ? 'miss' : 'right')),
@@ -277,6 +282,7 @@ async function leagueView(admin: SupabaseClient, pool: Pool, kind: Exclude<Landi
       : Promise.resolve({ leaderboard: null, error: null }),
   ])
   const leaderboard = lb.leaderboard
+  const hidden = await hiddenNames(admin, (leaderboard?.rows ?? []).map((r) => r.user_id))
   const matchweeks = (season?.matchweeks ?? []) as MatchweekRow[]
   const fixtures = toFixtures(season, matchweeks)
   const startMw = pool.league_start_matchweek ?? 1
@@ -312,7 +318,7 @@ async function leagueView(admin: SupabaseClient, pool: Pool, kind: Exclude<Landi
   const tableLocked = kind === 'table' && !!pool.league_table_lock_at && new Date(pool.league_table_lock_at).getTime() <= now
   const copy = gameCopy(kind, { competition, depth: pool.league_depth === 'results' ? 'results' : 'scores', tableLocked })
 
-  const section = await leagueSection(admin, pool, kind, { leaderboard, fixtures, current, mwNumber, matchweeks, competition, seasonId, now })
+  const section = await leagueSection(admin, pool, kind, { leaderboard, fixtures, current, mwNumber, matchweeks, competition, seasonId, now, hidden })
 
   // The main button follows each game's joining rule (decision 4).
   const joinable = !(kind === 'table' && tableLocked)
@@ -401,12 +407,14 @@ type Ctx = {
   competition: string
   seasonId: string | null
   now: number
+  /** Members who hide their name on public pages (218). */
+  hidden: Set<string>
 }
 
-function rankedRows(lb: LeagueLeaderboard | null, points: (r: LeagueLeaderboardRow) => number, extra?: (r: LeagueLeaderboardRow) => Partial<LandingRow>) {
+function rankedRows(lb: LeagueLeaderboard | null, hidden: Set<string>, points: (r: LeagueLeaderboardRow) => number, extra?: (r: LeagueLeaderboardRow) => Partial<LandingRow>) {
   const rows = [...(lb?.rows ?? [])].sort((a, b) => (a.current_rank ?? 1e9) - (b.current_rank ?? 1e9) || points(b) - points(a))
   return rows.map((r) => ({
-    name: nameOf(r),
+    name: nameOf(r, hidden),
     points: points(r).toLocaleString('en-US'),
     move: r.previous_rank != null && r.current_rank != null ? r.previous_rank - r.current_rank : 0,
     ...(extra?.(r) ?? {}),
@@ -418,7 +426,7 @@ async function leagueSection(admin: SupabaseClient, pool: Pool, kind: Exclude<La
   const total = lb?.rows.length ?? 0
 
   if (kind === 'pickem') {
-    const all = rankedRows(lb, (r) => r.total_points, (r) => ({
+    const all = rankedRows(lb, ctx.hidden, (r) => r.total_points, (r) => ({
       form: (r.pickem?.last_five ?? []).map((f) => (f === 'exact' || f === 'winner_gd' || f === 'winner' ? 'right' : 'miss')),
     }))
     const rows = all.slice(0, 10)
@@ -438,7 +446,7 @@ async function leagueSection(admin: SupabaseClient, pool: Pool, kind: Exclude<La
       .order('matchweek_number', { ascending: true })
     const duels = (data ?? []) as (DuelRow & { drawn_at: string })[]
     const records = buildDuelRecords(duels)
-    const nameByEntry = new Map((lb?.rows ?? []).map((r) => [r.entry_id, nameOf(r)]))
+    const nameByEntry = new Map((lb?.rows ?? []).map((r) => [r.entry_id, nameOf(r, ctx.hidden)]))
     const rec = (e: string) => {
       const r = records.get(e)
       return r ? `${r.won}-${r.tied}-${r.lost}` : '0-0-0'
@@ -451,7 +459,7 @@ async function leagueSection(admin: SupabaseClient, pool: Pool, kind: Exclude<La
     const settled = duels.filter((d) => d.settled_at && d.entry_b)
     const lastMw = settled.length ? Math.max(...settled.map((d) => d.matchweek_number)) : null
     const last = lastMw == null ? [] : settled.filter((d) => d.matchweek_number === lastMw)
-    const ladder = rankedRows(lb, (r) => r.total_points + r.duel_points, (r) => ({ record: rec(r.entry_id) })).slice(0, 12)
+    const ladder = rankedRows(lb, ctx.hidden, (r) => r.total_points + r.duel_points, (r) => ({ record: rec(r.entry_id) })).slice(0, 12)
     return {
       kind: 'showdown',
       fightCard: fight.length
@@ -490,11 +498,11 @@ async function leagueSection(admin: SupabaseClient, pool: Pool, kind: Exclude<La
     const inRound = rows.filter((r) => r.lms?.in_round)
     const standing = inRound.filter((r) => r.lms!.eliminated_matchweek == null)
     const out = inRound.filter((r) => r.lms!.eliminated_matchweek != null).sort((a, b) => b.lms!.eliminated_matchweek! - a.lms!.eliminated_matchweek!)
-    const byName = (a: LeagueLeaderboardRow, b: LeagueLeaderboardRow) => nameOf(a).localeCompare(nameOf(b))
+    const byName = (a: LeagueLeaderboardRow, b: LeagueLeaderboardRow) => nameOf(a, ctx.hidden).localeCompare(nameOf(b, ctx.hidden))
     const won = new Map<number, string[]>()
     for (const r of rows) {
       const n = r.lms?.rounds_won ?? 0
-      if (n > 0) won.set(n, [...(won.get(n) ?? []), nameOf(r)].sort((a, b) => a.localeCompare(b)))
+      if (n > 0) won.set(n, [...(won.get(n) ?? []), nameOf(r, ctx.hidden)].sort((a, b) => a.localeCompare(b)))
     }
     const finished = meta ? (meta.last_matchweek == null ? meta.round_number - 1 : meta.round_number) : 0
     return {
@@ -503,12 +511,12 @@ async function leagueSection(admin: SupabaseClient, pool: Pool, kind: Exclude<La
         ? {
             title: `Round ${meta.round_number} · still standing`,
             standing: [...standing].sort(byName).map((r) => ({
-              name: nameOf(r),
+              name: nameOf(r, ctx.hidden),
               // A pick is shown only once it's been revealed (sealed stays sealed: viewer = nobody).
               detail: r.lms?.pick && !r.lms.pick_sealed ? r.lms.pick.club_name : 'Still standing',
               settled: true,
             })),
-            out: out.map((r) => ({ name: nameOf(r), detail: `Matchweek ${r.lms!.eliminated_matchweek}` })),
+            out: out.map((r) => ({ name: nameOf(r, ctx.hidden), detail: `Matchweek ${r.lms!.eliminated_matchweek}` })),
             chips: [`${standing.length} still standing`, `${out.length} out`],
           }
         : null,
@@ -522,7 +530,7 @@ async function leagueSection(admin: SupabaseClient, pool: Pool, kind: Exclude<La
   }
 
   // Table
-  const all = rankedRows(lb, (r) => r.total_points)
+  const all = rankedRows(lb, ctx.hidden, (r) => r.total_points)
   const rows = all.slice(0, 10)
   let real: Extract<LandingSection, { kind: 'table' }>['real'] = null
   if (ctx.seasonId) {
@@ -571,7 +579,7 @@ async function callsOfTheWeek(admin: SupabaseClient, lb: LeagueLeaderboard | nul
   for (const p of predictions) {
     put(p.match_id, p.entry_id, p.predicted_home_score > p.predicted_away_score ? 'home' : p.predicted_home_score < p.predicted_away_score ? 'away' : 'draw')
   }
-  const nameByEntry = new Map(rows.map((r) => [r.entry_id, nameOf(r)]))
+  const nameByEntry = new Map(rows.map((r) => [r.entry_id, nameOf(r, ctx.hidden)]))
   const rightByEntry = new Map<string, number>()
   const scored = fixtures
     .map((f) => {
@@ -615,8 +623,15 @@ export async function readTvBoard(admin: SupabaseClient, pool: Pool): Promise<Tv
   if (kind === 'last_man_standing') return null
   if (kind === 'world_cup') {
     const { players, isMock } = await getLeaderboardForPool(pool.pool_id)
+    const hidden = await hiddenNames(admin, players.map((p) => p.userId ?? ''))
     return {
-      players: players.map((p) => ({ rank: p.rank, name: p.name, points: p.points, move: p.move, stats: [p.exact, p.correct, p.bonus] })),
+      players: players.map((p) => ({
+        rank: p.rank,
+        name: publicName(p.name, !!p.userId && hidden.has(p.userId)),
+        points: p.points,
+        move: p.move,
+        stats: [p.exact, p.correct, p.bonus],
+      })),
       columns: ['Exact', 'Correct', 'Bonus'],
       mode: MODE_LABEL.world_cup,
       isMock,
@@ -629,6 +644,7 @@ export async function readTvBoard(admin: SupabaseClient, pool: Pool): Promise<Tv
     league_depth: pool.league_depth,
   })
   const rows = leaderboard?.rows ?? []
+  const hidden = await hiddenNames(admin, rows.map((r) => r.user_id))
   const scores = pool.league_depth !== 'results'
   let records: Map<string, { won: number; tied: number; lost: number; duelPoints: number }> = new Map()
   if (kind === 'showdown') {
@@ -654,7 +670,7 @@ export async function readTvBoard(admin: SupabaseClient, pool: Pool): Promise<Tv
             : []
       return {
         rank: r.current_rank ?? i + 1,
-        name: nameOf(r),
+        name: nameOf(r, hidden),
         points: points(r),
         move: r.previous_rank != null && r.current_rank != null ? r.previous_rank - r.current_rank : 0,
         stats,

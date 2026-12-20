@@ -23,7 +23,7 @@ export const REFRESH_AFTER_MS = 30_000
 
 async function getPage(userId: string, before?: string | null): Promise<FeedPage> {
   const cursor = before ? `&before=${encodeURIComponent(before)}` : ''
-  const res = await fetch(`/api/users/${encodeURIComponent(userId)}/activity?v=2&crews=1${cursor}`, { cache: 'no-store' })
+  const res = await fetch(`/api/users/${encodeURIComponent(userId)}/activity?v=2&crews=1&pp=1${cursor}`, { cache: 'no-store' })
   if (!res.ok) {
     const body = (await res.json().catch(() => ({}))) as { error?: string }
     throw new Error(body.error ?? `Couldn't load your activity (HTTP ${res.status})`)

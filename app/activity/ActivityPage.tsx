@@ -31,7 +31,8 @@ import { crewActionPlan } from '@/lib/crews/needActions'
 import { ActivityRow, MentionCard, PickNeedCard, StoryCard } from './cards'
 import { useActivityFeed } from './useActivityFeed'
 
-const isCrewNeed = (n: NeedItem) => n.kind === 'crew_seat' || n.kind === 'crew_invite' || n.kind === 'crew_save'
+// Cards with their own buttons: the crew cards, and the public-page card (Customize Design, 218).
+const isCrewNeed = (n: NeedItem) => n.kind === 'crew_seat' || n.kind === 'crew_invite' || n.kind === 'crew_save' || n.kind === 'public_page'
 
 export function ActivityPage({ userId, isSuperAdmin }: { userId: string; isSuperAdmin: boolean }) {
   const router = useRouter()
@@ -91,7 +92,7 @@ export function ActivityPage({ userId, isSuperAdmin }: { userId: string; isSuper
         showToast(message, 'error')
       }
       try {
-        const res = await fetch(plan.url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(plan.body) })
+        const res = await fetch(plan.url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(plan.json ?? plan.body) })
         if (!res.ok) {
           const data = (await res.json().catch(() => ({}))) as { error?: unknown }
           putBack(typeof data.error === 'string' ? data.error : 'That didn’t work. Please try again.')

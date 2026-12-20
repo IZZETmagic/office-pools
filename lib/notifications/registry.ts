@@ -114,6 +114,8 @@ export const NOTIFICATION_TYPES = {
   pool_size_nudge: { category: 'POOL_ACTIVITY', status: 'live', title: 'Ideas for your pool' },
   predictions_reminder: { category: 'PREDICTIONS', status: 'live', title: 'Prediction reminder' },
   sportpool_news: { category: 'NEWS', status: 'live', title: 'News from SportPool' },
+  // Customize Design (migration 218): once per pool, when its public page turns on
+  public_page_on: { category: 'POOL_ACTIVITY', status: 'live', title: 'Public page' },
   // Planned — N7. Written down so they pass the gate while being designed.
   duel_drawn: { category: 'POOL_ACTIVITY', status: 'planned' },
   duel_reveal_ready: { category: 'POOL_ACTIVITY', status: 'planned' },

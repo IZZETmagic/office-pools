@@ -23,6 +23,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import {
   Divider as SettingsDivider,
+  NotificationRow,
   SectionWrapper,
   SettingsCard,
   SettingsHeader,
@@ -31,7 +32,7 @@ import {
 import { Icon, Pressable } from '@/components/ui';
 import { APPEARANCE_CHOICES } from '@/lib/appearance';
 import { setAppearanceChoice, useAppearanceChoice } from '@/lib/appearanceStore';
-import { deleteAccount } from '@/lib/api';
+import { deleteAccount, fetchPublicName, savePublicName } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useHomeData } from '@/lib/HomeDataProvider';
 import { validateNewPassword } from '@/lib/passwordReset';
@@ -110,6 +111,7 @@ export default function AccountSettingsScreen() {
 
         <SectionWrapper title="Privacy">
           <SettingsCard>
+            <PublicNameRow />
             <SettingsRow
               icon="person.crop.circle.badge.xmark"
               title="Blocked Members"
@@ -409,5 +411,47 @@ function LabeledInput({
         }}
       />
     </View>
+  );
+}
+
+/**
+ * "Hide my name on public pages" (Customize Design, 218): initials instead of your name on pool
+ * landing pages and TV boards. The website's Profile → Account has the same switch. Not shown until
+ * the setting is read, so it never flips from a guess.
+ */
+function PublicNameRow() {
+  const [hide, setHide] = useState<boolean | null>(null);
+  const [saving, setSaving] = useState(false);
+  useEffect(() => {
+    let live = true;
+    fetchPublicName()
+      .then((r) => live && setHide(r.hide))
+      .catch(() => live && setHide(null));
+    return () => {
+      live = false;
+    };
+  }, []);
+  if (hide === null) return null;
+  const toggle = async () => {
+    const next = !hide;
+    setSaving(true);
+    try {
+      setHide((await savePublicName(next)).hide);
+    } catch (e) {
+      Alert.alert('That didn’t work', e instanceof Error ? e.message : 'Please try again.');
+    } finally {
+      setSaving(false);
+    }
+  };
+  return (
+    <>
+      <NotificationRow
+        option={{ key: 'hide_name', label: 'Hide my name on public pages', desc: 'Shows your initials instead', icon: 'eye.slash' }}
+        enabled={hide}
+        updating={saving}
+        onToggle={toggle}
+      />
+      <SettingsDivider />
+    </>
   );
 }
