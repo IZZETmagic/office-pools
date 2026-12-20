@@ -84,11 +84,12 @@ describe('Home renders every clock-dependent word from the viewer clock', () => 
     expect(code).not.toMatch(/Date\.now\(\)/)
     expect(code).toMatch(/useViewerClock\(viewerClock\)/)
     expect(code).toMatch(/Good \{dayPart\}/)
-    expect(code).toMatch(/formatDayHeader\(activity\.date, clock\)/)
-    expect(code).toMatch(/timeAgo\(activity\.date, clock\)/)
-    // One Recent Activity list, the phone's: the desktop one beside Upcoming Matches went on
-    // 2026-12-19 (Ryan chose option C — the Activity page holds it all, as in the app).
-    expect(code.match(/clock=\{clock\}/g)).toHaveLength(1)
+    expect(code).toMatch(/dayPartForHour\(hourIn\(new Date\(clock\.now\), clock\.timeZone\)\)/)
+    // Home has no Recent Activity list any more, on any width (2026-12-19: Ryan chose option C,
+    // then "they should always go hand in hand") — the Activity page holds it all, as in the app.
+    // Its day headings and "5m ago" were this clock's other readers; if a list comes back, it
+    // must read `clock` too.
+    expect(code).not.toMatch(/Recent Activity<\/h3>/)
   })
 
   it('the server hands Home its clock, in the visitor\'s zone', () => {

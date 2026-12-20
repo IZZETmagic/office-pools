@@ -128,18 +128,6 @@ type PoolsClientProps = {
 // =====================
 // HELPERS
 // =====================
-function getInitials(fullName: string | null, username: string): string {
-  if (fullName) {
-    return fullName
-      .split(' ')
-      .map((n) => n[0])
-      .join('')
-      .toUpperCase()
-      .slice(0, 2)
-  }
-  return (username?.[0] ?? '?').toUpperCase()
-}
-
 function getStatusTagClass(status: string): string {
   return toneToTagClass(poolStatusDisplay({ status }).tone)
 }
@@ -313,65 +301,13 @@ export function PoolsClient({ user, pools, stats }: PoolsClientProps) {
     <div className="min-h-screen bg-surface-secondary">
       <AppHeader isSuperAdmin={user.is_super_admin} />
 
-      {/* Hero header — phones only (Ryan, 2026-12-19: "Build B" from the desktop options canvas).
-          From a tablet up the page opens on the app's own Pools title instead (below), and the
-          hero's three numbers move into the count line, so nothing it said is lost. */}
-      <div className="md:hidden bg-gradient-to-br from-primary-600 via-primary-700 to-success-600 dark:from-[oklch(0.22_0.08_262)] dark:via-[oklch(0.18_0.06_264)] dark:to-[oklch(0.20_0.05_165)]">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-10">
-          <div className="flex items-center gap-3 sm:gap-5">
-            <div className="w-12 h-12 sm:w-24 sm:h-24 rounded-pill bg-white/20 dark:bg-white/10 backdrop-blur-sm flex items-center justify-center text-white text-base sm:text-3xl font-bold border-2 border-white/30 dark:border-white/15 shadow-lg shrink-0">
-              {getInitials(user.full_name, user.username)}
-            </div>
-            <div className="min-w-0">
-              <h2 className="text-lg sm:text-3xl font-bold text-white truncate">
-                Pools
-              </h2>
-              <p className="text-primary-100 dark:text-white/60 text-xs sm:text-base">
-                Create, manage, and discover prediction pools
-              </p>
-            </div>
-          </div>
-
-          {/* Quick stats in hero — compact on mobile, glass cards on desktop */}
-          <div className="flex items-center justify-around mt-3 sm:hidden">
-            <div className="text-center">
-              <p className="text-lg font-bold text-white">{stats.totalPools}</p>
-              <p className="text-[10px] text-primary-200 dark:text-white/50">Total Pools</p>
-            </div>
-            <div className="w-px h-8 bg-white/20" />
-            <div className="text-center">
-              <p className="text-lg font-bold text-white">{stats.activePools}</p>
-              <p className="text-[10px] text-primary-200 dark:text-white/50">Active</p>
-            </div>
-            <div className="w-px h-8 bg-white/20" />
-            <div className="text-center">
-              <p className="text-lg font-bold text-white">{formatNumber(stats.totalPoints)}</p>
-              <p className="text-[10px] text-primary-200 dark:text-white/50">Total Points</p>
-            </div>
-          </div>
-          <div className="hidden sm:grid grid-cols-3 gap-3 mt-6">
-            <div className="bg-white/10 backdrop-blur-sm rounded-control px-3 py-2.5 text-center border border-white/10">
-              <p className="text-2xl font-bold text-white">{stats.totalPools}</p>
-              <p className="text-xs text-primary-200 dark:text-white/50">Total Pools</p>
-            </div>
-            <div className="bg-white/10 backdrop-blur-sm rounded-control px-3 py-2.5 text-center border border-white/10">
-              <p className="text-2xl font-bold text-white">{stats.activePools}</p>
-              <p className="text-xs text-primary-200 dark:text-white/50">Active</p>
-            </div>
-            <div className="bg-white/10 backdrop-blur-sm rounded-control px-3 py-2.5 text-center border border-white/10">
-              <p className="text-2xl font-bold text-white">{formatNumber(stats.totalPoints)}</p>
-              <p className="text-xs text-primary-200 dark:text-white/50">Total Points</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
       <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
-        {/* Tab bar + Action buttons. From a tablet up they sit on the title row, to the right of
-            the app's Pools title ("Your Pools" / "Discover Pools", word for word as in the app's
-            Pools tab). One tab bar either way — its sliding pill measures this element. */}
-        <div className="flex items-center justify-between mb-6 md:items-end md:gap-4">
-          <div className="hidden md:flex flex-col gap-1">
+        {/* The app's Pools title ("Your Pools" / "Discover Pools", word for word as in the app's
+            Pools tab) at every width (Ryan, 2026-12-19: "Build B", then "they should always go hand
+            in hand" — the phone too). The tab bar, Join and Create sit to its right from a tablet
+            up and under it on a phone. One tab bar either way — its sliding pill measures it. */}
+        <div className="flex flex-col gap-4 mb-6 md:flex-row md:items-end md:justify-between">
+          <div className="flex flex-col gap-1">
             <h1 className="text-2xl font-black text-ink">
               {activeTab === 'my-pools' ? 'Your' : 'Discover'} <span className="text-2xl text-primary-600">Pools</span>
             </h1>
@@ -379,7 +315,7 @@ export function PoolsClient({ user, pools, stats }: PoolsClientProps) {
               {activeTab === 'my-pools' ? 'Where the banter begins' : 'Find a pool to join'}
             </p>
           </div>
-          <div className="flex flex-1 items-center justify-between md:flex-none md:justify-end md:gap-3">
+          <div className="flex items-center justify-between md:justify-end md:gap-3">
           <div ref={poolTabRef} className="relative flex gap-1 bg-mist rounded-pill p-1">
             <div
               className={`absolute top-1 bottom-1 bg-surface rounded-pill shadow-sm pointer-events-none ${poolTabReady ? 'transition-all duration-300 ease-out' : ''}`}
@@ -520,8 +456,8 @@ export function PoolsClient({ user, pools, stats }: PoolsClientProps) {
                   {searchQuery || statusFilter !== 'all' ? (
                     ' found'
                   ) : (
-                    // The phone hero's numbers, from a tablet up (where the hero isn't drawn).
-                    <span className="hidden md:inline">
+                    // The old hero's numbers, now that no width draws the hero.
+                    <span>
                       {' '}· {stats.activePools} active · {formatNumber(stats.totalPoints)} points
                     </span>
                   )}

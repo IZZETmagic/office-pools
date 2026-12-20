@@ -4,7 +4,6 @@ import { useState, useCallback, useMemo } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Card } from '@/components/ui/Card'
-import { Badge } from '@/components/ui/Badge'
 import { Icon } from '@/components/ui/Icon'
 import { AppHeader } from '@/components/ui/AppHeader'
 import { JoinPoolModal } from '@/components/pools/JoinPoolModal'
@@ -16,7 +15,7 @@ import { useSlideIndicator } from '@/hooks/useSlideIndicator'
 import { useUnreadBanter } from '@/hooks/useUnreadBanter'
 import { useViewerClock } from '@/hooks/useViewerClock'
 import { dayPartForHour, hourIn } from '@/lib/greeting'
-import { formatDayHeader, timeAgo, type ViewerClock } from '@/lib/viewerClock'
+import type { ViewerClock } from '@/lib/viewerClock'
 import type { PredictionMode } from '@/lib/predictionMode'
 import type { ShowdownCardFacts, LmsCardFacts, TableCardFacts } from '@/lib/league/poolCards'
 import { shortClubName } from '@/lib/league/clubName'
@@ -88,23 +87,6 @@ type PoolCardData = {
   brand_logo_url?: string | null
 }
 
-type ActivityItemBase = {
-  poolName: string
-  poolId: string
-  date: string
-}
-
-type ActivityItem =
-  | (ActivityItemBase & { type: 'joined'; hasPredictions: boolean })
-  | (ActivityItemBase & { type: 'submitted'; entryName: string })
-  | (ActivityItemBase & { type: 'auto_submitted'; entryName: string })
-  | (ActivityItemBase & { type: 'entry_created'; entryName: string })
-  | (ActivityItemBase & { type: 'deadline_passed' })
-  | (ActivityItemBase & { type: 'rank_up'; rankDelta: number; newRank: number; entryName: string })
-  | (ActivityItemBase & { type: 'rank_down'; rankDelta: number; newRank: number; entryName: string })
-  | (ActivityItemBase & { type: 'mentioned'; mentionedBy: string })
-  | (ActivityItemBase & { type: 'points_adjusted'; adjustment: number; reason: string })
-
 type UpcomingMatch = {
   match_id: string
   match_number: number
@@ -155,7 +137,6 @@ type DashboardClientProps = {
   pools: PoolCardData[]
   liveMatches: LiveMatch[]
   upcomingMatches: UpcomingMatch[]
-  activities: ActivityItem[]
   totalPools: number
   totalPoints: number
   bestRank: number | null
@@ -166,18 +147,6 @@ type DashboardClientProps = {
 // =====================
 // HELPERS
 // =====================
-function getInitials(fullName: string | null, username: string): string {
-  if (fullName) {
-    return fullName
-      .split(' ')
-      .map(n => n[0])
-      .join('')
-      .toUpperCase()
-      .slice(0, 2)
-  }
-  return username.slice(0, 2).toUpperCase()
-}
-
 /**
  * A club crest or a national flag — they are NOT the same shape.
  *
@@ -303,14 +272,13 @@ const STAT_TINT = {
 } as const
 
 /**
- * One of the hero's three numbers, on the page from a tablet up: the same value, icon and label
- * as the phone hero's glass tile, on `surface` instead of the gradient — where, as the comment
- * above says, the icons read.
+ * One of the three numbers under the greeting, at every width: the old hero's value, icon and
+ * label, on `surface` instead of the gradient — where, as the comment above says, the icons read.
  */
 function HomeStat({ icon, tint, value, label }: { icon: string; tint: string; value: string; label: string }) {
   return (
-    <div className="rounded-control bg-surface border border-border-subtle px-3 py-3 text-center">
-      <p className="text-2xl font-bold text-ink inline-flex items-center gap-2">
+    <div className="rounded-control bg-surface border border-border-subtle px-2 py-2.5 md:px-3 md:py-3 text-center">
+      <p className="text-lg md:text-2xl font-bold text-ink inline-flex items-center gap-1.5 md:gap-2">
         {value}
         <Icon name={icon} size={20} tint={tint} weight="light" solid />
       </p>
@@ -319,158 +287,11 @@ function HomeStat({ icon, tint, value, label }: { icon: string; tint: string; va
   )
 }
 
-const ACTIVITY_ICON: Record<ActivityItem['type'], string> = {
-  joined: 'person.badge.plus',
-  submitted: 'checkmark.circle.fill',
-  auto_submitted: 'clock',
-  entry_created: 'doc.text.fill',
-  deadline_passed: 'lock.fill',
-  rank_up: 'arrow.up.right',
-  rank_down: 'arrow.down.right',
-  mentioned: 'bubble.left.and.bubble.right.fill',
-  points_adjusted: 'slider.horizontal.3',
-}
-
-function ActivityIcon({ type }: { type: ActivityItem['type'] }) {
-  return <Icon name={ACTIVITY_ICON[type]} size={18} weight="light" />
-}
-
-function activityIconColor(type: ActivityItem['type']): string {
-  switch (type) {
-    case 'joined': return 'text-primary-text bg-primary-50'
-    case 'submitted': return 'text-green-text bg-success-50'
-    case 'auto_submitted': return 'text-amber-text bg-warning-50'
-    case 'entry_created': return 'text-primary-text bg-primary-50'
-    case 'deadline_passed': return 'text-muted bg-mist'
-    case 'rank_up': return 'text-green-text bg-success-50'
-    case 'rank_down': return 'text-muted bg-mist'
-    case 'mentioned': return 'text-primary-text bg-primary-50'
-    case 'points_adjusted': return 'text-amber-text bg-warning-50'
-  }
-}
-
-function activityDescription(activity: ActivityItem, poolLink: React.ReactNode): React.ReactNode {
-  switch (activity.type) {
-    case 'joined':
-      return <>Joined {poolLink}</>
-    case 'submitted':
-      return <>Submitted <span className="font-medium">{activity.entryName}</span> for {poolLink}</>
-    case 'auto_submitted':
-      return <><span className="font-medium">{activity.entryName}</span> auto-submitted for {poolLink}</>
-    case 'entry_created':
-      return <>Added entry <span className="font-medium">{activity.entryName}</span> in {poolLink}</>
-    case 'deadline_passed':
-      return <>Predictions locked for {poolLink}</>
-    case 'rank_up':
-      return <>Moved up {activity.rankDelta} {activity.rankDelta === 1 ? 'place' : 'places'} to <span className="font-semibold text-success-900">#{activity.newRank}</span> in {poolLink}</>
-    case 'rank_down':
-      return <>Dropped {activity.rankDelta} {activity.rankDelta === 1 ? 'place' : 'places'} to #{activity.newRank} in {poolLink}</>
-    case 'mentioned':
-      return <><span className="font-medium">@{activity.mentionedBy}</span> mentioned you in {poolLink}</>
-    case 'points_adjusted':
-      return <>Points adjusted <span className={`font-semibold ${activity.adjustment > 0 ? 'text-success-900' : 'text-danger-800'}`}>{activity.adjustment > 0 ? '+' : ''}{activity.adjustment}</span> in {poolLink} &mdash; {activity.reason}</>
-  }
-}
-
-// =====================
-// ACTIVITY LIST WITH EXPAND/COLLAPSE ANIMATION
-// =====================
-function ActivityList({
-  activities,
-  showAll,
-  onToggle,
-  clock,
-}: {
-  activities: ActivityItem[]
-  showAll: boolean
-  onToggle: () => void
-  clock: ViewerClock
-}) {
-  const firstThree = activities.slice(0, 3)
-  const rest = activities.slice(3)
-  let dayCounter = ''
-
-  function renderItem(activity: ActivityItem, idx: number, list: ActivityItem[], startIdx: number) {
-    const dayHeader = formatDayHeader(activity.date, clock)
-    const globalIdx = startIdx + idx
-    const showHeader = dayHeader !== dayCounter
-    dayCounter = dayHeader
-    const poolLink = (
-      <Link href={`/pools/${activity.poolId}`} className="font-medium text-primary-text hover:underline">
-        {activity.poolName}
-      </Link>
-    )
-    return (
-      <li key={globalIdx}>
-        {showHeader && (
-          <p className={`text-[11px] font-semibold uppercase tracking-wider text-muted ${globalIdx > 0 ? 'mt-4 pt-3 border-t border-border-subtle' : ''} mb-2`}>
-            {dayHeader}
-          </p>
-        )}
-        <div className={`flex items-start gap-3 ${!showHeader && globalIdx > 0 ? 'pt-3 border-t border-border-subtle' : ''} ${idx < list.length - 1 || (startIdx === 0 && rest.length > 0) ? 'pb-3' : ''}`}>
-          <span className={`shrink-0 w-7 h-7 rounded-pill flex items-center justify-center ${activityIconColor(activity.type)}`} aria-hidden="true">
-            <ActivityIcon type={activity.type} />
-          </span>
-          <div className="min-w-0 pt-0.5">
-            <p className="text-sm text-ink">
-              {activityDescription(activity, poolLink)}
-            </p>
-            <div className="flex items-center gap-2 mt-0.5">
-              <span className="text-xs text-muted">{timeAgo(activity.date, clock)}</span>
-              {activity.type === 'joined' && !activity.hasPredictions && (
-                <Badge variant="yellow" className="!rounded">Needs predictions</Badge>
-              )}
-              {activity.type === 'auto_submitted' && (
-                <Badge variant="blue" className="!rounded">Auto</Badge>
-              )}
-              {activity.type === 'rank_up' && activity.newRank === 1 && (
-                <Badge variant="green" className="!rounded">1st Place!</Badge>
-              )}
-              {activity.type === 'rank_up' && activity.newRank > 1 && activity.newRank <= 3 && (
-                <Badge variant="green" className="!rounded">Podium!</Badge>
-              )}
-            </div>
-          </div>
-        </div>
-      </li>
-    )
-  }
-
-  return (
-    <Card>
-      <ul>
-        {firstThree.map((a, i) => renderItem(a, i, firstThree, 0))}
-      </ul>
-      {rest.length > 0 && (
-        <>
-          <div className={`grid transition-[grid-template-rows] duration-300 ease-out ${showAll ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}>
-            <div className="overflow-hidden">
-              <ul>
-                {rest.map((a, i) => renderItem(a, i, rest, 3))}
-              </ul>
-            </div>
-          </div>
-          <button
-            onClick={onToggle}
-            className="w-full mt-3 pt-3 border-t border-border-subtle text-sm font-medium text-primary-text hover:text-primary-700 transition-colors"
-          >
-            {showAll ? 'Show less' : `Show ${rest.length} more`}
-          </button>
-        </>
-      )}
-    </Card>
-  )
-}
-
-// =====================
-// MAIN COMPONENT
-// =====================
 export function DashboardClient({
   user,
   pools,
   liveMatches,
   upcomingMatches,
-  activities,
   totalPools,
   totalPoints,
   bestRank,
@@ -499,7 +320,6 @@ export function DashboardClient({
   // Modal state
   const [showJoinModal, setShowJoinModal] = useState(false)
   const [showCreateModal, setShowCreateModal] = useState(false)
-  const [showAllActivity, setShowAllActivity] = useState(false)
   const [matchTab, setMatchTab] = useState<'live' | 'upcoming'>(liveMatches.length > 0 ? 'live' : 'upcoming')
   const [matchTabDir, setMatchTabDir] = useState<'left' | 'right'>('right')
   const { containerRef: matchTabRef, indicatorStyle: matchIndicator, ready: matchTabReady } = useSlideIndicator(matchTab)
@@ -514,104 +334,38 @@ export function DashboardClient({
     <div className="min-h-screen bg-surface-secondary">
       <AppHeader isSuperAdmin={user.is_super_admin} />
 
-      {/* Hero header — phones only (Ryan, 2026-12-19: "Build C" from the desktop options canvas).
-          From a tablet up the page opens on the app's greeting with the three numbers beside it
-          (below, in <main>). */}
-      <div className="md:hidden bg-gradient-to-br from-primary-600 via-primary-700 to-success-600 dark:from-[oklch(0.22_0.08_262)] dark:via-[oklch(0.18_0.06_264)] dark:to-[oklch(0.20_0.05_165)]">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-10">
-          <div className="flex items-center gap-3 sm:gap-5">
-            <div className="w-12 h-12 sm:w-24 sm:h-24 rounded-pill bg-white/20 dark:bg-white/10 backdrop-blur-sm flex items-center justify-center text-white text-base sm:text-3xl font-bold border-2 border-white/30 dark:border-white/15 shadow-lg shrink-0">
-              {getInitials(user.full_name, user.username)}
-            </div>
-            <div className="min-w-0">
-              <h2 className="text-lg sm:text-3xl font-bold text-white truncate">
-                Good {dayPart}, {user.full_name || user.username || 'Player'}!
-              </h2>
-              <p className="text-primary-100 dark:text-white/60 text-xs sm:text-base">@{user.username}</p>
-            </div>
-          </div>
-
-          {/* Quick stats in hero — compact on mobile, glass cards on desktop */}
-          {/* Mobile: inline row with dividers */}
-          <div className="flex items-center justify-around mt-3 sm:hidden">
-            <div className="text-center">
-              <p className="text-lg font-bold text-white inline-flex items-center gap-1.5">
-                {bestStreak}
-                <Icon name="flame.fill" size={16} tint={STAT_TINT.streak} weight="light" solid />
-              </p>
-              <p className="text-[10px] text-primary-200 dark:text-white/50">Best Streak</p>
-            </div>
-            <div className="w-px h-8 bg-white/20" />
-            <div className="text-center">
-              <p className="text-lg font-bold text-white inline-flex items-center gap-1.5">
-                {bestRank ? `#${bestRank}` : '--'}
-                <Icon name="trophy.fill" size={16} tint={STAT_TINT.rank} weight="light" solid />
-              </p>
-              <p className="text-[10px] text-primary-200 dark:text-white/50">Best Rank</p>
-            </div>
-            <div className="w-px h-8 bg-white/20" />
-            <div className="text-center">
-              <p className="text-lg font-bold text-white inline-flex items-center gap-1.5">
-                {formatNumber(totalPoints)}
-                <Icon name="bolt.fill" size={16} tint={STAT_TINT.points} weight="light" solid />
-              </p>
-              <p className="text-[10px] text-primary-200 dark:text-white/50">Total Points</p>
-            </div>
-          </div>
-          {/* Desktop: glass stat cards */}
-          <div className="hidden sm:grid grid-cols-3 gap-4 mt-6">
-            <div className="bg-white/10 backdrop-blur-sm rounded-control px-3 py-3 text-center border border-white/10">
-              <p className="text-2xl font-bold text-white inline-flex items-center gap-2">
-                {bestStreak}
-                <Icon name="flame.fill" size={20} tint={STAT_TINT.streak} weight="light" solid />
-              </p>
-              <p className="text-xs text-primary-200 dark:text-white/50">Best Streak</p>
-            </div>
-            <div className="bg-white/10 backdrop-blur-sm rounded-control px-3 py-3 text-center border-l-2 border-white/20 border border-white/10">
-              <p className="text-2xl font-bold text-white inline-flex items-center gap-2">
-                {bestRank ? `#${bestRank}` : '--'}
-                <Icon name="trophy.fill" size={20} tint={STAT_TINT.rank} weight="light" solid />
-              </p>
-              <p className="text-xs text-primary-200 dark:text-white/50">Best Rank</p>
-            </div>
-            <div className="bg-white/10 backdrop-blur-sm rounded-control px-3 py-3 text-center border-l-2 border-white/20 border border-white/10">
-              <p className="text-2xl font-bold text-white inline-flex items-center gap-2">
-                {formatNumber(totalPoints)}
-                <Icon name="bolt.fill" size={20} tint={STAT_TINT.points} weight="light" solid />
-              </p>
-              <p className="text-xs text-primary-200 dark:text-white/50">Total Points</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
       <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
 
-        {/* From a tablet up: the hero's greeting and three numbers as they were, on the page itself
-            (Ryan, 2026-12-19, on option C: "keep this, remove the RS acronym and put the user's
-            avatar and remove the gradient background"). The member's own face where the initials
-            were — PersonFace falls back to the initials circle for anyone who hasn't built one.
-            The same clock as the phone hero, so the word can't disagree while hydrating. */}
-        <div className="hidden md:block mb-8">
-          <div className="flex items-center gap-5">
-            <PersonFace
-              person={{
-                user_id: user.user_id,
-                full_name: user.full_name,
-                username: user.username,
-                avatar_colour: user.avatar_colour ?? null,
-                avatar_build: user.avatar_build ?? null,
-              }}
-              size={96}
-            />
+        {/* The greeting and three numbers, on the page itself at every width (Ryan, 2026-12-19, on
+            option C: "keep this, remove the RS acronym and put the user's avatar and remove the
+            gradient background"; then "they should always go hand in hand" — the phone too). The
+            member's own face where the initials were — PersonFace falls back to the initials circle
+            for anyone who hasn't built one. A phone draws it smaller: the old phone hero's sizes. */}
+        <div className="mb-6 md:mb-8">
+          <div className="flex items-center gap-3 md:gap-5">
+            {/* PersonFace sizes itself inline, so the box that changes size with the width is
+                this wrapper, and the face fills it. */}
+            <div className="w-12 h-12 md:w-24 md:h-24 shrink-0 text-base md:text-3xl font-bold">
+              <PersonFace
+                person={{
+                  user_id: user.user_id,
+                  full_name: user.full_name,
+                  username: user.username,
+                  avatar_colour: user.avatar_colour ?? null,
+                  avatar_build: user.avatar_build ?? null,
+                }}
+                size="100%"
+                fontSize="inherit"
+              />
+            </div>
             <div className="min-w-0">
-              <h1 className="text-3xl font-bold text-ink truncate">
+              <h1 className="text-lg md:text-3xl font-bold text-ink truncate">
                 Good {dayPart}, {user.full_name || user.username || 'Player'}!
               </h1>
-              <p className="text-base text-muted">@{user.username}</p>
+              <p className="text-xs md:text-base text-muted">@{user.username}</p>
             </div>
           </div>
-          <div className="grid grid-cols-3 gap-4 mt-6">
+          <div className="grid grid-cols-3 gap-2 md:gap-4 mt-4 md:mt-6">
             <HomeStat icon="flame.fill" tint={STAT_TINT.streak} value={String(bestStreak)} label="Best Streak" />
             <HomeStat icon="trophy.fill" tint={STAT_TINT.rank} value={bestRank ? `#${bestRank}` : '--'} label="Best Rank" />
             <HomeStat icon="bolt.fill" tint={STAT_TINT.points} value={formatNumber(totalPoints)} label="Total Points" />
@@ -961,9 +715,9 @@ export function DashboardClient({
         )}
 
         {/* ===== DESKTOP: Upcoming matches in Home's grid (Ryan, 2026-12-19: option C) =====
-            Two across on a tablet, three from 1024px, like the pool cards above. Recent Activity is
-            no longer drawn beside it from a tablet up — the Activity page in the header holds it all,
-            and the app's Home has none. A phone keeps its own list, below. */}
+            Two across on a tablet, three from 1024px, like the pool cards above. Home has no Recent
+            Activity at any width any more — the Activity page in the header holds it all, and the
+            app's Home has none. A phone has its own Matches block, above (live and upcoming). */}
         <div className="hidden md:block">
           <h3 className="text-xl font-bold text-ink mb-4">Upcoming Matches</h3>
           {upcomingMatches.length === 0 ? (
@@ -1045,22 +799,6 @@ export function DashboardClient({
           })()}
         </div>
 
-        {/* ===== MOBILE: Activity feed (separate from desktop grid) ===== */}
-        <div className="md:hidden mt-6">
-          <h3 className="text-xl font-bold text-ink mb-4">Recent Activity</h3>
-          {activities.length === 0 ? (
-            <Card>
-              <p className="text-muted">No recent activity.</p>
-            </Card>
-          ) : (
-            <ActivityList
-              activities={activities}
-              showAll={showAllActivity}
-              onToggle={() => setShowAllActivity(!showAllActivity)}
-              clock={clock}
-            />
-          )}
-        </div>
       </main>
 
       {/* Modals */}
