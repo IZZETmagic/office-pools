@@ -9,6 +9,14 @@
 //                  paged as the member scrolls, ending in "That's everything since you joined"
 //
 // The same route as the app, so the same rows; opening the page marks them seen for both.
+//
+// ⚠ FROM TABLET UP, A GRID (Ryan, 2026-12-19: "Build A" — the page at Profile's width, each group's
+// cards two across on a tablet and three from 1024px, as Home lays out its pool cards). Every card
+// keeps a phone card's width rather than stretching across 1,104px, and the chips move up beside
+// the title. A phone is unchanged: one column, the chips sticky under Needs you.
+
+/** The cards of one group: a column on a phone, Home's grid from a tablet up. */
+const GRID = 'grid gap-2.5 md:grid-cols-2 md:items-start md:gap-4 lg:grid-cols-3'
 
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -110,12 +118,17 @@ export function ActivityPage({ userId, isSuperAdmin }: { userId: string; isSuper
     <div className="min-h-screen bg-surface-secondary">
       {/* Not sticky here: the chips are what stays in reach, as in the app. */}
       <AppHeader isSuperAdmin={isSuperAdmin} sticky={false} />
-      <main className="mx-auto max-w-2xl px-4 py-6 sm:px-6 sm:py-8">
-        <header className="mb-4 flex flex-col gap-1">
-          <h1 className="text-2xl font-black text-ink">
-            Your <span className="text-primary-600">Activity</span>
-          </h1>
-          <p className="text-sm font-medium text-muted">{subtitle}</p>
+      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
+        <header className="mb-4 flex items-end justify-between gap-4">
+          <div className="flex flex-col gap-1">
+            <h1 className="text-2xl font-black text-ink">
+              Your <span className="text-primary-600">Activity</span>
+            </h1>
+            <p className="text-sm font-medium text-muted">{subtitle}</p>
+          </div>
+          {view === 'list' ? (
+            <FilterChips filter={filter} onPick={setFilter} mentionsNew={mentionsNew} className="hidden shrink-0 md:flex" />
+          ) : null}
         </header>
 
         {view === 'loading' ? (
@@ -129,35 +142,26 @@ export function ActivityPage({ userId, isSuperAdmin }: { userId: string; isSuper
             {needs.length > 0 ? (
               <section aria-labelledby="needs-you" className="mb-5 flex flex-col gap-2.5">
                 <GroupHeading id="needs-you" text={`Needs you · ${needs.length}`} />
-                {needs.map((n) =>
-                  isCrewNeed(n) ? (
-                    <CrewNeedCard key={n.id} item={n} busy={busy} onAction={onCrewAction} />
-                  ) : (
-                    <PickNeedCard key={n.id} item={n} href={webHref(n.link)} />
-                  ),
-                )}
+                <div className={GRID}>
+                  {needs.map((n) =>
+                    isCrewNeed(n) ? (
+                      <CrewNeedCard key={n.id} item={n} busy={busy} onAction={onCrewAction} />
+                    ) : (
+                      <PickNeedCard key={n.id} item={n} href={webHref(n.link)} />
+                    ),
+                  )}
+                </div>
               </section>
             ) : null}
 
-            <nav aria-label="Filter your feed" className="sticky top-0 z-10 -mx-4 mb-1 flex gap-1.5 overflow-x-auto bg-surface-secondary px-4 py-2 sm:-mx-6 sm:px-6">
-              {FILTERS.map((f) => {
-                const active = f.key === filter
-                const label = f.key === 'mentions' && mentionsNew > 0 ? `${f.label} · ${mentionsNew}` : f.label
-                return (
-                  <button
-                    key={f.key}
-                    type="button"
-                    onClick={() => setFilter(f.key)}
-                    aria-pressed={active}
-                    className={`shrink-0 rounded-pill px-3.5 py-1.5 text-xs font-bold transition-colors ${
-                      active ? 'bg-ink text-snow' : 'bg-surface text-muted hover:text-ink'
-                    }`}
-                  >
-                    {label}
-                  </button>
-                )
-              })}
-            </nav>
+            {/* A phone's chips: sticky under Needs you, as in the app. From a tablet up they sit
+                beside the title instead (above). */}
+            <FilterChips
+              filter={filter}
+              onPick={setFilter}
+              mentionsNew={mentionsNew}
+              className="sticky top-0 z-10 -mx-4 mb-1 flex overflow-x-auto bg-surface-secondary px-4 py-2 sm:-mx-6 sm:px-6 md:hidden"
+            />
 
             {groups.length === 0 && nextBefore === null ? (
               <p className="px-4 py-10 text-center text-sm font-medium text-muted">{FILTER_EMPTY[filter]}</p>
@@ -165,7 +169,9 @@ export function ActivityPage({ userId, isSuperAdmin }: { userId: string; isSuper
               groups.map((g) => (
                 <section key={g.key} aria-label={g.label} className="flex flex-col gap-2.5 pb-1">
                   <GroupHeading text={g.label} />
-                  {g.items.map((it) => <HistoryRow key={it.activity_id} item={it} />)}
+                  <div className={GRID}>
+                    {g.items.map((it) => <HistoryRow key={it.activity_id} item={it} />)}
+                  </div>
                 </section>
               ))
             )}
@@ -194,6 +200,31 @@ export function ActivityPage({ userId, isSuperAdmin }: { userId: string; isSuper
         }}
       />
     </div>
+  )
+}
+
+/** All · Results · Rank · Mentions. One set of chips, drawn where the screen size puts it. */
+function FilterChips({ filter, onPick, mentionsNew, className }: { filter: FeedFilter; onPick: (f: FeedFilter) => void; mentionsNew: number; className: string }) {
+  return (
+    <nav aria-label="Filter your feed" className={`gap-1.5 ${className}`}>
+      {FILTERS.map((f) => {
+        const active = f.key === filter
+        const label = f.key === 'mentions' && mentionsNew > 0 ? `${f.label} · ${mentionsNew}` : f.label
+        return (
+          <button
+            key={f.key}
+            type="button"
+            onClick={() => onPick(f.key)}
+            aria-pressed={active}
+            className={`shrink-0 rounded-pill px-3.5 py-1.5 text-xs font-bold transition-colors ${
+              active ? 'bg-ink text-snow' : 'bg-surface text-muted hover:text-ink'
+            }`}
+          >
+            {label}
+          </button>
+        )
+      })}
+    </nav>
   )
 }
 
@@ -237,8 +268,11 @@ function Footer({ loadingMore, error, atEnd, onRetry }: { loadingMore: boolean; 
 
 function Loading() {
   return (
-    <div className="flex flex-col gap-2.5" aria-busy="true" aria-label="Loading your feed">
-      {[0, 1, 2, 3].map((i) => <div key={i} className="h-20 animate-pulse rounded-card bg-surface" />)}
+    // A phone keeps its four bars; from a tablet up, six card-sized tiles in the grid.
+    <div className={GRID} aria-busy="true" aria-label="Loading your feed">
+      {[0, 1, 2, 3, 4, 5].map((i) => (
+        <div key={i} className={`h-20 animate-pulse rounded-card bg-surface md:h-36 ${i > 3 ? 'hidden md:block' : ''}`} />
+      ))}
     </div>
   )
 }
