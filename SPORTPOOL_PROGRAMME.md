@@ -3779,6 +3779,13 @@ registers are not decoration.
 >   - **Open:** the TV board (`/tv/[slug]`) finds its pool by the same web address, so it comes with the landing
 >     page unless it's hidden. And the page shows members' names to anyone with the link, so members should be
 >     told, or names kept to signed-in visitors.
+> - **Decided 2026-12-20: how admins get there and how the page is organized.** From a **Customize Design card
+>   in the pool's Settings tab** (one line on what's inside), which opens its own page. That page is **option B, a
+>   short menu**: the preview, then three rows showing what's set (Logo and name · Colours · Landing page), each
+>   opening a focused screen with only those settings and its own preview; "Reset to SportPool look" sits apart.
+>   Ryan: **"I like option b"**. **Copy is minimal**: labels and values, no instruction lines; explanations appear
+>   only when needed (an error, a confirm). Mockups: Journey and "Organize · options" pages of
+>   https://claude.ai/artifact/BNWJHX8XJdv9rsQPz1fzkP.
 > - **Decided 2026-12-20: a pool with a landing page can still join a crew.** Ryan: **"Yes, let them join"**.
 >   Today the code refuses (`lib/crews/store.ts:355`, "This pool can't be linked to a crew") and leaves such
 >   pools out of the crew's list (`lib/crews/read.ts:309`). That rule was written when only sponsor pools had a
