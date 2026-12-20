@@ -149,6 +149,7 @@ export default function ShowdownWalkoutRive({
   onClose,
   onMakePicks,
   fallback,
+  previewLines,
 }: {
   poolId: string
   duelId: string
@@ -161,6 +162,11 @@ export default function ShowdownWalkoutRive({
   onMakePicks?: () => void
   /** The previous walk-out, rendered if Rive cannot play here. */
   fallback: React.ReactNode
+  /**
+   * DEV HARNESS ONLY: lines to play instead of asking the server, whose
+   * guards (rightly) refuse a made-up duel. Never passed by the pool page.
+   */
+  previewLines?: readonly [string, string, string]
 }) {
   const [phase, setPhase] = useState<Phase>('loading')
   const [failed, setFailed] = useState(false)
@@ -176,7 +182,14 @@ export default function ShowdownWalkoutRive({
    * walk-out loaded and never started.
    */
   const unmounted = useRef(false)
-  useEffect(() => () => { unmounted.current = true }, [])
+  // ⚠ RESET ON MOUNT TOO. React's development mode mounts, unmounts and
+  // remounts every component; a flag that is only ever set would read
+  // "unmounted" for the rest of the real mount, and the walk-out would load
+  // and never start.
+  useEffect(() => {
+    unmounted.current = false
+    return () => { unmounted.current = true }
+  }, [])
 
   const { assets, error: assetsError } = useAvatarAssets(you.avatarBuild != null || them.avatarBuild != null)
 
@@ -193,12 +206,15 @@ export default function ShowdownWalkoutRive({
   // ---- prepare, then play ------------------------------------------------
   // The lines and the faces are fetched while the file loads; the first frame
   // waits for all three.
-  const [lines, setLines] = useState<[string, string, string] | null | undefined>(undefined)
+  const [lines, setLines] = useState<[string, string, string] | null | undefined>(
+    () => (previewLines ? ([...previewLines] as [string, string, string]) : undefined),
+  )
   useEffect(() => {
+    if (previewLines) return
     let live = true
     fetchLines(poolId, duelId).then((l) => { if (live) setLines(l) })
     return () => { live = false }
-  }, [poolId, duelId])
+  }, [poolId, duelId, previewLines])
 
   const needsAssets = you.avatarBuild != null || them.avatarBuild != null
   const assetsSettled = !needsAssets || assets !== null || assetsError !== null

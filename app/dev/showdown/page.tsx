@@ -62,13 +62,32 @@ const OPPONENT: RevealOpponent = {
  * at one of your own revealed duels to hear the announcer.
  */
 const WALKOUT_YOU: WalkoutSide = {
-  name: 'Priya Nair', person: YOU, avatarBuild: null,
+  name: 'Priya Nair', person: YOU,
+  // The seeded tester's own stored build (users.avatar_build), so the face is drawn
+  // exactly as the pool page would draw it.
+  avatarBuild: {
+    base: 'base-neck-140', eyes: null, hair: 'm04-crop', skin: '#9B612B', mouth: null, shirt: '#111827',
+    garment: 'g06-fairisle', glasses: 'g01-round', earrings: 'e03-drop', eyeColour: '#5B3A1E',
+    expression: 'excited', facialHair: null, hairColour: '#8E8E93', frameColour: '#D4A857',
+    metalColour: '#D4A017', mouthColour: '#D08A82',
+  },
   record: { won: 3, tied: 1, lost: 2 }, duelPoints: 1750, rank: 3,
 }
 const WALKOUT_THEM: WalkoutSide = {
-  name: 'Sarah Chen', person: THEM, avatarBuild: null,
+  name: 'Sarah Chen', person: THEM,
+  avatarBuild: {
+    base: 'base-neck-140', eyes: null, hair: 'm14-longhair', skin: '#B7793A', mouth: null, shirt: '#C2410C',
+    garment: 'g06-fairisle', glasses: null, earrings: null, eyeColour: '#3E2612', expression: 'x-happy',
+    facialHair: 'fullbeard', hairColour: '#A9713B', mouthColour: '#A85E58',
+  },
   record: { won: 4, tied: 1, lost: 1 }, duelPoints: 2250, rank: 1,
 }
+/** Real output of `walkoutLines` for a matchweek-17 duel (checked against production, 2026-12-19). */
+const PREVIEW_LINES = [
+  'Expects fewer goals than the league\u00a0scores',
+  'Round two \u2014 they won the\u00a0first',
+  'Sitting 3rd in the\u00a0pool',
+] as const
 
 type State = 'sealed' | 'revealed' | 'inplay'
 
@@ -105,6 +124,8 @@ export default function Page() {
   const [bye, setBye] = useState(false)
   /** Fight Night (Rive) or the previous corridor walk-out. */
   const [fightNight, setFightNight] = useState(true)
+  /** Built faces, or the initials a member without one gets. */
+  const [faces, setFaces] = useState(true)
   /**
    * Has the walkout been played? Mirrors `revealSeen` in DuelsTab — the shipped
    * one reads localStorage per duel; here it is plain state so every press of
@@ -144,8 +165,9 @@ export default function Page() {
           poolId="5eed0004-0000-4000-8000-000000000004"
           duelId="f41d89d1-f24a-4330-9e67-6deb0b01e1bc"
           matchweek={3}
-          you={WALKOUT_YOU}
-          them={WALKOUT_THEM}
+          you={faces ? WALKOUT_YOU : { ...WALKOUT_YOU, avatarBuild: null }}
+          them={faces ? WALKOUT_THEM : { ...WALKOUT_THEM, avatarBuild: null }}
+          previewLines={PREVIEW_LINES}
           onClose={() => { setSeen(true); setCeremonyOpen(false) }}
           onMakePicks={() => {}}
           fallback={
@@ -276,6 +298,11 @@ export default function Page() {
         <Row label="Walk-out">
           <Chip on={fightNight} onClick={() => setFightNight(true)}>Fight Night (Rive)</Chip>
           <Chip on={!fightNight} onClick={() => setFightNight(false)}>the corridor</Chip>
+        </Row>
+
+        <Row label="Faces">
+          <Chip on={faces} onClick={() => setFaces(true)}>built avatars</Chip>
+          <Chip on={!faces} onClick={() => setFaces(false)}>initials</Chip>
         </Row>
 
         <Row label="Opponent">
