@@ -3476,6 +3476,56 @@ registers are not decoration.
 >   So the update adds nothing else.
 > - ⚠ **Not checked on a device.**
 
+### 🟡 Showdown walk-out: Fight Night — website BUILT 2026-12-19, not live; app is a 1.4.0 store build
+
+> Review and recommendation: `drafts/2026-12-16_showdown_walkout_review/review.md`. Announcer line bank:
+> `line-bank.md` beside it (approved by Ryan, 2026-12-19, "Yes, all four"). Ryan: "I want to put the whole
+> thing live" and "Yes, start" (2026-12-19), after the plan below was read back to him.
+>
+> **Decisions, 2026-12-19:**
+> - ⚠ **Reverses "leave the two walkouts different" (2026-09-07).** One Rive file
+>   (`assets/showdown-walkout-rive/`) now plays on the website, and will in the app.
+> - **"Haptics, not sound" (2026-09-01) stands for now.** The sound mix is on a preview video only.
+>   Whether Epidemic Sound's licence covers in-app use is unchecked, and turning sound on is Ryan's call.
+> - The app needs **a new store build (1.4.0)**: Rive's player is native code, which no OTA can add. Phones on
+>   1.3.0 keep the current walk-out. Most Showdown members (17 of 21) have only used the website.
+>
+> **Built (local commits, not pushed):**
+> - `87faa883`: the line bank as a pure function (`lib/league/walkoutLines.ts`, 110 tests).
+> - `68d750c4`: `GET /api/pools/:pool_id/walkout?duel=` returns the three lines for both apps. The duel
+>   is read with the caller's client (the seal is RLS), the caller must be one side, and only revealed
+>   picks count. The Scout route's reads moved to `lib/scouting/readDossier.ts` unchanged.
+> - `bf54761f`: the Rive file takes real data (a `Walkout` view model, one animation per beat, a skip,
+>   cue triggers), and `DuelsTab` opens it on Reveal. The previous corridor walk-out is the fallback
+>   (no file, no WebGL2, or 8 s without starting), checked in the browser.
+>
+> **Checked in the browser (2026-12-19, after Ryan's `rive login`):** the walk-out plays at phone and
+> desktop widths with built faces, initials, the three lines, Skip by tap, and the end card. Beats run
+> on time.
+>
+> **Desktop (Ryan, 2026-12-19: "I like the smaller mobile one, make it the same, just use the space
+> better"):** a second stage, `Walkout Wide`, is the phone stage unchanged and scaled 1.2 in an arena
+> that fills a landscape window. Checked in the browser at 1280 × 800, 1600 × 900 and phone width.
+> Preview: `drafts/2026-12-16_showdown_walkout_review/rive/walkout-v3-desktop.mp4`.
+>
+> 🔴 **BLOCKER: the Free-plan Rive splash.** The published file opens with Rive's splash screen, and it
+> held the screen for **about 11 seconds** before the walk-out started (measured twice from play to the
+> blue-corner cue: 12.1 s and 12.2 s, of which the doors are 0.7 s). That file is therefore NOT in
+> `public/` or in git. Removing the splash needs the SportPool Rive workspace on a paid plan.
+>
+> **Left, in order:**
+> 1. ⏳ **NEEDS RYAN: the Rive plan.** Then `rive . --publish` again (no splash) and copy the file to
+>    `public/showdown/walkout-v2.riv`. Until that file exists, Reveal plays the corridor walk-out.
+> 2. Re-check with the clean file, then with a real revealed duel.
+> 3. ⏳ **NEEDS RYAN: the push.** The target is the matchweek 17 reveal, **Thu 25 Dec 11:30 UTC**.
+> 4. The app: `@rive-app/react-native` + `react-native-nitro-modules`, the same file, the stray-tap fix
+>    (a tap today closes the walk-out and stamps the once-only marker), then a 1.4.0 build. The API
+>    deploys before any app update.
+>
+> **Open questions for Ryan:** a bye version (today neither app shows a walk-out on a bye, by design);
+> and "No obvious habits" is line 1 for 17 of the 38 matchweek-17 walk-outs (checked read-only against
+> production), because the Scout card's thresholds are strict.
+
 ### 📦 Showdown reads one matchweek, not every pick — website LIVE and app update PUBLISHED 2026-12-08
 
 > Recommendation 4 of *SportPool data from database to screen*, **step 1 of 4**. Plan:
@@ -3695,6 +3745,91 @@ registers are not decoration.
 > should make none. `/activity` also counts website loads, so the ratio is approximate.
 >
 > ⚠ **Not checked:** the feed on a device.
+
+### 📱 The phone views of Pools and Home match their desktop views — LIVE 2026-12-19
+
+> Ryan, after the three desktop layouts below went live with the phones left as they were: *"We just updated the
+> desktop view of the pages but you didn't update the mobile web view — they should always go hand in hand."*
+> **Rule from here: a website page's desktop and phone views change together** (options show both widths; the
+> build and the live check cover both).
+>
+> **Shipped:** `d0a66bd5`, pushed `fcf15548..d0a66bd5` on Ryan's "Yes, push", Vercel success. Website only.
+> - **Pools on a phone:** no gradient hero. "Your Pools" / "Where the banter begins" sits above the tab row, and the
+>   count line carries the numbers ("13 pools · 9 active · 45,155 points").
+> - **Home on a phone:** no gradient hero. One greeting block at every width: the member's face (48px on a phone,
+>   96 from a tablet up), "Good Evening, …!", @username and the three numbers on surface tiles.
+> - **Recent Activity is gone from Home at every width** (option C took it off desktop; the app's Home has none).
+>   The server no longer builds it — four reads per Home load (mentions, blocks, mentioners, point adjustments) —
+>   and its list, icons and types left `DashboardClient`. `viewerClock.test.ts` now pins the greeting's clock.
+> - **Activity** needed nothing: its phone view was already the app's one column.
+>
+> **Checked live, signed in:** 375 — Home with the face (48px), no gradient, three tiles, My Pools and Matches, no
+> Recent Activity; Pools with "Your Pools" and the count line; nothing wider than the screen; no console errors.
+> 1440 — unchanged (face 96px, 30px greeting, Upcoming Matches). **Rollback:** revert `d0a66bd5`.
+>
+> ⏸ **Open:** the SportPool header and the page titles ("Your Activity", "Your Pools") clash. Options canvas
+> https://claude.ai/artifact/5v4pQpwVqSbJSKkJ6jBFxV (one-colour title · header lined up with the page · page name
+> in the header) — Ryan: *"I don't like any of these."* Direction to come from Ryan.
+
+### 🏠 The website Home fits a desktop — LIVE 2026-12-19
+
+> Ryan: "now do the same for the home page on desktop". It was already at Profile's width with the pools three
+> across (Decision 22, amended 17 Dec), so only the top and the lower section were in question. Options canvas
+> https://claude.ai/artifact/5WM3akJcc7HpHvrnnzGLfP; Ryan chose **C**, then amended it before it shipped: *"keep
+> this, remove the RS acronym and put the user's avatar and remove the gradient background, and keep the rest of
+> option C the same."*
+>
+> **Shipped:** `fcf15548`, pushed `8d7c2cfa..fcf15548` on Ryan's "Yes, push", Vercel success. Website only.
+> - From a tablet up the greeting block keeps its words and three numbers ("Good Evening, Ryan Sousa!", @username,
+>   Best Streak · Best Rank · Total Points) on the page itself: no gradient band, the tiles on `surface`, and the
+>   member's own face (`PersonFace`, 96px) where the initials were — initials for anyone without a built avatar.
+>   Home now selects `avatar_colour` and `avatar_build`.
+> - Upcoming Matches sit in Home's grid (two across on a tablet, three from 1024px): clubs, competition, then time
+>   and venue (the venue truncates, not the time).
+> - **Recent Activity is no longer on desktop Home** — the Activity page holds it, and the app's Home has none.
+>   `lib/__tests__/viewerClock.test.ts` now counts the phone's one list.
+> - A phone is unchanged: the gradient hero with initials, Matches and Recent Activity.
+> - ⚠ Seen on the way, not changed: desktop Home has no live-matches section at all (the phone's Matches block is
+>   `md:hidden`), so nothing live shows there during a match. Belongs with the live-match real-time work.
+>
+> **Checked live, signed in:** 1440 — no gradient, built face at 96px, the three tiles, Upcoming Matches three
+> across (5 cards), no Recent Activity; 375 — hero with initials, Matches and Recent Activity as before; no console
+> errors. **Rollback:** revert `fcf15548`.
+
+### 🏊 The website Pools page fits a desktop — LIVE 2026-12-19
+
+> Ryan: "now do the same for the pools page on desktop". It was already at Profile's width, so the question was
+> the layout. Options canvas https://claude.ai/artifact/UP9inibrkSUpVDCZZxzcjH (A keep the hero, three across ·
+> B the app's title, three across · C a side column, two across); Ryan: **"Build B"**.
+>
+> **Shipped:** `8d7c2cfa`, pushed `a8326948..8d7c2cfa` on Ryan's "Yes, push", Vercel success. Website only.
+> - From a tablet up the gradient hero gives way to the app's Pools title, word for word ("Your Pools" / "Where
+>   the banter begins"; "Discover Pools" / "Find a pool to join"), with My Pools/Discover, Join and Create on the
+>   title row. The hero's numbers move into the count line ("13 pools · 9 active · 45,155 points"; "N pools
+>   found" while filtering), so nothing it said is lost.
+> - My Pools and Discover lay their cards out in Home's grid (`CARD_GRID`: two across on a tablet, three from
+>   1024px). Still the Pools-tab card — Decision 22 (amended) is unchanged.
+> - A phone is unchanged: the hero, the tab row and one column (measured identical to the old page).
+> - ⚠ At 357px the Table card's "provisional" caption truncates — as it already did at phone width.
+>
+> **Checked live, signed in:** 1440 — Profile's box, three columns, 13 cards, the count line as above; 375 —
+> hero shown, title hidden, 343px cards, "13 pools"; no console errors. **Rollback:** revert `8d7c2cfa`.
+
+### 📥 The website Activity page fits a desktop — LIVE 2026-12-19
+
+> Ryan: "make it the same width as the profile page and then maybe see if the desktop web app should look
+> like it fits the desktop larger view better". Options canvas https://claude.ai/artifact/XCqa6xec63vHcW5ixq9sbM
+> (A matchweek grid · B feed with a Needs-you rail · C side rail, two across); Ryan: **"Build A"**.
+>
+> **Shipped:** `a8326948`, pushed `7735ff81..a8326948` on Ryan's "Yes, push", Vercel success. Website only.
+> - The page uses Profile's box (`max-w-6xl`, 1,152px). Every group — Needs you and each matchweek — lays its
+>   cards out in Home's grid: one column on a phone, two on a tablet, three from 1024px (`items-start`, so a card
+>   opened with Details grows alone). Each card keeps a phone card's width (357px) instead of stretching.
+> - From a tablet up the filter chips sit beside the title (they scroll with it); a phone is unchanged — one
+>   column, chips sticky under Needs you, as in the app.
+>
+> **Checked live, signed in:** 1440 — box at Profile's left edge, three columns, chips beside the title; 375 —
+> one 343px column, chips pinned at the top on scroll; no console errors. **Rollback:** revert `a8326948`.
 
 ### 👤 The website Profile becomes the app's Profile hub — ALL FOUR STEPS LIVE 2026-12-19
 
@@ -7249,6 +7384,16 @@ website too.
 >   the menu button; the Dashboard crew strip is gone.
 > - **Don't re-propose an app-style tab bar for the website.** The original text below is kept as
 >   the record of what was first chosen.
+>
+> **⚠ AMENDED AGAIN 2026-12-20 — no website Results page** (Ryan: *"On the web I like that the
+> matches/table are located in the pools themselves and that on the app they are in their own tab"*;
+> read back and confirmed: *"Yes, record it"*). This replaces the "Later" item below.
+>
+> - **Website:** fixtures, results and tables stay inside each pool. No separate Results page, no
+>   Results link in the header or the phone menu.
+> - **App:** keeps its own Results tab (the Match Centre).
+> - This is a deliberate difference between the two platforms, not a gap to close. **Don't
+>   re-propose a website Results page.**
 
 Originally settled 2026-12-14 with Ryan, decision 3 of 7 from the design system review: **"A, four tabs now."**
 
@@ -7264,7 +7409,7 @@ Originally settled 2026-12-14 with Ryan, decision 3 of 7 from the design system 
   that exist: **Home · Pools · Activity · Profile**. The Activity dot from Decision 19 lives on it.
   The page is called **Home** everywhere, so the website header's "Dashboard" becomes "Home" to match
   the app.
-- **Later:** a website **Results** page (fixtures and tables, like the app's Match Centre, per Ryan's
+- ~~**Later:**~~ ⚠ *Withdrawn 2026-12-20, see the amendment above.* A website **Results** page (fixtures and tables, like the app's Match Centre, per Ryan's
   5 Dec note), then added as the fifth tab and in the desktop header. That's a build of its own, not
   part of "now".
 - **Still to check when it's built:** the bar and the phone menu shouldn't list the same pages twice.
