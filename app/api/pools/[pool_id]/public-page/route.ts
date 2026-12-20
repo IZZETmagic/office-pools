@@ -6,9 +6,9 @@ import { createAdminClient } from '@/lib/supabase/server'
 // The answer to Activity → Needs you → "This pool has a public page" (Customize Design, 218).
 //   hide: true   Show my initials — turns on the member's own switch (every public page)
 //   hide: false  Keep my name — changes nothing but the answer
-// Either way the card goes: pool_members.public_page_seen_at is stamped. Service role, because
-// 151's guard lets no member write that column; the caller's own membership row is the only one
-// touched, and only the caller's own users row.
+// Either way the card goes: pool_members.public_page_seen_at is stamped. Service role, because no
+// end user may write that column (151 keeps members off it; 219 keeps pool admins off it too); the
+// caller's own membership row is the only one touched, and only the caller's own users row.
 export async function POST(request: NextRequest, { params }: { params: Promise<{ pool_id: string }> }) {
   const { pool_id } = await params
   const auth = await requireAuth()
