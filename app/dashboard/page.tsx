@@ -30,7 +30,7 @@ export default async function DashboardPage() {
   // STEP 2: Look up user_id from users table
   const { data: userData } = await supabase
     .from('users')
-    .select('user_id, username, full_name, is_super_admin')
+    .select('user_id, username, full_name, is_super_admin, avatar_colour, avatar_build')
     .eq('auth_user_id', user.id)
     .single()
 

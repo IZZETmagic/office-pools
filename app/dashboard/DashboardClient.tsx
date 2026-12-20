@@ -22,6 +22,7 @@ import type { ShowdownCardFacts, LmsCardFacts, TableCardFacts } from '@/lib/leag
 import { shortClubName } from '@/lib/league/clubName'
 import { DesktopHomeCard } from '@/components/pools/DesktopHomeCard'
 import { HomePoolCard } from '@/components/pools/HomePoolCard'
+import { PersonFace } from '@/components/avatar/PersonFace'
 import type { WebPoolCard } from '@/lib/pools/webCard'
 import { byAttention } from '@/lib/pools/card'
 import type { PoolCardMember } from '@/lib/pools/card'
@@ -142,7 +143,15 @@ type LiveMatch = UpcomingMatch & {
 }
 
 type DashboardClientProps = {
-  user: { user_id: string; username: string; full_name: string; is_super_admin?: boolean }
+  user: {
+    user_id: string
+    username: string
+    full_name: string
+    is_super_admin?: boolean
+    /** For the desktop greeting's face (PersonFace). */
+    avatar_colour?: string | null
+    avatar_build?: unknown
+  }
   pools: PoolCardData[]
   liveMatches: LiveMatch[]
   upcomingMatches: UpcomingMatch[]
@@ -292,6 +301,23 @@ const STAT_TINT = {
   rank: '#D97706',
   points: 'var(--primary-600)',
 } as const
+
+/**
+ * One of the hero's three numbers, on the page from a tablet up: the same value, icon and label
+ * as the phone hero's glass tile, on `surface` instead of the gradient — where, as the comment
+ * above says, the icons read.
+ */
+function HomeStat({ icon, tint, value, label }: { icon: string; tint: string; value: string; label: string }) {
+  return (
+    <div className="rounded-control bg-surface border border-border-subtle px-3 py-3 text-center">
+      <p className="text-2xl font-bold text-ink inline-flex items-center gap-2">
+        {value}
+        <Icon name={icon} size={20} tint={tint} weight="light" solid />
+      </p>
+      <p className="text-xs text-muted">{label}</p>
+    </div>
+  )
+}
 
 const ACTIVITY_ICON: Record<ActivityItem['type'], string> = {
   joined: 'person.badge.plus',
@@ -455,7 +481,6 @@ export function DashboardClient({
   // the server's clock while hydrating, the device's after (lib/viewerClock.ts).
   const clock = useViewerClock(viewerClock)
   const dayPart = dayPartForHour(hourIn(new Date(clock.now), clock.timeZone))
-
   // Unread banter badges
   const poolIds = useMemo(() => pools.map(p => p.pool_id), [pools])
   const { unreadCounts } = useUnreadBanter({ userId: user.user_id, poolIds })
@@ -489,8 +514,10 @@ export function DashboardClient({
     <div className="min-h-screen bg-surface-secondary">
       <AppHeader isSuperAdmin={user.is_super_admin} />
 
-      {/* Hero header */}
-      <div className="bg-gradient-to-br from-primary-600 via-primary-700 to-success-600 dark:from-[oklch(0.22_0.08_262)] dark:via-[oklch(0.18_0.06_264)] dark:to-[oklch(0.20_0.05_165)]">
+      {/* Hero header — phones only (Ryan, 2026-12-19: "Build C" from the desktop options canvas).
+          From a tablet up the page opens on the app's greeting with the three numbers beside it
+          (below, in <main>). */}
+      <div className="md:hidden bg-gradient-to-br from-primary-600 via-primary-700 to-success-600 dark:from-[oklch(0.22_0.08_262)] dark:via-[oklch(0.18_0.06_264)] dark:to-[oklch(0.20_0.05_165)]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-10">
           <div className="flex items-center gap-3 sm:gap-5">
             <div className="w-12 h-12 sm:w-24 sm:h-24 rounded-pill bg-white/20 dark:bg-white/10 backdrop-blur-sm flex items-center justify-center text-white text-base sm:text-3xl font-bold border-2 border-white/30 dark:border-white/15 shadow-lg shrink-0">
@@ -559,6 +586,37 @@ export function DashboardClient({
       </div>
 
       <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+        {/* From a tablet up: the hero's greeting and three numbers as they were, on the page itself
+            (Ryan, 2026-12-19, on option C: "keep this, remove the RS acronym and put the user's
+            avatar and remove the gradient background"). The member's own face where the initials
+            were — PersonFace falls back to the initials circle for anyone who hasn't built one.
+            The same clock as the phone hero, so the word can't disagree while hydrating. */}
+        <div className="hidden md:block mb-8">
+          <div className="flex items-center gap-5">
+            <PersonFace
+              person={{
+                user_id: user.user_id,
+                full_name: user.full_name,
+                username: user.username,
+                avatar_colour: user.avatar_colour ?? null,
+                avatar_build: user.avatar_build ?? null,
+              }}
+              size={96}
+            />
+            <div className="min-w-0">
+              <h1 className="text-3xl font-bold text-ink truncate">
+                Good {dayPart}, {user.full_name || user.username || 'Player'}!
+              </h1>
+              <p className="text-base text-muted">@{user.username}</p>
+            </div>
+          </div>
+          <div className="grid grid-cols-3 gap-4 mt-6">
+            <HomeStat icon="flame.fill" tint={STAT_TINT.streak} value={String(bestStreak)} label="Best Streak" />
+            <HomeStat icon="trophy.fill" tint={STAT_TINT.rank} value={bestRank ? `#${bestRank}` : '--'} label="Best Rank" />
+            <HomeStat icon="bolt.fill" tint={STAT_TINT.points} value={formatNumber(totalPoints)} label="Total Points" />
+          </div>
+        </div>
 
         {/* My Pools section */}
         <div className="mb-8">
@@ -902,72 +960,65 @@ export function DashboardClient({
           </div>
         )}
 
-        {/* ===== DESKTOP: Two column layout: Upcoming matches + Activity feed ===== */}
-        <div className="hidden md:grid lg:grid-cols-5 gap-6">
-          {/* Upcoming matches - 3/5 width */}
-          <div className="lg:col-span-3">
-            <h3 className="text-xl font-bold text-ink mb-4">Upcoming Matches</h3>
-            {upcomingMatches.length === 0 ? (
-              <Card>
-                <p className="text-muted">
-                  {pools.length === 0
-                    ? 'Join a pool to see upcoming matches.'
-                    : 'No upcoming matches scheduled.'}
-                </p>
-              </Card>
-            ) : (() => {
-              const knownMatches = upcomingMatches.filter(m => m.home_team && m.away_team)
-              const tbdMatches = upcomingMatches.filter(m => !m.home_team || !m.away_team)
-              return (
-                <div className="space-y-3">
-                  {knownMatches.map((match) => {
-                    const homeTeamData = match.home_team as any
-                    const awayTeamData = match.away_team as any
-                    const homeTeam = shortClubName(homeTeamData?.country_name ?? 'TBD')
-                    const awayTeam = shortClubName(awayTeamData?.country_name ?? 'TBD')
-                    const homeFlagUrl = homeTeamData?.flag_url ?? null
-                    const awayFlagUrl = awayTeamData?.flag_url ?? null
-                    const isCrest = !!match.competition
-                    return (
-                      // ⚠ THE COMPETITION APPEARS ONCE, on the left, as the match's
-                      // caption. It used to sit under the kick-off time on the
-                      // right while the left read `regular_season · Match #14` —
-                      // so the card showed a raw database value AND named the
-                      // competition twice over. `matchCaption` gives a league its
-                      // competition and a World Cup match its stage and number.
-                      <Card key={match.match_id} padding="sm" className="flex items-center justify-between gap-4">
-                        <div className="min-w-0">
-                          <p className="font-semibold text-ink flex items-center gap-2 min-w-0">
-                            <span className="inline-flex items-center gap-1.5 min-w-0">
-                              <TeamBadge url={homeFlagUrl} name={homeTeam} isCrest={isCrest} size="sm" />
-                              <span className="truncate">{homeTeam}</span>
-                            </span>
-                            <span className="text-muted font-normal shrink-0">vs</span>
-                            <span className="inline-flex items-center gap-1.5 min-w-0">
-                              <TeamBadge url={awayFlagUrl} name={awayTeam} isCrest={isCrest} size="sm" />
-                              <span className="truncate">{awayTeam}</span>
-                            </span>
-                          </p>
-                          <p className="text-xs text-muted mt-0.5">{matchCaption(match)}</p>
-                        </div>
-                        {/* ⚠ CAPPED, because venues run long. The longest in the
-                            four leagues is "Waldstadion Kaiserlinde,
-                            Spiesen-Elversberg" at 43 characters, and with the
-                            right column shrink-0 an uncapped one would push the
-                            clubs off the left rather than truncate itself. */}
-                        <div className="text-right shrink-0 max-w-[45%]">
-                          <p className="text-sm font-medium text-ink whitespace-nowrap">
-                            {match.match_date ? <LocalTime iso={match.match_date} format={formatDateTime} /> : 'TBD'}
-                          </p>
-                          {match.venue && (
-                            <p className="text-xs text-muted mt-0.5 truncate" title={match.venue}>{match.venue}</p>
-                          )}
-                        </div>
-                      </Card>
-                    )
-                  })}
+        {/* ===== DESKTOP: Upcoming matches in Home's grid (Ryan, 2026-12-19: option C) =====
+            Two across on a tablet, three from 1024px, like the pool cards above. Recent Activity is
+            no longer drawn beside it from a tablet up — the Activity page in the header holds it all,
+            and the app's Home has none. A phone keeps its own list, below. */}
+        <div className="hidden md:block">
+          <h3 className="text-xl font-bold text-ink mb-4">Upcoming Matches</h3>
+          {upcomingMatches.length === 0 ? (
+            <Card>
+              <p className="text-muted">
+                {pools.length === 0
+                  ? 'Join a pool to see upcoming matches.'
+                  : 'No upcoming matches scheduled.'}
+              </p>
+            </Card>
+          ) : (() => {
+            const knownMatches = upcomingMatches.filter(m => m.home_team && m.away_team)
+            const tbdMatches = upcomingMatches.filter(m => !m.home_team || !m.away_team)
+            return (
+              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4 items-start">
+                {knownMatches.map((match) => {
+                  const homeTeamData = match.home_team as any
+                  const awayTeamData = match.away_team as any
+                  const homeTeam = shortClubName(homeTeamData?.country_name ?? 'TBD')
+                  const awayTeam = shortClubName(awayTeamData?.country_name ?? 'TBD')
+                  const homeFlagUrl = homeTeamData?.flag_url ?? null
+                  const awayFlagUrl = awayTeamData?.flag_url ?? null
+                  const isCrest = !!match.competition
+                  return (
+                    // ⚠ THE COMPETITION APPEARS ONCE, as the match's caption under the clubs
+                    // (`matchCaption`: a league's competition, a World Cup match's stage and
+                    // number) — never a raw database value, never named twice.
+                    <Card key={match.match_id} padding="sm" className="flex flex-col gap-1.5 min-w-0">
+                      <p className="font-semibold text-ink flex items-center gap-2 min-w-0">
+                        <span className="inline-flex items-center gap-1.5 min-w-0">
+                          <TeamBadge url={homeFlagUrl} name={homeTeam} isCrest={isCrest} size="sm" />
+                          <span className="truncate">{homeTeam}</span>
+                        </span>
+                        <span className="text-muted font-normal shrink-0">vs</span>
+                        <span className="inline-flex items-center gap-1.5 min-w-0">
+                          <TeamBadge url={awayFlagUrl} name={awayTeam} isCrest={isCrest} size="sm" />
+                          <span className="truncate">{awayTeam}</span>
+                        </span>
+                      </p>
+                      <p className="text-xs text-muted">{matchCaption(match)}</p>
+                      {/* ⚠ The venue truncates, not the time: venues run long ("Waldstadion
+                          Kaiserlinde, Spiesen-Elversberg" is 43 characters). */}
+                      <div className="flex items-baseline justify-between gap-3 min-w-0">
+                        <span className="text-sm font-medium text-ink whitespace-nowrap">
+                          {match.match_date ? <LocalTime iso={match.match_date} format={formatDateTime} /> : 'TBD'}
+                        </span>
+                        {match.venue && (
+                          <span className="text-xs text-muted truncate" title={match.venue}>{match.venue}</span>
+                        )}
+                      </div>
+                    </Card>
+                  )
+                })}
                   {tbdMatches.length > 0 && (
-                    <Card>
+                    <Card className="md:col-span-2 lg:col-span-3">
                       <p className="text-xs font-medium text-muted uppercase tracking-wide mb-2">Awaiting Results</p>
                       <ul className="divide-y divide-border-subtle">
                         {tbdMatches.map((match) => {
@@ -989,27 +1040,9 @@ export function DashboardClient({
                       </ul>
                     </Card>
                   )}
-                </div>
-              )
-            })()}
-          </div>
-
-          {/* Recent activity - 2/5 width */}
-          <div className="lg:col-span-2">
-            <h3 className="text-xl font-bold text-ink mb-4">Recent Activity</h3>
-            {activities.length === 0 ? (
-              <Card>
-                <p className="text-muted">No recent activity.</p>
-              </Card>
-            ) : (
-              <ActivityList
-                activities={activities}
-                showAll={showAllActivity}
-                onToggle={() => setShowAllActivity(!showAllActivity)}
-                clock={clock}
-              />
-            )}
-          </div>
+              </div>
+            )
+          })()}
         </div>
 
         {/* ===== MOBILE: Activity feed (separate from desktop grid) ===== */}

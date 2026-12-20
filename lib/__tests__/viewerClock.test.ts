@@ -86,7 +86,9 @@ describe('Home renders every clock-dependent word from the viewer clock', () => 
     expect(code).toMatch(/Good \{dayPart\}/)
     expect(code).toMatch(/formatDayHeader\(activity\.date, clock\)/)
     expect(code).toMatch(/timeAgo\(activity\.date, clock\)/)
-    expect(code.match(/clock=\{clock\}/g)).toHaveLength(2)
+    // One Recent Activity list, the phone's: the desktop one beside Upcoming Matches went on
+    // 2026-12-19 (Ryan chose option C — the Activity page holds it all, as in the app).
+    expect(code.match(/clock=\{clock\}/g)).toHaveLength(1)
   })
 
   it('the server hands Home its clock, in the visitor\'s zone', () => {
