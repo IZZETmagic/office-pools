@@ -15,7 +15,7 @@
 // =============================================================
 
 import { describe, it, expect } from 'vitest'
-import { readFileSync } from 'fs'
+import { existsSync, readFileSync } from 'fs'
 import { resolve } from 'path'
 
 const read = (p: string) => readFileSync(resolve(process.cwd(), p), 'utf8')
@@ -62,11 +62,11 @@ describe('the create route', () => {
 })
 
 describe('the surfaces that are deliberately NOT private by default', () => {
-  it('leaves branded pools alone', () => {
-    // app/api/admin/branded-pools keeps `is_private ?? false`, and that is
-    // correct rather than an oversight: a branded pool is a partner or
-    // marketing pool whose whole purpose is being found. Pinned so the next
-    // person to grep for `?? false` does not "fix" it.
-    expect(read('app/api/admin/branded-pools/route.ts')).toMatch(/is_private: is_private \?\? false/)
+  it('has none left: the branded-pool create route is gone', () => {
+    // app/api/admin/branded-pools used to keep `is_private ?? false` on purpose: a branded pool was a
+    // partner pool meant to be found. Customize Design step 6 (2026-12-20) retired that route with the
+    // old Branded tab; a super admin now makes a pool through the normal create flow (one of the three
+    // doors above) and designs it after. Pinned so a deliberately-public door doesn't come back unseen.
+    expect(existsSync(resolve(process.cwd(), 'app/api/admin/branded-pools/route.ts'))).toBe(false)
   })
 })

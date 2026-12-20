@@ -58,7 +58,9 @@ export type SuperPoolData = {
   tournament_id: string
   admin_user_id: string
   created_at: string
-  tournaments: { name: string } | null
+  archived_at: string | null
+  /** external_league_id: the pool's competition, for a design's league logo and colour fallbacks. */
+  tournaments: { name: string; external_league_id: number | null } | null
   admin_user: { username: string; email: string } | null
   pool_members: { count: number }[]
   // Entry fee
@@ -72,7 +74,8 @@ export type SuperPoolData = {
   brand_accent: string | null
   brand_logo_url: string | null
   brand_landing_url: string | null
-  // Branded pool prizes
+  brand_landing_on: boolean | null
+  // Landing page prizes
   brand_prize_1st: string | null
   brand_prize_2nd: string | null
   brand_prize_3rd: string | null
@@ -196,7 +199,7 @@ export default async function SuperAdminPage() {
       .select(
         `
         *,
-        tournaments(name),
+        tournaments(name, external_league_id),
         admin_user:users!pools_admin_user_id_fkey(username, email),
         pool_members(count)
       `

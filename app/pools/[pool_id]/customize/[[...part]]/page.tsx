@@ -24,8 +24,14 @@ import { createAdminClient, createClient } from '@/lib/supabase/server'
 export const metadata = { title: 'Customize Design · SportPool' }
 export const dynamic = 'force-dynamic'
 
-export default async function Page({ params }: { params: Promise<{ pool_id: string; part?: string[] }> }) {
-  const { pool_id, part } = await params
+export default async function Page({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ pool_id: string; part?: string[] }>
+  searchParams: Promise<{ from?: string }>
+}) {
+  const [{ pool_id, part }, { from }] = await Promise.all([params, searchParams])
   const key = part?.[0] ?? null
   if ((part && part.length > 1) || (key !== null && !CUSTOMIZE_PARTS.includes(key as CustomizePart))) notFound()
 
@@ -39,7 +45,11 @@ export default async function Page({ params }: { params: Promise<{ pool_id: stri
   const admin = createAdminClient()
   const [{ data: membership }, { data: pool }, { count: memberCount }] = await Promise.all([
     admin.from('pool_members').select('role').eq('pool_id', pool_id).eq('user_id', userData.user_id).maybeSingle(),
-    admin.from('pools').select(`${DESIGN_SELECT}, description, prediction_mode, league_mode`).eq('pool_id', pool_id).maybeSingle(),
+    admin
+      .from('pools')
+      .select(`${DESIGN_SELECT}, description, prediction_mode, league_mode, tournaments(external_league_id)`)
+      .eq('pool_id', pool_id)
+      .maybeSingle(),
     admin.from('pool_members').select('member_id', { count: 'exact', head: true }).eq('pool_id', pool_id),
   ])
   if (!pool) notFound()
@@ -62,6 +72,7 @@ export default async function Page({ params }: { params: Promise<{ pool_id: stri
         saved={savedFromRow(row)}
         previewCard={await previewCard(supabase, admin, userData.user_id, row)}
         landingAllowed={landingAllowed}
+        fromAdmin={isSuperAdmin && from === 'admin'}
       />
     </div>
   )
@@ -69,7 +80,8 @@ export default async function Page({ params }: { params: Promise<{ pool_id: stri
 
 /**
  * The viewer's own card for this pool, so the preview shows real numbers. A super admin who isn't a
- * member has no card; they get one with the pool's name and game and no numbers.
+ * member has no card; they get one with the pool's name, game and competition (so the league logo and
+ * colour still stand in for an unset logo or colour) and no numbers.
  */
 async function previewCard(
   supabase: Awaited<ReturnType<typeof createClient>>,
@@ -87,7 +99,7 @@ async function previewCard(
   return {
     poolId: pool.pool_id as string,
     poolName: pool.pool_name as string,
-    externalLeagueId: null,
+    externalLeagueId: leagueOf(pool.tournaments),
     predictionMode: (pool.prediction_mode as string) ?? 'full_tournament',
     leagueMode: (pool.league_mode as string | null) ?? null,
     isAdmin: false,
@@ -103,4 +115,10 @@ async function previewCard(
     ring: { completed: 0, total: 0, singleDecision: false },
     home: { rank: '—', of: null, rankMuted: true, faces: [], more: 0, points: '0 pts' },
   }
+}
+
+/** `tournaments(external_league_id)` comes back as an object, or an array from some embeds. */
+function leagueOf(t: unknown): number | null {
+  const row = (Array.isArray(t) ? t[0] : t) as { external_league_id?: number | null } | null | undefined
+  return row?.external_league_id ?? null
 }

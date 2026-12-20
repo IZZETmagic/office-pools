@@ -21,13 +21,13 @@ import { BroadcastTab } from './BroadcastTab'
 import { TemplatesTab } from './TemplatesTab'
 import { EmailHistoryTab } from './EmailHistoryTab'
 import { AutomatedEmailsTab } from './AutomatedEmailsTab'
-import { BrandedPoolsTab } from './BrandedPoolsTab'
+import { CustomizeDesignTab } from './CustomizeDesignTab'
 import { SubscriptionsTab } from './SubscriptionsTab'
 import { SP } from './SpTable'
 import { AvatarsTab } from './AvatarsTab'
 import { ReportsTab } from './ReportsTab'
 
-type Tab = 'matches' | 'users' | 'pools' | 'branded' | 'audit' | 'stats' | 'templates' | 'broadcast' | 'email_history' | 'automated_emails' | 'subscriptions' | 'avatars' | 'reports'
+type Tab = 'matches' | 'users' | 'pools' | 'design' | 'audit' | 'stats' | 'templates' | 'broadcast' | 'email_history' | 'automated_emails' | 'subscriptions' | 'avatars' | 'reports'
 
 type TabItem = { key: Tab; label: string; icon: React.ReactNode }
 type TabSection = { heading: string; items: TabItem[] }
@@ -84,8 +84,8 @@ const TAB_SECTIONS: TabSection[] = [
         ),
       },
       {
-        key: 'branded',
-        label: 'Branded',
+        key: 'design',
+        label: 'Customize Design',
         icon: (
           <Icon name="network" className="w-[18px] h-[18px]" />
         ),
@@ -182,17 +182,10 @@ export function SuperAdminDashboard({
 
   // Cross-tab navigation: when PoolsTab wants to open a user profile
   const [navigateToUserId, setNavigateToUserId] = useState<string | null>(null)
-  // Cross-tab navigation: when BrandedPoolsTab wants to open a pool detail
-  const [navigateToPoolId, setNavigateToPoolId] = useState<string | null>(null)
 
   function handleNavigateToUser(userId: string) {
     setNavigateToUserId(userId)
     setActiveTab('users')
-  }
-
-  function handleNavigateToPool(poolId: string) {
-    setNavigateToPoolId(poolId)
-    setActiveTab('pools')
   }
 
   return (
@@ -314,17 +307,9 @@ export function SuperAdminDashboard({
               pools={pools}
               setPools={setPools}
               onNavigateToUser={handleNavigateToUser}
-              navigateToPoolId={navigateToPoolId}
-              clearNavigateToPool={() => setNavigateToPoolId(null)}
             />
           )}
-          {activeTab === 'branded' && (
-            <BrandedPoolsTab
-              pools={pools}
-              setPools={setPools}
-              onNavigateToPool={handleNavigateToPool}
-            />
-          )}
+          {activeTab === 'design' && <CustomizeDesignTab pools={pools} />}
           {activeTab === 'audit' && (
             <AuditLogTab auditLogs={auditLogs} />
           )}

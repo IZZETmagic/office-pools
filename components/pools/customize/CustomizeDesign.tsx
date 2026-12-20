@@ -118,13 +118,19 @@ type Props = {
   saved: SavedDesign
   previewCard: WebPoolCard
   landingAllowed: boolean
+  /** A super admin who came from Super Admin → Customize Design: the way out goes back there. */
+  fromAdmin?: boolean
 }
 
-export function CustomizeDesign({ poolId, poolName, poolDescription, memberCount, part, saved: savedProp, previewCard, landingAllowed }: Props) {
+export function CustomizeDesign({ poolId, poolName, poolDescription, memberCount, part, saved: savedProp, previewCard, landingAllowed, fromAdmin = false }: Props) {
   const router = useRouter()
   const { showToast } = useToast()
+  // `from=admin` rides along between the menu and its parts, so the way out stays the same.
+  const keep = fromAdmin ? '?from=admin' : ''
   const base = `/pools/${poolId}/customize`
-  const settingsHref = `/pools/${poolId}?tab=settings`
+  const exit = fromAdmin
+    ? { href: '/admin/super?tab=design', label: 'Super Admin' }
+    : { href: `/pools/${poolId}?tab=settings`, label: 'Settings' }
   const open: CustomizePart = part ?? 'look'
 
   const [saved, setSaved] = useState(savedProp)
@@ -225,7 +231,7 @@ export function CustomizeDesign({ poolId, poolName, poolDescription, memberCount
       setDraft(draftFrom(next))
       setResetOpen(false)
       showToast('Back to the SportPool look.', 'success')
-      if (part) router.push(base)
+      if (part) router.push(base + keep)
       router.refresh()
     } finally {
       setResetting(false)
@@ -321,8 +327,8 @@ export function CustomizeDesign({ poolId, poolName, poolDescription, memberCount
       {parts.map((k, i) => (
         <Link
           key={k}
-          href={`${base}/${k}`}
-          onClick={go(`${base}/${k}`)}
+          href={`${base}/${k}${keep}`}
+          onClick={go(`${base}/${k}${keep}`)}
           aria-current={selected === k ? 'page' : undefined}
           className={`flex items-center gap-3.5 px-4 py-3.5 transition-colors hover:bg-mist/60 ${i ? 'border-t border-border-subtle' : ''} ${selected === k ? 'bg-primary-600/10' : ''}`}
         >
@@ -518,7 +524,7 @@ export function CustomizeDesign({ poolId, poolName, poolDescription, memberCount
       <div className="lg:hidden">
         {part === null ? (
           <div className="flex flex-col gap-3.5">
-            {back(settingsHref, 'Settings')}
+            {back(exit.href, exit.label)}
             <h1 className="text-3xl font-black text-ink">Customize Design</h1>
             {preview('menu')}
             {menu(null)}
@@ -526,7 +532,7 @@ export function CustomizeDesign({ poolId, poolName, poolDescription, memberCount
           </div>
         ) : (
           <div className="flex flex-col gap-3.5">
-            {back(base, 'Customize Design')}
+            {back(base + keep, 'Customize Design')}
             <h1 className="text-3xl font-black text-ink">{TITLE[open]}</h1>
             {preview(open)}
             {card(open, 'm')}
@@ -541,7 +547,7 @@ export function CustomizeDesign({ poolId, poolName, poolDescription, memberCount
 
       {/* ── Desktop: the menu, the open part and the preview, side by side ── */}
       <div className="hidden lg:block">
-        {back(settingsHref, 'Settings')}
+        {back(exit.href, exit.label)}
         <div className="mb-6 mt-2.5 flex items-end justify-between gap-4">
           <h1 className="text-3xl font-black text-ink">Customize Design</h1>
           <Button type="button" className="min-w-[140px]" onClick={save} disabled={!dirty || blocked} loading={saving}>
