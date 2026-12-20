@@ -3,12 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { requireAuth } from '@/lib/auth'
 import { createAdminClient } from '@/lib/supabase/server'
 import { withPerfLogging } from '@/lib/api-perf'
-import { buildOpponentDossier, mergeDossierScopes } from '@/lib/scouting/opponent'
-import {
-  readCrowdMajority,
-  readLifetimePicks,
-  readOpponentPicks,
-} from '@/lib/scouting/readOpponent'
+import { readScoutDossier } from '@/lib/scouting/readDossier'
 import { buildDuelRecords } from '@/lib/league/duelRecord'
 import { readPoolDuels } from '@/lib/league/duels'
 
@@ -103,97 +98,20 @@ async function handler(
   }
 
   // ---- the dossier ---------------------------------------------------------
-  let picks
+  // ⚠ THE READS LIVE IN `readScoutDossier` NOW (2026-12-19), so the Showdown
+  // walk-out's announcer reads the same report this screen shows. Only the
+  // subject's own picks are fatal; the crowd and the lifetime are best-effort.
+  let dossier
   try {
-    picks = await readOpponentPicks(admin, entry_id)
+    dossier = await readScoutDossier(admin, pool_id, {
+      entryId: entry_id,
+      userId: subject.user_id,
+      joinedAt: subject.created_at,
+    })
   } catch (e) {
     console.error('[dossier] read failed for', entry_id, '—', (e as Error).message)
     return NextResponse.json({ error: 'Could not read picks' }, { status: 500 })
   }
-
-  // ⚠ THE DENOMINATOR FOR MISSED PICKS, AND IT MUST COVER THE SAME WINDOW THE
-  // PICKS DO — fixtures in matchweeks that have LOCKED. Counting every fixture
-  // in the season would report a member in matchweek six as having missed three
-  // hundred games, and counting only played ones would miss a postponement.
-  // Without it `reliability` is null, which reads as "we did not look" rather
-  // than as "missed none" — the two must not collapse.
-  let available: number | undefined
-  try {
-    available = await countAvailableFixtures(admin, pool_id, subject.created_at)
-  } catch (e) {
-    console.error('[dossier] available count unavailable —', (e as Error).message)
-    available = undefined
-  }
-
-  // ⚠ THE CROWD IS BEST-EFFORT AND ITS FAILURE IS NOT THE DOSSIER'S. Migration
-  // 142 must be applied before this deploys; if it has not been, the contrarian
-  // section is absent and every other section still renders. A dossier that
-  // 500s because one of its nine cards could not be built is worse than one
-  // that arrives with eight.
-  let crowdMajority
-  try {
-    crowdMajority = await readCrowdMajority(admin, picks.map((p) => p.fixtureId))
-  } catch (e) {
-    console.error('[dossier] crowd unavailable —', (e as Error).message)
-    crowdMajority = undefined
-  }
-
-  const poolDossier = buildOpponentDossier(picks, { crowdMajority, available })
-
-  /**
-   * The same member's picks across every league pool they are in.
-   *
-   * ## ⚠⚠ ONLY THE TENDENCY CARDS USE IT — see `mergeDossierScopes`
-   *
-   * "How someone picks is a lifetime trait. How they are doing is a pool fact."
-   * Club bias, the fingerprint and the contrarian index widen; the standing,
-   * accuracy, the matchweek strip and missed picks stay in this pool.
-   *
-   * ⚠ BEST-EFFORT, LIKE THE CROWD. A failed lifetime read degrades to the
-   * pool-scoped dossier, which is exactly what shipped before it existed — the
-   * cards then correctly label themselves "This pool". A dossier that 500s
-   * because the wider read failed is worse than one scoped a little narrower
-   * than it could have been.
-   *
-   * ⚠ NO USER, NO LIFETIME. An entry can outlive its user row, and there is
-   * nothing to key a history on.
-   */
-  let lifetimeDossier: ReturnType<typeof buildOpponentDossier> | null = null
-  let lifetimeSpan: { pools: number; competitions: number; droppedConflicts: number } | null =
-    null
-
-  if (subject.user_id) {
-    try {
-      const span = await readLifetimePicks(admin, subject.user_id)
-
-      // ⚠ ONE POOL IS NOT A LIFETIME. A member in a single pool has an identical
-      // pick set, and labelling those figures "All time" would be true and
-      // useless — it invites the reader to think a wider net was cast than was.
-      if (span.pools > 1 && span.picks.length > picks.length) {
-        // ⚠ THE CROWD IS RE-READ OVER THE WIDER FIXTURE SET. The contrarian
-        // index is a lifetime field, and computing it against only this pool's
-        // fixtures would measure a whole history against a slice of football.
-        let wideCrowd
-        try {
-          wideCrowd = await readCrowdMajority(admin, span.picks.map((p) => p.fixtureId))
-        } catch (e) {
-          console.error('[dossier] lifetime crowd unavailable —', (e as Error).message)
-          wideCrowd = undefined
-        }
-
-        lifetimeDossier = buildOpponentDossier(span.picks, { crowdMajority: wideCrowd })
-        lifetimeSpan = {
-          pools: span.pools,
-          competitions: span.competitions,
-          droppedConflicts: span.droppedConflicts,
-        }
-      }
-    } catch (e) {
-      console.error('[dossier] lifetime unavailable —', (e as Error).message)
-    }
-  }
-
-  const dossier = mergeDossierScopes(poolDossier, lifetimeDossier, lifetimeSpan)
 
   /**
    * The pool and the standing behind the report — enough for a header that says
@@ -428,58 +346,6 @@ async function readDossierContext(
     console.error('[dossier] context unavailable —', (e as Error).message)
     return { pool: null, competition: null, standing: null }
   }
-}
-
-/**
- * Fixtures in this pool's season whose matchweek has already locked.
- *
- * ⚠ THE POOL'S SEASON, NOT THE ENTRY'S PICKS. Deriving it from the picks would
- * make the denominator move with the numerator — somebody who picked nothing
- * would have missed nothing, which is the one member this number exists to
- * describe.
- */
-async function countAvailableFixtures(
-  admin: ReturnType<typeof createAdminClient>,
-  poolId: string,
-  /**
-   * When this entry joined the pool.
-   *
-   * ## ⚠⚠ WITHOUT IT A LATE JOINER IS REPORTED FOR WEEKS THEY COULD NOT PICK
-   *
-   * This counted every locked fixture in the season, so somebody who joined in
-   * matchweek six was told they had missed all of one to five. `reliability` is
-   * justified in the design note precisely because it is "a competitive fact — a
-   * missed pick has already changed results", and for a late joiner it was
-   * simply false. It is also the stat an opponent is most likely to repeat out
-   * loud, which is the worst place for a number that is wrong.
-   *
-   * ⚠ THE TEST IS ON `lock_at`, NOT ON KICKOFF. A member who joined while a
-   * matchweek was still open could pick it, and one who joined after it locked
-   * could not — the lock is the moment the opportunity closed.
-   */
-  joinedAt: string,
-): Promise<number | undefined> {
-  const { data: pool, error: poolErr } = await admin
-    .from('pools')
-    .select('league_season_id')
-    .eq('pool_id', poolId)
-    .maybeSingle()
-
-  if (poolErr) throw new Error(poolErr.message)
-  // A pool with no season is a World Cup pool; it has no league fixtures and
-  // `reliability` should stay null rather than read zero.
-  if (!pool?.league_season_id) return undefined
-
-  const { count, error } = await admin
-    .from('league_fixtures')
-    .select('fixture_id, league_matchweeks!inner(lock_at)', { count: 'exact', head: true })
-    .eq('season_id', pool.league_season_id)
-    .not('league_matchweeks.lock_at', 'is', null)
-    .gte('league_matchweeks.lock_at', joinedAt)
-    .lte('league_matchweeks.lock_at', new Date().toISOString())
-
-  if (error) throw new Error(error.message)
-  return count ?? undefined
 }
 
 

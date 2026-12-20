@@ -86,7 +86,9 @@ export type WalkoutLinesInput = {
    */
   lastSettledTotals: Map<string, number> | null
   /**
-   * The opponent's place, read from the standings (`current_rank`).
+   * The opponent's place, read from the standings
+   * (`league_entry_totals.final_rank`, via `readEntryTotals`) — the same
+   * column the walk-out's tape shows in its STANDING row.
    * ⚠ NEVER WORKED OUT FROM POINTS here or by the caller — the standings rule.
    */
   rank: number | null
