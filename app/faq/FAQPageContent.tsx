@@ -51,7 +51,7 @@ function AccordionSection({ category }: { category: FAQCategory }) {
       {/* A bare 48px glyph, no chip — deliberately larger than the heading it
           sits beside, so the icon marks the section rather than decorating the
           title. `shrink-0` because an <svg> in a flex row is squashable and
-          "Entry Fees & Branded Pools" wraps on a phone. It is `aria-hidden` via
+          "Entry Fees & Customize Design" wraps on a phone. It is `aria-hidden` via
           Icon's default: the <h2> already says which section this is, and a
           screen reader announcing "trophy, Pools" adds nothing. */}
       <h2 className="text-2xl sm:text-3xl font-bold text-neutral-900 flex items-center gap-4 mb-2">

@@ -33,7 +33,7 @@ export const CONTACT_CATEGORIES: readonly ContactCategory[] = [
   { id: 'pool_other', label: 'Something else about a specific pool', requiresPoolCode: true },
   { id: 'account', label: 'Account or login', requiresPoolCode: false },
   { id: 'email', label: 'Emails or notifications', requiresPoolCode: false },
-  { id: 'fees', label: 'Entry fees or branded pools', requiresPoolCode: false },
+  { id: 'fees', label: 'Entry fees or Customize Design', requiresPoolCode: false },
   { id: 'feedback', label: 'Feedback or feature request', requiresPoolCode: false },
   { id: 'other', label: 'Other', requiresPoolCode: false },
 ] as const

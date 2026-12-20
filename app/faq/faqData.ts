@@ -359,7 +359,7 @@ export const faqCategories: FAQCategory[] = [
     ],
   },
   {
-    title: 'Entry Fees & Branded Pools',
+    title: 'Entry Fees & Customize Design',
     icon: 'dollarsign.circle.fill',
     items: [
       {
@@ -373,9 +373,14 @@ export const faqCategories: FAQCategory[] = [
           'Any entry fee or prize arrangement is organized off-platform by the pool admin — typically using an external payment app like Venmo, PayPal, or cash. SportPool provides only an optional tool for admins to mark each member\'s entry as paid or unpaid. We are not a party to fee or prize arrangements, and any dispute is between the members and the admin.',
       },
       {
-        question: 'What is a branded pool?',
+        question: 'Can I give my pool its own design?',
         answer:
-          'A branded pool is a white-labeled pool operated by an organization with a custom name, logo, color, and landing page. Branded pools work the same as regular pools — predictions, leaderboards, chat, and scoring are all available — but feature the sponsor\'s branding. All platform rules and Acceptable Use policies still apply inside branded pools.',
+          'Yes. A pool admin can give their pool a logo or emoji, a banner name and its own colours from the pool\'s Settings → Customize Design. It works the same as any other pool: predictions, standings, chat and scoring are all there. All platform rules and Acceptable Use policies still apply.',
+      },
+      {
+        question: 'What is a pool\'s landing page?',
+        answer:
+          'A public page a pool admin can turn on, with its own web address on sportpool.io, to invite people to the pool. Anyone with the link can open it. It shows the pool\'s name and design, how many people play, and the standings with the names members play under — never chat, individual predictions or anyone\'s email address. Members are told when it turns on, and anyone can show their initials instead of their name: Profile → Account → Hide my name on public pages.',
       },
     ],
   },
