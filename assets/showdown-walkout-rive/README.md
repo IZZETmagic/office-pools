@@ -4,7 +4,16 @@ The walk-out from `drafts/2026-12-16_showdown_walkout_review/review.md`, built a
 Rive CLI. The website plays it (`app/pools/[pool_id]/ShowdownWalkoutRive.tsx`); the app will play it in
 the 1.4.0 build.
 
-- `walkout.rml`: the scene, the view model, the beats and the state machine (artboard `Walkout`, 390 x 844).
+- `walkout.rml`: the scene, the view model, the beats and the state machine. Two stages:
+  - `Walkout` (390 x 844): the phone.
+  - `Walkout Wide` (1440 x 900): desktop and any landscape window. Ryan, 2026-12-19: "the same, just use
+    the space better". It is the phone stage, unchanged and scaled 1.2, in the middle of an arena whose crowd,
+    floor light, corner glows and flash run the full width, plus a fainter outer pair of spotlights. Ids are
+    the phone's with a `5:` prefix. It was generated from the phone stage by `tools-wide.py` then `tools-wide2.py`
+    (beside this file): to re-derive it after a phone-stage change, delete the `Walkout Wide` artboard and run
+    both on `walkout.rml`, rather than editing both stages by hand.
+    The website picks it when the window is at least 1.2 times as wide as it is tall; it covers the window
+    up to 2:1, and is letterboxed past that.
 - `images/`: the example faces (Priya, Sarah) the preview shows. Members' own faces replace them at play time.
 - `avatars/silhouette.rml`: the red corner's shape during the lines. `you.rml` / `them.rml` are v1's vector
   faces, kept for reference and excluded from the build (`rive.yaml`).

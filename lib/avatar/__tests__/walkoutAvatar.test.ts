@@ -40,7 +40,8 @@ describe('the size is a contract with the Rive file', () => {
   it('the file scales its avatar images for WALKOUT_AVATAR_PX', () => {
     const rml = readFileSync(join(__dirname, '../../../assets/showdown-walkout-rive/walkout.rml'), 'utf8')
     const scales = [...rml.matchAll(/<Image scaleX="([\d.]+)" scaleY="([\d.]+)" name="(?:You|Them) Art">/g)]
-    expect(scales).toHaveLength(2)
+    // Two per stage: the phone's `Walkout` and the desktop's `Walkout Wide`.
+    expect(scales).toHaveLength(4)
     for (const [, sx, sy] of scales) {
       expect(Number(sx)).toBeCloseTo(236 / WALKOUT_AVATAR_PX, 4)
       expect(Number(sy)).toBeCloseTo(236 / WALKOUT_AVATAR_PX, 4)

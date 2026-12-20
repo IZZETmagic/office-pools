@@ -68,8 +68,26 @@ export const WALKOUT_RIV_URL = '/showdown/walkout-v2.riv'
 
 RuntimeLoader.setWasmUrl(RIVE_WASM_URL)
 
-/** The artboard's own size — the scene is laid out for a 390 × 844 phone. */
-const ARTBOARD = { w: 390, h: 844 }
+/**
+ * The file's two stages. Ryan, 2026-12-19: on a desktop, keep the phone's
+ * walk-out "the same, just use the space better" — so `Walkout Wide` is the
+ * phone stage, unchanged and scaled 1.2, in the middle of an arena (crowd,
+ * spotlights, corner glows) that runs the width of a landscape window.
+ *
+ * `endCard` is where the buttons go, in the stage's own units: under the tale
+ * of the tape, on the stage's empty lower half.
+ */
+const STAGES = {
+  phone: { artboard: 'Walkout', w: 390, h: 844, endCard: { x: 195, y: 523, w: 342 } },
+  wide: { artboard: 'Walkout Wide', w: 1440, h: 900, endCard: { x: 720, y: 641, w: 410 } },
+} as const
+/** Landscape from here: a laptop, a monitor, a tablet on its side. */
+const WIDE_FROM_ASPECT = 1.2
+/**
+ * Past this the wide stage is letterboxed rather than cropped, so an
+ * ultra-wide monitor or a phone on its side never cuts off the header.
+ */
+const COVER_UNTIL_ASPECT = 2
 /** How long the announcer gets before the walk-out goes without its lines. */
 const LINES_TIMEOUT_MS = 4000
 /** How long the whole set-up may take before the fallback walk-out plays. */
@@ -193,13 +211,26 @@ export default function ShowdownWalkoutRive({
 
   const { assets, error: assetsError } = useAvatarAssets(you.avatarBuild != null || them.avatarBuild != null)
 
+  /**
+   * Which stage, and how it fills the window — chosen once, when the walk-out
+   * opens. ⚠ Not on resize: the runtime cannot swap artboards mid-play, and a
+   * walk-out restarting because a window was dragged is worse than one drawn
+   * at the shape it opened in.
+   */
+  const [{ stage, cover }] = useState(() => {
+    const aspect = window.innerWidth / window.innerHeight
+    const wide = aspect >= WIDE_FROM_ASPECT
+    return { stage: wide ? STAGES.wide : STAGES.phone, cover: wide && aspect <= COVER_UNTIL_ASPECT }
+  })
+
   const { rive, RiveComponent } = useRive({
     src: WALKOUT_RIV_URL,
-    artboard: 'Walkout',
+    artboard: stage.artboard,
+    // Both stages run the same machine, on the same view model.
     stateMachine: 'Walkout Machine',
     autoplay: false,
     autoBind: false,
-    layout: new Layout({ fit: Fit.Contain, alignment: Alignment.Center }),
+    layout: new Layout({ fit: cover ? Fit.Cover : Fit.Contain, alignment: Alignment.Center }),
     onLoadError: () => setFailed(true),
   })
 
@@ -304,15 +335,23 @@ export default function ShowdownWalkoutRive({
     return () => window.removeEventListener('keydown', onKey)
   }, [phase, skip, onClose])
 
-  // ⚠ THE SCENE IS A PORTRAIT COLUMN, CENTRED, ON ITS OWN GROUND. On a wide
-  // window the column's edges fade into the page so the arena does not end in
-  // a hard line; on a phone the column is the screen.
-  const vw = useSyncExternalStore(subscribeViewport, () => window.innerWidth, () => ARTBOARD.w)
-  const vh = useSyncExternalStore(subscribeViewport, () => window.innerHeight, () => ARTBOARD.h)
-  const column = useMemo(() => {
-    const width = Math.min(vw, (vh * ARTBOARD.w) / ARTBOARD.h)
-    return { width, height: (width * ARTBOARD.h) / ARTBOARD.w, wide: vw - width > 24 }
-  }, [vw, vh])
+  // Where the stage lands in the window, so the end card can sit on it.
+  // ⚠ The phone stage in a window wider than itself (a tablet upright) is a
+  // centred column whose edges fade into the page; the wide stage fills.
+  const vw = useSyncExternalStore(subscribeViewport, () => window.innerWidth, () => stage.w)
+  const vh = useSyncExternalStore(subscribeViewport, () => window.innerHeight, () => stage.h)
+  const frame = useMemo(() => {
+    const k = cover ? Math.max(vw / stage.w, vh / stage.h) : Math.min(vw / stage.w, vh / stage.h)
+    const width = stage.w * k
+    const height = stage.h * k
+    return {
+      k, width, height,
+      left: (vw - width) / 2,
+      top: (vh - height) / 2,
+      fadeEdges: stage === STAGES.phone && vw - width > 24,
+    }
+  }, [vw, vh, stage, cover])
+  const fade = 'linear-gradient(to right, transparent, #000 7%, #000 93%, transparent)'
 
   if (failed) return <>{fallback}</>
 
@@ -326,26 +365,26 @@ export default function ShowdownWalkoutRive({
       onClick={phase === 'playing' ? skip : undefined}
     >
       <div
-        className="relative"
-        style={{
-          width: column.width,
-          height: column.height,
-          maskImage: column.wide
-            ? 'linear-gradient(to right, transparent, #000 7%, #000 93%, transparent)'
-            : undefined,
-          WebkitMaskImage: column.wide
-            ? 'linear-gradient(to right, transparent, #000 7%, #000 93%, transparent)'
-            : undefined,
+        className={stage === STAGES.wide ? 'absolute inset-0' : 'relative'}
+        style={stage === STAGES.wide ? undefined : {
+          width: frame.width,
+          height: frame.height,
+          maskImage: frame.fadeEdges ? fade : undefined,
+          WebkitMaskImage: frame.fadeEdges ? fade : undefined,
         }}
       >
         <RiveComponent className="absolute inset-0" aria-hidden />
       </div>
 
-      {/* The end card sits on the column's empty lower half. */}
+      {/* The end card sits on the stage's empty lower half, under the tape. */}
       {phase === 'hold' && (
         <div
-          className="absolute left-1/2 -translate-x-1/2 flex flex-col gap-3 animate-fade-up"
-          style={{ top: `calc(50% + ${column.height * 0.12}px)`, width: Math.min(column.width - 48, 342) }}
+          className="absolute -translate-x-1/2 flex flex-col gap-3 animate-fade-up"
+          style={{
+            left: frame.left + stage.endCard.x * frame.k,
+            top: frame.top + stage.endCard.y * frame.k,
+            width: stage.endCard.w * frame.k,
+          }}
           onClick={(e) => e.stopPropagation()}
         >
           {onMakePicks && (
