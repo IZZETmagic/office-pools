@@ -1,14 +1,16 @@
 import Link from 'next/link'
 import { createAdminClient } from '@/lib/supabase/server'
-import { LANDING_POOL_SELECT, readLandingView } from '@/lib/pools/landingData'
+import { LANDING_POOL_SELECT, readLandingView, readTvBoard, tvColours } from '@/lib/pools/landingData'
+import { TVLeaderboardClient } from '@/app/tv/[slug]/TVLeaderboardClient'
 import { LandingPage } from '@/app/play/[slug]/landing/LandingPage'
 
 // Dev harness (not served on the public site — see ../layout.tsx): any pool's landing page from
-// its real data, whether or not its page is on. Read-only. /dev-harness/landing?pool=<pool_id>
+// its real data, whether or not its page is on. Read-only. /dev-harness/landing?pool=<pool_id>, and
+// &tv=1 for its TV board.
 export const dynamic = 'force-dynamic'
 
-export default async function Page({ searchParams }: { searchParams: Promise<{ pool?: string }> }) {
-  const { pool: poolId } = await searchParams
+export default async function Page({ searchParams }: { searchParams: Promise<{ pool?: string; tv?: string }> }) {
+  const { pool: poolId, tv } = await searchParams
   const admin = createAdminClient()
 
   if (!poolId) {
@@ -38,5 +40,19 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
   const { data: pool } = await admin.from('pools').select(LANDING_POOL_SELECT).eq('pool_id', poolId).maybeSingle()
   if (!pool) return <main className="p-6">No such pool.</main>
   const row = { ...pool, brand_slug: pool.brand_slug ?? 'preview' } as Parameters<typeof readLandingView>[1]
+  if (tv) {
+    const board = await readTvBoard(admin, row)
+    if (!board) return <main className="p-6">No TV board for Last Man Standing.</main>
+    const { main, accent } = tvColours(row)
+    return (
+      <TVLeaderboardClient
+        players={board.players}
+        columns={board.columns}
+        memberCount={board.players.length}
+        isMock={board.isMock}
+        poolConfig={{ name: row.pool_name, brandName: row.brand_name || row.pool_name, logoUrl: row.brand_logo_url || '', primaryColor: main, accentColor: accent, memberCount: board.players.length, mode: board.mode, slug: row.brand_slug }}
+      />
+    )
+  }
   return <LandingPage view={await readLandingView(admin, row)} />
 }

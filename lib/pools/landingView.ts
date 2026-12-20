@@ -139,6 +139,14 @@ export type LandingShell = {
 
 export type LandingView = { shell: LandingShell; section: LandingSection }
 
+/**
+ * The TV board's rows: rank, name, points, movement, and the game's own columns (`columns` names
+ * them): World Cup Exact / Correct / Bonus; Pick'em Correct (and Exact at Scores depth); Showdown
+ * W-T-L / Duel points; Table none. Last Man Standing has no TV board: it has no ranking to show.
+ */
+export type TvPlayer = { rank: number; name: string; points: number; move: number; stats: (string | number)[] }
+export type TvBoard = { players: TvPlayer[]; columns: string[]; mode: string; isMock: boolean }
+
 // ── Colours ────────────────────────────────────────────────────────────────────────────────
 
 const INK = '#1B2340'

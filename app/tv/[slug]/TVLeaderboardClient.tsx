@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useRef, useCallback } from 'react'
-import type { LeaderboardPlayer } from '@/app/play/[slug]/getLeaderboard'
+import type { TvPlayer } from '@/lib/pools/landingView'
 
 const ROWS_PER_PAGE = 8
 const FIRST_PAGE_MS = 12000
@@ -20,11 +20,14 @@ type PoolConfig = {
 
 export function TVLeaderboardClient({
   players,
+  columns,
   memberCount,
   poolConfig,
   isMock,
 }: {
-  players: LeaderboardPlayer[]
+  players: TvPlayer[]
+  /** The game's own columns between Player and Points (see TvPlayer). */
+  columns: string[]
   memberCount: number
   poolConfig: PoolConfig
   isMock: boolean
@@ -173,9 +176,9 @@ export function TVLeaderboardClient({
                       <tr className="border-b border-white/[0.06]" style={{ backgroundColor: 'rgba(255,255,255,0.03)' }}>
                         <th className="w-14 text-center px-4 py-2.5 text-[11px] font-bold uppercase tracking-wider text-white/30">#</th>
                         <th className="text-left px-4 py-2.5 text-[11px] font-bold uppercase tracking-wider text-white/30">Player</th>
-                        <th className="text-center px-4 py-2.5 text-[11px] font-bold uppercase tracking-wider text-white/30 hidden sm:table-cell">Exact</th>
-                        <th className="text-center px-4 py-2.5 text-[11px] font-bold uppercase tracking-wider text-white/30 hidden sm:table-cell">Correct</th>
-                        <th className="text-center px-4 py-2.5 text-[11px] font-bold uppercase tracking-wider text-white/30 hidden sm:table-cell">Bonus</th>
+                        {columns.map((c) => (
+                          <th key={c} className="text-center px-4 py-2.5 text-[11px] font-bold uppercase tracking-wider text-white/30 hidden sm:table-cell">{c}</th>
+                        ))}
                         <th className="text-right px-4 py-2.5 text-[11px] font-bold uppercase tracking-wider text-white/30">Points</th>
                       </tr>
                     </thead>
@@ -194,9 +197,9 @@ export function TVLeaderboardClient({
                             </div>
                           </td>
                           <td className="px-4 py-3 text-[15px] font-bold text-white">{p.name}</td>
-                          <td className="text-center px-4 py-3 text-sm text-white/50 tabular-nums hidden sm:table-cell">{p.exact}</td>
-                          <td className="text-center px-4 py-3 text-sm text-white/50 tabular-nums hidden sm:table-cell">{p.correct}</td>
-                          <td className="text-center px-4 py-3 text-sm text-white/50 tabular-nums hidden sm:table-cell">{p.bonus}</td>
+                          {p.stats.map((v, k) => (
+                            <td key={k} className="text-center px-4 py-3 text-sm text-white/50 tabular-nums hidden sm:table-cell">{v}</td>
+                          ))}
                           <td className="text-right px-4 py-3 text-lg font-extrabold tabular-nums">{p.points.toLocaleString('en-US')}</td>
                         </tr>
                       ))}
@@ -236,7 +239,7 @@ export function TVLeaderboardClient({
   )
 }
 
-function PodiumCard({ player, place }: { player: LeaderboardPlayer; place: 1 | 2 | 3 }) {
+function PodiumCard({ player, place }: { player: TvPlayer; place: 1 | 2 | 3 }) {
   const config = {
     1: {
       medal: '\u{1F947}',

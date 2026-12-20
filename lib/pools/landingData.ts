@@ -15,6 +15,7 @@ import {
   type LandingSection,
   type LandingShell,
   type LandingView,
+  type TvBoard,
 } from '@/lib/pools/landingView'
 import { readLeagueLeaderboard, type LeagueLeaderboard, type LeagueLeaderboardRow } from '@/lib/league/leaderboard'
 import { getLeagueSeasonCached } from '@/lib/league/season'
@@ -600,4 +601,73 @@ async function callsOfTheWeek(admin: SupabaseClient, lb: LeagueLeaderboard | nul
     more: rest.slice(0, 2).map((s) => ({ match: matchLine(s.f), got: got(s), who: who(s) })),
     leader: leader ? `Matchweek ${mw} so far: ${nameByEntry.get(leader[0])} leads with ${leader[1]} of ${fixtures.length} right.` : null,
   }
+}
+
+// ── The TV board ───────────────────────────────────────────────────────────────────────────
+
+/**
+ * The TV board's rows for any pool, or null for Last Man Standing (no ranking to put on a screen:
+ * its TV address goes to the landing page instead). Same rules as the page: names as played, no
+ * sealed data.
+ */
+export async function readTvBoard(admin: SupabaseClient, pool: Pool): Promise<TvBoard | null> {
+  const kind = kindOf(pool)
+  if (kind === 'last_man_standing') return null
+  if (kind === 'world_cup') {
+    const { players, isMock } = await getLeaderboardForPool(pool.pool_id)
+    return {
+      players: players.map((p) => ({ rank: p.rank, name: p.name, points: p.points, move: p.move, stats: [p.exact, p.correct, p.bonus] })),
+      columns: ['Exact', 'Correct', 'Bonus'],
+      mode: MODE_LABEL.world_cup,
+      isMock,
+    }
+  }
+  if (!pool.league_season_id) return { players: [], columns: [], mode: MODE_LABEL[kind], isMock: false }
+  const { leaderboard } = await readLeagueLeaderboard(admin, pool.pool_id, {
+    league_season_id: pool.league_season_id,
+    league_mode: pool.league_mode,
+    league_depth: pool.league_depth,
+  })
+  const rows = leaderboard?.rows ?? []
+  const scores = pool.league_depth !== 'results'
+  let records: Map<string, { won: number; tied: number; lost: number; duelPoints: number }> = new Map()
+  if (kind === 'showdown') {
+    const { data } = await admin
+      .from('league_duels')
+      .select('duel_id, matchweek_number, entry_a, entry_b, accuracy_a, accuracy_b, points_a, points_b, settled_at')
+      .eq('pool_id', pool.pool_id)
+      .not('drawn_at', 'is', null)
+    records = buildDuelRecords((data ?? []) as DuelRow[])
+  }
+  const points = (r: LeagueLeaderboardRow) => (kind === 'showdown' ? r.total_points + r.duel_points : r.total_points)
+  const sorted = [...rows].sort((a, b) => (a.current_rank ?? 1e9) - (b.current_rank ?? 1e9) || points(b) - points(a))
+  return {
+    players: sorted.map((r, i) => {
+      const rec = records.get(r.entry_id)
+      const stats: (string | number)[] =
+        kind === 'pickem'
+          ? scores
+            ? [r.pickem?.exact_count ?? 0, r.pickem?.correct_count ?? 0]
+            : [r.pickem?.correct_count ?? 0]
+          : kind === 'showdown'
+            ? [rec ? `${rec.won}-${rec.tied}-${rec.lost}` : '0-0-0', (r.duel_points ?? 0).toLocaleString('en-US')]
+            : []
+      return {
+        rank: r.current_rank ?? i + 1,
+        name: nameOf(r),
+        points: points(r),
+        move: r.previous_rank != null && r.current_rank != null ? r.previous_rank - r.current_rank : 0,
+        stats,
+      }
+    }),
+    columns: kind === 'pickem' ? (scores ? ['Exact', 'Correct'] : ['Correct']) : kind === 'showdown' ? ['W-T-L', 'Duel pts'] : [],
+    mode: MODE_LABEL[kind],
+    isMock: false,
+  }
+}
+
+/** The pool's design colours for the TV board (same resolution as the page). */
+export function tvColours(pool: Pool): { main: string; accent: string } {
+  const c = colours(pool, one(pool.tournaments)?.external_league_id ?? null)
+  return { main: c.main, accent: c.accent }
 }
