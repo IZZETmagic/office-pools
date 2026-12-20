@@ -31,7 +31,6 @@ const cards = buildCrewNeeds(
         finishedAt: '2026-07-16T22:00:00Z',
         crewId: null,
         archivedAt: null,
-        brandSlug: null,
         dismissedAt: null,
         players: 14,
       },

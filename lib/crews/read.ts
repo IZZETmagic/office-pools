@@ -302,11 +302,10 @@ async function linkablePools(admin: Admin, viewerId: string, activeIds: Readonly
   if (ids.length === 0) return []
   const { data: rows } = await admin
     .from('pools')
-    .select('pool_id, pool_name, crew_id, archived_at, brand_slug, prediction_mode, league_mode, league_season_id, tournament_id')
+    .select('pool_id, pool_name, crew_id, archived_at, prediction_mode, league_mode, league_season_id, tournament_id')
     .in('pool_id', ids)
     .is('crew_id', null)
     .is('archived_at', null)
-    .is('brand_slug', null)
   const pools = rows ?? []
   if (pools.length === 0) return []
   const { data: memberRows } = await admin.from('pool_members').select('pool_id, user_id, role').in('pool_id', pools.map((p) => p.pool_id))
@@ -379,7 +378,7 @@ export type CrewDetail = {
   allTime: Array<Person & { seasons: number; titles: number; best: number | null }>
   /**
    * Pools the viewer runs that could join this crew's history (Ryan, 2026-10-03): not in a crew,
-   * not archived or branded, and every player already in the crew (rules.linkablePool). The
+   * not archived, and every player already in the crew (rules.linkablePool). The
    * captain and co-captain only; null for everyone else.
    */
   linkable: LinkablePool[] | null

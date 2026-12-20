@@ -366,9 +366,11 @@ describe('linking a pool you run to the crew (2026-10-03)', () => {
     expect(await linkPoolToCrew(db.client, { actorId: 'cap', crewId: 'c1', poolId: 'pl' })).toMatchObject({ ok: false, status: 409 })
     expect(db.tables.pools[0].crew_id).toBe('other')
   })
-  it('not an archived or a branded pool', async () => {
+  it('not an archived pool', async () => {
     expect(await linkPoolToCrew(fakeDb(seed({ archived_at: '2026-09-01' })).client, { actorId: 'cap', crewId: 'c1', poolId: 'pl' })).toMatchObject({ status: 409 })
-    expect(await linkPoolToCrew(fakeDb(seed({ brand_slug: 'acme' })).client, { actorId: 'cap', crewId: 'c1', poolId: 'pl' })).toMatchObject({ status: 409 })
+  })
+  it('a pool with a landing page can join (Ryan, 2026-12-20)', async () => {
+    expect(await linkPoolToCrew(fakeDb(seed({ brand_slug: 'acme' })).client, { actorId: 'cap', crewId: 'c1', poolId: 'pl' })).toMatchObject({ ok: true })
   })
 })
 

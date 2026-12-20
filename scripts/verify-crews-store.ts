@@ -252,7 +252,6 @@ async function main() {
       .eq('status', 'completed')
       .is('crew_id', null)
       .is('archived_at', null)
-      .is('brand_slug', null)
       .is('crew_prompt_dismissed_at', null)
       .limit(20)
     let saveChecked = false

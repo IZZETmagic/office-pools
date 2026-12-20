@@ -36,6 +36,7 @@
 // =============================================================
 
 import type { PredictionMode } from '@/lib/predictionMode'
+import { hasCustomDesign } from './design'
 import type { FormResult } from '@/lib/design/formDots'
 import type { ShowdownCardFacts, DuelOutcome, LmsCardFacts, TableCardFacts } from '@/lib/league/poolCards'
 import { isLeaguePoolMode } from '@/lib/design/poolMode'
@@ -385,7 +386,7 @@ export function byAttention(unreadCounts: Map<string, number>) {
 }
 
 function rankBrand(p: PoolCardPool): number {
-  return p.brand_name && (p.brand_emoji || p.brand_logo_url) && p.brand_color ? 0 : 1
+  return hasCustomDesign(p) ? 0 : 1
 }
 
 function rankUnread(p: PoolCardPool, unread: Map<string, number>): number {

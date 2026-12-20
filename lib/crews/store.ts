@@ -137,7 +137,7 @@ export async function saveCrewFromPool(
 
   const { data: pool, error: poolErr } = await admin
     .from('pools')
-    .select('pool_id, crew_id, archived_at, brand_slug, crew_prompt_dismissed_at')
+    .select('pool_id, crew_id, archived_at, crew_prompt_dismissed_at')
     .eq('pool_id', p.poolId)
     .maybeSingle()
   if (poolErr) return fail(500, poolErr.message)
@@ -158,7 +158,6 @@ export async function saveCrewFromPool(
       finishedAt: (finishedAt as string | null) ?? null,
       crewId: pool.crew_id,
       archivedAt: pool.archived_at,
-      brandSlug: pool.brand_slug,
       dismissedAt: null, // "Not now" hides the prompt; it does not forbid saving later
       players: players.length,
     })
@@ -340,7 +339,7 @@ export async function linkPoolToCrew(
 
   const { data: pool, error: poolErr } = await admin
     .from('pools')
-    .select('pool_id, crew_id, archived_at, brand_slug')
+    .select('pool_id, crew_id, archived_at')
     .eq('pool_id', p.poolId)
     .maybeSingle()
   if (poolErr) return fail(500, poolErr.message)
@@ -352,7 +351,7 @@ export async function linkPoolToCrew(
   if (pool.crew_id) {
     return fail(409, pool.crew_id === p.crewId ? 'This pool is already part of the crew.' : 'This pool already belongs to another crew.')
   }
-  if (pool.archived_at || pool.brand_slug) return fail(409, 'This pool can’t be linked to a crew.')
+  if (pool.archived_at) return fail(409, 'This pool can’t be linked to a crew.')
 
   const active = new Set(ctx.members.filter((m) => isActive(m)).map((m) => m.user_id))
   const players = (poolMembers ?? []).filter((m) => m.role !== 'spectator').map((m) => m.user_id as string)

@@ -8,6 +8,7 @@ import { Icon } from '@/components/ui/Icon'
 import { useToast } from '@/components/ui/Toast'
 import { poolJoinability } from '@/lib/poolStatus'
 import { getModeLongName } from '@/lib/design/poolMode'
+import { hasCustomDesign, normalizeHex } from '@/lib/pools/design'
 
 type PoolInfo = {
   pool_id: string
@@ -72,14 +73,17 @@ export function JoinPoolClient({ pool, memberCount, isAlreadyMember }: JoinPoolC
     }
   }
 
+  // The one rule (lib/pools/design.ts): only a pool with a design gets its colour here.
+  const brandColor = hasCustomDesign(pool) ? normalizeHex(pool.brand_color) : null
+
   return (
     <div className="min-h-screen flex items-center justify-center bg-surface-secondary px-4">
       <div className="max-w-md w-full">
         <div className="bg-surface rounded-card shadow-card border border-border-subtle overflow-hidden">
           {/* Header */}
           <div
-            className={`px-6 py-8 text-center text-white ${!pool.brand_color ? 'bg-gradient-to-br from-primary-600 to-primary-700' : ''}`}
-            style={pool.brand_color ? { background: `linear-gradient(135deg, ${pool.brand_color} 0%, ${pool.brand_color}dd 100%)` } : undefined}
+            className={`px-6 py-8 text-center text-white ${!brandColor ? 'bg-gradient-to-br from-primary-600 to-primary-700' : ''}`}
+            style={brandColor ? { background: `linear-gradient(135deg, ${brandColor} 0%, ${brandColor}dd 100%)` } : undefined}
           >
             <div className="mb-3">
               {pool.brand_logo_url ? (

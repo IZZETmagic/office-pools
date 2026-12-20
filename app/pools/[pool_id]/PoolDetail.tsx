@@ -1,5 +1,6 @@
 'use client'
 
+import { hasCustomDesign } from '@/lib/pools/design'
 import { useState, useRef, useCallback, useEffect, useMemo, type ReactNode } from 'react'
 import { Alert } from '@/components/ui/Alert'
 import { useSearchParams, useRouter } from 'next/navigation'
@@ -2099,7 +2100,7 @@ export function PoolDetail({
     }
   }, [activeTab, allTabKeys, handleTabSwitch])
 
-  const hasBranding = !!(pool.brand_name && (pool.brand_emoji || pool.brand_logo_url) && pool.brand_color)
+  const hasBranding = hasCustomDesign(pool)
 
   /**
    * Pill styling for the tab strips, matching PoolTabBar in the RN app: inactive

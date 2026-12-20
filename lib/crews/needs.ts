@@ -66,7 +66,6 @@ export type SaveFact = {
   finishedAt: string | null
   crewId: string | null
   archivedAt: string | null
-  brandSlug: string | null
   dismissedAt: string | null
   players: number
 }
@@ -194,7 +193,7 @@ export async function readCrewNeeds(admin: Admin, userId: string, now: number): 
   const { data: poolRows } = poolIds.length
     ? await admin
         .from('pools')
-        .select('pool_id, pool_name, crew_id, archived_at, brand_slug, crew_prompt_dismissed_at, prediction_mode, league_mode, league_season_id, tournament_id')
+        .select('pool_id, pool_name, crew_id, archived_at, crew_prompt_dismissed_at, prediction_mode, league_mode, league_season_id, tournament_id')
         .in('pool_id', poolIds)
     : { data: [] as never[] }
   const pools = new Map((poolRows ?? []).map((p) => [p.pool_id, p]))
@@ -260,7 +259,7 @@ export async function readCrewNeeds(admin: Admin, userId: string, now: number): 
   // Only pools that could still be offered are worth an RPC.
   const candidates = adminPoolIds
     .map((id) => pools.get(id))
-    .filter((p): p is NonNullable<typeof p> => !!p && !p.crew_id && !p.archived_at && !p.brand_slug && !p.crew_prompt_dismissed_at)
+    .filter((p): p is NonNullable<typeof p> => !!p && !p.crew_id && !p.archived_at && !p.crew_prompt_dismissed_at)
   const saves = await Promise.all(
     candidates.map(async (p) => {
       const [{ data: fin }, { count: players }] = await Promise.all([
@@ -273,7 +272,6 @@ export async function readCrewNeeds(admin: Admin, userId: string, now: number): 
         finishedAt: (fin as string | null) ?? null,
         crewId: p.crew_id,
         archivedAt: p.archived_at,
-        brandSlug: p.brand_slug,
         dismissedAt: p.crew_prompt_dismissed_at,
         players: players ?? 0,
       }

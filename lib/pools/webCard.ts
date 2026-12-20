@@ -19,6 +19,7 @@ import type { AppPoolCard } from './appCards'
 import { poolCardBlocks } from './appCardBlocks'
 import { cardStatus, type CardStatus } from './picksStatus'
 import { isPoolFinished, poolStatusDisplay } from '@/lib/poolStatus'
+import { hasCustomDesign, normalizeHex } from './design'
 
 /** One part of the stat strip: a value with a caption under it, five dots, or the picks ring. */
 export type WebCardCell =
@@ -45,13 +46,8 @@ export type WebPoolCard = {
   home: HomeCardView
 }
 
-function brandHex(hex: string | null): string | null {
-  if (!hex) return null
-  return hex.startsWith('#') ? hex : `#${hex}`
-}
-
 export function toWebPoolCard(card: AppPoolCard): WebPoolCard {
-  const color = brandHex(card.brandColor)
+  const color = hasCustomDesign({ brand_name: card.brandName, brand_color: card.brandColor }) ? normalizeHex(card.brandColor) : null
   const finished = isPoolFinished({ status: card.status })
   return {
     poolId: card.poolId,
@@ -61,7 +57,7 @@ export function toWebPoolCard(card: AppPoolCard): WebPoolCard {
     leagueMode: card.leagueMode,
     isAdmin: card.role === 'admin',
     memberCount: card.memberCount,
-    // The app's test: a name and a colour. (The old web card also wanted a logo or an emoji.)
+    // The one rule (lib/pools/design.ts): a banner name and a usable main colour.
     brand:
       card.brandName && color
         ? { name: card.brandName, color, logoUrl: card.brandLogoUrl, emoji: card.brandEmoji }

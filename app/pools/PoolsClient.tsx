@@ -1,5 +1,6 @@
 'use client'
 
+import { hasCustomDesign } from '@/lib/pools/design'
 import { useState, useMemo, useEffect, useCallback } from 'react'
 import type { CSSProperties } from 'react'
 import { useUnreadBanter } from '@/hooks/useUnreadBanter'
@@ -204,8 +205,8 @@ export function PoolsClient({ user, pools, stats }: PoolsClientProps) {
     const statusOrder: Record<string, number> = { open: 0, active: 0, upcoming: 1, closed: 2, completed: 3 }
     result.sort((a, b) => {
       // Branded pools always first
-      const aBrand = (a.brand_name && (a.brand_emoji || a.brand_logo_url) && a.brand_color) ? 0 : 1
-      const bBrand = (b.brand_name && (b.brand_emoji || b.brand_logo_url) && b.brand_color) ? 0 : 1
+      const aBrand = hasCustomDesign(a) ? 0 : 1
+      const bBrand = hasCustomDesign(b) ? 0 : 1
       if (aBrand !== bBrand) return aBrand - bBrand
 
       const statusDiff = (statusOrder[a.status] ?? 9) - (statusOrder[b.status] ?? 9)

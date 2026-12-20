@@ -225,15 +225,14 @@ describe('all-time: seasons · titles · best — never summed points', () => {
 })
 
 describe('"Keep this group together?" is offered only when it makes sense', () => {
-  const base = { finishedAt: '2026-07-19', crewId: null, archivedAt: null, brandSlug: null, dismissedAt: null, players: 12 }
-  it('a finished, crewless, unbranded, undismissed pool of 2+', () => {
+  const base = { finishedAt: '2026-07-19', crewId: null, archivedAt: null, dismissedAt: null, players: 12 }
+  it('a finished, crewless, undismissed pool of 2+, with or without a landing page', () => {
     expect(offersCrewSave(base)).toBe(true)
   })
-  it('not while running, already a crew, archived, branded, dismissed, or a pool of one', () => {
+  it('not while running, already a crew, archived, dismissed, or a pool of one', () => {
     expect(offersCrewSave({ ...base, finishedAt: null })).toBe(false)
     expect(offersCrewSave({ ...base, crewId: 'c' })).toBe(false)
     expect(offersCrewSave({ ...base, archivedAt: '2026-08-01' })).toBe(false)
-    expect(offersCrewSave({ ...base, brandSlug: 'acme' })).toBe(false)
     expect(offersCrewSave({ ...base, dismissedAt: '2026-08-01' })).toBe(false)
     expect(offersCrewSave({ ...base, players: 1 })).toBe(false)
   })

@@ -35,7 +35,6 @@ const save = (o: Partial<SaveFact> = {}): SaveFact => ({
   finishedAt: '2026-07-19T20:00:00Z',
   crewId: null,
   archivedAt: null,
-  brandSlug: null,
   dismissedAt: null,
   players: 12,
   ...o,
@@ -90,7 +89,7 @@ describe('the three crew cards', () => {
     expect(card.actions?.map((a) => [a.id, a.label])).toEqual([['dismiss', 'Not now'], ['save', 'Save as crew']])
   })
   it('Keep this group together? only when rules.offersCrewSave says so', () => {
-    for (const o of [{ finishedAt: null }, { crewId: 'c' }, { dismissedAt: '2026-08-01' }, { players: 1 }, { brandSlug: 'acme' }]) {
+    for (const o of [{ finishedAt: null }, { crewId: 'c' }, { dismissedAt: '2026-08-01' }, { players: 1 }]) {
       expect(buildCrewNeeds({ seats: [], invites: [], saves: [save(o)] }, NOW)).toEqual([])
     }
   })

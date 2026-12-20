@@ -404,14 +404,14 @@ export function allTimeTable(finishes: Finish[]): AllTimeRow[] {
 
 /**
  * Whether a pool's admin is offered to save its people as a crew. Finished (pool_finished_at, 153),
- * not already a crew's, not archived, not branded (a branded pool is a public promotion, not a
- * group), not dismissed ("Not now" is for good), and at least two players.
+ * not already a crew's, not archived, not dismissed ("Not now" is for good), and at least two players.
+ * A pool with a landing page counts like any other (Ryan, 2026-12-20: "Yes, let them join" — it used to
+ * be left out as "a public promotion, not a group", before pool admins could give their own pool a page).
  */
 export function offersCrewSave(p: {
   finishedAt: string | null
   crewId: string | null
   archivedAt: string | null
-  brandSlug: string | null
   dismissedAt: string | null
   players: number
 }): boolean {
@@ -419,7 +419,6 @@ export function offersCrewSave(p: {
     p.finishedAt !== null &&
     p.crewId === null &&
     p.archivedAt === null &&
-    p.brandSlug === null &&
     p.dismissedAt === null &&
     p.players >= 2
   )
