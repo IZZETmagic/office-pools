@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { Image, Share, Text as RNText, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { CompetitionMark, hasCompetitionMark } from '@/components/CompetitionRail';
 import { Icon, Text, Pressable } from '@/components/ui';
 import { getModeChip, getModeLongName } from '@/lib/design/poolMode';
 import { cardDesign } from '@/lib/poolDesign';
@@ -105,6 +106,20 @@ export function PoolDetailHeader({ pool }: PoolDetailHeaderProps) {
               }}
             >
               <RNText style={{ fontSize: 20 }}>{pool.brandEmoji}</RNText>
+            </View>
+          ) : hasCompetitionMark(pool.externalLeagueId) ? (
+            // No logo or emoji: the pool's league logo stands in (Ryan, 2026-12-20).
+            <View
+              style={{
+                width: 36,
+                height: 36,
+                borderRadius: theme.radii.sm,
+                backgroundColor: 'rgba(255,255,255,0.15)',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <CompetitionMark externalLeagueId={pool.externalLeagueId} width={26} height={26} />
             </View>
           ) : null}
 

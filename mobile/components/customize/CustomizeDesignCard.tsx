@@ -44,7 +44,7 @@ export function CustomizeDesignCard({ pool }: { pool: PoolDetailInfo }) {
       ) : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: theme.spacing.lg }}>
         {design ? (
-          <BrandMark design={design} size={40} pad={4} fallback={pool.poolName} />
+          <BrandMark design={design} size={40} pad={4} fallback={pool.poolName} league={pool.externalLeagueId} />
         ) : (
           <View
             style={{

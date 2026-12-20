@@ -356,7 +356,7 @@ export function CustomizeDesign({ poolId, poolName, poolDescription, memberCount
           <Section label="Logo">
             <div className="flex items-center gap-3.5">
               <span className="rounded-[14px] bg-[#1B2340] p-1.5">
-                <BrandMark brand={mark} size={52} pad={4} />
+                <BrandMark brand={mark} size={52} pad={4} league={previewCard.externalLeagueId} />
               </span>
               <div className="flex min-w-0 flex-1 flex-col gap-2">
                 {upload ? (

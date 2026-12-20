@@ -55,7 +55,7 @@ export function HomePoolCard({
         className={`dark-scope ${frame} flex-col gap-2 p-3`}
         style={{ background: designGradient(brand.color) }}
       >
-        <HomeCardTitle name={card.poolName} unreadCount={unreadCount} brand={brand} />
+        <HomeCardTitle name={card.poolName} unreadCount={unreadCount} brand={brand} league={card.externalLeagueId} />
         <HomeCardRank home={card.home} brand={brand} />
         <div className="flex-1" />
         <HomeCardFooter card={card} accent={brand.accent ?? '#FFFFFF'} brand={brand} />
@@ -83,10 +83,21 @@ export function HomePoolCard({
 }
 
 /** The pool's name on up to two lines, with the unread Banter count beside it — and a design's logo before it. */
-export function HomeCardTitle({ name, unreadCount, brand }: { name: string; unreadCount: number; brand?: Brand }) {
+export function HomeCardTitle({
+  name,
+  unreadCount,
+  brand,
+  league = null,
+}: {
+  name: string
+  unreadCount: number
+  brand?: Brand
+  /** The pool's competition, for the tile's league-logo fallback. */
+  league?: number | null
+}) {
   return (
     <div className={`flex gap-1.5 ${brand ? 'items-center gap-2' : 'items-start'}`}>
-      {brand && <BrandMark brand={brand} size={22} pad={2} fallback={name} />}
+      {brand && <BrandMark brand={brand} size={22} pad={2} fallback={name} league={league} />}
       <h4 className={`flex-1 min-w-0 line-clamp-2 text-base leading-5 font-bold ${brand ? 'text-white' : 'text-ink'}`}>{name}</h4>
       {unreadCount > 0 && (
         <span className="mt-0.5 min-w-[20px] h-[18px] px-[5px] rounded-[9px] bg-danger-fill text-on-danger text-[10px] font-bold flex items-center justify-center shrink-0">

@@ -14,6 +14,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { Image, StyleSheet, Text as RNText, View } from 'react-native';
 
+import { CompetitionMark, hasCompetitionMark } from '@/components/CompetitionRail';
 import {
   DESIGN_GRADIENT_END,
   DESIGN_GRADIENT_START,
@@ -51,12 +52,18 @@ export function BrandMark({
   size,
   pad,
   fallback = '',
+  league = null,
 }: {
   design: CardDesign;
   size: number;
   pad: number;
-  /** Whose first letter to show when there's no logo, emoji or banner name: the pool's name. */
+  /** Whose first letter to show when there's no logo, emoji, league logo or banner name: the pool's name. */
   fallback?: string;
+  /**
+   * The pool's competition. With no logo or emoji its league logo stands in, in white (Ryan, 2026-12-20:
+   * "when an icon or image is not selected then we should put the league logo there").
+   */
+  league?: number | null;
 }) {
   const box = size + pad * 2;
   const radius = Math.round(size * 0.24);
@@ -78,6 +85,23 @@ export function BrandMark({
           resizeMode="cover"
           accessibilityIgnoresInvertColors
         />
+      </View>
+    );
+  }
+  if (!design.emoji && hasCompetitionMark(league)) {
+    const mark = Math.round(size * 0.78);
+    return (
+      <View
+        style={{
+          width: box,
+          height: box,
+          borderRadius: radius + pad,
+          backgroundColor: ON_DESIGN.tile,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <CompetitionMark externalLeagueId={league} width={mark} height={mark} />
       </View>
     );
   }

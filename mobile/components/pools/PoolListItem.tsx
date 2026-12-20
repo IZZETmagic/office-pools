@@ -391,7 +391,7 @@ function FullColourBody({
   return (
     <View style={{ flex: 1, padding: 14, gap: theme.spacing.md }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>
-        <BrandMark design={design} size={34} pad={3} fallback={pool.poolName} />
+        <BrandMark design={design} size={34} pad={3} fallback={pool.poolName} league={pool.externalLeagueId} />
         <View style={{ flex: 1, minWidth: 0 }}>
           <BannerName design={design} />
           <Text variant="cardTitle" numberOfLines={1} style={{ color: ON_DESIGN.text }}>

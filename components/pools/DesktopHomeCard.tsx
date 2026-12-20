@@ -49,7 +49,7 @@ export function DesktopHomeCard({
         className={`dark-scope ${frame} flex-col gap-2 p-3`}
         style={{ animationDelay: `${index * 0.06}s`, background: designGradient(brand.color) }}
       >
-        <HomeCardTitle name={card.poolName} unreadCount={unreadCount} brand={brand} />
+        <HomeCardTitle name={card.poolName} unreadCount={unreadCount} brand={brand} league={card.externalLeagueId} />
         <CardChips card={card} onBrand />
         <HomeCardRank home={card.home} brand={brand} />
         <div className="flex-1" />

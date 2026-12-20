@@ -185,7 +185,7 @@ function FullColourPoolCard({
       <DesignBackground design={design} />
 
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <BrandMark design={design} size={22} pad={2} fallback={pool.poolName} />
+        <BrandMark design={design} size={22} pad={2} fallback={pool.poolName} league={pool.externalLeagueId} />
         <Text variant="cardTitle" numberOfLines={2} style={{ flex: 1, color: ON_DESIGN.text }}>
           {pool.poolName}
         </Text>

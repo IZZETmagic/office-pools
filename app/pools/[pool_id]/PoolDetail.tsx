@@ -435,6 +435,8 @@ const ADMIN_TABS: { key: Tab; label: string }[] = [
 // =====================
 type PoolDetailProps = {
   pool: PoolData
+  /** The pool's competition — only read for a design with no logo or emoji (its tile shows the league logo). */
+  externalLeagueId?: number | null
   members: MemberData[]
   matches: MatchData[]
   settings: SettingsData | null
@@ -503,6 +505,7 @@ type PoolDetailProps = {
 // =====================
 export function PoolDetail({
   pool: initialPool,
+  externalLeagueId = null,
   members: initialMembers,
   matches: initialMatches,
   settings: initialSettings,
@@ -2298,8 +2301,8 @@ export function PoolDetail({
                 on desktop. ── */
           <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-3.5 sm:pt-[18px] pb-1 sm:pb-0 flex justify-between items-center gap-3">
             <div className="flex items-center gap-3 sm:gap-3.5 min-w-0">
-              <span className="sm:hidden"><BrandMark brand={design} size={36} pad={4} fallback={pool.pool_name} /></span>
-              <span className="hidden sm:inline-flex"><BrandMark brand={design} size={44} pad={4} fallback={pool.pool_name} /></span>
+              <span className="sm:hidden"><BrandMark brand={design} size={36} pad={4} fallback={pool.pool_name} league={externalLeagueId} /></span>
+              <span className="hidden sm:inline-flex"><BrandMark brand={design} size={44} pad={4} fallback={pool.pool_name} league={externalLeagueId} /></span>
               <div className="min-w-0">
                 {design.name && (
                   <p className="truncate text-[10px] sm:text-[11px] leading-[14px] font-extrabold uppercase tracking-[1px] sm:tracking-[1.2px] text-white/80">{design.name}</p>
@@ -3450,6 +3453,7 @@ export function PoolDetail({
                 setPool={setPool}
                 members={members}
                 currentUserId={currentUserId}
+                externalLeagueId={externalLeagueId}
                 onDirtyChange={(dirty) => { settingsDirtyRef.current = dirty }}
               />
             )}

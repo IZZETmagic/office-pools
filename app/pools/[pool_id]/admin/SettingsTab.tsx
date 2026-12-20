@@ -25,6 +25,8 @@ type SettingsTabProps = {
   members: MemberData[]
   currentUserId: string
   onDirtyChange?: (dirty: boolean) => void
+  /** The pool's competition, for the Customize Design card's league-logo fallback. */
+  externalLeagueId?: number | null
 }
 
 // ------------------------------------------------- the deadline form fields
@@ -275,7 +277,7 @@ function DangerRow({
   )
 }
 
-export function SettingsTab({ pool, setPool, members, currentUserId, onDirtyChange }: SettingsTabProps) {
+export function SettingsTab({ pool, setPool, members, currentUserId, onDirtyChange, externalLeagueId = null }: SettingsTabProps) {
   const supabase = createClient()
   const router = useRouter()
   const { showToast } = useToast()
@@ -960,7 +962,7 @@ export function SettingsTab({ pool, setPool, members, currentUserId, onDirtyChan
 
         {/* ── Customize Design ── second, under Share & Invite (Ryan, 2026-12-20). The card
             is the way into /pools/[id]/customize (option B). */}
-        <CustomizeDesignCard pool={pool} />
+        <CustomizeDesignCard pool={pool} league={externalLeagueId} />
 
         {/* ── Pool Mode ──
             Read-only. The mode is fixed when the pool is created because it

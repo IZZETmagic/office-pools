@@ -60,22 +60,22 @@ export function PreviewPanel({
             <HomePoolCard card={drawn} />
           </div>
         )}
-        {shown === 'Pool page' && <PoolPagePreview poolName={card.poolName} brand={brand} />}
-        {shown === 'Landing page' && <LandingPreview brand={brand} {...landing} />}
+        {shown === 'Pool page' && <PoolPagePreview poolName={card.poolName} brand={brand} league={card.externalLeagueId} />}
+        {shown === 'Landing page' && <LandingPreview brand={brand} league={card.externalLeagueId} {...landing} />}
       </div>
     </section>
   )
 }
 
 /** The top of the pool as members see it (Customize Design step 3), small. */
-function PoolPagePreview({ poolName, brand }: { poolName: string; brand: Brand | null }) {
+function PoolPagePreview({ poolName, brand, league }: { poolName: string; brand: Brand | null; league: number | null }) {
   const tab = brand ? selectedTabColours(brand.color, brand.accent) : null
   return (
     <div className="rounded-[18px] overflow-hidden border border-border-subtle">
       <div className={brand ? 'p-3.5' : 'p-3.5 bg-surface'} style={brand ? { background: designHeaderGradient(brand.color) } : undefined}>
         <div className="flex items-center gap-2.5">
           {brand ? (
-            <BrandMark brand={brand} size={30} pad={3} fallback={poolName} />
+            <BrandMark brand={brand} size={30} pad={3} fallback={poolName} league={league} />
           ) : (
             <span className="text-lg font-black text-ink">Sport<span className="text-primary-600">Pool</span></span>
           )}
@@ -114,6 +114,7 @@ function PoolPagePreview({ poolName, brand }: { poolName: string; brand: Brand |
 /** The landing page's top, small: the address, the hero in the design, and the prizes. */
 function LandingPreview({
   brand,
+  league,
   poolName,
   memberCount,
   description,
@@ -121,6 +122,7 @@ function LandingPreview({
   prizes,
 }: {
   brand: Brand | null
+  league: number | null
   poolName: string
   memberCount: number
   description: string | null
@@ -136,7 +138,7 @@ function LandingPreview({
       <div className="px-3.5 py-[18px] text-center text-white" style={{ background: `linear-gradient(135deg, ${main} 0%, ${designShade(main, 0.3)} 45%, #000008 100%)` }}>
         {brand && (
           <div className="mb-2 flex justify-center">
-            <BrandMark brand={brand} size={40} pad={3} fallback={poolName} />
+            <BrandMark brand={brand} size={40} pad={3} fallback={poolName} league={league} />
           </div>
         )}
         <p className="text-xl leading-[22px] font-black">

@@ -156,3 +156,28 @@ export function CompetitionRail({ externalLeagueId, size = 'compact' }: Props) {
     </LinearGradient>
   );
 }
+
+/**
+ * A competition's mark alone, white, in a `width` × `height` box — the picture the rail draws, for a
+ * pool's design tile when no logo or emoji is set (Customize Design: the league logo stands in).
+ * Null for a competition with no mark built.
+ */
+export function CompetitionMark({
+  externalLeagueId,
+  width,
+  height,
+}: {
+  externalLeagueId?: number | null;
+  width: number;
+  height: number;
+}) {
+  const png = getCompetitionMarkPng(externalLeagueId);
+  if (isWorldCupMark(externalLeagueId)) return <SvgXml xml={WORLD_CUP_MARK} width={width} height={height} />;
+  if (!png) return null;
+  return <Image source={png} style={{ width, height }} resizeMode="contain" fadeDuration={0} />;
+}
+
+/** Whether this competition has a mark to draw. */
+export function hasCompetitionMark(externalLeagueId: number | null | undefined): boolean {
+  return isWorldCupMark(externalLeagueId) || getCompetitionMarkPng(externalLeagueId) != null;
+}

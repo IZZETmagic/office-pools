@@ -264,6 +264,7 @@ export function CustomizeScreen({ part }: { part: CustomizePart | null }) {
     <PreviewPanel
       tabs={tabsFor}
       summary={summary}
+      league={detail?.pool.externalLeagueId ?? summary?.externalLeagueId ?? null}
       poolName={poolName}
       draft={{ name: draft.name.trim() || null, color, accent, logoUrl: draft.logoUrl, emoji: draft.emoji }}
       landing={{
@@ -362,6 +363,7 @@ export function CustomizeScreen({ part }: { part: CustomizePart | null }) {
                         }}
                         size={52}
                         pad={4}
+                        league={detail?.pool.externalLeagueId ?? null}
                       />
                     </View>
                     <View style={{ flex: 1, gap: 8 }}>

@@ -109,7 +109,7 @@ describe('the way in: the Settings card, second under Share & Invite', () => {
   it('sits right after Share & Invite', () => {
     const tab = read('app/pools/[pool_id]/admin/SettingsTab.tsx')
     const share = tab.indexOf('<Caption>Share &amp; Invite</Caption>')
-    const card = tab.indexOf('<CustomizeDesignCard pool={pool} />')
+    const card = tab.indexOf('<CustomizeDesignCard pool={pool}')
     const mode = tab.indexOf('Pool Mode\n          </Caption>')
     expect(share).toBeGreaterThan(-1)
     expect(card).toBeGreaterThan(share)

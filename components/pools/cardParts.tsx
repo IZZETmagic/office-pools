@@ -8,7 +8,9 @@
 // =============================================================
 
 import type { CSSProperties } from 'react'
+import { CompetitionMark } from '@/components/competitions/CompetitionRail'
 import { Icon } from '@/components/ui/Icon'
+import { hasCompetitionMark } from '@/lib/design/competitionMark'
 import { getModeChip, getModeName } from '@/lib/design/poolMode'
 import type { WebPoolCard } from '@/lib/pools/webCard'
 
@@ -97,19 +99,23 @@ function Chip({ tone, children }: { tone: 'primary' | 'success' | 'onBrand'; chi
 
 /**
  * A design's mark on its full-colour card: the logo on a near-white tile, else the emoji on a light
- * tile, else the first letter of the banner name — or, with no banner name, of `fallback` (the pool's
- * name). `size` is the picture; the tile adds `pad` around it.
+ * tile, else the pool's LEAGUE logo in white (Ryan, 2026-12-20: "when an icon or image is not selected
+ * then we should put the league logo there"), else the first letter of the banner name or of
+ * `fallback` (the pool's name). `size` is the picture; the tile adds `pad` around it.
  */
 export function BrandMark({
   brand,
   size,
   pad,
   fallback = '',
+  league = null,
 }: {
   brand: NonNullable<WebPoolCard['brand']>
   size: number
   pad: number
   fallback?: string
+  /** The pool's competition (`tournaments.external_league_id`), for the league-logo fallback. */
+  league?: number | null
 }) {
   const box = size + pad * 2
   const radius = Math.round(size * 0.24)
@@ -118,6 +124,13 @@ export function BrandMark({
       <span className="grid shrink-0 place-items-center bg-white/95" style={{ width: box, height: box, borderRadius: radius + pad }}>
         {/* eslint-disable-next-line @next/next/no-img-element -- the pool's own uploaded logo */}
         <img src={brand.logoUrl} alt="" className="object-cover" style={{ width: size, height: size, borderRadius: radius }} />
+      </span>
+    )
+  }
+  if (!brand.emoji && hasCompetitionMark(league)) {
+    return (
+      <span aria-hidden="true" className="grid shrink-0 place-items-center bg-white/[0.14]" style={{ width: box, height: box, borderRadius: radius + pad }}>
+        <CompetitionMark externalLeagueId={league} width={Math.round(size * 0.78)} height={Math.round(size * 0.78)} ink="#fff" />
       </span>
     )
   }

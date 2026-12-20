@@ -31,9 +31,12 @@ export function PreviewPanel({
   summary,
   draft,
   poolName,
+  league = null,
   landing,
 }: {
   tabs: readonly PreviewTab[];
+  /** The pool's competition, for the tile's league-logo fallback. */
+  league?: number | null;
   /** This pool's card from Home's data; null leaves the card tabs out. */
   summary: PoolSummary | null;
   draft: DraftDesign;
@@ -109,21 +112,31 @@ export function PreviewPanel({
             <PoolCard pool={drawn} />
           </View>
         ) : null}
-        {shown === 'Pool page' ? <PoolPagePreview poolName={poolName} design={design} accent={draft.accent} /> : null}
-        {shown === 'Landing page' ? <LandingPreview poolName={poolName} design={design} {...landing} /> : null}
+        {shown === 'Pool page' ? <PoolPagePreview poolName={poolName} design={design} accent={draft.accent} league={league} /> : null}
+        {shown === 'Landing page' ? <LandingPreview poolName={poolName} design={design} league={league} {...landing} /> : null}
       </View>
     </View>
   );
 }
 
 /** The top of the pool as members see it, small. */
-function PoolPagePreview({ poolName, design, accent }: { poolName: string; design: CardDesign | null; accent: string | null }) {
+function PoolPagePreview({
+  poolName,
+  design,
+  accent,
+  league,
+}: {
+  poolName: string;
+  design: CardDesign | null;
+  accent: string | null;
+  league: number | null;
+}) {
   const theme = useTheme();
   const tab = design ? selectedTabColours(design.color, accent) : null;
   const head = (
     <View style={{ padding: 14, gap: 12 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        {design ? <BrandMark design={design} size={30} pad={3} fallback={poolName} /> : null}
+        {design ? <BrandMark design={design} size={30} pad={3} fallback={poolName} league={league} /> : null}
         <View style={{ flex: 1, minWidth: 0 }}>
           {design ? <BannerName design={design} /> : null}
           <Text variant="cardTitle" numberOfLines={1} style={{ color: design ? '#FFFFFF' : theme.colors.ink }}>
@@ -173,6 +186,7 @@ function PoolPagePreview({ poolName, design, accent }: { poolName: string; desig
 function LandingPreview({
   poolName,
   design,
+  league,
   memberCount,
   description,
   slug,
@@ -180,6 +194,7 @@ function LandingPreview({
 }: {
   poolName: string;
   design: CardDesign | null;
+  league: number | null;
   memberCount: number;
   description: string | null;
   slug: string | null;
@@ -202,7 +217,7 @@ function LandingPreview({
         end={{ x: 1, y: 1 }}
         style={{ paddingHorizontal: 14, paddingVertical: 18, alignItems: 'center', gap: 8 }}
       >
-        {design ? <BrandMark design={design} size={40} pad={3} fallback={poolName} /> : null}
+        {design ? <BrandMark design={design} size={40} pad={3} fallback={poolName} league={league} /> : null}
         <Text variant="sectionHeader" align="center" style={{ color: '#FFFFFF' }}>
           {design?.name ?? poolName}
         </Text>

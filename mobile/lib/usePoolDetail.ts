@@ -46,6 +46,11 @@ export type PoolDetailInfo = {
   leagueTableLockAt: string | null;
   /** "Premier League", "Serie A" — null for a World Cup pool. */
   competitionName: string | null;
+  /**
+   * `tournaments.external_league_id` — the competition's mark, which stands in on a design's tile when no
+   * logo or emoji is set (Customize Design).
+   */
+  externalLeagueId: number | null;
   brandName: string | null;
   brandEmoji: string | null;
   brandColor: string | null;
@@ -126,7 +131,7 @@ async function fetchPoolDetail(
       supabase
         .from('pools')
         .select(
-          'pool_id, pool_name, pool_code, description, prediction_mode, brand_name, brand_emoji, brand_color, brand_accent, brand_logo_url, brand_slug, brand_landing_on, prediction_deadline, status, accepting_members, max_participants, max_entries_per_user, is_private, admin_user_id, created_at, entry_fee, entry_fee_currency, league_mode, league_depth, league_season_id, league_table_lock_at, league_start_matchweek, league_seasons(competition_name)',
+          'pool_id, pool_name, pool_code, description, prediction_mode, brand_name, brand_emoji, brand_color, brand_accent, brand_logo_url, brand_slug, brand_landing_on, prediction_deadline, status, accepting_members, max_participants, max_entries_per_user, is_private, admin_user_id, created_at, entry_fee, entry_fee_currency, league_mode, league_depth, league_season_id, league_table_lock_at, league_start_matchweek, league_seasons(competition_name), tournaments(external_league_id)',
         )
         .eq('pool_id', poolId)
         .maybeSingle(),
@@ -190,6 +195,10 @@ async function fetchPoolDetail(
       | { competition_name: string | null }
       | { competition_name: string | null }[]
       | null;
+    tournaments:
+      | { external_league_id: number | null }
+      | { external_league_id: number | null }[]
+      | null;
     brand_name: string | null;
     brand_emoji: string | null;
     brand_color: string | null;
@@ -236,6 +245,10 @@ async function fetchPoolDetail(
         (Array.isArray(poolRow.league_seasons)
           ? poolRow.league_seasons[0]?.competition_name
           : poolRow.league_seasons?.competition_name) ?? null,
+      externalLeagueId:
+        (Array.isArray(poolRow.tournaments)
+          ? poolRow.tournaments[0]?.external_league_id
+          : poolRow.tournaments?.external_league_id) ?? null,
       brandName: poolRow.brand_name,
       brandEmoji: poolRow.brand_emoji,
       brandColor: poolRow.brand_color,
