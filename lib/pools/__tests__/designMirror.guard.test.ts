@@ -13,6 +13,8 @@
 import { describe, expect, it } from 'vitest'
 import * as web from '../design'
 import * as app from '../../../mobile/lib/poolDesign'
+import { savedFromRow as appSavedFromRow } from '../../../mobile/lib/customizeDesign'
+import { savedFromRow as webSavedFromRow } from '@/components/pools/customize/types'
 
 const HEXES = ['#0F2A44', '0f2a44', '#fa4', '#7A1020', '#FFFFFF', '#000', 'navy', '', null, undefined, ' #0b5d3b ']
 
@@ -55,6 +57,28 @@ describe("the app's design rules mirror the website's", () => {
     }
     // The Road To Glory: gold, written in its navy (white on gold is about 2 : 1).
     expect(app.selectedTabColours('#0F2A44', '#E3A12B')).toEqual({ fill: '#E3A12B', ink: '#0F2A44' })
+  })
+
+  it('offers the same swatches, names, limits and "closest that works"', () => {
+    expect(app.MAIN_SWATCHES).toEqual(web.MAIN_SWATCHES)
+    expect(app.ACCENT_SWATCHES).toEqual(web.ACCENT_SWATCHES)
+    expect([app.NAME_MAX, app.PRIZE_MAX, app.SLUG_MAX, app.MIN_TEXT_CONTRAST]).toEqual([web.NAME_MAX, web.PRIZE_MAX, web.SLUG_MAX, web.MIN_TEXT_CONTRAST])
+    expect(app.LANDING_PAGES_OPEN).toBe(web.LANDING_PAGES_OPEN)
+    for (const h of ['#FDE68A', '#0F2A44', '#FFFFFF', '#E3A12B', '#7A1020', 'nope', null]) {
+      expect(app.closestReadable(h), String(h)).toBe(web.closestReadable(h))
+      expect(app.colourName(h)).toBe(web.colourName(h))
+      if (h && app.normalizeHex(h)) expect(app.whiteIsReadableOn(h)).toBe(web.whiteIsReadableOn(h))
+    }
+  })
+
+  it('reads a saved design the same way on both Customize Design screens', () => {
+    const row = {
+      brand_name: 'Road To Glory', brand_color: '0f2a44', brand_accent: '', brand_emoji: null,
+      brand_logo_url: 'https://x.test/logo.png', brand_slug: 'road-to-glory', brand_prize_1st: '$504',
+      brand_prize_2nd: '  ', brand_prize_3rd: null, brand_landing_on: false, brand_show_description: true,
+    }
+    expect(appSavedFromRow(row)).toEqual(webSavedFromRow(row))
+    expect(appSavedFromRow({})).toEqual(webSavedFromRow({}))
   })
 
   it('gives a card the website draws: accent, else white; logo or emoji or nothing', () => {

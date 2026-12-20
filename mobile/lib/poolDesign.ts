@@ -41,7 +41,66 @@ export function contrastRatio(a: string, b: string): number {
 
 const WHITE = '#FFFFFF';
 const INK = '#1B2340';
-const MIN_TEXT_CONTRAST = 4.5;
+export const MIN_TEXT_CONTRAST = 4.5;
+
+/**
+ * Landing pages are closed to pool admins until build plan steps 7–9 ship together — the website's
+ * LANDING_PAGES_OPEN. The route decides for real (`landingAllowed`); this only words the Settings card.
+ */
+export const LANDING_PAGES_OPEN = false;
+export const NAME_MAX = 30;
+export const PRIZE_MAX = 40;
+export const SLUG_MAX = 40;
+
+/** White writing on this colour, as a ratio. */
+export function whiteContrast(hex: string): number {
+  return contrastRatio(WHITE, hex);
+}
+
+/** The main colour must carry white text (the website refuses it otherwise). */
+export function whiteIsReadableOn(hex: string): boolean {
+  return whiteContrast(hex) >= MIN_TEXT_CONTRAST;
+}
+
+/** The main colours offered on the Colours screen — the website's MAIN_SWATCHES. */
+export const MAIN_SWATCHES = [
+  { hex: '#0F2A44', name: 'Navy' },
+  { hex: '#7A1020', name: 'Claret' },
+  { hex: '#0B5D3B', name: 'Green' },
+  { hex: '#3D195B', name: 'Purple' },
+  { hex: '#0067B1', name: 'Blue' },
+  { hex: '#C2410C', name: 'Orange' },
+  { hex: '#111827', name: 'Black' },
+  { hex: '#0E7490', name: 'Teal' },
+] as const;
+
+/** The accents offered — the website's ACCENT_SWATCHES. */
+export const ACCENT_SWATCHES = [
+  { hex: '#E3A12B', name: 'Gold' },
+  { hex: '#FFFFFF', name: 'White' },
+  { hex: '#34D972', name: 'Lime' },
+  { hex: '#F87171', name: 'Coral' },
+  { hex: '#7FA4FF', name: 'Sky' },
+  { hex: '#F472B6', name: 'Pink' },
+] as const;
+
+/** A swatch's name, or the colour itself when it isn't one of them. */
+export function colourName(hex: string | null | undefined): string | null {
+  const h = normalizeHex(hex);
+  if (!h) return null;
+  return [...MAIN_SWATCHES, ...ACCENT_SWATCHES].find((s) => s.hex === h)?.name ?? h;
+}
+
+/** The nearest darker shade that carries white text; null if the colour already reads. */
+export function closestReadable(hex: string | null | undefined): string | null {
+  const h = normalizeHex(hex);
+  if (!h || whiteIsReadableOn(h)) return null;
+  for (let keep = 0.96; keep > 0; keep -= 0.04) {
+    const shade = designShade(h, keep);
+    if (whiteIsReadableOn(shade)) return shade;
+  }
+  return '#000000';
+}
 
 /**
  * The colour for words on the accent: white when it reads, else the main colour, else ink. White on

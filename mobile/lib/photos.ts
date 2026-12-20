@@ -82,6 +82,24 @@ export async function preparePhoto(picked: Picked): Promise<Prepared> {
 }
 
 /** Upload into `{pool}/{me}/{uuid}.jpg` (159's only accepted shape). Returns the metadata to send. */
+/**
+ * A pool's logo (Customize Design): the longest edge at most 512 and saved as PNG, so a transparent
+ * logo stays transparent on its white tile (a JPEG would fill it black). Returns a file the design
+ * route can take — well under its 2 MB.
+ */
+export async function prepareLogo(picked: Picked): Promise<{ uri: string; name: string; type: string }> {
+  const { ImageManipulator, SaveFormat } =
+    require('expo-image-manipulator') as typeof import('expo-image-manipulator');
+  const context = ImageManipulator.manipulate(picked.uri);
+  const longest = Math.max(picked.width, picked.height);
+  if (longest > 512) {
+    context.resize(picked.width >= picked.height ? { width: 512 } : { height: 512 });
+  }
+  const image = await context.renderAsync();
+  const saved = await image.saveAsync({ format: SaveFormat.PNG });
+  return { uri: saved.uri, name: 'logo.png', type: 'image/png' };
+}
+
 export async function uploadBanterPhoto(
   poolId: string,
   senderId: string,

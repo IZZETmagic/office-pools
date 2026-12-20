@@ -420,6 +420,13 @@ function InnerLayout() {
             presentation: 'modal',
           }}
         />
+        {/* Customize Design (build plan step 5): the menu and its three screens, pushed from the
+            pool's Settings tab. Ordinary pushes, so back and the swipe work — and both ask first when
+            there are unsaved changes (CustomizeScreen's beforeRemove). */}
+        <Stack.Screen name="pool/[id]/customize/index" options={{ headerShown: false }} />
+        <Stack.Screen name="pool/[id]/customize/look" options={{ headerShown: false }} />
+        <Stack.Screen name="pool/[id]/customize/colours" options={{ headerShown: false }} />
+        <Stack.Screen name="pool/[id]/customize/landing" options={{ headerShown: false }} />
         <Stack.Screen
           name="match/[matchId]"
           options={{

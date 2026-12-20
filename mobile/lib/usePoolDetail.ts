@@ -52,6 +52,9 @@ export type PoolDetailInfo = {
   /** The design's accent (Customize Design step 3): the selected tab is filled with it. */
   brandAccent: string | null;
   brandLogoUrl: string | null;
+  /** The landing page's address and switch (Customize Design) — for the Settings card's chip. */
+  brandSlug: string | null;
+  brandLandingOn: boolean;
   predictionDeadline: string | null;
   status: string;
   /** Join-ability, independent of `status` (migration 025). */
@@ -123,7 +126,7 @@ async function fetchPoolDetail(
       supabase
         .from('pools')
         .select(
-          'pool_id, pool_name, pool_code, description, prediction_mode, brand_name, brand_emoji, brand_color, brand_accent, brand_logo_url, prediction_deadline, status, accepting_members, max_participants, max_entries_per_user, is_private, admin_user_id, created_at, entry_fee, entry_fee_currency, league_mode, league_depth, league_season_id, league_table_lock_at, league_start_matchweek, league_seasons(competition_name)',
+          'pool_id, pool_name, pool_code, description, prediction_mode, brand_name, brand_emoji, brand_color, brand_accent, brand_logo_url, brand_slug, brand_landing_on, prediction_deadline, status, accepting_members, max_participants, max_entries_per_user, is_private, admin_user_id, created_at, entry_fee, entry_fee_currency, league_mode, league_depth, league_season_id, league_table_lock_at, league_start_matchweek, league_seasons(competition_name)',
         )
         .eq('pool_id', poolId)
         .maybeSingle(),
@@ -192,6 +195,8 @@ async function fetchPoolDetail(
     brand_color: string | null;
     brand_accent: string | null;
     brand_logo_url: string | null;
+    brand_slug: string | null;
+    brand_landing_on: boolean | null;
     prediction_deadline: string | null;
     status: string;
     accepting_members: boolean | null;
@@ -236,6 +241,8 @@ async function fetchPoolDetail(
       brandColor: poolRow.brand_color,
       brandAccent: poolRow.brand_accent,
       brandLogoUrl: poolRow.brand_logo_url,
+      brandSlug: poolRow.brand_slug,
+      brandLandingOn: poolRow.brand_landing_on !== false,
       predictionDeadline: poolRow.prediction_deadline,
       status: poolRow.status,
       acceptingMembers: poolRow.accepting_members,

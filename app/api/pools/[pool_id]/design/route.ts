@@ -3,7 +3,8 @@ import { canEditLanding, slugCandidates, slugProblem, touchesLanding, validateDe
 import { DESIGN_SELECT, designAccess, logoBase } from '@/lib/pools/designAccess'
 import type { createAdminClient } from '@/lib/supabase/server'
 
-// GET   /api/pools/:pool_id/design — the pool's design, for its Customize Design pages.
+// GET   /api/pools/:pool_id/design — the pool's design, for its Customize Design pages, and whether
+//       this viewer may edit its landing page (`landingAllowed` — the app hides that part without it).
 //       ?slug=x — is that web address free for this pool? { available, error? }
 // PATCH /api/pools/:pool_id/design — save part of it. Body: DesignPatch (lib/pools/design.ts).
 //
@@ -38,7 +39,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     return NextResponse.json(taken ? { available: false, error: 'Another pool already has this address.' } : { available: true })
   }
 
-  return NextResponse.json({ design: access.pool })
+  return NextResponse.json({ design: access.pool, landingAllowed: canEditLanding({ isSuperAdmin: access.isSuperAdmin }) })
 }
 
 /** Up to two of `slugCandidates` that no pool holds. */

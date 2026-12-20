@@ -96,6 +96,72 @@ export async function apiFetch<T>(path: string, opts: Options = {}): Promise<T> 
   return json as T;
 }
 
+/**
+ * Like `apiFetch`, but an HTTP error does not throw: the caller gets the status and the body, so a
+ * form can show the field errors the route sends (Customize Design's `{ errors: { slug: … } }`).
+ * Only a network failure throws.
+ */
+export async function apiRequest<T = Record<string, unknown>>(
+  path: string,
+  opts: Options = {},
+): Promise<{ ok: boolean; status: number; json: T }> {
+  const { method = 'GET', body } = opts;
+  const { data: sessionRes } = await supabase.auth.getSession();
+  const accessToken = sessionRes.session?.access_token;
+  const res = await fetchWithTimeout(`${BASE_URL}${path}`, {
+    method,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+    },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  let json: unknown = {};
+  try {
+    json = await res.json();
+  } catch {
+    /* no body */
+  }
+  return { ok: res.ok, status: res.status, json: (json ?? {}) as T };
+}
+
+/**
+ * Upload a pool's logo (POST /api/pools/[id]/design/logo, multipart `file`). XHR rather than fetch so
+ * the screen can show progress. Resolves the uploaded file's URL; it is not the pool's logo until the
+ * Logo and name screen saves it.
+ */
+export async function uploadPoolLogo(
+  poolId: string,
+  file: { uri: string; name: string; type: string },
+  onProgress?: (pct: number) => void,
+): Promise<{ url: string } | { error: string }> {
+  const { data: sessionRes } = await supabase.auth.getSession();
+  const accessToken = sessionRes.session?.access_token;
+  const form = new FormData();
+  // React Native's FormData takes { uri, name, type } for a file part.
+  form.append('file', file as unknown as Blob);
+  return new Promise((resolve) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', `${BASE_URL}/api/pools/${poolId}/design/logo`);
+    if (accessToken) xhr.setRequestHeader('Authorization', `Bearer ${accessToken}`);
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable && onProgress) onProgress(Math.round((e.loaded / e.total) * 100));
+    };
+    xhr.onload = () => {
+      let json: { url?: string; error?: string; errors?: { logoUrl?: string } } = {};
+      try {
+        json = JSON.parse(xhr.responseText);
+      } catch {
+        /* not JSON */
+      }
+      if (xhr.status >= 200 && xhr.status < 300 && json.url) resolve({ url: json.url });
+      else resolve({ error: json.errors?.logoUrl ?? json.error ?? 'Could not upload. Try again.' });
+    };
+    xhr.onerror = () => resolve({ error: 'Could not upload. Try again.' });
+    xhr.send(form);
+  });
+}
+
 export type JoinPoolResponse = {
   member_id: string;
   pool_id: string;

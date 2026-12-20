@@ -10,6 +10,7 @@ import {
 import QRCode from 'react-native-qrcode-svg';
 
 import { ConfirmDialog, Icon, Text, Pressable } from '@/components/ui';
+import { CustomizeDesignCard } from '@/components/customize/CustomizeDesignCard';
 import { router } from 'expo-router';
 
 import {
@@ -437,6 +438,9 @@ export function SettingsTab({ pool, onSaved, onOpenScoring }: Props) {
           />
         </View>
       </Card>
+
+      {/* Customize Design — second, under Share & Invite (Ryan, 2026-12-20), as on the website. */}
+      <CustomizeDesignCard pool={pool} />
 
       {/* Pool Info */}
       <Card>
