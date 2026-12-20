@@ -646,7 +646,13 @@ export default function PoolDetailScreen() {
   // header use the same. Its main colour tints the screen; its accent fills the selected tab.
   const design = data ? cardDesign(data.pool) : null;
   const accentColor = design ? design.color : null;
-  const selectedTab = design ? selectedTabColours(design.color, data?.pool.brandAccent ?? null) : null;
+  const brandAccent = data?.pool.brandAccent ?? null;
+  // Memoised on its two inputs: the tab bar below is itself memoised, and a fresh object every
+  // render would rebuild it every render.
+  const selectedTab = useMemo(
+    () => (accentColor ? selectedTabColours(accentColor, brandAccent) : null),
+    [accentColor, brandAccent],
+  );
   // ⚠ Same FIVE arguments as the tab bar's own call, and they have to stay that
   // way: this list orders the PAGER PAGES and that one orders the PILLS. If they
   // disagree, tapping a pill scrolls to somebody else's tab.
@@ -807,6 +813,7 @@ export default function PoolDetailScreen() {
     isLeague,
     pageOffset,
     accentColor,
+    selectedTab,
     poolIdForTabs,
     leagueMode,
     isShowdownPool,
