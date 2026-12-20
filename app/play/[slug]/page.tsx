@@ -3,6 +3,8 @@ import { createAdminClient } from '@/lib/supabase/server'
 import { getLeaderboardForPool } from './getLeaderboard'
 import { getTournamentSummary } from './getTournamentSummary'
 import BrandedLandingClient from './BrandedLandingClient'
+import { LandingOff } from '../_components/LandingOff'
+import { landingState } from '@/lib/pools/landing'
 
 export const revalidate = 60
 
@@ -21,6 +23,9 @@ export default async function BrandedLandingPage({
     .single()
 
   if (!pool) notFound()
+  // Turned off, reset, archived or finished: the address stays, the page doesn't (lib/pools/landing.ts).
+  const state = landingState(pool)
+  if (state !== 'live') return <LandingOff state={state} />
 
   const memberCount = pool.pool_members?.[0]?.count ?? 0
   const primaryColor = pool.brand_color || '#1E3A8A'

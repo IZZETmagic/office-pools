@@ -2,6 +2,8 @@ import { notFound } from 'next/navigation'
 import { createAdminClient } from '@/lib/supabase/server'
 import { getLeaderboardForPool } from '@/app/play/[slug]/getLeaderboard'
 import { TVLeaderboardClient } from './TVLeaderboardClient'
+import { LandingOff } from '@/app/play/_components/LandingOff'
+import { landingState } from '@/lib/pools/landing'
 
 export const revalidate = 30
 
@@ -20,6 +22,9 @@ export default async function BrandedTVPage({
     .single()
 
   if (!pool) notFound()
+  // The TV board shares the landing page's switch (Customize Design decision 2).
+  const state = landingState(pool)
+  if (state !== 'live') return <LandingOff state={state} />
 
   const memberCount = pool.pool_members?.[0]?.count ?? 0
 

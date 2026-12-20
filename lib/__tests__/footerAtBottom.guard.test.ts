@@ -26,7 +26,7 @@ describe('the footer sits at the bottom of a short page', () => {
     expect(layout).not.toMatch(/\[&>\.min-h-screen\]:flex-1/)
   })
 
-  it.each(['app/tv/demo/page.tsx', 'app/tv/[slug]/TVLeaderboardClient.tsx', 'app/tv/sargasso-sea/TVLeaderboardClient.tsx'])(
+  it.each(['app/tv/demo/page.tsx', 'app/tv/[slug]/TVLeaderboardClient.tsx'])(
     'the TV board %s keeps the whole screen (opts out with min-h-dvh)',
     (rel) => {
       const src = read(rel)

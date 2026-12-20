@@ -24,9 +24,15 @@ describe('landing pages are hidden from search engines', () => {
   })
 
   it('no pool page sets its own robots that could undo the default', () => {
-    for (const rel of ['[slug]/page.tsx', '[slug]/join/page.tsx', 'sargasso-sea/page.tsx', 'sargasso-sea/join/page.tsx']) {
+    for (const rel of ['[slug]/page.tsx', '[slug]/join/page.tsx']) {
       expect(read(rel), rel).not.toMatch(/robots\s*:/)
     }
+  })
+
+  it('the TV board, which shows the same names, is hidden the same way', () => {
+    const tv = readFileSync(path.join(__dirname, '..', '..', 'tv', 'layout.tsx'), 'utf8')
+    expect(tv).toMatch(/robots:\s*LANDING_PAGE_ROBOTS/)
+    expect(readFileSync(path.join(__dirname, '..', '..', 'tv', '[slug]', 'page.tsx'), 'utf8')).not.toMatch(/robots\s*:/)
   })
 
   it('robots.txt still lets crawlers fetch /play/, or they would never read the tag', () => {

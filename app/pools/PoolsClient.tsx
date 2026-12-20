@@ -177,8 +177,8 @@ export function PoolsClient({ user, pools, stats }: PoolsClientProps) {
   const [discoverSearched, setDiscoverSearched] = useState(false)
   const [discoverSort, setDiscoverSort] = useState<'newest' | 'members' | 'deadline'>('newest')
 
-  // Modal state
-  const [showJoinModal, setShowJoinModal] = useState(false)
+  // Modal state. ?join=1 opens the join box (a switched-off landing page's "Join with a code").
+  const [showJoinModal, setShowJoinModal] = useState(() => searchParams.get('join') === '1')
   const [showCreateModal, setShowCreateModal] = useState(false)
   const [joinInitialCode, setJoinInitialCode] = useState('')
   const [joinPoolName, setJoinPoolName] = useState('')
