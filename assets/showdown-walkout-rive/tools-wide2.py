@@ -1,5 +1,6 @@
 """Second pass on "Walkout Wide": the corner glows spread to the sides, and a fainter outer pair of
-spotlights hangs over the outer crowd, keyed off the inner pair's opacity at 60%."""
+spotlights hangs over the outer crowd, keyed off the inner pair's opacity at 60% (the opponent's
+side has a hidden and a shown spotlight, so it gets an outer copy of each)."""
 import re, sys
 p = sys.argv[1]
 s = open(p).read()
@@ -21,7 +22,9 @@ def beam(oid, new_id, name, x, rot):
     b = re.sub(r'^<Shape x="[-\d.]+" y="-70" rotation="[-\d.]+"', f'<Shape x="{x}" y="-90" rotation="{rot}"', b)
     b = b.replace(f'id="{oid}"', f'id="{new_id}"', 1).replace(re.search(r'name="[^"]+" id', b).group(0), f'name="{name}" id', 1)
     return m.group(0), b
-for oid, nid, name, x, rot in (('5:131', '5:137', 'Beam Blue Outer', -170, -0.52), ('5:132', '5:138', 'Beam Red Outer', 560, 0.52)):
+for oid, nid, name, x, rot in (('5:131', '5:137', 'Beam Blue Outer', -170, -0.52),
+                               ('5:132', '5:138', 'Beam Them Hidden Outer', 560, 0.52),
+                               ('5:152', '5:139', 'Beam Them Shown Outer', 560, 0.52)):
     orig, copy = beam(oid, nid, name, x, rot)
     w = w.replace(orig, orig + '\n                    ' + copy, 1)
     # the copy follows the inner beam's opacity, at 60%, in every beat

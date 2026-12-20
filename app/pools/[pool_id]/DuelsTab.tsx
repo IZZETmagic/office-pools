@@ -671,6 +671,7 @@ export default function DuelsTab({
       const row = table.find((r) => r.entry === entry)
       const t = totals.get(entry)
       return {
+        entryId: entry,
         name: entryNames.get(entry) ?? 'Unknown',
         person,
         avatarBuild: person.avatar_build ?? null,

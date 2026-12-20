@@ -62,7 +62,10 @@ const OPPONENT: RevealOpponent = {
  * at one of your own revealed duels to hear the announcer.
  */
 const WALKOUT_YOU: WalkoutSide = {
-  name: 'Priya Nair', person: YOU,
+  entryId: 'you',
+  name: 'Priya Nair',
+  // The seeded tester's picked colour, so the walk-out paints her side as it would for real.
+  person: { ...YOU, avatar_colour: 'blush' },
   // The seeded tester's own stored build (users.avatar_build), so the face is drawn
   // exactly as the pool page would draw it.
   avatarBuild: {
@@ -74,7 +77,9 @@ const WALKOUT_YOU: WalkoutSide = {
   record: { won: 3, tied: 1, lost: 2 }, duelPoints: 1750, rank: 3,
 }
 const WALKOUT_THEM: WalkoutSide = {
-  name: 'Sarah Chen', person: THEM,
+  entryId: 'them',
+  name: 'Sarah Chen',
+  person: { ...THEM, avatar_colour: 'jade' },
   avatarBuild: {
     base: 'base-neck-140', eyes: null, hair: 'm14-longhair', skin: '#B7793A', mouth: null, shirt: '#C2410C',
     garment: 'g06-fairisle', glasses: null, earrings: null, eyeColour: '#3E2612', expression: 'x-happy',

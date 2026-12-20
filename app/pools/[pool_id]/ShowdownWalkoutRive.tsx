@@ -56,6 +56,7 @@ import type { AvatarAssets } from '@/lib/avatar/compose'
 import { WALKOUT_AVATAR_PX, WALKOUT_INITIALS, walkoutAvatarSvg } from '@/lib/avatar/walkoutAvatar'
 import { getInitials } from '@/lib/design/initials'
 import { walkoutStrings, type WalkoutSideFacts } from '@/lib/league/walkoutCard'
+import { walkoutColours } from '@/lib/league/walkoutColours'
 
 /**
  * ⚠ SELF-HOSTED, AND THE VERSION IN THE NAME MUST MATCH THE PACKAGE. The
@@ -94,6 +95,9 @@ const LINES_TIMEOUT_MS = 4000
 const START_TIMEOUT_MS = 8000
 
 export type WalkoutSide = WalkoutSideFacts & {
+  /** The entry, which the duel colour rule keys on — every viewer agrees on it. */
+  entryId: string
+  /** `avatar_colour` on here is the colour they picked; the walk-out paints their side in it. */
   person: AvatarPerson
   /** `users.avatar_build`, raw. Null → initials on the corner's disc. */
   avatarBuild: unknown
@@ -262,6 +266,19 @@ export default function ShowdownWalkoutRive({
       const strings = walkoutStrings(matchweek, you, them, lines)
       for (const [key, value] of Object.entries(strings)) {
         const prop = vmi.string(key)
+        if (!prop) throw new Error(`the file has no "${key}"`)
+        prop.value = value
+      }
+
+      // ⚠ EACH SIDE IN ITS MEMBER'S OWN COLOUR, resolved for the pair by the
+      // duel colour rule (Ryan, 2026-12-20). The file keeps the opponent's
+      // side neutral until the hit, so setting theirs now reveals nothing.
+      const colours = walkoutColours(
+        { entryId: you.entryId, userId: you.person.user_id, chosen: you.person.avatar_colour },
+        { entryId: them.entryId, userId: them.person.user_id, chosen: them.person.avatar_colour },
+      )
+      for (const [key, value] of Object.entries(colours)) {
+        const prop = vmi.color(key)
         if (!prop) throw new Error(`the file has no "${key}"`)
         prop.value = value
       }

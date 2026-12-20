@@ -28,11 +28,22 @@ Binding after the first frame would flash the example names at a real member.
 |---|---|---|
 | `matchweekCaps`, `matchweekTitle`, `youName`, `youLine`, `line1`–`line3`, `themNameCaps`, `themSub`, `themName`, `youRecord`, `youPoints`, `youStanding`, `themRecord`, `themPoints`, `themStanding` | string | host: `lib/league/walkoutCard.ts` (the lines come from `/api/pools/:id/walkout`) |
 | `youAvatar`, `themAvatar` | image | host: a **768 x 768 PNG**, transparent ground (`lib/avatar/walkoutAvatar.ts`) |
+| `youDisc`, `youDiscLight`, `youRing`, `youHalo`, `youWash`, `youWashClear`, `youBeam`, `youLabel` and the same eight `them*` | colour | host: `lib/league/walkoutColours.ts` — each member's picked colour, the pair resolved by `duelColourIndices` |
 | `skip` | trigger | host: cut to the face-off |
 | `cueBlue`, `cueLine`, `cueHit`, `cueFaceoff`, `cueHold` | trigger | the file, as each beat starts: haptics in the app, the end card at `cueHold` |
 
 ⚠ **The image size is a contract.** A Rive `Image` takes its size from the picture; the file scales the
 avatars by 236 / 768 (`You Art`, `Them Art`). A test holds the two together.
+
+⚠⚠ **No red or blue corners** (Ryan, 2026-12-20). Each side is its member's own colour. The opponent's side is
+the app's slate (`#8B97B8`) until the hit: their colour identifies them as surely as their name, so the file
+cuts to the `them*` colours under the hit's flash (the hidden and shown glow and spotlight twins). The
+wording is "In this corner" / "And in this corner…", and the plates say "You" and "Opponent".
+`walkoutColours.test.ts` checks that nothing on the waiting side is bound to a `them*` colour.
+
+⚠ **The silhouette is a picture** (`images/silhouette.png`), not vector shapes: Rive fades each shape on its own,
+and mid-fade the vector silhouette's eyes, nose and mouth showed through as a skull. `tools-colours.py` made
+these changes to the phone stage; the wide stage was then re-derived.
 
 ⚠ **Rename nothing on one side only.** `walkoutCard.test.ts` checks the string properties against this file.
 

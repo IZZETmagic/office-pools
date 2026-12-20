@@ -11,6 +11,8 @@
       v2 (2026-12-19): every name, number, line and face is bound to the Walkout view model; the
       default instance holds the mockup's example (Priya v Sarah) for the preview only. The timeline
       is one animation per beat so `skip` can cut to the face-off. Contract: README.md.
+      v3 (2026-12-20): each side in its member's own colour (the opponent slate until the hit), no
+      red/blue corner wording, and the silhouette is one flat picture (vector shapes faded into a skull).
     -->
     <Artboard x="0" y="0" defaultStateMachineId="0:7" styleId="0:5" width="390" height="844" viewModelId="0:300" viewModelInstanceId="0:301" name="Walkout" id="0:2">
         <LayoutComponentStyle name="Artboard Style" id="0:5"/>
@@ -63,7 +65,7 @@
                             <Shape name="Name Glow">
                                 <Ellipse width="320" height="54" originX="0.5" originY="0.5" name="Path"/>
                                 <Fill fillRule="clockwise" name="Fill">
-                                    <SolidColor colorValue="80EF4444" name="Color"/>
+                                    <SolidColor colorValue="80EF4444" name="Color"><DataBindContext sourcePathIds="0:300-0:386" propertyKey="37"/></SolidColor>
                                     <Feather strength="22" name="Feather"/>
                                 </Fill>
                             </Shape>
@@ -71,7 +73,7 @@
                         <Node opacity="0" y="10" name="Hit Bar" id="0:82">
                             <Shape x="195" y="487" name="Bar">
                                 <Rectangle width="120" height="6" cornerRadiusTL="3" originX="0.5" originY="0.5" name="Path"/>
-                                <Fill name="Fill"><SolidColor colorValue="FFEA7CB4" name="Color"/></Fill>
+                                <Fill name="Fill"><SolidColor colorValue="FFEA7CB4" name="Color"><DataBindContext sourcePathIds="0:300-0:380" propertyKey="37"/></SolidColor></Fill>
                             </Shape>
                         </Node>
                         <Node opacity="0" y="10" name="Hit Sub" id="0:83">
@@ -114,9 +116,9 @@
                             </Text>
                             <Text x="12" y="293" width="168" sizingValue="autoHeight" alignValue="center" name="You Corner">
                                 <TextStylePaint fontSize="10" lineHeight="12" letterSpacing="1.5" fontAssetId="0:904" name="You Corner Style" id="0:1016">
-                                    <Fill name="Fill"><SolidColor colorValue="FF7395FF" name="Color"/></Fill>
+                                    <Fill name="Fill"><SolidColor colorValue="FF7395FF" name="Color"><DataBindContext sourcePathIds="0:300-0:377" propertyKey="37"/></SolidColor></Fill>
                                 </TextStylePaint>
-                                <TextValueRun styleId="0:1016" text="BLUE CORNER · YOU" name="Run"/>
+                                <TextValueRun styleId="0:1016" text="YOU" name="Run"/>
                             </Text>
                             <Text x="210" y="268" width="168" sizingValue="fixed" height="22" overflowValue="fitFontSize" wrapValue="noWrap" verticalAlignValue="middle" alignValue="center" name="Them Name">
                                 <TextStylePaint fontSize="18" lineHeight="22" fontAssetId="0:901" name="Them Plate Style" id="0:1017">
@@ -128,9 +130,9 @@
                             </Text>
                             <Text x="210" y="293" width="168" sizingValue="autoHeight" alignValue="center" name="Them Corner">
                                 <TextStylePaint fontSize="10" lineHeight="12" letterSpacing="1.5" fontAssetId="0:904" name="Them Corner Style" id="0:1018">
-                                    <Fill name="Fill"><SolidColor colorValue="FFF47575" name="Color"/></Fill>
+                                    <Fill name="Fill"><SolidColor colorValue="FFF47575" name="Color"><DataBindContext sourcePathIds="0:300-0:387" propertyKey="37"/></SolidColor></Fill>
                                 </TextStylePaint>
-                                <TextValueRun styleId="0:1018" text="RED CORNER" name="Run"/>
+                                <TextValueRun styleId="0:1018" text="OPPONENT" name="Run"/>
                             </Text>
                         </Node>
                         <!-- Tale of the tape: three 40 px rows from y 326 -->
@@ -215,9 +217,9 @@
                     <Node opacity="0" y="10" name="Red Text" id="0:60">
                         <Text x="24" y="424" width="342" sizingValue="autoHeight" alignValue="right" name="Red Label">
                             <TextStylePaint fontSize="12" lineHeight="16" letterSpacing="2.5" fontAssetId="0:903" name="Red Label Style" id="0:1008">
-                                <Fill name="Fill"><SolidColor colorValue="FFF47575" name="Color"/></Fill>
+                                <Fill name="Fill"><SolidColor colorValue="FF8B97B8" name="Color"/></Fill>
                             </TextStylePaint>
-                            <TextValueRun styleId="0:1008" text="AND IN THE RED CORNER…" name="Run"/>
+                            <TextValueRun styleId="0:1008" text="AND IN THIS CORNER…" name="Run"/>
                         </Text>
                         <Node opacity="0" y="6" name="Line 1" id="0:62">
                             <Text x="24" y="452" width="342" sizingValue="autoHeight" wrapValue="wrap" alignValue="right" name="Line 1 Text">
@@ -252,7 +254,7 @@
                         <!-- Progress ticks, right-anchored; widths 28 (said) or 8 (to come) -->
                         <Shape x="338" y="581" name="Tick 1" id="0:65">
                             <Rectangle width="28" height="6" cornerRadiusTL="3" originX="1" originY="0.5" name="Path" id="0:68"/>
-                            <Fill name="Fill"><SolidColor colorValue="FFF47575" name="Color" id="0:71"/></Fill>
+                            <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="Color" id="0:71"/></Fill>
                         </Shape>
                         <Shape x="352" y="581" name="Tick 2" id="0:66">
                             <Rectangle width="8" height="6" cornerRadiusTL="3" originX="1" originY="0.5" name="Path" id="0:69"/>
@@ -268,9 +270,9 @@
                     <Node opacity="0" y="10" name="Blue Text" id="0:50">
                         <Text x="24" y="424" width="342" sizingValue="autoHeight" alignValue="left" name="Blue Label">
                             <TextStylePaint fontSize="12" lineHeight="16" letterSpacing="2.5" fontAssetId="0:903" name="Blue Label Style" id="0:1005">
-                                <Fill name="Fill"><SolidColor colorValue="FF7395FF" name="Color"/></Fill>
+                                <Fill name="Fill"><SolidColor colorValue="FF7395FF" name="Color"><DataBindContext sourcePathIds="0:300-0:377" propertyKey="37"/></SolidColor></Fill>
                             </TextStylePaint>
-                            <TextValueRun styleId="0:1005" text="IN THE BLUE CORNER" name="Run"/>
+                            <TextValueRun styleId="0:1005" text="IN THIS CORNER" name="Run"/>
                         </Text>
                         <Text x="24" y="448" width="342" sizingValue="fixed" height="44" overflowValue="fitFontSize" wrapValue="noWrap" verticalAlignValue="middle" alignValue="left" name="Blue Name">
                             <TextStylePaint fontSize="40" lineHeight="44" fontAssetId="0:901" name="Blue Name Style" id="0:1006">
@@ -317,17 +319,17 @@
                             <Shape y="11.8" name="Them Disc">
                                 <Ellipse width="193.5" height="193.5" originX="0.5" originY="0.5" name="Path"/>
                                 <Fill fillRule="clockwise" name="Glow">
-                                    <SolidColor colorValue="99EF4444" name="Color"/>
+                                    <SolidColor colorValue="99EF4444" name="Color"><DataBindContext sourcePathIds="0:300-0:383" propertyKey="37"/></SolidColor>
                                     <Feather strength="28" name="Feather"/>
                                 </Fill>
                                 <Fill name="Disc">
                                     <RadialGradient startX="0" startY="-27" endX="157" endY="-27" name="Gradient">
-                                        <GradientStop colorValue="FFF7B5D6" position="0"/>
-                                        <GradientStop colorValue="FFEA7CB4" position="0.72"/>
+                                        <GradientStop colorValue="FFF7B5D6" position="0"><DataBindContext sourcePathIds="0:300-0:381" propertyKey="38"/></GradientStop>
+                                        <GradientStop colorValue="FFEA7CB4" position="0.72"><DataBindContext sourcePathIds="0:300-0:380" propertyKey="38"/></GradientStop>
                                     </RadialGradient>
                                 </Fill>
                                 <Stroke thickness="6" name="Ring">
-                                    <SolidColor colorValue="FFEF4444" name="Color"/>
+                                    <SolidColor colorValue="FFEF4444" name="Color"><DataBindContext sourcePathIds="0:300-0:382" propertyKey="37"/></SolidColor>
                                 </Stroke>
                             </Shape>
                         </Node>
@@ -351,29 +353,29 @@
                         <Shape y="11.8" name="You Disc">
                             <Ellipse width="193.5" height="193.5" originX="0.5" originY="0.5" name="Path"/>
                             <Fill fillRule="clockwise" name="Glow">
-                                <SolidColor colorValue="8C3B6EFF" name="Color"/>
+                                <SolidColor colorValue="8C3B6EFF" name="Color"><DataBindContext sourcePathIds="0:300-0:373" propertyKey="37"/></SolidColor>
                                 <Feather strength="24" name="Feather"/>
                             </Fill>
                             <Fill name="Disc">
                                 <RadialGradient startX="0" startY="-27" endX="157" endY="-27" name="Gradient">
-                                    <GradientStop colorValue="FF9FD3FF" position="0"/>
-                                    <GradientStop colorValue="FF41A6FA" position="0.72"/>
+                                    <GradientStop colorValue="FF9FD3FF" position="0"><DataBindContext sourcePathIds="0:300-0:371" propertyKey="38"/></GradientStop>
+                                    <GradientStop colorValue="FF41A6FA" position="0.72"><DataBindContext sourcePathIds="0:300-0:370" propertyKey="38"/></GradientStop>
                                 </RadialGradient>
                             </Fill>
                             <Stroke thickness="6" name="Ring">
-                                <SolidColor colorValue="FF3B6EFF" name="Color"/>
+                                <SolidColor colorValue="FF3B6EFF" name="Color"><DataBindContext sourcePathIds="0:300-0:372" propertyKey="37"/></SolidColor>
                             </Stroke>
                         </Shape>
                     </Node>
 
                     <!-- Red corner during the lines: a neutral silhouette (214 box) -->
                     <Node x="297" y="273" opacity="0" scaleX="0.88" scaleY="0.88" name="Silhouette" id="0:120">
-                        <NestedArtboard artboardId="3:1" x="-118.9" y="-118.9" scaleX="0.4644" scaleY="0.4644" name="Silhouette Art"/>
+                        <Image assetId="0:362" scaleX="0.278646" scaleY="0.278646" name="Silhouette Art"/>
                         <Shape y="-6" name="Silhouette Rim">
                             <Ellipse y="-14" width="118" height="128" originX="0.5" originY="0.5" name="Head"/>
                             <Ellipse y="68" width="150" height="80" originX="0.5" originY="0.5" name="Shoulders"/>
                             <Fill fillRule="clockwise" name="Fill">
-                                <SolidColor colorValue="CCEF4444" name="Color"/>
+                                <SolidColor colorValue="CC8B97B8" name="Color"/>
                                 <Feather strength="18" name="Feather"/>
                             </Fill>
                         </Shape>
@@ -381,8 +383,8 @@
                             <Ellipse width="162.6" height="162.6" originX="0.5" originY="0.5" name="Path"/>
                             <Fill name="Fill">
                                 <RadialGradient startX="0" startY="0" endX="81.3" endY="0" name="Gradient">
-                                    <GradientStop colorValue="73EF4444" position="0"/>
-                                    <GradientStop colorValue="00EF4444" position="1"/>
+                                    <GradientStop colorValue="738B97B8" position="0"/>
+                                    <GradientStop colorValue="008B97B8" position="1"/>
                                 </RadialGradient>
                             </Fill>
                         </Shape>
@@ -409,8 +411,8 @@
                         </PointsPath>
                         <Fill fillRule="clockwise" name="Fill">
                             <LinearGradient startX="0" startY="0" endX="0" endY="660" name="Gradient">
-                                <GradientStop colorValue="80AAC3FF" position="0"/>
-                                <GradientStop colorValue="003B6EFF" position="0.85"/>
+                                <GradientStop colorValue="80AAC3FF" position="0"><DataBindContext sourcePathIds="0:300-0:376" propertyKey="38"/></GradientStop>
+                                <GradientStop colorValue="003B6EFF" position="0.85"><DataBindContext sourcePathIds="0:300-0:375" propertyKey="38"/></GradientStop>
                             </LinearGradient>
                             <Feather strength="8" name="Feather"/>
                         </Fill>
@@ -424,8 +426,23 @@
                         </PointsPath>
                         <Fill fillRule="clockwise" name="Fill">
                             <LinearGradient startX="0" startY="0" endX="0" endY="660" name="Gradient">
-                                <GradientStop colorValue="80FFAAAA" position="0"/>
-                                <GradientStop colorValue="00EF4444" position="0.85"/>
+                                <GradientStop colorValue="808B97B8" position="0"/>
+                                <GradientStop colorValue="008B97B8" position="0.85"/>
+                            </LinearGradient>
+                            <Feather strength="8" name="Feather"/>
+                        </Fill>
+                    </Shape>
+                    <Shape x="310" y="-70" rotation="0.3490659" opacity="0" name="Beam Them Shown" id="0:152">
+                        <PointsPath isClosed="true" name="Path">
+                            <StraightVertex x="-16.8" y="0"/>
+                            <StraightVertex x="16.8" y="0"/>
+                            <StraightVertex x="140" y="660"/>
+                            <StraightVertex x="-140" y="660"/>
+                        </PointsPath>
+                        <Fill fillRule="clockwise" name="Fill">
+                            <LinearGradient startX="0" startY="0" endX="0" endY="660" name="Gradient">
+                                <GradientStop colorValue="80FFAAAA" position="0"><DataBindContext sourcePathIds="0:300-0:386" propertyKey="38"/></GradientStop>
+                                <GradientStop colorValue="00EF4444" position="0.85"><DataBindContext sourcePathIds="0:300-0:385" propertyKey="38"/></GradientStop>
                             </LinearGradient>
                             <Feather strength="8" name="Feather"/>
                         </Fill>
@@ -436,19 +453,28 @@
                         <Ellipse width="470" height="470" originX="0.5" originY="0.5" name="Path"/>
                         <Fill name="Fill">
                             <RadialGradient startX="0" startY="0" endX="235" endY="0" name="Gradient">
-                                <GradientStop colorValue="8C3B6EFF" position="0"/>
-                                <GradientStop colorValue="003B6EFF" position="1"/>
+                                <GradientStop colorValue="8C3B6EFF" position="0"><DataBindContext sourcePathIds="0:300-0:374" propertyKey="38"/></GradientStop>
+                                <GradientStop colorValue="003B6EFF" position="1"><DataBindContext sourcePathIds="0:300-0:375" propertyKey="38"/></GradientStop>
                             </RadialGradient>
                         </Fill>
                     </Shape>
                     <Node x="305" y="340" opacity="0.2" name="Glow Red" id="0:134">
                         <Node name="Glow Red Flicker" id="0:135">
-                            <Shape scaleY="1.149" name="Glow Red Shape">
+                            <Shape scaleY="1.149" opacity="0" name="Glow Them Shown" id="0:151">
                                 <Ellipse width="470" height="470" originX="0.5" originY="0.5" name="Path"/>
                                 <Fill name="Fill">
                                     <RadialGradient startX="0" startY="0" endX="235" endY="0" name="Gradient">
-                                        <GradientStop colorValue="8CEF4444" position="0"/>
-                                        <GradientStop colorValue="00EF4444" position="1"/>
+                                        <GradientStop colorValue="8CEF4444" position="0"><DataBindContext sourcePathIds="0:300-0:384" propertyKey="38"/></GradientStop>
+                                        <GradientStop colorValue="00EF4444" position="1"><DataBindContext sourcePathIds="0:300-0:385" propertyKey="38"/></GradientStop>
+                                    </RadialGradient>
+                                </Fill>
+                            </Shape>
+                            <Shape scaleY="1.149" name="Glow Them Hidden" id="0:150">
+                                <Ellipse width="470" height="470" originX="0.5" originY="0.5" name="Path"/>
+                                <Fill name="Fill">
+                                    <RadialGradient startX="0" startY="0" endX="235" endY="0" name="Gradient">
+                                        <GradientStop colorValue="8C8B97B8" position="0"/>
+                                        <GradientStop colorValue="008B97B8" position="1"/>
                                     </RadialGradient>
                                 </Fill>
                             </Shape>
@@ -871,10 +897,25 @@
                     <KeyFrameDouble value="0.2" frame="42" interpolationType="cubic"><CubicEaseInterpolator x1="0.25" y1="0.1" x2="0.25" y2="1"/></KeyFrameDouble>
                 </KeyedProperty>
             </KeyedObject>
+            <KeyedObject objectId="0:152">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
             <KeyedObject objectId="0:136">
                 <KeyedProperty property="opacity">
                     <KeyFrameDouble value="0.25" frame="0" interpolationType="hold"/>
                     <KeyFrameDouble value="0.25" frame="42" interpolationType="cubic"><CubicEaseInterpolator x1="0.25" y1="0.1" x2="0.25" y2="1"/></KeyFrameDouble>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:151">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:150">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="1" frame="0" interpolationType="hold"/>
                 </KeyedProperty>
             </KeyedObject>
         </LinearAnimation>
@@ -1159,11 +1200,26 @@
                     <KeyFrameDouble value="0" frame="60" interpolationType="cubic"><CubicEaseInterpolator x1="0.25" y1="0.1" x2="0.25" y2="1"/></KeyFrameDouble>
                 </KeyedProperty>
             </KeyedObject>
+            <KeyedObject objectId="0:152">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
             <KeyedObject objectId="0:136">
                 <KeyedProperty property="opacity">
                     <KeyFrameDouble value="0.25" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.25" y1="0.1" x2="0.25" y2="1"/></KeyFrameDouble>
                     <KeyFrameDouble value="0.35" frame="36" interpolationType="hold"/>
                     <KeyFrameDouble value="0.35" frame="60" interpolationType="cubic"><CubicEaseInterpolator x1="0.25" y1="0.1" x2="0.25" y2="1"/></KeyFrameDouble>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:151">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:150">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="1" frame="0" interpolationType="hold"/>
                 </KeyedProperty>
             </KeyedObject>
         </LinearAnimation>
@@ -1271,7 +1327,7 @@
             <KeyedObject objectId="0:72">
                 <KeyedProperty property="colorValue">
                     <KeyFrameColor value="38FFFFFF" frame="0" interpolationType="hold"/>
-                    <KeyFrameColor value="FFF47575" frame="114" interpolationType="hold"/>
+                    <KeyFrameColor value="FFFFFFFF" frame="114" interpolationType="hold"/>
                 </KeyedProperty>
             </KeyedObject>
             <KeyedObject objectId="0:70">
@@ -1449,11 +1505,26 @@
                     <KeyFrameDouble value="0.45" frame="114" interpolationType="cubic"><CubicEaseInterpolator x1="0.25" y1="0.1" x2="0.25" y2="1"/></KeyFrameDouble>
                 </KeyedProperty>
             </KeyedObject>
+            <KeyedObject objectId="0:152">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
             <KeyedObject objectId="0:136">
                 <KeyedProperty property="opacity">
                     <KeyFrameDouble value="0.35" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.25" y1="0.1" x2="0.25" y2="1"/></KeyFrameDouble>
                     <KeyFrameDouble value="0.45" frame="36" interpolationType="hold"/>
                     <KeyFrameDouble value="0.45" frame="114" interpolationType="cubic"><CubicEaseInterpolator x1="0.25" y1="0.1" x2="0.25" y2="1"/></KeyFrameDouble>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:151">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:150">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="1" frame="0" interpolationType="hold"/>
                 </KeyedProperty>
             </KeyedObject>
         </LinearAnimation>
@@ -1560,7 +1631,7 @@
             </KeyedObject>
             <KeyedObject objectId="0:72">
                 <KeyedProperty property="colorValue">
-                    <KeyFrameColor value="FFF47575" frame="0" interpolationType="hold"/>
+                    <KeyFrameColor value="FFFFFFFF" frame="0" interpolationType="hold"/>
                 </KeyedProperty>
             </KeyedObject>
             <KeyedObject objectId="0:70">
@@ -1572,7 +1643,7 @@
             <KeyedObject objectId="0:73">
                 <KeyedProperty property="colorValue">
                     <KeyFrameColor value="38FFFFFF" frame="0" interpolationType="hold"/>
-                    <KeyFrameColor value="FFF47575" frame="114" interpolationType="hold"/>
+                    <KeyFrameColor value="FFFFFFFF" frame="114" interpolationType="hold"/>
                 </KeyedProperty>
             </KeyedObject>
             <KeyedObject objectId="0:80">
@@ -1734,11 +1805,26 @@
                     <KeyFrameDouble value="0.65" frame="114" interpolationType="cubic"><CubicEaseInterpolator x1="0.25" y1="0.1" x2="0.25" y2="1"/></KeyFrameDouble>
                 </KeyedProperty>
             </KeyedObject>
+            <KeyedObject objectId="0:152">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
             <KeyedObject objectId="0:136">
                 <KeyedProperty property="opacity">
                     <KeyFrameDouble value="0.45" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.25" y1="0.1" x2="0.25" y2="1"/></KeyFrameDouble>
                     <KeyFrameDouble value="0.55" frame="36" interpolationType="hold"/>
                     <KeyFrameDouble value="0.55" frame="114" interpolationType="cubic"><CubicEaseInterpolator x1="0.25" y1="0.1" x2="0.25" y2="1"/></KeyFrameDouble>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:151">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:150">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="1" frame="0" interpolationType="hold"/>
                 </KeyedProperty>
             </KeyedObject>
         </LinearAnimation>
@@ -1841,7 +1927,7 @@
             </KeyedObject>
             <KeyedObject objectId="0:72">
                 <KeyedProperty property="colorValue">
-                    <KeyFrameColor value="FFF47575" frame="0" interpolationType="hold"/>
+                    <KeyFrameColor value="FFFFFFFF" frame="0" interpolationType="hold"/>
                 </KeyedProperty>
             </KeyedObject>
             <KeyedObject objectId="0:70">
@@ -1852,7 +1938,7 @@
             </KeyedObject>
             <KeyedObject objectId="0:73">
                 <KeyedProperty property="colorValue">
-                    <KeyFrameColor value="FFF47575" frame="0" interpolationType="hold"/>
+                    <KeyFrameColor value="FFFFFFFF" frame="0" interpolationType="hold"/>
                 </KeyedProperty>
             </KeyedObject>
             <KeyedObject objectId="0:80">
@@ -2020,11 +2106,26 @@
                     <KeyFrameDouble value="0.85" frame="114" interpolationType="linear"/>
                 </KeyedProperty>
             </KeyedObject>
+            <KeyedObject objectId="0:152">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
             <KeyedObject objectId="0:136">
                 <KeyedProperty property="opacity">
                     <KeyFrameDouble value="0.55" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.25" y1="0.1" x2="0.25" y2="1"/></KeyFrameDouble>
                     <KeyFrameDouble value="0.7" frame="36" interpolationType="hold"/>
                     <KeyFrameDouble value="0.7" frame="114" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:151">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:150">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="1" frame="0" interpolationType="hold"/>
                 </KeyedProperty>
             </KeyedObject>
         </LinearAnimation>
@@ -2125,7 +2226,7 @@
             </KeyedObject>
             <KeyedObject objectId="0:72">
                 <KeyedProperty property="colorValue">
-                    <KeyFrameColor value="FFF47575" frame="0" interpolationType="hold"/>
+                    <KeyFrameColor value="FFFFFFFF" frame="0" interpolationType="hold"/>
                 </KeyedProperty>
             </KeyedObject>
             <KeyedObject objectId="0:70">
@@ -2135,7 +2236,7 @@
             </KeyedObject>
             <KeyedObject objectId="0:73">
                 <KeyedProperty property="colorValue">
-                    <KeyFrameColor value="FFF47575" frame="0" interpolationType="hold"/>
+                    <KeyFrameColor value="FFFFFFFF" frame="0" interpolationType="hold"/>
                 </KeyedProperty>
             </KeyedObject>
             <KeyedObject objectId="0:80">
@@ -2304,11 +2405,26 @@
                     <KeyFrameDouble value="0" frame="24" interpolationType="linear"/>
                 </KeyedProperty>
             </KeyedObject>
+            <KeyedObject objectId="0:152">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
             <KeyedObject objectId="0:136">
                 <KeyedProperty property="opacity">
                     <KeyFrameDouble value="0.7" frame="0" interpolationType="linear"/>
                     <KeyFrameDouble value="0" frame="7" interpolationType="hold"/>
                     <KeyFrameDouble value="0" frame="24" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:151">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:150">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="1" frame="0" interpolationType="hold"/>
                 </KeyedProperty>
             </KeyedObject>
         </LinearAnimation>
@@ -2418,7 +2534,7 @@
             </KeyedObject>
             <KeyedObject objectId="0:72">
                 <KeyedProperty property="colorValue">
-                    <KeyFrameColor value="FFF47575" frame="0" interpolationType="hold"/>
+                    <KeyFrameColor value="FFFFFFFF" frame="0" interpolationType="hold"/>
                 </KeyedProperty>
             </KeyedObject>
             <KeyedObject objectId="0:70">
@@ -2428,7 +2544,7 @@
             </KeyedObject>
             <KeyedObject objectId="0:73">
                 <KeyedProperty property="colorValue">
-                    <KeyFrameColor value="FFF47575" frame="0" interpolationType="hold"/>
+                    <KeyFrameColor value="FFFFFFFF" frame="0" interpolationType="hold"/>
                 </KeyedProperty>
             </KeyedObject>
             <KeyedObject objectId="0:80">
@@ -2609,6 +2725,11 @@
             </KeyedObject>
             <KeyedObject objectId="0:132">
                 <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:152">
+                <KeyedProperty property="opacity">
                     <KeyFrameDouble value="0" frame="0" interpolationType="linear"/>
                     <KeyFrameDouble value="1" frame="6" interpolationType="hold"/>
                     <KeyFrameDouble value="1" frame="42" interpolationType="cubic"><CubicEaseInterpolator x1="0.25" y1="0.1" x2="0.25" y2="1"/></KeyFrameDouble>
@@ -2619,6 +2740,16 @@
                     <KeyFrameDouble value="0" frame="0" interpolationType="linear"/>
                     <KeyFrameDouble value="1" frame="6" interpolationType="hold"/>
                     <KeyFrameDouble value="1" frame="42" interpolationType="cubic"><CubicEaseInterpolator x1="0.25" y1="0.1" x2="0.25" y2="1"/></KeyFrameDouble>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:151">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="1" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:150">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
                 </KeyedProperty>
             </KeyedObject>
         </LinearAnimation>
@@ -2716,7 +2847,7 @@
             </KeyedObject>
             <KeyedObject objectId="0:72">
                 <KeyedProperty property="colorValue">
-                    <KeyFrameColor value="FFF47575" frame="0" interpolationType="hold"/>
+                    <KeyFrameColor value="FFFFFFFF" frame="0" interpolationType="hold"/>
                 </KeyedProperty>
             </KeyedObject>
             <KeyedObject objectId="0:70">
@@ -2726,7 +2857,7 @@
             </KeyedObject>
             <KeyedObject objectId="0:73">
                 <KeyedProperty property="colorValue">
-                    <KeyFrameColor value="FFF47575" frame="0" interpolationType="hold"/>
+                    <KeyFrameColor value="FFFFFFFF" frame="0" interpolationType="hold"/>
                 </KeyedProperty>
             </KeyedObject>
             <KeyedObject objectId="0:80">
@@ -2905,6 +3036,11 @@
             </KeyedObject>
             <KeyedObject objectId="0:132">
                 <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:152">
+                <KeyedProperty property="opacity">
                     <KeyFrameDouble value="1" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.25" y1="0.1" x2="0.25" y2="1"/></KeyFrameDouble>
                     <KeyFrameDouble value="0.55" frame="36" interpolationType="hold"/>
                     <KeyFrameDouble value="0.55" frame="66" interpolationType="cubic"><CubicEaseInterpolator x1="0.25" y1="0.1" x2="0.25" y2="1"/></KeyFrameDouble>
@@ -2915,6 +3051,16 @@
                     <KeyFrameDouble value="1" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.25" y1="0.1" x2="0.25" y2="1"/></KeyFrameDouble>
                     <KeyFrameDouble value="0.85" frame="36" interpolationType="hold"/>
                     <KeyFrameDouble value="0.85" frame="66" interpolationType="cubic"><CubicEaseInterpolator x1="0.25" y1="0.1" x2="0.25" y2="1"/></KeyFrameDouble>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:151">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="1" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:150">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
                 </KeyedProperty>
             </KeyedObject>
         </LinearAnimation>
@@ -3012,7 +3158,7 @@
             </KeyedObject>
             <KeyedObject objectId="0:72">
                 <KeyedProperty property="colorValue">
-                    <KeyFrameColor value="FFF47575" frame="0" interpolationType="hold"/>
+                    <KeyFrameColor value="FFFFFFFF" frame="0" interpolationType="hold"/>
                 </KeyedProperty>
             </KeyedObject>
             <KeyedObject objectId="0:70">
@@ -3022,7 +3168,7 @@
             </KeyedObject>
             <KeyedObject objectId="0:73">
                 <KeyedProperty property="colorValue">
-                    <KeyFrameColor value="FFF47575" frame="0" interpolationType="hold"/>
+                    <KeyFrameColor value="FFFFFFFF" frame="0" interpolationType="hold"/>
                 </KeyedProperty>
             </KeyedObject>
             <KeyedObject objectId="0:80">
@@ -3173,6 +3319,11 @@
             </KeyedObject>
             <KeyedObject objectId="0:132">
                 <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:152">
+                <KeyedProperty property="opacity">
                     <KeyFrameDouble value="0.55" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.25" y1="0.1" x2="0.25" y2="1"/></KeyFrameDouble>
                     <KeyFrameDouble value="0.45" frame="36" interpolationType="hold"/>
                 </KeyedProperty>
@@ -3181,6 +3332,16 @@
                 <KeyedProperty property="opacity">
                     <KeyFrameDouble value="0.85" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.25" y1="0.1" x2="0.25" y2="1"/></KeyFrameDouble>
                     <KeyFrameDouble value="0.6" frame="36" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:151">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="1" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:150">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
                 </KeyedProperty>
             </KeyedObject>
         </LinearAnimation>
@@ -3240,7 +3401,7 @@
                             <Shape name="Name Glow">
                                 <Ellipse width="320" height="54" originX="0.5" originY="0.5" name="Path"/>
                                 <Fill fillRule="clockwise" name="Fill">
-                                    <SolidColor colorValue="80EF4444" name="Color"/>
+                                    <SolidColor colorValue="80EF4444" name="Color"><DataBindContext sourcePathIds="0:300-0:386" propertyKey="37"/></SolidColor>
                                     <Feather strength="22" name="Feather"/>
                                 </Fill>
                             </Shape>
@@ -3248,7 +3409,7 @@
                         <Node opacity="0" y="10" name="Hit Bar" id="5:82">
                             <Shape x="195" y="487" name="Bar">
                                 <Rectangle width="120" height="6" cornerRadiusTL="3" originX="0.5" originY="0.5" name="Path"/>
-                                <Fill name="Fill"><SolidColor colorValue="FFEA7CB4" name="Color"/></Fill>
+                                <Fill name="Fill"><SolidColor colorValue="FFEA7CB4" name="Color"><DataBindContext sourcePathIds="0:300-0:380" propertyKey="37"/></SolidColor></Fill>
                             </Shape>
                         </Node>
                         <Node opacity="0" y="10" name="Hit Sub" id="5:83">
@@ -3291,9 +3452,9 @@
                             </Text>
                             <Text x="12" y="293" width="168" sizingValue="autoHeight" alignValue="center" name="You Corner">
                                 <TextStylePaint fontSize="10" lineHeight="12" letterSpacing="1.5" fontAssetId="0:904" name="You Corner Style" id="5:1016">
-                                    <Fill name="Fill"><SolidColor colorValue="FF7395FF" name="Color"/></Fill>
+                                    <Fill name="Fill"><SolidColor colorValue="FF7395FF" name="Color"><DataBindContext sourcePathIds="0:300-0:377" propertyKey="37"/></SolidColor></Fill>
                                 </TextStylePaint>
-                                <TextValueRun styleId="5:1016" text="BLUE CORNER · YOU" name="Run"/>
+                                <TextValueRun styleId="5:1016" text="YOU" name="Run"/>
                             </Text>
                             <Text x="210" y="268" width="168" sizingValue="fixed" height="22" overflowValue="fitFontSize" wrapValue="noWrap" verticalAlignValue="middle" alignValue="center" name="Them Name">
                                 <TextStylePaint fontSize="18" lineHeight="22" fontAssetId="0:901" name="Them Plate Style" id="5:1017">
@@ -3305,9 +3466,9 @@
                             </Text>
                             <Text x="210" y="293" width="168" sizingValue="autoHeight" alignValue="center" name="Them Corner">
                                 <TextStylePaint fontSize="10" lineHeight="12" letterSpacing="1.5" fontAssetId="0:904" name="Them Corner Style" id="5:1018">
-                                    <Fill name="Fill"><SolidColor colorValue="FFF47575" name="Color"/></Fill>
+                                    <Fill name="Fill"><SolidColor colorValue="FFF47575" name="Color"><DataBindContext sourcePathIds="0:300-0:387" propertyKey="37"/></SolidColor></Fill>
                                 </TextStylePaint>
-                                <TextValueRun styleId="5:1018" text="RED CORNER" name="Run"/>
+                                <TextValueRun styleId="5:1018" text="OPPONENT" name="Run"/>
                             </Text>
                         </Node>
                         <!-- Tale of the tape: three 40 px rows from y 326 -->
@@ -3392,9 +3553,9 @@
                     <Node opacity="0" y="10" name="Red Text" id="5:60">
                         <Text x="24" y="424" width="342" sizingValue="autoHeight" alignValue="right" name="Red Label">
                             <TextStylePaint fontSize="12" lineHeight="16" letterSpacing="2.5" fontAssetId="0:903" name="Red Label Style" id="5:1008">
-                                <Fill name="Fill"><SolidColor colorValue="FFF47575" name="Color"/></Fill>
+                                <Fill name="Fill"><SolidColor colorValue="FF8B97B8" name="Color"/></Fill>
                             </TextStylePaint>
-                            <TextValueRun styleId="5:1008" text="AND IN THE RED CORNER…" name="Run"/>
+                            <TextValueRun styleId="5:1008" text="AND IN THIS CORNER…" name="Run"/>
                         </Text>
                         <Node opacity="0" y="6" name="Line 1" id="5:62">
                             <Text x="24" y="452" width="342" sizingValue="autoHeight" wrapValue="wrap" alignValue="right" name="Line 1 Text">
@@ -3429,7 +3590,7 @@
                         <!-- Progress ticks, right-anchored; widths 28 (said) or 8 (to come) -->
                         <Shape x="338" y="581" name="Tick 1" id="5:65">
                             <Rectangle width="28" height="6" cornerRadiusTL="3" originX="1" originY="0.5" name="Path" id="5:68"/>
-                            <Fill name="Fill"><SolidColor colorValue="FFF47575" name="Color" id="5:71"/></Fill>
+                            <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="Color" id="5:71"/></Fill>
                         </Shape>
                         <Shape x="352" y="581" name="Tick 2" id="5:66">
                             <Rectangle width="8" height="6" cornerRadiusTL="3" originX="1" originY="0.5" name="Path" id="5:69"/>
@@ -3445,9 +3606,9 @@
                     <Node opacity="0" y="10" name="Blue Text" id="5:50">
                         <Text x="24" y="424" width="342" sizingValue="autoHeight" alignValue="left" name="Blue Label">
                             <TextStylePaint fontSize="12" lineHeight="16" letterSpacing="2.5" fontAssetId="0:903" name="Blue Label Style" id="5:1005">
-                                <Fill name="Fill"><SolidColor colorValue="FF7395FF" name="Color"/></Fill>
+                                <Fill name="Fill"><SolidColor colorValue="FF7395FF" name="Color"><DataBindContext sourcePathIds="0:300-0:377" propertyKey="37"/></SolidColor></Fill>
                             </TextStylePaint>
-                            <TextValueRun styleId="5:1005" text="IN THE BLUE CORNER" name="Run"/>
+                            <TextValueRun styleId="5:1005" text="IN THIS CORNER" name="Run"/>
                         </Text>
                         <Text x="24" y="448" width="342" sizingValue="fixed" height="44" overflowValue="fitFontSize" wrapValue="noWrap" verticalAlignValue="middle" alignValue="left" name="Blue Name">
                             <TextStylePaint fontSize="40" lineHeight="44" fontAssetId="0:901" name="Blue Name Style" id="5:1006">
@@ -3494,17 +3655,17 @@
                             <Shape y="11.8" name="Them Disc">
                                 <Ellipse width="193.5" height="193.5" originX="0.5" originY="0.5" name="Path"/>
                                 <Fill fillRule="clockwise" name="Glow">
-                                    <SolidColor colorValue="99EF4444" name="Color"/>
+                                    <SolidColor colorValue="99EF4444" name="Color"><DataBindContext sourcePathIds="0:300-0:383" propertyKey="37"/></SolidColor>
                                     <Feather strength="28" name="Feather"/>
                                 </Fill>
                                 <Fill name="Disc">
                                     <RadialGradient startX="0" startY="-27" endX="157" endY="-27" name="Gradient">
-                                        <GradientStop colorValue="FFF7B5D6" position="0"/>
-                                        <GradientStop colorValue="FFEA7CB4" position="0.72"/>
+                                        <GradientStop colorValue="FFF7B5D6" position="0"><DataBindContext sourcePathIds="0:300-0:381" propertyKey="38"/></GradientStop>
+                                        <GradientStop colorValue="FFEA7CB4" position="0.72"><DataBindContext sourcePathIds="0:300-0:380" propertyKey="38"/></GradientStop>
                                     </RadialGradient>
                                 </Fill>
                                 <Stroke thickness="6" name="Ring">
-                                    <SolidColor colorValue="FFEF4444" name="Color"/>
+                                    <SolidColor colorValue="FFEF4444" name="Color"><DataBindContext sourcePathIds="0:300-0:382" propertyKey="37"/></SolidColor>
                                 </Stroke>
                             </Shape>
                         </Node>
@@ -3528,29 +3689,29 @@
                         <Shape y="11.8" name="You Disc">
                             <Ellipse width="193.5" height="193.5" originX="0.5" originY="0.5" name="Path"/>
                             <Fill fillRule="clockwise" name="Glow">
-                                <SolidColor colorValue="8C3B6EFF" name="Color"/>
+                                <SolidColor colorValue="8C3B6EFF" name="Color"><DataBindContext sourcePathIds="0:300-0:373" propertyKey="37"/></SolidColor>
                                 <Feather strength="24" name="Feather"/>
                             </Fill>
                             <Fill name="Disc">
                                 <RadialGradient startX="0" startY="-27" endX="157" endY="-27" name="Gradient">
-                                    <GradientStop colorValue="FF9FD3FF" position="0"/>
-                                    <GradientStop colorValue="FF41A6FA" position="0.72"/>
+                                    <GradientStop colorValue="FF9FD3FF" position="0"><DataBindContext sourcePathIds="0:300-0:371" propertyKey="38"/></GradientStop>
+                                    <GradientStop colorValue="FF41A6FA" position="0.72"><DataBindContext sourcePathIds="0:300-0:370" propertyKey="38"/></GradientStop>
                                 </RadialGradient>
                             </Fill>
                             <Stroke thickness="6" name="Ring">
-                                <SolidColor colorValue="FF3B6EFF" name="Color"/>
+                                <SolidColor colorValue="FF3B6EFF" name="Color"><DataBindContext sourcePathIds="0:300-0:372" propertyKey="37"/></SolidColor>
                             </Stroke>
                         </Shape>
                     </Node>
 
                     <!-- Red corner during the lines: a neutral silhouette (214 box) -->
                     <Node x="297" y="273" opacity="0" scaleX="0.88" scaleY="0.88" name="Silhouette" id="5:120">
-                        <NestedArtboard artboardId="3:1" x="-118.9" y="-118.9" scaleX="0.4644" scaleY="0.4644" name="Silhouette Art"/>
+                        <Image assetId="0:362" scaleX="0.278646" scaleY="0.278646" name="Silhouette Art"/>
                         <Shape y="-6" name="Silhouette Rim">
                             <Ellipse y="-14" width="118" height="128" originX="0.5" originY="0.5" name="Head"/>
                             <Ellipse y="68" width="150" height="80" originX="0.5" originY="0.5" name="Shoulders"/>
                             <Fill fillRule="clockwise" name="Fill">
-                                <SolidColor colorValue="CCEF4444" name="Color"/>
+                                <SolidColor colorValue="CC8B97B8" name="Color"/>
                                 <Feather strength="18" name="Feather"/>
                             </Fill>
                         </Shape>
@@ -3558,8 +3719,8 @@
                             <Ellipse width="162.6" height="162.6" originX="0.5" originY="0.5" name="Path"/>
                             <Fill name="Fill">
                                 <RadialGradient startX="0" startY="0" endX="81.3" endY="0" name="Gradient">
-                                    <GradientStop colorValue="73EF4444" position="0"/>
-                                    <GradientStop colorValue="00EF4444" position="1"/>
+                                    <GradientStop colorValue="738B97B8" position="0"/>
+                                    <GradientStop colorValue="008B97B8" position="1"/>
                                 </RadialGradient>
                             </Fill>
                         </Shape>
@@ -3586,8 +3747,8 @@
                         </PointsPath>
                         <Fill fillRule="clockwise" name="Fill">
                             <LinearGradient startX="0" startY="0" endX="0" endY="660" name="Gradient">
-                                <GradientStop colorValue="80AAC3FF" position="0"/>
-                                <GradientStop colorValue="003B6EFF" position="0.85"/>
+                                <GradientStop colorValue="80AAC3FF" position="0"><DataBindContext sourcePathIds="0:300-0:376" propertyKey="38"/></GradientStop>
+                                <GradientStop colorValue="003B6EFF" position="0.85"><DataBindContext sourcePathIds="0:300-0:375" propertyKey="38"/></GradientStop>
                             </LinearGradient>
                             <Feather strength="8" name="Feather"/>
                         </Fill>
@@ -3601,8 +3762,8 @@
                         </PointsPath>
                         <Fill fillRule="clockwise" name="Fill">
                             <LinearGradient startX="0" startY="0" endX="0" endY="660" name="Gradient">
-                                <GradientStop colorValue="80AAC3FF" position="0"/>
-                                <GradientStop colorValue="003B6EFF" position="0.85"/>
+                                <GradientStop colorValue="80AAC3FF" position="0"><DataBindContext sourcePathIds="0:300-0:376" propertyKey="38"/></GradientStop>
+                                <GradientStop colorValue="003B6EFF" position="0.85"><DataBindContext sourcePathIds="0:300-0:375" propertyKey="38"/></GradientStop>
                             </LinearGradient>
                             <Feather strength="8" name="Feather"/>
                         </Fill>
@@ -3616,13 +3777,13 @@
                         </PointsPath>
                         <Fill fillRule="clockwise" name="Fill">
                             <LinearGradient startX="0" startY="0" endX="0" endY="660" name="Gradient">
-                                <GradientStop colorValue="80FFAAAA" position="0"/>
-                                <GradientStop colorValue="00EF4444" position="0.85"/>
+                                <GradientStop colorValue="808B97B8" position="0"/>
+                                <GradientStop colorValue="008B97B8" position="0.85"/>
                             </LinearGradient>
                             <Feather strength="8" name="Feather"/>
                         </Fill>
                     </Shape>
-                    <Shape x="560" y="-90" rotation="0.52" opacity="0.2" name="Beam Red Outer" id="5:138">
+                    <Shape x="560" y="-90" rotation="0.52" opacity="0.2" name="Beam Them Hidden Outer" id="5:138">
                         <PointsPath isClosed="true" name="Path">
                             <StraightVertex x="-16.8" y="0"/>
                             <StraightVertex x="16.8" y="0"/>
@@ -3631,8 +3792,38 @@
                         </PointsPath>
                         <Fill fillRule="clockwise" name="Fill">
                             <LinearGradient startX="0" startY="0" endX="0" endY="660" name="Gradient">
-                                <GradientStop colorValue="80FFAAAA" position="0"/>
-                                <GradientStop colorValue="00EF4444" position="0.85"/>
+                                <GradientStop colorValue="808B97B8" position="0"/>
+                                <GradientStop colorValue="008B97B8" position="0.85"/>
+                            </LinearGradient>
+                            <Feather strength="8" name="Feather"/>
+                        </Fill>
+                    </Shape>
+                    <Shape x="310" y="-70" rotation="0.3490659" opacity="0" name="Beam Them Shown" id="5:152">
+                        <PointsPath isClosed="true" name="Path">
+                            <StraightVertex x="-16.8" y="0"/>
+                            <StraightVertex x="16.8" y="0"/>
+                            <StraightVertex x="140" y="660"/>
+                            <StraightVertex x="-140" y="660"/>
+                        </PointsPath>
+                        <Fill fillRule="clockwise" name="Fill">
+                            <LinearGradient startX="0" startY="0" endX="0" endY="660" name="Gradient">
+                                <GradientStop colorValue="80FFAAAA" position="0"><DataBindContext sourcePathIds="0:300-0:386" propertyKey="38"/></GradientStop>
+                                <GradientStop colorValue="00EF4444" position="0.85"><DataBindContext sourcePathIds="0:300-0:385" propertyKey="38"/></GradientStop>
+                            </LinearGradient>
+                            <Feather strength="8" name="Feather"/>
+                        </Fill>
+                    </Shape>
+                    <Shape x="560" y="-90" rotation="0.52" opacity="0" name="Beam Them Shown Outer" id="5:139">
+                        <PointsPath isClosed="true" name="Path">
+                            <StraightVertex x="-16.8" y="0"/>
+                            <StraightVertex x="16.8" y="0"/>
+                            <StraightVertex x="140" y="660"/>
+                            <StraightVertex x="-140" y="660"/>
+                        </PointsPath>
+                        <Fill fillRule="clockwise" name="Fill">
+                            <LinearGradient startX="0" startY="0" endX="0" endY="660" name="Gradient">
+                                <GradientStop colorValue="80FFAAAA" position="0"><DataBindContext sourcePathIds="0:300-0:386" propertyKey="38"/></GradientStop>
+                                <GradientStop colorValue="00EF4444" position="0.85"><DataBindContext sourcePathIds="0:300-0:385" propertyKey="38"/></GradientStop>
                             </LinearGradient>
                             <Feather strength="8" name="Feather"/>
                         </Fill>
@@ -3643,19 +3834,28 @@
                         <Ellipse width="470" height="470" originX="0.5" originY="0.5" name="Path"/>
                         <Fill name="Fill">
                             <RadialGradient startX="0" startY="0" endX="235" endY="0" name="Gradient">
-                                <GradientStop colorValue="8C3B6EFF" position="0"/>
-                                <GradientStop colorValue="003B6EFF" position="1"/>
+                                <GradientStop colorValue="8C3B6EFF" position="0"><DataBindContext sourcePathIds="0:300-0:374" propertyKey="38"/></GradientStop>
+                                <GradientStop colorValue="003B6EFF" position="1"><DataBindContext sourcePathIds="0:300-0:375" propertyKey="38"/></GradientStop>
                             </RadialGradient>
                         </Fill>
                     </Shape>
                     <Node x="420" y="340" scaleX="2.1" scaleY="1.13" opacity="0.2" name="Glow Red" id="5:134">
                         <Node name="Glow Red Flicker" id="5:135">
-                            <Shape scaleY="1.149" name="Glow Red Shape">
+                            <Shape scaleY="1.149" opacity="0" name="Glow Them Shown" id="5:151">
                                 <Ellipse width="470" height="470" originX="0.5" originY="0.5" name="Path"/>
                                 <Fill name="Fill">
                                     <RadialGradient startX="0" startY="0" endX="235" endY="0" name="Gradient">
-                                        <GradientStop colorValue="8CEF4444" position="0"/>
-                                        <GradientStop colorValue="00EF4444" position="1"/>
+                                        <GradientStop colorValue="8CEF4444" position="0"><DataBindContext sourcePathIds="0:300-0:384" propertyKey="38"/></GradientStop>
+                                        <GradientStop colorValue="00EF4444" position="1"><DataBindContext sourcePathIds="0:300-0:385" propertyKey="38"/></GradientStop>
+                                    </RadialGradient>
+                                </Fill>
+                            </Shape>
+                            <Shape scaleY="1.149" name="Glow Them Hidden" id="5:150">
+                                <Ellipse width="470" height="470" originX="0.5" originY="0.5" name="Path"/>
+                                <Fill name="Fill">
+                                    <RadialGradient startX="0" startY="0" endX="235" endY="0" name="Gradient">
+                                        <GradientStop colorValue="8C8B97B8" position="0"/>
+                                        <GradientStop colorValue="008B97B8" position="1"/>
                                     </RadialGradient>
                                 </Fill>
                             </Shape>
@@ -4090,10 +4290,30 @@
                     <KeyFrameDouble value="0.12" frame="42" interpolationType="cubic"><CubicEaseInterpolator x1="0.25" y1="0.1" x2="0.25" y2="1"/></KeyFrameDouble>
                 </KeyedProperty>
             </KeyedObject>
+            <KeyedObject objectId="5:152">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="5:139">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
             <KeyedObject objectId="5:136">
                 <KeyedProperty property="opacity">
                     <KeyFrameDouble value="0.25" frame="0" interpolationType="hold"/>
                     <KeyFrameDouble value="0.25" frame="42" interpolationType="cubic"><CubicEaseInterpolator x1="0.25" y1="0.1" x2="0.25" y2="1"/></KeyFrameDouble>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="5:151">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="5:150">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="1" frame="0" interpolationType="hold"/>
                 </KeyedProperty>
             </KeyedObject>
         </LinearAnimation>
@@ -4392,11 +4612,31 @@
                     <KeyFrameDouble value="0" frame="60" interpolationType="cubic"><CubicEaseInterpolator x1="0.25" y1="0.1" x2="0.25" y2="1"/></KeyFrameDouble>
                 </KeyedProperty>
             </KeyedObject>
+            <KeyedObject objectId="5:152">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="5:139">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
             <KeyedObject objectId="5:136">
                 <KeyedProperty property="opacity">
                     <KeyFrameDouble value="0.25" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.25" y1="0.1" x2="0.25" y2="1"/></KeyFrameDouble>
                     <KeyFrameDouble value="0.35" frame="36" interpolationType="hold"/>
                     <KeyFrameDouble value="0.35" frame="60" interpolationType="cubic"><CubicEaseInterpolator x1="0.25" y1="0.1" x2="0.25" y2="1"/></KeyFrameDouble>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="5:151">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="5:150">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="1" frame="0" interpolationType="hold"/>
                 </KeyedProperty>
             </KeyedObject>
         </LinearAnimation>
@@ -4504,7 +4744,7 @@
             <KeyedObject objectId="5:72">
                 <KeyedProperty property="colorValue">
                     <KeyFrameColor value="38FFFFFF" frame="0" interpolationType="hold"/>
-                    <KeyFrameColor value="FFF47575" frame="114" interpolationType="hold"/>
+                    <KeyFrameColor value="FFFFFFFF" frame="114" interpolationType="hold"/>
                 </KeyedProperty>
             </KeyedObject>
             <KeyedObject objectId="5:70">
@@ -4695,11 +4935,31 @@
                     <KeyFrameDouble value="0.27" frame="114" interpolationType="cubic"><CubicEaseInterpolator x1="0.25" y1="0.1" x2="0.25" y2="1"/></KeyFrameDouble>
                 </KeyedProperty>
             </KeyedObject>
+            <KeyedObject objectId="5:152">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="5:139">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
             <KeyedObject objectId="5:136">
                 <KeyedProperty property="opacity">
                     <KeyFrameDouble value="0.35" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.25" y1="0.1" x2="0.25" y2="1"/></KeyFrameDouble>
                     <KeyFrameDouble value="0.45" frame="36" interpolationType="hold"/>
                     <KeyFrameDouble value="0.45" frame="114" interpolationType="cubic"><CubicEaseInterpolator x1="0.25" y1="0.1" x2="0.25" y2="1"/></KeyFrameDouble>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="5:151">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="5:150">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="1" frame="0" interpolationType="hold"/>
                 </KeyedProperty>
             </KeyedObject>
         </LinearAnimation>
@@ -4806,7 +5066,7 @@
             </KeyedObject>
             <KeyedObject objectId="5:72">
                 <KeyedProperty property="colorValue">
-                    <KeyFrameColor value="FFF47575" frame="0" interpolationType="hold"/>
+                    <KeyFrameColor value="FFFFFFFF" frame="0" interpolationType="hold"/>
                 </KeyedProperty>
             </KeyedObject>
             <KeyedObject objectId="5:70">
@@ -4818,7 +5078,7 @@
             <KeyedObject objectId="5:73">
                 <KeyedProperty property="colorValue">
                     <KeyFrameColor value="38FFFFFF" frame="0" interpolationType="hold"/>
-                    <KeyFrameColor value="FFF47575" frame="114" interpolationType="hold"/>
+                    <KeyFrameColor value="FFFFFFFF" frame="114" interpolationType="hold"/>
                 </KeyedProperty>
             </KeyedObject>
             <KeyedObject objectId="5:80">
@@ -4992,11 +5252,31 @@
                     <KeyFrameDouble value="0.39" frame="114" interpolationType="cubic"><CubicEaseInterpolator x1="0.25" y1="0.1" x2="0.25" y2="1"/></KeyFrameDouble>
                 </KeyedProperty>
             </KeyedObject>
+            <KeyedObject objectId="5:152">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="5:139">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
             <KeyedObject objectId="5:136">
                 <KeyedProperty property="opacity">
                     <KeyFrameDouble value="0.45" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.25" y1="0.1" x2="0.25" y2="1"/></KeyFrameDouble>
                     <KeyFrameDouble value="0.55" frame="36" interpolationType="hold"/>
                     <KeyFrameDouble value="0.55" frame="114" interpolationType="cubic"><CubicEaseInterpolator x1="0.25" y1="0.1" x2="0.25" y2="1"/></KeyFrameDouble>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="5:151">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="5:150">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="1" frame="0" interpolationType="hold"/>
                 </KeyedProperty>
             </KeyedObject>
         </LinearAnimation>
@@ -5099,7 +5379,7 @@
             </KeyedObject>
             <KeyedObject objectId="5:72">
                 <KeyedProperty property="colorValue">
-                    <KeyFrameColor value="FFF47575" frame="0" interpolationType="hold"/>
+                    <KeyFrameColor value="FFFFFFFF" frame="0" interpolationType="hold"/>
                 </KeyedProperty>
             </KeyedObject>
             <KeyedObject objectId="5:70">
@@ -5110,7 +5390,7 @@
             </KeyedObject>
             <KeyedObject objectId="5:73">
                 <KeyedProperty property="colorValue">
-                    <KeyFrameColor value="FFF47575" frame="0" interpolationType="hold"/>
+                    <KeyFrameColor value="FFFFFFFF" frame="0" interpolationType="hold"/>
                 </KeyedProperty>
             </KeyedObject>
             <KeyedObject objectId="5:80">
@@ -5291,11 +5571,31 @@
                     <KeyFrameDouble value="0.51" frame="114" interpolationType="linear"/>
                 </KeyedProperty>
             </KeyedObject>
+            <KeyedObject objectId="5:152">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="5:139">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
             <KeyedObject objectId="5:136">
                 <KeyedProperty property="opacity">
                     <KeyFrameDouble value="0.55" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.25" y1="0.1" x2="0.25" y2="1"/></KeyFrameDouble>
                     <KeyFrameDouble value="0.7" frame="36" interpolationType="hold"/>
                     <KeyFrameDouble value="0.7" frame="114" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="5:151">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="5:150">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="1" frame="0" interpolationType="hold"/>
                 </KeyedProperty>
             </KeyedObject>
         </LinearAnimation>
@@ -5396,7 +5696,7 @@
             </KeyedObject>
             <KeyedObject objectId="5:72">
                 <KeyedProperty property="colorValue">
-                    <KeyFrameColor value="FFF47575" frame="0" interpolationType="hold"/>
+                    <KeyFrameColor value="FFFFFFFF" frame="0" interpolationType="hold"/>
                 </KeyedProperty>
             </KeyedObject>
             <KeyedObject objectId="5:70">
@@ -5406,7 +5706,7 @@
             </KeyedObject>
             <KeyedObject objectId="5:73">
                 <KeyedProperty property="colorValue">
-                    <KeyFrameColor value="FFF47575" frame="0" interpolationType="hold"/>
+                    <KeyFrameColor value="FFFFFFFF" frame="0" interpolationType="hold"/>
                 </KeyedProperty>
             </KeyedObject>
             <KeyedObject objectId="5:80">
@@ -5588,11 +5888,31 @@
                     <KeyFrameDouble value="0" frame="24" interpolationType="linear"/>
                 </KeyedProperty>
             </KeyedObject>
+            <KeyedObject objectId="5:152">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="5:139">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
             <KeyedObject objectId="5:136">
                 <KeyedProperty property="opacity">
                     <KeyFrameDouble value="0.7" frame="0" interpolationType="linear"/>
                     <KeyFrameDouble value="0" frame="7" interpolationType="hold"/>
                     <KeyFrameDouble value="0" frame="24" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="5:151">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="5:150">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="1" frame="0" interpolationType="hold"/>
                 </KeyedProperty>
             </KeyedObject>
         </LinearAnimation>
@@ -5702,7 +6022,7 @@
             </KeyedObject>
             <KeyedObject objectId="5:72">
                 <KeyedProperty property="colorValue">
-                    <KeyFrameColor value="FFF47575" frame="0" interpolationType="hold"/>
+                    <KeyFrameColor value="FFFFFFFF" frame="0" interpolationType="hold"/>
                 </KeyedProperty>
             </KeyedObject>
             <KeyedObject objectId="5:70">
@@ -5712,7 +6032,7 @@
             </KeyedObject>
             <KeyedObject objectId="5:73">
                 <KeyedProperty property="colorValue">
-                    <KeyFrameColor value="FFF47575" frame="0" interpolationType="hold"/>
+                    <KeyFrameColor value="FFFFFFFF" frame="0" interpolationType="hold"/>
                 </KeyedProperty>
             </KeyedObject>
             <KeyedObject objectId="5:80">
@@ -5899,12 +6219,22 @@
             </KeyedObject>
             <KeyedObject objectId="5:132">
                 <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="5:138">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="5:152">
+                <KeyedProperty property="opacity">
                     <KeyFrameDouble value="0" frame="0" interpolationType="linear"/>
                     <KeyFrameDouble value="1" frame="6" interpolationType="hold"/>
                     <KeyFrameDouble value="1" frame="42" interpolationType="cubic"><CubicEaseInterpolator x1="0.25" y1="0.1" x2="0.25" y2="1"/></KeyFrameDouble>
                 </KeyedProperty>
             </KeyedObject>
-            <KeyedObject objectId="5:138">
+            <KeyedObject objectId="5:139">
                 <KeyedProperty property="opacity">
                     <KeyFrameDouble value="0" frame="0" interpolationType="linear"/>
                     <KeyFrameDouble value="0.6" frame="6" interpolationType="hold"/>
@@ -5916,6 +6246,16 @@
                     <KeyFrameDouble value="0" frame="0" interpolationType="linear"/>
                     <KeyFrameDouble value="1" frame="6" interpolationType="hold"/>
                     <KeyFrameDouble value="1" frame="42" interpolationType="cubic"><CubicEaseInterpolator x1="0.25" y1="0.1" x2="0.25" y2="1"/></KeyFrameDouble>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="5:151">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="1" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="5:150">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
                 </KeyedProperty>
             </KeyedObject>
         </LinearAnimation>
@@ -6013,7 +6353,7 @@
             </KeyedObject>
             <KeyedObject objectId="5:72">
                 <KeyedProperty property="colorValue">
-                    <KeyFrameColor value="FFF47575" frame="0" interpolationType="hold"/>
+                    <KeyFrameColor value="FFFFFFFF" frame="0" interpolationType="hold"/>
                 </KeyedProperty>
             </KeyedObject>
             <KeyedObject objectId="5:70">
@@ -6023,7 +6363,7 @@
             </KeyedObject>
             <KeyedObject objectId="5:73">
                 <KeyedProperty property="colorValue">
-                    <KeyFrameColor value="FFF47575" frame="0" interpolationType="hold"/>
+                    <KeyFrameColor value="FFFFFFFF" frame="0" interpolationType="hold"/>
                 </KeyedProperty>
             </KeyedObject>
             <KeyedObject objectId="5:80">
@@ -6209,12 +6549,22 @@
             </KeyedObject>
             <KeyedObject objectId="5:132">
                 <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="5:138">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="5:152">
+                <KeyedProperty property="opacity">
                     <KeyFrameDouble value="1" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.25" y1="0.1" x2="0.25" y2="1"/></KeyFrameDouble>
                     <KeyFrameDouble value="0.55" frame="36" interpolationType="hold"/>
                     <KeyFrameDouble value="0.55" frame="66" interpolationType="cubic"><CubicEaseInterpolator x1="0.25" y1="0.1" x2="0.25" y2="1"/></KeyFrameDouble>
                 </KeyedProperty>
             </KeyedObject>
-            <KeyedObject objectId="5:138">
+            <KeyedObject objectId="5:139">
                 <KeyedProperty property="opacity">
                     <KeyFrameDouble value="0.6" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.25" y1="0.1" x2="0.25" y2="1"/></KeyFrameDouble>
                     <KeyFrameDouble value="0.33" frame="36" interpolationType="hold"/>
@@ -6226,6 +6576,16 @@
                     <KeyFrameDouble value="1" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.25" y1="0.1" x2="0.25" y2="1"/></KeyFrameDouble>
                     <KeyFrameDouble value="0.85" frame="36" interpolationType="hold"/>
                     <KeyFrameDouble value="0.85" frame="66" interpolationType="cubic"><CubicEaseInterpolator x1="0.25" y1="0.1" x2="0.25" y2="1"/></KeyFrameDouble>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="5:151">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="1" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="5:150">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
                 </KeyedProperty>
             </KeyedObject>
         </LinearAnimation>
@@ -6323,7 +6683,7 @@
             </KeyedObject>
             <KeyedObject objectId="5:72">
                 <KeyedProperty property="colorValue">
-                    <KeyFrameColor value="FFF47575" frame="0" interpolationType="hold"/>
+                    <KeyFrameColor value="FFFFFFFF" frame="0" interpolationType="hold"/>
                 </KeyedProperty>
             </KeyedObject>
             <KeyedObject objectId="5:70">
@@ -6333,7 +6693,7 @@
             </KeyedObject>
             <KeyedObject objectId="5:73">
                 <KeyedProperty property="colorValue">
-                    <KeyFrameColor value="FFF47575" frame="0" interpolationType="hold"/>
+                    <KeyFrameColor value="FFFFFFFF" frame="0" interpolationType="hold"/>
                 </KeyedProperty>
             </KeyedObject>
             <KeyedObject objectId="5:80">
@@ -6490,11 +6850,21 @@
             </KeyedObject>
             <KeyedObject objectId="5:132">
                 <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="5:138">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="5:152">
+                <KeyedProperty property="opacity">
                     <KeyFrameDouble value="0.55" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.25" y1="0.1" x2="0.25" y2="1"/></KeyFrameDouble>
                     <KeyFrameDouble value="0.45" frame="36" interpolationType="hold"/>
                 </KeyedProperty>
             </KeyedObject>
-            <KeyedObject objectId="5:138">
+            <KeyedObject objectId="5:139">
                 <KeyedProperty property="opacity">
                     <KeyFrameDouble value="0.33" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.25" y1="0.1" x2="0.25" y2="1"/></KeyFrameDouble>
                     <KeyFrameDouble value="0.27" frame="36" interpolationType="hold"/>
@@ -6506,8 +6876,19 @@
                     <KeyFrameDouble value="0.6" frame="36" interpolationType="hold"/>
                 </KeyedProperty>
             </KeyedObject>
+            <KeyedObject objectId="5:151">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="1" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="5:150">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
         </LinearAnimation>
     </Artboard>
+
 
     <ViewModel defaultInstanceId="0:301" name="Walkout" id="0:300">
         <ViewModelPropertyString name="matchweekCaps" id="0:310"/>
@@ -6528,6 +6909,22 @@
         <ViewModelPropertyString name="themStanding" id="0:325"/>
         <ViewModelPropertyAssetImage name="youAvatar" id="0:330"/>
         <ViewModelPropertyAssetImage name="themAvatar" id="0:331"/>
+        <ViewModelPropertyColor name="youDisc" id="0:370"/>
+        <ViewModelPropertyColor name="youDiscLight" id="0:371"/>
+        <ViewModelPropertyColor name="youRing" id="0:372"/>
+        <ViewModelPropertyColor name="youHalo" id="0:373"/>
+        <ViewModelPropertyColor name="youWash" id="0:374"/>
+        <ViewModelPropertyColor name="youWashClear" id="0:375"/>
+        <ViewModelPropertyColor name="youBeam" id="0:376"/>
+        <ViewModelPropertyColor name="youLabel" id="0:377"/>
+        <ViewModelPropertyColor name="themDisc" id="0:380"/>
+        <ViewModelPropertyColor name="themDiscLight" id="0:381"/>
+        <ViewModelPropertyColor name="themRing" id="0:382"/>
+        <ViewModelPropertyColor name="themHalo" id="0:383"/>
+        <ViewModelPropertyColor name="themWash" id="0:384"/>
+        <ViewModelPropertyColor name="themWashClear" id="0:385"/>
+        <ViewModelPropertyColor name="themBeam" id="0:386"/>
+        <ViewModelPropertyColor name="themLabel" id="0:387"/>
         <ViewModelPropertyTrigger name="skip" id="0:340"/>
         <ViewModelPropertyTrigger name="cueBlue" id="0:341"/>
         <ViewModelPropertyTrigger name="cueLine" id="0:342"/>
@@ -6553,6 +6950,22 @@
             <ViewModelInstanceString propertyValue="1st" viewModelPropertyId="0:325"/>
             <ViewModelInstanceAssetImage propertyValue="0:360" viewModelPropertyId="0:330"/>
             <ViewModelInstanceAssetImage propertyValue="0:361" viewModelPropertyId="0:331"/>
+            <ViewModelInstanceColor propertyValue="FF41A6FA" viewModelPropertyId="0:370"/>
+            <ViewModelInstanceColor propertyValue="FF9FD3FF" viewModelPropertyId="0:371"/>
+            <ViewModelInstanceColor propertyValue="FF3B6EFF" viewModelPropertyId="0:372"/>
+            <ViewModelInstanceColor propertyValue="8C3B6EFF" viewModelPropertyId="0:373"/>
+            <ViewModelInstanceColor propertyValue="8C3B6EFF" viewModelPropertyId="0:374"/>
+            <ViewModelInstanceColor propertyValue="003B6EFF" viewModelPropertyId="0:375"/>
+            <ViewModelInstanceColor propertyValue="80AAC3FF" viewModelPropertyId="0:376"/>
+            <ViewModelInstanceColor propertyValue="FF7395FF" viewModelPropertyId="0:377"/>
+            <ViewModelInstanceColor propertyValue="FFEA7CB4" viewModelPropertyId="0:380"/>
+            <ViewModelInstanceColor propertyValue="FFF7B5D6" viewModelPropertyId="0:381"/>
+            <ViewModelInstanceColor propertyValue="FFEF4444" viewModelPropertyId="0:382"/>
+            <ViewModelInstanceColor propertyValue="99EF4444" viewModelPropertyId="0:383"/>
+            <ViewModelInstanceColor propertyValue="8CEF4444" viewModelPropertyId="0:384"/>
+            <ViewModelInstanceColor propertyValue="00EF4444" viewModelPropertyId="0:385"/>
+            <ViewModelInstanceColor propertyValue="80FFAAAA" viewModelPropertyId="0:386"/>
+            <ViewModelInstanceColor propertyValue="FFF47575" viewModelPropertyId="0:387"/>
             <ViewModelInstanceTrigger viewModelPropertyId="0:340"/>
             <ViewModelInstanceTrigger viewModelPropertyId="0:341"/>
             <ViewModelInstanceTrigger viewModelPropertyId="0:342"/>
@@ -6565,8 +6978,9 @@
     <!-- Example faces for the preview; the website and the app bind each member's own -->
     <ImageAsset file="images/example-you.png" name="Example You" id="0:360"/>
     <ImageAsset file="images/example-them.png" name="Example Them" id="0:361"/>
+    <!-- The opponent before the hit: one flat picture, so it fades as one -->
+    <ImageAsset file="images/silhouette.png" name="Silhouette" id="0:362"/>
 
-    <ComponentAsset artboardId="3:1" name="Avatar_silhouette"/>
 
     <FontAsset file="fonts/Nunito_900Black.ttf" name="Nunito Black" id="0:901"/>
     <FontAsset file="fonts/Nunito_900Black_Italic.ttf" name="Nunito Black Italic" id="0:902"/>

@@ -6,5 +6,7 @@ exclude:
   # v1's vector faces, kept for reference: members' own avatars arrive as images now
   - avatars/you.rml
   - avatars/them.rml
+  # v1's vector silhouette: mid-fade it showed a skull; the picture images/silhouette.png replaced it
+  - avatars/silhouette.rml
   - sound/**
   - tools-*.py
