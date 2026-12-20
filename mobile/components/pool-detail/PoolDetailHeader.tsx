@@ -7,6 +7,7 @@ import { CompetitionMark, hasCompetitionMark } from '@/components/CompetitionRai
 import { Icon, Text, Pressable } from '@/components/ui';
 import { getModeChip, getModeLongName } from '@/lib/design/poolMode';
 import { cardDesign } from '@/lib/poolDesign';
+import { leagueColorFor } from '@/lib/design/competition';
 import type { PoolDetailInfo } from '@/lib/usePoolDetail';
 import { fontFamilies, useTheme, withOpacity } from '@/theme';
 
@@ -34,7 +35,7 @@ export function PoolDetailHeader({ pool }: PoolDetailHeaderProps) {
   const insets = useSafeAreaInsets();
   const modeLabel = getModeLongName(pool.predictionMode, pool.leagueMode);
   // The one rule for "has a design" (a banner name and a usable colour), shared with the cards.
-  const design = cardDesign(pool);
+  const design = cardDesign(pool, leagueColorFor(pool.externalLeagueId));
   const brandColor = design ? design.color : null;
   const isBranded = design !== null;
   const modeChip = getModeChip(pool.predictionMode, pool.leagueMode, theme.mode === 'dark');

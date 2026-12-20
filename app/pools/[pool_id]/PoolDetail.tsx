@@ -435,7 +435,10 @@ const ADMIN_TABS: { key: Tab; label: string }[] = [
 // =====================
 type PoolDetailProps = {
   pool: PoolData
-  /** The pool's competition — only read for a design with no logo or emoji (its tile shows the league logo). */
+  /**
+   * The pool's competition — read only for a design missing its logo/emoji or its main colour: the
+   * league logo and the league colour stand in for them.
+   */
   externalLeagueId?: number | null
   members: MemberData[]
   matches: MatchData[]
@@ -2110,7 +2113,7 @@ export function PoolDetail({
    * SHOWDOWN pool (Ryan, 2026-12-20: "the showdown pool should not be redesign inside the details pool
    * page"): the duel page keeps SportPool's look; its cards and landing page still take the design.
    */
-  const design = isShowdown ? null : resolveDesign(pool)
+  const design = isShowdown ? null : resolveDesign(pool, externalLeagueId)
   const hasBranding = design !== null
   const selectedTab = design ? selectedTabColours(design.color, design.accent) : null
 

@@ -14,6 +14,7 @@ import {
 import { withLightness } from '@/lib/design/oklch';
 import { getModeChip, getModeName } from '@/lib/design/poolMode';
 import { cardDesign, ON_DESIGN } from '@/lib/poolDesign';
+import { leagueColorFor } from '@/lib/design/competition';
 import type { DiscoverPool } from '@/lib/useDiscoverPools';
 import { fontFamilies, useTheme, withOpacity } from '@/theme';
 
@@ -50,7 +51,7 @@ export function DiscoverPoolCard({ pool, onPress, variant = 'list' }: DiscoverPo
   const isDark = theme.mode === 'dark';
   // A pool with its own design gets card "A · Full colour" (Ryan, 2026-12-20), as on My Pools:
   // the same content in white on its main colour, the logo on a white tile. FullColour.tsx.
-  const design = cardDesign(pool);
+  const design = cardDesign(pool, leagueColorFor(pool.externalLeagueId));
   const modeLabel = getModeName(pool.predictionMode, pool.leagueMode);
   const modeChip = getModeChip(pool.predictionMode, pool.leagueMode, isDark);
   const style = predictionStyleOf(pool);

@@ -166,7 +166,7 @@ export function CustomizeDesign({ poolId, poolName, poolDescription, memberCount
     brand_accent: accent,
     brand_logo_url: draft.logoUrl,
     brand_emoji: draft.emoji,
-  })
+  }, previewCard.externalLeagueId)
 
   // ── checks made before anything is sent ──
   const colourError =
@@ -299,7 +299,7 @@ export function CustomizeDesign({ poolId, poolName, poolDescription, memberCount
     brand_accent: saved.accent,
     brand_logo_url: saved.logoUrl,
     brand_emoji: saved.emoji,
-  })
+  }, previewCard.externalLeagueId)
   const rowValue: Record<CustomizePart, string> = {
     look: saved.name ?? (saved.logoUrl ? 'Logo' : saved.emoji ?? 'Not set'),
     colours: [colourName(saved.color), colourName(saved.accent)].filter(Boolean).join(' · ') || 'Not set',
@@ -350,7 +350,7 @@ export function CustomizeDesign({ poolId, poolName, poolDescription, memberCount
 
   const fields = (p: CustomizePart, id: string) => {
     if (p === 'look') {
-      const mark = { name: draft.name.trim() || poolName, color: color ?? '#1B2340', accent, logoUrl: draft.logoUrl, emoji: draft.emoji }
+      const mark = { name: draft.name.trim() || poolName, color: brand?.color ?? color ?? '#1B2340', accent, logoUrl: draft.logoUrl, emoji: draft.emoji }
       return (
         <>
           <Section label="Logo">

@@ -5,7 +5,7 @@ import { CompetitionRail } from '@/components/CompetitionRail';
 import { BrandMark, DesignBackground } from '@/components/pools/FullColour';
 import { ProgressRing, Text, Pressable } from '@/components/ui';
 import { avatarBackgroundFor, avatarIndexFor, groundInkFor } from '@/lib/avatarGradient';
-import { getCompetitionColor } from '@/lib/design/competition';
+import { getCompetitionColor, leagueColorFor } from '@/lib/design/competition';
 import { cardDesign, designShade, ON_DESIGN, type CardDesign } from '@/lib/poolDesign';
 import type { PoolCardMember, PoolSummary } from '@/lib/useHomeData';
 import { fontFamilies, useTheme } from '@/theme';
@@ -34,7 +34,7 @@ type PoolCardProps = {
 
 export function PoolCard({ pool, onPress }: PoolCardProps) {
   const theme = useTheme();
-  const design = cardDesign(pool);
+  const design = cardDesign(pool, leagueColorFor(pool.externalLeagueId));
   if (design) return <FullColourPoolCard pool={pool} design={design} onPress={onPress} />;
   // The progress ring's colour: the competition's, so the ring and the rail agree.
   const accent = getCompetitionColor(pool.externalLeagueId);

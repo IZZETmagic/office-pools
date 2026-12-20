@@ -61,6 +61,7 @@ import { useReportActivePool } from '@/lib/PresenceProvider';
 import { useManualRefresh } from '@/lib/useManualRefresh';
 import { usePendingActions } from '@/lib/usePendingActions';
 import { cardDesign, selectedTabColours } from '@/lib/poolDesign';
+import { leagueColorFor } from '@/lib/design/competition';
 import { usePoolDetail } from '@/lib/usePoolDetail';
 import { useScreenStatusBar } from '@/lib/useScreenStatusBar';
 import { useTheme } from '@/theme';
@@ -646,7 +647,7 @@ export default function PoolDetailScreen() {
   // header use the same. Its main colour tints the screen; its accent fills the selected tab.
   // ⚠ NOT FOR SHOWDOWN (Ryan, 2026-12-20): the duel page keeps SportPool's look; a Showdown pool's
   // cards and landing page still take its design.
-  const design = data && !isShowdownPool ? cardDesign(data.pool) : null;
+  const design = data && !isShowdownPool ? cardDesign(data.pool, leagueColorFor(data.pool.externalLeagueId)) : null;
   const accentColor = design ? design.color : null;
   const brandAccent = data?.pool.brandAccent ?? null;
   // Memoised on its two inputs: the tab bar below is itself memoised, and a fresh object every

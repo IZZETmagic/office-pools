@@ -160,10 +160,24 @@ export type CardDesign = {
   stops: [string, string];
 };
 
-/** A card's design, or null for a pool without one (it keeps the competition rail). */
-export function cardDesign(pool: DesignInput): CardDesign | null {
+/**
+ * The league colour as a design's main colour (Ryan, 2026-12-20: "Use league colour"), made readable for
+ * white words if it isn't — the website's `leagueMain`. `leagueColor` is the competition's own colour
+ * (`leagueColorFor` in lib/design/competition.ts), or null when it has none.
+ */
+export function leagueMain(leagueColor: string | null | undefined): string | null {
+  const c = normalizeHex(leagueColor);
+  if (!c) return null;
+  return whiteIsReadableOn(c) ? c : closestReadable(c);
+}
+
+/**
+ * A card's design, or null for a pool without one. With no main colour saved it takes the league's
+ * (`leagueColor`), else navy.
+ */
+export function cardDesign(pool: DesignInput, leagueColor?: string | null): CardDesign | null {
   if (!hasCustomDesign(pool)) return null;
-  const color = normalizeHex(pool.brandColor) ?? DEFAULT_MAIN;
+  const color = normalizeHex(pool.brandColor) ?? leagueMain(leagueColor) ?? DEFAULT_MAIN;
   return {
     name: pool.brandName?.trim() ?? '',
     color,

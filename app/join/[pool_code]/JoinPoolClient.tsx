@@ -24,6 +24,7 @@ type PoolInfo = {
   brand_color: string | null
   brand_accent: string | null
   brand_logo_url: string | null
+  external_league_id?: number | null
 }
 
 type JoinPoolClientProps = {
@@ -74,7 +75,7 @@ export function JoinPoolClient({ pool, memberCount, isAlreadyMember }: JoinPoolC
   }
 
   // The one rule (lib/pools/design.ts): a pool with a design gets its colour here (or the fallback).
-  const brandColor = resolveDesign(pool)?.color ?? null
+  const brandColor = resolveDesign(pool, pool.external_league_id)?.color ?? null
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-surface-secondary px-4">

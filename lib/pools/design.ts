@@ -11,6 +11,7 @@
 // value with `validateDesignPatch` below before it writes.
 
 import { contrastRatio } from '@/lib/design/colourOnSurface'
+import { getCompetitionColor, hasCompetitionColor } from '@/lib/design/competitionColor'
 
 /** Every column migration 217 guards. A test holds the migration to this list. */
 export const DESIGN_COLUMNS = [
@@ -209,6 +210,17 @@ export type DesignFields = {
 export const DEFAULT_MAIN = INK
 
 /**
+ * The pool's league colour, as a design's main colour when none is saved (Ryan, 2026-12-20: "Use
+ * league colour"), made readable for white words if it isn't (the World Cup's gold and La Liga's red
+ * darken a little). Null for a competition with no colour of its own: the design then uses navy.
+ */
+export function leagueMain(league: number | null | undefined): string | null {
+  if (!hasCompetitionColor(league)) return null
+  const c = getCompetitionColor(league)
+  return whiteIsReadableOn(c) ? c : closestReadable(c)
+}
+
+/**
  * The one rule (Ryan, 2026-12-20: "not all the fields should need to be filled"): a pool is customized
  * as soon as ANY part of its design is saved — a logo or emoji, a banner name, a main colour or an
  * accent. What isn't set falls back (`resolveDesign`): the main colour to DEFAULT_MAIN, the accent to
@@ -227,11 +239,15 @@ export function hasCustomDesign(pool: DesignFields): boolean {
 /** A design, ready to draw: what's set, and the fallbacks for what isn't. Null when nothing is set. */
 export type ResolvedDesign = { name: string; color: string; accent: string | null; logoUrl: string | null; emoji: string | null }
 
-export function resolveDesign(pool: DesignFields): ResolvedDesign | null {
+/**
+ * `league` is the pool's competition (`tournaments.external_league_id`): with no main colour saved,
+ * the design takes the league's colour (`leagueMain`), else navy.
+ */
+export function resolveDesign(pool: DesignFields, league?: number | null): ResolvedDesign | null {
   if (!hasCustomDesign(pool)) return null
   return {
     name: pool.brand_name?.trim() ?? '',
-    color: normalizeHex(pool.brand_color) ?? DEFAULT_MAIN,
+    color: normalizeHex(pool.brand_color) ?? leagueMain(league) ?? DEFAULT_MAIN,
     accent: normalizeHex(pool.brand_accent),
     logoUrl: pool.brand_logo_url?.trim() || null,
     emoji: pool.brand_emoji?.trim() || null,

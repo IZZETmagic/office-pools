@@ -73,6 +73,15 @@ export function getCompetitionColor(externalLeagueId: number | null | undefined)
   return COMPETITION_COLOR[externalLeagueId] ?? UNTHEMED_COMPETITION;
 }
 
+/**
+ * The competition's own colour, or null when it has none — for a pool design with no main colour saved
+ * (Customize Design: the league's colour stands in; `cardDesign` in lib/poolDesign.ts).
+ */
+export function leagueColorFor(externalLeagueId: number | null | undefined): string | null {
+  if (externalLeagueId == null) return null;
+  return COMPETITION_COLOR[externalLeagueId] ?? null;
+}
+
 /** The rail's two gradient stops, top first. */
 export function getPoolStripe(externalLeagueId: number | null | undefined): [string, string] {
   const brand = getCompetitionColor(externalLeagueId);

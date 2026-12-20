@@ -32,7 +32,7 @@ export default async function JoinPage({
   const adminClient = createAdminClient()
   const { data: pool } = await adminClient
     .from('pools')
-    .select('pool_id, pool_name, pool_code, description, status, accepting_members, prediction_mode, league_mode, brand_name, brand_emoji, brand_color, brand_accent, brand_logo_url')
+    .select('pool_id, pool_name, pool_code, description, status, accepting_members, prediction_mode, league_mode, brand_name, brand_emoji, brand_color, brand_accent, brand_logo_url, tournaments(external_league_id)')
     .eq('pool_code', pool_code.toUpperCase())
     .single()
 
@@ -88,6 +88,9 @@ export default async function JoinPage({
         brand_color: pool.brand_color ?? null,
         brand_accent: pool.brand_accent ?? null,
         brand_logo_url: pool.brand_logo_url ?? null,
+        // The competition, so a design with no main colour takes the league's (Customize Design).
+        external_league_id:
+          (Array.isArray(pool.tournaments) ? pool.tournaments[0]?.external_league_id : (pool.tournaments as { external_league_id?: number | null } | null)?.external_league_id) ?? null,
       }}
       memberCount={memberCount ?? 0}
       isAlreadyMember={!!existingMembership}

@@ -877,10 +877,11 @@ export default async function PoolPage({
   // that used to live at this spot — see the warning in that route. The gate did
   // not become optional; it moved to the only place that still produces the array.
 
-  // The pool's competition, for a design's tile when no logo or emoji is set (Customize Design: the
-  // league logo stands in). Read only for such a pool, so no other pool pays for it.
+  // The pool's competition, for a design missing its logo/emoji or its main colour (Customize Design:
+  // the league logo and the league colour stand in). Read only for such a pool, so no other pool pays.
   let externalLeagueId: number | null = null
-  if (!pool.brand_logo_url && !pool.brand_emoji && (pool.brand_name || pool.brand_color || pool.brand_accent)) {
+  const anyDesign = !!(pool.brand_name || pool.brand_color || pool.brand_accent || pool.brand_logo_url || pool.brand_emoji)
+  if (anyDesign && ((!pool.brand_logo_url && !pool.brand_emoji) || !pool.brand_color)) {
     const { data: competition } = await supabase
       .from('tournaments')
       .select('external_league_id')

@@ -104,8 +104,8 @@ const CARDS: WebPoolCard[] = [
     externalLeagueId: 140,
     brand: resolveDesign({ brand_emoji: '🍺', brand_color: '#C2410C', brand_accent: '#7FA4FF' }),
   }),
-  // A banner name only: SportPool's navy, white marks, the letter.
-  base({ poolId: 'p-nameonly', poolName: 'Friday Five-a-Side', brand: resolveDesign({ brand_name: 'Five-a-Side Club' }) }),
+  // A banner name only: the league's colour (Premier League purple), white marks, the league logo.
+  base({ poolId: 'p-nameonly', poolName: 'Friday Five-a-Side', brand: resolveDesign({ brand_name: 'Five-a-Side Club' }, 39) }),
   // A plain card beside them.
   base({ poolId: 'p-plain', poolName: 'Prem 2026/27 Showdown', leagueMode: 'showdown', isAdmin: true, status: { kind: 'open' } }),
 ]

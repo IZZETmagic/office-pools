@@ -9,12 +9,13 @@ import { StyleSheet, View } from 'react-native';
 import { BrandMark } from '@/components/pools/FullColour';
 import { Icon, Pressable, Text } from '@/components/ui';
 import { LANDING_PAGES_OPEN, cardDesign } from '@/lib/poolDesign';
+import { leagueColorFor } from '@/lib/design/competition';
 import type { PoolDetailInfo } from '@/lib/usePoolDetail';
 import { tints, useTheme, withOpacity } from '@/theme';
 
 export function CustomizeDesignCard({ pool }: { pool: PoolDetailInfo }) {
   const theme = useTheme();
-  const design = cardDesign(pool);
+  const design = cardDesign(pool, leagueColorFor(pool.externalLeagueId));
   const landingOn = !!pool.brandSlug && pool.brandLandingOn;
   // Until landing pages open to pool admins (build plan steps 7–9), the card doesn't offer one.
   const about = LANDING_PAGES_OPEN

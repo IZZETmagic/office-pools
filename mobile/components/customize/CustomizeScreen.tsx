@@ -33,6 +33,7 @@ import {
   type CustomizePart,
   type Draft,
 } from '@/lib/customizeDesign';
+import { leagueColorFor } from '@/lib/design/competition';
 import { useHomeData } from '@/lib/HomeDataProvider';
 import { PHOTOS_AVAILABLE, pickPhoto, prepareLogo } from '@/lib/photos';
 import {
@@ -215,7 +216,7 @@ export function CustomizeScreen({ part }: { part: CustomizePart | null }) {
     brandAccent: saved.accent,
     brandLogoUrl: saved.logoUrl,
     brandEmoji: saved.emoji,
-  });
+  }, leagueColorFor(detail?.pool.externalLeagueId ?? summary?.externalLeagueId));
   const parts: CustomizePart[] = landingAllowed ? ['look', 'colours', 'landing'] : ['look', 'colours'];
   // A Showdown pool's own page keeps SportPool's look (Ryan, 2026-12-20), so it has no "Pool page" preview.
   const page: PreviewTab[] = detail?.pool.leagueMode === 'showdown' ? [] : ['Pool page'];

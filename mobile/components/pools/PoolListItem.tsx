@@ -12,7 +12,7 @@ import {
 } from '@/components/pools/FullColour';
 import { Icon, ProgressRing, Text, Pressable } from '@/components/ui';
 import { ActionSheet, type ActionSheetOption } from '@/components/ui/ActionSheet';
-import { getCompetitionColor } from '@/lib/design/competition';
+import { getCompetitionColor, leagueColorFor } from '@/lib/design/competition';
 import { getModeChip, getModeName } from '@/lib/design/poolMode';
 import { isAskingForPicks, isWaitingForPicks } from '@/lib/needsPredictions';
 import { poolCardBlocks, type PoolCardBlock } from '@/lib/poolCardBlocks';
@@ -81,7 +81,7 @@ export function PoolListItem({ pool, onPress }: PoolListItemProps) {
   const pendingActions = pending?.poolPendingCount?.(pool.poolId) ?? 0;
   const totalCount = banterUnread + pendingActions;
   const countLabel = totalCount > 99 ? '99+' : String(totalCount);
-  const design = cardDesign(pool);
+  const design = cardDesign(pool, leagueColorFor(pool.externalLeagueId));
   // ⚠ BOTH ARGUMENTS, ALWAYS. `predictionMode` alone cannot name a league pool
   // — all four league games carry `league_pickem` and the game itself is only
   // in `leagueMode`. Passing one is what produced "Pool".

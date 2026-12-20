@@ -53,7 +53,7 @@ export function toWebPoolCard(card: AppPoolCard): WebPoolCard {
     brand_accent: card.brandAccent,
     brand_logo_url: card.brandLogoUrl,
     brand_emoji: card.brandEmoji,
-  })
+  }, card.externalLeagueId)
   const finished = isPoolFinished({ status: card.status })
   return {
     poolId: card.poolId,

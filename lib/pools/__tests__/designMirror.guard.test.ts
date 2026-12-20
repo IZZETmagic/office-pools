@@ -13,6 +13,7 @@
 import { describe, expect, it } from 'vitest'
 import * as web from '../design'
 import * as app from '../../../mobile/lib/poolDesign'
+import { getCompetitionColor, hasCompetitionColor } from '@/lib/design/competitionColor'
 import { savedFromRow as appSavedFromRow } from '../../../mobile/lib/customizeDesign'
 import { savedFromRow as webSavedFromRow } from '@/components/pools/customize/types'
 
@@ -55,6 +56,27 @@ describe("the app's design rules mirror the website's", () => {
       }
     }
     expect(app.DEFAULT_MAIN).toBe(web.DEFAULT_MAIN)
+  })
+
+  it('takes the league colour, made readable, when no main colour is saved — the same on both', () => {
+    // The competition's own colour, as the app's `leagueColorFor` gives it (the palettes are held equal
+    // by competitionMirror.guard.test.ts).
+    const colourOf = (id: number | null) => (hasCompetitionColor(id) ? getCompetitionColor(id) : null)
+    for (const league of [1, 2, 39, 61, 78, 135, 140, 9999, null]) {
+      for (const fields of [{ name: 'Glory' }, { emoji: '🍺', accent: '#7FA4FF' }, { name: 'X', color: '#0F2A44' }]) {
+        const f = fields as { name?: string; emoji?: string; accent?: string; color?: string }
+        const a = app.cardDesign({ brandName: f.name, brandEmoji: f.emoji, brandAccent: f.accent, brandColor: f.color }, colourOf(league))
+        const w = web.resolveDesign({ brand_name: f.name, brand_emoji: f.emoji, brand_accent: f.accent, brand_color: f.color }, league)
+        expect(a!.color, `${league} ${JSON.stringify(f)}`).toBe(w!.color)
+        expect(web.whiteIsReadableOn(w!.color)).toBe(true)
+      }
+    }
+    // A saved main colour always wins; the World Cup's gold and La Liga's red darken to read.
+    expect(web.resolveDesign({ brand_name: 'X', brand_color: '#0F2A44' }, 39)!.color).toBe('#0F2A44')
+    expect(web.resolveDesign({ brand_name: 'X' }, 39)!.color).toBe('#3D195B')
+    expect(web.leagueMain(1)).toBe('#896E1B')
+    expect(web.leagueMain(140)).toBe('#E42535')
+    expect(web.leagueMain(9999)).toBeNull()
   })
 
   it('picks the same selected-tab colours and readable words', () => {

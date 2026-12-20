@@ -11,6 +11,7 @@ import { PoolCard } from '@/components/home/PoolCard';
 import { BannerName, BrandMark } from '@/components/pools/FullColour';
 import { PoolListItem } from '@/components/pools/PoolListItem';
 import { Pressable, Text } from '@/components/ui';
+import { leagueColorFor } from '@/lib/design/competition';
 import { cardDesign, designShade, selectedTabColours, wordsOnAccent, type CardDesign } from '@/lib/poolDesign';
 import type { PoolSummary } from '@/lib/useHomeData';
 import { tints, useTheme, withOpacity } from '@/theme';
@@ -53,7 +54,7 @@ export function PreviewPanel({
     brandAccent: draft.accent,
     brandLogoUrl: draft.logoUrl,
     brandEmoji: draft.emoji,
-  });
+  }, leagueColorFor(league));
   const drawn: PoolSummary | null = summary
     ? {
         ...summary,
