@@ -160,26 +160,32 @@ export default function TermsPage() {
               </div>
             </div>
 
-            {/* 7. Branded Pools */}
+            {/* 7. Customize Design and Public Pages — rewritten 2026-12-20 (Ryan approved the wording)
+                for Customize Design: any pool admin designs their pool; public pages are hidden from
+                search engines, members are told, names can show as initials, pages can be reported
+                and taken down. Was "Branded Pools" (organizations' white-labeled pools). */}
             <div>
               <h2 className="text-xl sm:text-2xl font-bold text-neutral-900 mb-4">
-                7. Branded Pools
+                7. Customize Design and Public Pages
               </h2>
               <div className="space-y-3 text-neutral-700 leading-relaxed">
                 <p>
-                  Organizations, companies, and communities may operate branded (white-labeled) pools on SportPool. A branded pool may display a custom name, logo, color, and landing page chosen by the sponsoring organization.
+                  A pool&apos;s admins can give it its own design: a logo or emoji, a banner name and colours, shown on the pool&apos;s cards and pages on SportPool.
                 </p>
                 <p>
-                  A branded pool may also have public pages: a landing page and a big-screen leaderboard, each at its own address on sportpool.io. Anyone with the link can open them, and search engines may index them. They show the pool&apos;s name and branding, how many members it has, and the leaderboard &mdash; including entry names and scores. They do not show chat, individual predictions, or anyone&apos;s email address.
+                  An admin can also turn on public pages for the pool: a landing page and a big-screen leaderboard, each at its own address on sportpool.io. Anyone with the link can open them. We ask search engines not to list them, but anyone who has the link can pass it on. They show the pool&apos;s name and design, how many members it has, and the standings, including the names members play under and their scores. They do not show chat, individual predictions or anyone&apos;s email address.
                 </p>
                 <p>
-                  If you would rather your entry name did not appear on a public page, choose an entry name that does not identify you, or speak to your pool administrator &mdash; they control whether the pool has public pages at all.
+                  Members are told when a pool&apos;s public page is turned on. If you would rather your name did not appear on public pages, you can show your initials instead (Profile &rarr; Account &rarr; Hide my name on public pages), or ask your pool&apos;s admin, who decides whether the pool has public pages at all.
                 </p>
                 <p>
-                  Brand assets displayed in a branded pool remain the property of their respective owners and are used with permission of the sponsoring organization. SportPool does not endorse any branded pool, offer, or external prize.
+                  Anyone can report a public page. We may take down a public page, or remove a pool&apos;s design, if it breaks these Terms, including Section 8 (User-Generated Content) and Section 9 (Acceptable Use).
                 </p>
                 <p>
-                  If you participate in a branded pool, any relationship with the sponsoring organization (including any promotions, prizes, or communications they provide) is between you and that organization. SportPool&apos;s role is limited to operating the underlying platform, and platform-wide rules including Section 8 (User-Generated Content) and Section 9 (Acceptable Use) apply inside branded pools.
+                  Logos, names and other material an admin adds remain the property of their owners; by adding them, the admin confirms they have the right to use them. SportPool does not endorse any pool, offer or prize shown on a pool&apos;s pages.
+                </p>
+                <p>
+                  Any relationship with an organization running a pool, including promotions, prizes or communications it provides, is between you and that organization. SportPool&apos;s role is limited to operating the platform, and platform-wide rules, including Sections 8 and 9, apply.
                 </p>
               </div>
             </div>
