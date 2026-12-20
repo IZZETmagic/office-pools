@@ -7,14 +7,11 @@
 import Link from 'next/link'
 import { BrandMark } from '@/components/pools/cardParts'
 import { Icon } from '@/components/ui/Icon'
-import { LANDING_PAGES_OPEN, hasCustomDesign, normalizeHex } from '@/lib/pools/design'
+import { LANDING_PAGES_OPEN, resolveDesign } from '@/lib/pools/design'
 import type { PoolData } from '@/app/pools/[pool_id]/types'
 
 export function CustomizeDesignCard({ pool }: { pool: PoolData }) {
-  const color = normalizeHex(pool.brand_color)
-  const brand = hasCustomDesign(pool)
-    ? { name: pool.brand_name!.trim(), color: color!, accent: normalizeHex(pool.brand_accent), logoUrl: pool.brand_logo_url, emoji: pool.brand_emoji }
-    : null
+  const brand = resolveDesign(pool)
   const landingOn = !!pool.brand_slug && pool.brand_landing_on !== false
   // Until landing pages open to pool admins (build plan steps 7–9), the card doesn't offer one.
   const about = LANDING_PAGES_OPEN
@@ -29,7 +26,7 @@ export function CustomizeDesignCard({ pool }: { pool: PoolData }) {
       style={brand ? { backgroundImage: `linear-gradient(135deg, ${brand.color}26 0%, transparent 70%)` } : undefined}
     >
       {brand ? (
-        <BrandMark brand={brand} size={40} pad={4} />
+        <BrandMark brand={brand} size={40} pad={4} fallback={pool.pool_name} />
       ) : (
         <span aria-hidden="true" className="grid h-12 w-12 shrink-0 place-items-center rounded-[14px] bg-primary-600/12 text-primary-text">
           <Icon name="sparkles" size={20} weight="semibold" />

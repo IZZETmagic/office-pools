@@ -9,6 +9,7 @@
 import { AppPoolCard } from '@/components/pools/AppPoolCard'
 import { DesktopHomeCard } from '@/components/pools/DesktopHomeCard'
 import { HomePoolCard } from '@/components/pools/HomePoolCard'
+import { resolveDesign } from '@/lib/pools/design'
 import type { WebPoolCard } from '@/lib/pools/webCard'
 
 const LOGO =
@@ -96,6 +97,15 @@ const CARDS: WebPoolCard[] = [
     ring: { completed: 0, total: 1, singleDecision: true },
     home: { rank: '—', of: null, rankMuted: true, faces: FACES.slice(0, 2), more: 1, points: '0 pts' },
   }),
+  // Not every part set (Ryan, 2026-12-20): an emoji and colours, no banner name — Test La Liga's case.
+  base({
+    poolId: 'p-noname',
+    poolName: 'Test La Liga',
+    externalLeagueId: 140,
+    brand: resolveDesign({ brand_emoji: '🍺', brand_color: '#C2410C', brand_accent: '#7FA4FF' }),
+  }),
+  // A banner name only: SportPool's navy, white marks, the letter.
+  base({ poolId: 'p-nameonly', poolName: 'Friday Five-a-Side', brand: resolveDesign({ brand_name: 'Five-a-Side Club' }) }),
   // A plain card beside them.
   base({ poolId: 'p-plain', poolName: 'Prem 2026/27 Showdown', leagueMode: 'showdown', isAdmin: true, status: { kind: 'open' } }),
 ]

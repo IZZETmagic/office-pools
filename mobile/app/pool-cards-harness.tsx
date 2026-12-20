@@ -117,6 +117,10 @@ const CARDS: PoolSummary[] = [
     hasSubmittedPredictions: false,
     needsPredictions: true,
   }),
+  // Not every part set (Ryan, 2026-12-20): an emoji and colours, no banner name — Test La Liga's case.
+  base({ poolId: 'p-noname', poolName: 'Test La Liga', externalLeagueId: 140, brandEmoji: '🍺', brandColor: '#C2410C', brandAccent: '#7FA4FF' }),
+  // A banner name only: SportPool's navy, white marks, the letter.
+  base({ poolId: 'p-nameonly', poolName: 'Friday Five-a-Side', brandName: 'Five-a-Side Club' }),
   base({ poolId: 'p-plain', poolName: 'Prem 2026/27 Pick’em', role: 'admin' }),
 ];
 

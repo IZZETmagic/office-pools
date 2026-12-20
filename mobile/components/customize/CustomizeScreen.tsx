@@ -217,15 +217,17 @@ export function CustomizeScreen({ part }: { part: CustomizePart | null }) {
     brandEmoji: saved.emoji,
   });
   const parts: CustomizePart[] = landingAllowed ? ['look', 'colours', 'landing'] : ['look', 'colours'];
-  const allTabs: PreviewTab[] = landingAllowed ? ['Pool card', 'Home card', 'Pool page', 'Landing page'] : ['Pool card', 'Home card', 'Pool page'];
+  // A Showdown pool's own page keeps SportPool's look (Ryan, 2026-12-20), so it has no "Pool page" preview.
+  const page: PreviewTab[] = detail?.pool.leagueMode === 'showdown' ? [] : ['Pool page'];
+  const allTabs: PreviewTab[] = ['Pool card', 'Home card', ...page, ...(landingAllowed ? (['Landing page'] as PreviewTab[]) : [])];
   const tabsFor: PreviewTab[] =
-    part === 'colours' ? ['Pool card', 'Home card', 'Pool page'] : part === 'landing' ? ['Landing page'] : allTabs;
+    part === 'colours' ? ['Pool card', 'Home card', ...page] : part === 'landing' ? ['Landing page'] : allTabs;
   const rowValue: Record<CustomizePart, string> = {
-    look: saved.name ?? 'Not set',
-    colours: saved.color ? [colourName(saved.color), colourName(saved.accent)].filter(Boolean).join(' · ') : 'Not set',
+    look: saved.name ?? (saved.logoUrl ? 'Logo' : saved.emoji ?? 'Not set'),
+    colours: [colourName(saved.color), colourName(saved.accent)].filter(Boolean).join(' · ') || 'Not set',
     landing: saved.slug ? `${saved.landingOn ? 'On' : 'Off'} · ${saved.slug}` : 'Off',
   };
-  const canReset = saved.name !== null || saved.color !== null || saved.logoUrl !== null || saved.emoji !== null || (saved.landingOn && !!saved.slug);
+  const canReset = savedDesign !== null || (saved.landingOn && !!saved.slug);
   const card = {
     backgroundColor: theme.colors.surface,
     borderRadius: theme.radii.lg,
@@ -242,7 +244,7 @@ export function CustomizeScreen({ part }: { part: CustomizePart | null }) {
   } as const;
 
   const rowIcon = (k: CustomizePart) => {
-    if (k === 'look' && savedDesign) return <BrandMark design={savedDesign} size={26} pad={3} />;
+    if (k === 'look' && savedDesign && (saved.logoUrl || saved.emoji)) return <BrandMark design={savedDesign} size={26} pad={3} fallback={poolName} />;
     if (k === 'colours') {
       return (
         <View style={{ width: 32, height: 32, borderRadius: 9, overflow: 'hidden', flexDirection: 'row', borderWidth: 1, borderColor: theme.colors.mist }}>

@@ -19,7 +19,7 @@ import type { AppPoolCard } from './appCards'
 import { poolCardBlocks } from './appCardBlocks'
 import { cardStatus, type CardStatus } from './picksStatus'
 import { isPoolFinished, poolStatusDisplay } from '@/lib/poolStatus'
-import { hasCustomDesign, normalizeHex } from './design'
+import { resolveDesign } from './design'
 
 /** One part of the stat strip: a value with a caption under it, five dots, or the picks ring. */
 export type WebCardCell =
@@ -47,7 +47,13 @@ export type WebPoolCard = {
 }
 
 export function toWebPoolCard(card: AppPoolCard): WebPoolCard {
-  const color = hasCustomDesign({ brand_name: card.brandName, brand_color: card.brandColor }) ? normalizeHex(card.brandColor) : null
+  const design = resolveDesign({
+    brand_name: card.brandName,
+    brand_color: card.brandColor,
+    brand_accent: card.brandAccent,
+    brand_logo_url: card.brandLogoUrl,
+    brand_emoji: card.brandEmoji,
+  })
   const finished = isPoolFinished({ status: card.status })
   return {
     poolId: card.poolId,
@@ -57,11 +63,8 @@ export function toWebPoolCard(card: AppPoolCard): WebPoolCard {
     leagueMode: card.leagueMode,
     isAdmin: card.role === 'admin',
     memberCount: card.memberCount,
-    // The one rule (lib/pools/design.ts): a banner name and a usable main colour.
-    brand:
-      card.brandName && color
-        ? { name: card.brandName, color, accent: normalizeHex(card.brandAccent), logoUrl: card.brandLogoUrl, emoji: card.brandEmoji }
-        : null,
+    // The one rule (lib/pools/design.ts): any part saved makes a design; what isn't set falls back.
+    brand: design,
     finishedLabel: finished ? poolStatusDisplay({ status: card.status }).label : null,
     cells: poolCardBlocks(card).map((b): WebCardCell => {
       if (b.kind === 'rank') {

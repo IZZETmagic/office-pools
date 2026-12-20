@@ -86,7 +86,7 @@ export function HomePoolCard({
 export function HomeCardTitle({ name, unreadCount, brand }: { name: string; unreadCount: number; brand?: Brand }) {
   return (
     <div className={`flex gap-1.5 ${brand ? 'items-center gap-2' : 'items-start'}`}>
-      {brand && <BrandMark brand={brand} size={22} pad={2} />}
+      {brand && <BrandMark brand={brand} size={22} pad={2} fallback={name} />}
       <h4 className={`flex-1 min-w-0 line-clamp-2 text-base leading-5 font-bold ${brand ? 'text-white' : 'text-ink'}`}>{name}</h4>
       {unreadCount > 0 && (
         <span className="mt-0.5 min-w-[20px] h-[18px] px-[5px] rounded-[9px] bg-danger-fill text-on-danger text-[10px] font-bold flex items-center justify-center shrink-0">

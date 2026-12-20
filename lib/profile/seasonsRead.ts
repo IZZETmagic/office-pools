@@ -43,7 +43,7 @@ export async function readMyAppCards(
         pool_id, pool_name, pool_code, status, archived_at, is_private,
         prediction_deadline, prediction_mode, tournament_id,
         league_mode, league_season_id, league_table_lock_at, league_start_matchweek,
-        brand_name, brand_emoji, brand_color, brand_logo_url
+        brand_name, brand_emoji, brand_color, brand_accent, brand_logo_url
       ),
       pool_entries(entry_id, has_submitted_predictions, current_rank, scored_total_points)
     `)

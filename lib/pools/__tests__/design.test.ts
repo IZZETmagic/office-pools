@@ -4,6 +4,8 @@ import path from 'node:path'
 import {
   DESIGN_COLUMNS, canCustomize, hasCustomDesign, isPoolLogoUrl, isSingleEmoji, normalizeHex, slugProblem,
   sniffImageType, validateDesignPatch, whiteContrast, whiteIsReadableOn, wordsOnAccent,
+  resolveDesign,
+  DEFAULT_MAIN,
 } from '../design'
 
 const POOL = '57ff1ffc-5c04-47ef-872b-df2705b9f07c'
@@ -34,12 +36,27 @@ describe('colours', () => {
 })
 
 describe('the one rule for "this pool has a design"', () => {
-  it('is a banner name and a usable main colour', () => {
+  // Ryan, 2026-12-20: "not all the fields should need to be filled to be customized pool".
+  it('is ANY part saved — no part is required', () => {
     expect(hasCustomDesign({ brand_name: 'Road To Glory', brand_color: '#0F2A44' })).toBe(true)
-    expect(hasCustomDesign({ brand_name: 'Road To Glory', brand_color: '0F2A44' })).toBe(true)
-    expect(hasCustomDesign({ brand_name: '  ', brand_color: '#0F2A44' })).toBe(false)
-    expect(hasCustomDesign({ brand_name: 'Road To Glory', brand_color: null })).toBe(false)
-    expect(hasCustomDesign({ brand_name: null, brand_color: '#0F2A44' })).toBe(false)
+    expect(hasCustomDesign({ brand_color: '0F2A44' })).toBe(true)
+    expect(hasCustomDesign({ brand_name: 'Road To Glory' })).toBe(true)
+    expect(hasCustomDesign({ brand_emoji: '🍺' })).toBe(true)
+    expect(hasCustomDesign({ brand_logo_url: 'https://x.test/logo.png' })).toBe(true)
+    expect(hasCustomDesign({ brand_accent: '#7FA4FF' })).toBe(true)
+    // Nothing usable: blanks and a value that isn't a colour.
+    expect(hasCustomDesign({ brand_name: '  ', brand_color: 'navy', brand_emoji: '', brand_logo_url: null })).toBe(false)
+    expect(hasCustomDesign({})).toBe(false)
+  })
+
+  it('falls back for what isn\'t set: navy, no accent, no banner name', () => {
+    // Test La Liga, 2026-12-20: an emoji and colours, no banner name — it now shows.
+    expect(resolveDesign({ brand_emoji: '🍺', brand_color: '#C2410C', brand_accent: '#7FA4FF' })).toEqual({
+      name: '', color: '#C2410C', accent: '#7FA4FF', logoUrl: null, emoji: '🍺',
+    })
+    expect(resolveDesign({ brand_name: ' Glory ' })).toEqual({ name: 'Glory', color: DEFAULT_MAIN, accent: null, logoUrl: null, emoji: null })
+    expect(whiteIsReadableOn(DEFAULT_MAIN)).toBe(true)
+    expect(resolveDesign({ brand_name: null })).toBeNull()
   })
 
   it('lets pool admins and super admins customize (free for now)', () => {

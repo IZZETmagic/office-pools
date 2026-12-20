@@ -97,9 +97,20 @@ function Chip({ tone, children }: { tone: 'primary' | 'success' | 'onBrand'; chi
 
 /**
  * A design's mark on its full-colour card: the logo on a near-white tile, else the emoji on a light
- * tile, else the banner name's first letter. `size` is the picture; the tile adds `pad` around it.
+ * tile, else the first letter of the banner name — or, with no banner name, of `fallback` (the pool's
+ * name). `size` is the picture; the tile adds `pad` around it.
  */
-export function BrandMark({ brand, size, pad }: { brand: NonNullable<WebPoolCard['brand']>; size: number; pad: number }) {
+export function BrandMark({
+  brand,
+  size,
+  pad,
+  fallback = '',
+}: {
+  brand: NonNullable<WebPoolCard['brand']>
+  size: number
+  pad: number
+  fallback?: string
+}) {
   const box = size + pad * 2
   const radius = Math.round(size * 0.24)
   if (brand.logoUrl) {
@@ -116,7 +127,7 @@ export function BrandMark({ brand, size, pad }: { brand: NonNullable<WebPoolCard
       className="grid shrink-0 place-items-center bg-white/[0.14] font-black text-white"
       style={{ width: box, height: box, borderRadius: radius + pad, fontSize: Math.round(size * 0.6) }}
     >
-      {brand.emoji ?? brand.name.trim().charAt(0).toUpperCase()}
+      {brand.emoji ?? (brand.name.trim() || fallback.trim()).charAt(0).toUpperCase()}
     </span>
   )
 }

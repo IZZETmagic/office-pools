@@ -8,7 +8,7 @@ import { Icon } from '@/components/ui/Icon'
 import { useToast } from '@/components/ui/Toast'
 import { poolJoinability } from '@/lib/poolStatus'
 import { getModeLongName } from '@/lib/design/poolMode'
-import { hasCustomDesign, normalizeHex } from '@/lib/pools/design'
+import { resolveDesign } from '@/lib/pools/design'
 
 type PoolInfo = {
   pool_id: string
@@ -73,8 +73,8 @@ export function JoinPoolClient({ pool, memberCount, isAlreadyMember }: JoinPoolC
     }
   }
 
-  // The one rule (lib/pools/design.ts): only a pool with a design gets its colour here.
-  const brandColor = hasCustomDesign(pool) ? normalizeHex(pool.brand_color) : null
+  // The one rule (lib/pools/design.ts): a pool with a design gets its colour here (or the fallback).
+  const brandColor = resolveDesign(pool)?.color ?? null
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-surface-secondary px-4">

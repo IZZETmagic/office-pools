@@ -123,7 +123,7 @@ function PoolPagePreview({ poolName, design, accent }: { poolName: string; desig
   const head = (
     <View style={{ padding: 14, gap: 12 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        {design ? <BrandMark design={design} size={30} pad={3} /> : null}
+        {design ? <BrandMark design={design} size={30} pad={3} fallback={poolName} /> : null}
         <View style={{ flex: 1, minWidth: 0 }}>
           {design ? <BannerName design={design} /> : null}
           <Text variant="cardTitle" numberOfLines={1} style={{ color: design ? '#FFFFFF' : theme.colors.ink }}>
@@ -202,7 +202,7 @@ function LandingPreview({
         end={{ x: 1, y: 1 }}
         style={{ paddingHorizontal: 14, paddingVertical: 18, alignItems: 'center', gap: 8 }}
       >
-        {design ? <BrandMark design={design} size={40} pad={3} /> : null}
+        {design ? <BrandMark design={design} size={40} pad={3} fallback={poolName} /> : null}
         <Text variant="sectionHeader" align="center" style={{ color: '#FFFFFF' }}>
           {design?.name ?? poolName}
         </Text>

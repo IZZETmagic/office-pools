@@ -33,8 +33,8 @@ import {
   SLUG_MAX,
   closestReadable,
   colourName,
-  hasCustomDesign,
   normalizeHex,
+  resolveDesign,
   whiteContrast,
   whiteIsReadableOn,
   type DesignPatch,
@@ -159,10 +159,14 @@ export function CustomizeDesign({ poolId, poolName, poolDescription, memberCount
   // ── the design as it stands on screen (saved, with this screen's changes) ──
   const color = normalizeHex(draft.colorText)
   const accent = normalizeHex(draft.accentText)
-  const brand: NonNullable<WebPoolCard['brand']> | null =
-    hasCustomDesign({ brand_name: draft.name, brand_color: color })
-      ? { name: draft.name.trim(), color: color!, accent, logoUrl: draft.logoUrl, emoji: draft.emoji }
-      : null
+  // The one rule (lib/pools/design.ts): any part saved makes a design; what isn't set falls back.
+  const brand: NonNullable<WebPoolCard['brand']> | null = resolveDesign({
+    brand_name: draft.name,
+    brand_color: color,
+    brand_accent: accent,
+    brand_logo_url: draft.logoUrl,
+    brand_emoji: draft.emoji,
+  })
 
   // ── checks made before anything is sent ──
   const colourError =
@@ -267,8 +271,10 @@ export function CustomizeDesign({ poolId, poolName, poolDescription, memberCount
 
   // ── pieces ──
   const previewTabs = (p: CustomizePart | 'menu'): PreviewTab[] => {
-    const all: PreviewTab[] = landingAllowed ? ['Pool card', 'Home card', 'Pool page', 'Landing page'] : ['Pool card', 'Home card', 'Pool page']
-    if (p === 'colours') return ['Pool card', 'Home card', 'Pool page']
+    // A Showdown pool's own page keeps SportPool's look (Ryan, 2026-12-20), so it has no "Pool page" preview.
+    const page: PreviewTab[] = previewCard.leagueMode === 'showdown' ? [] : ['Pool page']
+    const all: PreviewTab[] = ['Pool card', 'Home card', ...page, ...(landingAllowed ? (['Landing page'] as PreviewTab[]) : [])]
+    if (p === 'colours') return ['Pool card', 'Home card', ...page]
     if (p === 'landing') return ['Landing page']
     return all
   }
@@ -287,16 +293,20 @@ export function CustomizeDesign({ poolId, poolName, poolDescription, memberCount
     />
   )
 
-  const savedBrand = hasCustomDesign({ brand_name: saved.name, brand_color: saved.color })
-    ? { name: saved.name!, color: saved.color!, accent: saved.accent, logoUrl: saved.logoUrl, emoji: saved.emoji }
-    : null
+  const savedBrand = resolveDesign({
+    brand_name: saved.name,
+    brand_color: saved.color,
+    brand_accent: saved.accent,
+    brand_logo_url: saved.logoUrl,
+    brand_emoji: saved.emoji,
+  })
   const rowValue: Record<CustomizePart, string> = {
-    look: saved.name ?? 'Not set',
-    colours: saved.color ? [colourName(saved.color), colourName(saved.accent)].filter(Boolean).join(' · ') : 'Not set',
+    look: saved.name ?? (saved.logoUrl ? 'Logo' : saved.emoji ?? 'Not set'),
+    colours: [colourName(saved.color), colourName(saved.accent)].filter(Boolean).join(' · ') || 'Not set',
     landing: saved.slug ? `${saved.landingOn ? 'On' : 'Off'} · ${saved.slug}` : 'Off',
   }
   const rowIcon: Record<CustomizePart, React.ReactNode> = {
-    look: savedBrand ? <BrandMark brand={savedBrand} size={26} pad={3} /> : <IconTile icon="photo.on.rectangle" />,
+    look: savedBrand && (saved.logoUrl || saved.emoji) ? <BrandMark brand={savedBrand} size={26} pad={3} fallback={poolName} /> : <IconTile icon="photo.on.rectangle" />,
     colours: (
       <span aria-hidden="true" className="grid h-8 w-8 shrink-0 grid-cols-2 overflow-hidden rounded-[9px] border border-border-default">
         <span style={{ background: saved.color ?? 'var(--color-mist)' }} />
@@ -326,7 +336,7 @@ export function CustomizeDesign({ poolId, poolName, poolDescription, memberCount
       ))}
     </nav>
   )
-  const canReset = !!savedBrand || saved.name !== null || saved.color !== null || saved.logoUrl !== null || saved.emoji !== null || (saved.landingOn && !!saved.slug)
+  const canReset = !!savedBrand || (saved.landingOn && !!saved.slug)
   const resetRow = canReset ? (
     <div className="overflow-hidden rounded-card bg-surface shadow-card dark:shadow-none dark:border dark:border-border-subtle">
       <button type="button" onClick={() => setResetOpen(true)} className="flex w-full items-center gap-3.5 px-4 py-3.5 text-left hover:bg-mist/60">

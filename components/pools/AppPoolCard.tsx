@@ -122,9 +122,11 @@ function FullColourPoolCard({
     >
       {/* The logo, the banner name over the pool name, the unread count */}
       <div className="flex items-center gap-3">
-        <BrandMark brand={brand} size={34} pad={3} />
+        <BrandMark brand={brand} size={34} pad={3} fallback={card.poolName} />
         <div className="flex-1 min-w-0">
-          <p className="truncate text-[10px] leading-[13px] font-extrabold uppercase tracking-[1px] text-white/70">{brand.name}</p>
+          {brand.name && (
+            <p className="truncate text-[10px] leading-[13px] font-extrabold uppercase tracking-[1px] text-white/70">{brand.name}</p>
+          )}
           <h4 className="truncate text-base leading-5 font-bold text-white">{card.poolName}</h4>
         </div>
         {unreadCount > 0 && (

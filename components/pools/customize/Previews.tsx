@@ -75,13 +75,13 @@ function PoolPagePreview({ poolName, brand }: { poolName: string; brand: Brand |
       <div className={brand ? 'p-3.5' : 'p-3.5 bg-surface'} style={brand ? { background: designHeaderGradient(brand.color) } : undefined}>
         <div className="flex items-center gap-2.5">
           {brand ? (
-            <BrandMark brand={brand} size={30} pad={3} />
+            <BrandMark brand={brand} size={30} pad={3} fallback={poolName} />
           ) : (
             <span className="text-lg font-black text-ink">Sport<span className="text-primary-600">Pool</span></span>
           )}
           {brand && (
             <div className="min-w-0">
-              <p className="truncate t-detail font-extrabold uppercase tracking-[1px] text-white/80">{brand.name}</p>
+              {brand.name && <p className="truncate t-detail font-extrabold uppercase tracking-[1px] text-white/80">{brand.name}</p>}
               <p className="truncate text-base font-black text-white">{poolName}</p>
             </div>
           )}
@@ -136,12 +136,12 @@ function LandingPreview({
       <div className="px-3.5 py-[18px] text-center text-white" style={{ background: `linear-gradient(135deg, ${main} 0%, ${designShade(main, 0.3)} 45%, #000008 100%)` }}>
         {brand && (
           <div className="mb-2 flex justify-center">
-            <BrandMark brand={brand} size={40} pad={3} />
+            <BrandMark brand={brand} size={40} pad={3} fallback={poolName} />
           </div>
         )}
         <p className="text-xl leading-[22px] font-black">
-          {brand?.name ?? poolName}
-          {brand && <span className="block truncate" style={{ color: accent }}>{poolName}</span>}
+          {brand?.name || poolName}
+          {brand?.name && <span className="block truncate" style={{ color: accent }}>{poolName}</span>}
         </p>
         {description && <p className="mx-auto mt-2 max-w-[300px] line-clamp-2 t-detail text-white/80">{description}</p>}
         <span

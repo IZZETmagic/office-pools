@@ -95,7 +95,7 @@ export function DiscoverPoolCard({ pool, onPress, variant = 'list' }: DiscoverPo
       <View style={{ flex: 1 }}>
         <View style={{ padding: design ? 14 : theme.spacing.md, gap: theme.spacing.sm }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>
-            {design ? <BrandMark design={design} size={34} pad={3} /> : null}
+            {design ? <BrandMark design={design} size={34} pad={3} fallback={pool.poolName} /> : null}
             <View style={{ flex: 1, minWidth: 0 }}>
               {design ? <BannerName design={design} /> : null}
               <Text

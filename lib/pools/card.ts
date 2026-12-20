@@ -135,6 +135,7 @@ export type PoolCardPool = {
   brand_name?: string | null
   brand_emoji?: string | null
   brand_color?: string | null
+  brand_accent?: string | null
   brand_logo_url?: string | null
 }
 

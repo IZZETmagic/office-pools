@@ -34,16 +34,27 @@ describe("the app's design rules mirror the website's", () => {
     expect(web.designGradient('#0F2A44')).toContain(card.stops[1])
   })
 
-  it('agrees on which pools have a design', () => {
+  it('agrees on which pools have a design, and draws it the same way (fallbacks included)', () => {
     const names = ['Road To Glory', '  ', '', null, undefined]
+    const extras = [{}, { emoji: '🍺' }, { logo: 'https://x.test/l.png' }, { accent: '#7fa4ff' }, { accent: 'nope', emoji: ' ' }]
     for (const name of names) {
       for (const color of HEXES) {
-        expect(
-          app.hasCustomDesign({ brandName: name, brandColor: color }),
-          `${String(name)} / ${String(color)}`,
-        ).toBe(web.hasCustomDesign({ brand_name: name, brand_color: color }))
+        for (const x of extras as { emoji?: string; logo?: string; accent?: string }[]) {
+          const label = `${String(name)} / ${String(color)} / ${JSON.stringify(x)}`
+          const a = app.cardDesign({ brandName: name, brandColor: color, brandAccent: x.accent, brandLogoUrl: x.logo, brandEmoji: x.emoji })
+          const w = web.resolveDesign({ brand_name: name, brand_color: color, brand_accent: x.accent, brand_logo_url: x.logo, brand_emoji: x.emoji })
+          expect(app.hasCustomDesign({ brandName: name, brandColor: color, brandAccent: x.accent, brandLogoUrl: x.logo, brandEmoji: x.emoji }), label)
+            .toBe(web.hasCustomDesign({ brand_name: name, brand_color: color, brand_accent: x.accent, brand_logo_url: x.logo, brand_emoji: x.emoji }))
+          if (!w) {
+            expect(a, label).toBeNull()
+          } else {
+            // The app marks with white when there's no accent; the website draws white the same way.
+            expect({ ...a!, stops: undefined, accent: a!.accent }, label).toEqual({ ...w, stops: undefined, accent: w.accent ?? '#FFFFFF' })
+          }
+        }
       }
     }
+    expect(app.DEFAULT_MAIN).toBe(web.DEFAULT_MAIN)
   })
 
   it('picks the same selected-tab colours and readable words', () => {
@@ -82,7 +93,9 @@ describe("the app's design rules mirror the website's", () => {
   })
 
   it('gives a card the website draws: accent, else white; logo or emoji or nothing', () => {
-    expect(app.cardDesign({ brandName: 'X', brandColor: null })).toBeNull()
+    // Any part is enough now: a banner name alone draws on SportPool's navy.
+    expect(app.cardDesign({ brandName: 'X', brandColor: null })!.color).toBe(app.DEFAULT_MAIN)
+    expect(app.cardDesign({})).toBeNull()
     const rtg = app.cardDesign({
       brandName: ' Road To Glory ',
       brandColor: '0f2a44',

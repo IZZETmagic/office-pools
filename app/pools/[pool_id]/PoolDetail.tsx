@@ -1,6 +1,6 @@
 'use client'
 
-import { designHeaderGradient, hasCustomDesign, normalizeHex, selectedTabColours } from '@/lib/pools/design'
+import { designHeaderGradient, resolveDesign, selectedTabColours } from '@/lib/pools/design'
 import { BrandMark } from '@/components/pools/cardParts'
 import { useState, useRef, useCallback, useEffect, useMemo, type CSSProperties, type ReactNode } from 'react'
 import { Alert } from '@/components/ui/Alert'
@@ -2101,20 +2101,14 @@ export function PoolDetail({
     }
   }, [activeTab, allTabKeys, handleTabSwitch])
 
-  const hasBranding = hasCustomDesign(pool)
   /**
    * The pool's own design (Customize Design), ready to draw: the header gradient, the logo tile and
-   * the selected tab all read from this one object. Null for a pool without one.
+   * the selected tab all read from this one object. Null for a pool without one — and for every
+   * SHOWDOWN pool (Ryan, 2026-12-20: "the showdown pool should not be redesign inside the details pool
+   * page"): the duel page keeps SportPool's look; its cards and landing page still take the design.
    */
-  const design = hasBranding
-    ? {
-        name: pool.brand_name!.trim(),
-        color: normalizeHex(pool.brand_color)!,
-        accent: normalizeHex(pool.brand_accent),
-        logoUrl: pool.brand_logo_url,
-        emoji: pool.brand_emoji,
-      }
-    : null
+  const design = isShowdown ? null : resolveDesign(pool)
+  const hasBranding = design !== null
   const selectedTab = design ? selectedTabColours(design.color, design.accent) : null
 
   /**
@@ -2304,10 +2298,12 @@ export function PoolDetail({
                 on desktop. ── */
           <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-3.5 sm:pt-[18px] pb-1 sm:pb-0 flex justify-between items-center gap-3">
             <div className="flex items-center gap-3 sm:gap-3.5 min-w-0">
-              <span className="sm:hidden"><BrandMark brand={design} size={36} pad={4} /></span>
-              <span className="hidden sm:inline-flex"><BrandMark brand={design} size={44} pad={4} /></span>
+              <span className="sm:hidden"><BrandMark brand={design} size={36} pad={4} fallback={pool.pool_name} /></span>
+              <span className="hidden sm:inline-flex"><BrandMark brand={design} size={44} pad={4} fallback={pool.pool_name} /></span>
               <div className="min-w-0">
-                <p className="truncate text-[10px] sm:text-[11px] leading-[14px] font-extrabold uppercase tracking-[1px] sm:tracking-[1.2px] text-white/80">{design.name}</p>
+                {design.name && (
+                  <p className="truncate text-[10px] sm:text-[11px] leading-[14px] font-extrabold uppercase tracking-[1px] sm:tracking-[1.2px] text-white/80">{design.name}</p>
+                )}
                 <h1 className="truncate mt-0.5 text-lg sm:text-[22px] leading-6 sm:leading-7 font-black text-white">{pool.pool_name}</h1>
               </div>
             </div>

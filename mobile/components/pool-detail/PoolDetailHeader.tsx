@@ -109,18 +109,21 @@ export function PoolDetailHeader({ pool }: PoolDetailHeaderProps) {
           ) : null}
 
           <View style={{ flex: 1, gap: 1 }}>
-            <RNText
-              numberOfLines={1}
-              style={{
-                fontFamily: fontFamilies.bold,
-                fontSize: 10,
-                color: 'rgba(255,255,255,0.85)',
-                letterSpacing: 0.6,
-                textTransform: 'uppercase',
-              }}
-            >
-              {pool.brandName}
-            </RNText>
+            {/* No banner name saved: the line is left out (any part of a design is enough). */}
+            {design?.name ? (
+              <RNText
+                numberOfLines={1}
+                style={{
+                  fontFamily: fontFamilies.bold,
+                  fontSize: 10,
+                  color: 'rgba(255,255,255,0.85)',
+                  letterSpacing: 0.6,
+                  textTransform: 'uppercase',
+                }}
+              >
+                {design.name}
+              </RNText>
+            ) : null}
             <RNText
               numberOfLines={1}
               style={{

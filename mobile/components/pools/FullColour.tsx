@@ -46,7 +46,18 @@ export function DesignBackground({ design }: { design: CardDesign }) {
  * The design's mark: the logo on a near-white tile, else the emoji on a light tile, else the
  * banner name's first letter. `size` is the picture; the tile adds `pad` around it.
  */
-export function BrandMark({ design, size, pad }: { design: CardDesign; size: number; pad: number }) {
+export function BrandMark({
+  design,
+  size,
+  pad,
+  fallback = '',
+}: {
+  design: CardDesign;
+  size: number;
+  pad: number;
+  /** Whose first letter to show when there's no logo, emoji or banner name: the pool's name. */
+  fallback?: string;
+}) {
   const box = size + pad * 2;
   const radius = Math.round(size * 0.24);
   if (design.logoUrl) {
@@ -88,7 +99,7 @@ export function BrandMark({ design, size, pad }: { design: CardDesign; size: num
           color: ON_DESIGN.text,
         }}
       >
-        {design.emoji ?? design.name.charAt(0).toUpperCase()}
+        {design.emoji ?? (design.name || fallback.trim()).charAt(0).toUpperCase()}
       </RNText>
     </View>
   );
@@ -96,6 +107,8 @@ export function BrandMark({ design, size, pad }: { design: CardDesign; size: num
 
 /** The banner name in small capitals, over the pool's name — the Pools-tab and Discover cards. */
 export function BannerName({ design }: { design: CardDesign }) {
+  // No banner name saved: the line is left out (any part of a design is enough — the one rule).
+  if (!design.name) return null;
   return (
     <RNText
       numberOfLines={1}

@@ -642,9 +642,11 @@ export default function PoolDetailScreen() {
   // positive entry fee in Settings. Drives both the Fees tab visibility
   // in the tab bar and the Fees & Prize Pool card in PoolInfoTab.
   const feesEnabled = (data?.pool.entryFee ?? 0) > 0;
-  // A pool's own design, by the one rule (a banner name and a usable colour) — the cards and the
+  // A pool's own design, by the one rule (any part saved; lib/poolDesign.ts) — the cards and the
   // header use the same. Its main colour tints the screen; its accent fills the selected tab.
-  const design = data ? cardDesign(data.pool) : null;
+  // ⚠ NOT FOR SHOWDOWN (Ryan, 2026-12-20): the duel page keeps SportPool's look; a Showdown pool's
+  // cards and landing page still take its design.
+  const design = data && !isShowdownPool ? cardDesign(data.pool) : null;
   const accentColor = design ? design.color : null;
   const brandAccent = data?.pool.brandAccent ?? null;
   // Memoised on its two inputs: the tab bar below is itself memoised, and a fresh object every

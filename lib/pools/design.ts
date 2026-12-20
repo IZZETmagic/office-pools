@@ -196,9 +196,46 @@ export function slugCandidates(slug: string, year: number): string[] {
 
 // ── does this pool have a design? ───────────────────────────────────────────────────────────────
 
-/** The one rule: a banner name and a usable main colour. A logo or emoji is optional. */
-export function hasCustomDesign(pool: { brand_name?: string | null; brand_color?: string | null }): boolean {
-  return !!pool.brand_name?.trim() && normalizeHex(pool.brand_color) !== null
+/** A pool's design columns. A column a reader didn't select counts as not set. */
+export type DesignFields = {
+  brand_name?: string | null
+  brand_color?: string | null
+  brand_accent?: string | null
+  brand_logo_url?: string | null
+  brand_emoji?: string | null
+}
+
+/** The main colour a design uses when none is saved: SportPool's dark navy, which carries white text. */
+export const DEFAULT_MAIN = INK
+
+/**
+ * The one rule (Ryan, 2026-12-20: "not all the fields should need to be filled"): a pool is customized
+ * as soon as ANY part of its design is saved — a logo or emoji, a banner name, a main colour or an
+ * accent. What isn't set falls back (`resolveDesign`): the main colour to DEFAULT_MAIN, the accent to
+ * white, no banner line, and the mark to a letter.
+ */
+export function hasCustomDesign(pool: DesignFields): boolean {
+  return (
+    !!pool.brand_name?.trim() ||
+    !!pool.brand_emoji?.trim() ||
+    !!pool.brand_logo_url?.trim() ||
+    normalizeHex(pool.brand_color) !== null ||
+    normalizeHex(pool.brand_accent) !== null
+  )
+}
+
+/** A design, ready to draw: what's set, and the fallbacks for what isn't. Null when nothing is set. */
+export type ResolvedDesign = { name: string; color: string; accent: string | null; logoUrl: string | null; emoji: string | null }
+
+export function resolveDesign(pool: DesignFields): ResolvedDesign | null {
+  if (!hasCustomDesign(pool)) return null
+  return {
+    name: pool.brand_name?.trim() ?? '',
+    color: normalizeHex(pool.brand_color) ?? DEFAULT_MAIN,
+    accent: normalizeHex(pool.brand_accent),
+    logoUrl: pool.brand_logo_url?.trim() || null,
+    emoji: pool.brand_emoji?.trim() || null,
+  }
 }
 
 /**

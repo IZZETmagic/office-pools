@@ -122,15 +122,35 @@ export function selectedTabColours(main: string, accent: string | null): { fill:
   return a ? { fill: a, ink: wordsOnAccent(a, m) } : { fill: m, ink: WHITE };
 }
 
-/** The one rule: a banner name and a usable main colour. A logo or emoji is optional. */
-export function hasCustomDesign(pool: { brandName?: string | null; brandColor?: string | null }): boolean {
-  return !!pool.brandName?.trim() && normalizeHex(pool.brandColor) !== null;
+/** The main colour a design uses when none is saved — the website's DEFAULT_MAIN (SportPool's navy). */
+export const DEFAULT_MAIN = INK;
+
+type DesignInput = {
+  brandName?: string | null;
+  brandColor?: string | null;
+  brandAccent?: string | null;
+  brandLogoUrl?: string | null;
+  brandEmoji?: string | null;
+};
+
+/**
+ * The one rule (Ryan, 2026-12-20: "not all the fields should need to be filled"): a pool is customized
+ * as soon as ANY part of its design is saved. What isn't set falls back in `cardDesign`.
+ */
+export function hasCustomDesign(pool: DesignInput): boolean {
+  return (
+    !!pool.brandName?.trim() ||
+    !!pool.brandEmoji?.trim() ||
+    !!pool.brandLogoUrl?.trim() ||
+    normalizeHex(pool.brandColor) !== null ||
+    normalizeHex(pool.brandAccent) !== null
+  );
 }
 
 export type CardDesign = {
-  /** The banner name, shown over the pool's name. */
+  /** The banner name, shown over the pool's name — '' when none is set (the line is left out). */
   name: string;
-  /** The main colour, normalised. */
+  /** The main colour, normalised — DEFAULT_MAIN when none is set. */
   color: string;
   /** The ring and status mark: the design's accent, else white. */
   accent: string;
@@ -141,21 +161,15 @@ export type CardDesign = {
 };
 
 /** A card's design, or null for a pool without one (it keeps the competition rail). */
-export function cardDesign(pool: {
-  brandName?: string | null;
-  brandColor?: string | null;
-  brandAccent?: string | null;
-  brandLogoUrl?: string | null;
-  brandEmoji?: string | null;
-}): CardDesign | null {
+export function cardDesign(pool: DesignInput): CardDesign | null {
   if (!hasCustomDesign(pool)) return null;
-  const color = normalizeHex(pool.brandColor) as string;
+  const color = normalizeHex(pool.brandColor) ?? DEFAULT_MAIN;
   return {
-    name: (pool.brandName as string).trim(),
+    name: pool.brandName?.trim() ?? '',
     color,
     accent: normalizeHex(pool.brandAccent) ?? '#FFFFFF',
-    logoUrl: pool.brandLogoUrl || null,
-    emoji: pool.brandEmoji || null,
+    logoUrl: pool.brandLogoUrl?.trim() || null,
+    emoji: pool.brandEmoji?.trim() || null,
     stops: [color, designShade(color)],
   };
 }
