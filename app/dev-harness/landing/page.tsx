@@ -1,0 +1,42 @@
+import Link from 'next/link'
+import { createAdminClient } from '@/lib/supabase/server'
+import { LANDING_POOL_SELECT, readLandingView } from '@/lib/pools/landingData'
+import { LandingPage } from '@/app/play/[slug]/landing/LandingPage'
+
+// Dev harness (not served on the public site — see ../layout.tsx): any pool's landing page from
+// its real data, whether or not its page is on. Read-only. /dev-harness/landing?pool=<pool_id>
+export const dynamic = 'force-dynamic'
+
+export default async function Page({ searchParams }: { searchParams: Promise<{ pool?: string }> }) {
+  const { pool: poolId } = await searchParams
+  const admin = createAdminClient()
+
+  if (!poolId) {
+    const { data } = await admin
+      .from('pools')
+      .select('pool_id, pool_name, league_mode, prediction_mode')
+      .not('league_mode', 'is', null)
+      .is('archived_at', null)
+      .order('league_mode')
+    return (
+      <main className="mx-auto max-w-2xl p-6">
+        <h1 className="mb-4 text-2xl font-black text-ink">Landing pages</h1>
+        <ul className="flex flex-col gap-2">
+          {(data ?? []).map((p) => (
+            <li key={p.pool_id}>
+              <Link className="font-bold text-primary-text" href={`/dev-harness/landing?pool=${p.pool_id}`}>
+                {p.pool_name}
+              </Link>{' '}
+              <span className="text-sm text-muted">{p.league_mode}</span>
+            </li>
+          ))}
+        </ul>
+      </main>
+    )
+  }
+
+  const { data: pool } = await admin.from('pools').select(LANDING_POOL_SELECT).eq('pool_id', poolId).maybeSingle()
+  if (!pool) return <main className="p-6">No such pool.</main>
+  const row = { ...pool, brand_slug: pool.brand_slug ?? 'preview' } as Parameters<typeof readLandingView>[1]
+  return <LandingPage view={await readLandingView(admin, row)} />
+}
