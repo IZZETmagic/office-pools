@@ -12,7 +12,7 @@ export default async function BrandedJoinPage({
 
   const { data: pool } = await supabase
     .from('pools')
-    .select('pool_code, brand_slug, brand_landing_on, status, archived_at')
+    .select('pool_code, brand_slug, brand_landing_on, status, archived_at, landing_takedowns(taken_down_at)')
     .eq('brand_slug', slug)
     .single()
 

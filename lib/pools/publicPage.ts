@@ -66,7 +66,7 @@ export async function composePublicPageOn(admin: SupabaseClient, rows: OutboxRow
   const poolIds = [...new Set(rows.map((r) => r.pool_id).filter((p): p is string => !!p))]
   const userIds = [...new Set(rows.map((r) => r.user_id).filter((u): u is string => !!u))]
   const [pools, members, hidden] = await Promise.all([
-    admin.from('pools').select('pool_id, pool_name, brand_slug, brand_landing_on, status, archived_at').in('pool_id', poolIds),
+    admin.from('pools').select('pool_id, pool_name, brand_slug, brand_landing_on, status, archived_at, landing_takedowns(taken_down_at)').in('pool_id', poolIds),
     admin.from('pool_members').select('pool_id, user_id, public_page_seen_at').in('pool_id', poolIds),
     hiddenNames(admin, userIds),
   ])
@@ -100,7 +100,15 @@ export async function composePublicPageOn(admin: SupabaseClient, rows: OutboxRow
 
 type MemberRow = {
   public_page_seen_at: string | null
-  pools: { pool_id: string; pool_name: string; brand_slug: string | null; brand_landing_on: boolean | null; status: string | null; archived_at: string | null } | null
+  pools: {
+    pool_id: string
+    pool_name: string
+    brand_slug: string | null
+    brand_landing_on: boolean | null
+    status: string | null
+    archived_at: string | null
+    landing_takedowns?: { taken_down_at: string } | { taken_down_at: string }[] | null
+  } | null
 }
 
 /** Pure: one card per pool whose public page is live and that this member hasn't answered. */
@@ -133,7 +141,7 @@ export async function readPublicPageNeeds(admin: SupabaseClient, userId: string)
   const [rows, me] = await Promise.all([
     admin
       .from('pool_members')
-      .select('public_page_seen_at, pools!inner(pool_id, pool_name, brand_slug, brand_landing_on, status, archived_at)')
+      .select('public_page_seen_at, pools!inner(pool_id, pool_name, brand_slug, brand_landing_on, status, archived_at, landing_takedowns(taken_down_at))')
       .eq('user_id', userId)
       .is('public_page_seen_at', null)
       .not('pools.brand_slug', 'is', null)

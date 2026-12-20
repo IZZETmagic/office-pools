@@ -12,6 +12,11 @@ const COPY = {
     title: 'This pool’s page is turned off',
     text: 'Its admin has switched it off. If someone invited you, ask them for the pool’s code and join from SportPool.',
   },
+  removed: {
+    icon: 'eye.slash',
+    title: 'This page isn’t available',
+    text: 'It has been taken down.',
+  },
   finished: {
     icon: 'trophy',
     title: 'This pool has finished',

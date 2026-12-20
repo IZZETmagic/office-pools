@@ -76,6 +76,13 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   if (!result.ok) return NextResponse.json({ errors: result.errors }, { status: 400 })
   const update = result.update
 
+  // A page SportPool has taken down (220) stays down: its admin can't switch it back on. Only a
+  // super admin turns it back on, from Super Admin → Customize Design → Reports.
+  if (update.brand_landing_on === true) {
+    const { data: takedown } = await admin.from('landing_takedowns').select('pool_id').eq('pool_id', pool_id).maybeSingle()
+    if (takedown) return NextResponse.json({ errors: { landingOn: 'This page was taken down by SportPool.' } }, { status: 409 })
+  }
+
   // An address another pool holds. The unique index (pools_brand_slug_unique) is the real guarantee;
   // this gives the admin the sentence instead of a 500.
   if (typeof update.brand_slug === 'string' && update.brand_slug !== pool.brand_slug) {

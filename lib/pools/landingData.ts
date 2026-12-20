@@ -41,7 +41,7 @@ import { hiddenNames, publicName } from '@/lib/pools/publicPage'
 // =============================================================
 
 /** The pool columns the page reads (`*` plus two embeds). */
-export const LANDING_POOL_SELECT = '*, pool_members(count), tournaments(name, external_league_id), league_seasons(competition_name)'
+export const LANDING_POOL_SELECT = '*, pool_members(count), tournaments(name, external_league_id), league_seasons(competition_name), landing_takedowns(taken_down_at)'
 
 type Pool = Record<string, unknown> & {
   pool_id: string

@@ -9,6 +9,7 @@ import { BrandMark } from '@/components/pools/cardParts'
 import { hasCustomDesign, resolveDesign } from '@/lib/pools/design'
 import type { SuperPoolData } from './page'
 import { SpTable, type SpColumn } from './SpTable'
+import { LandingReports } from './LandingReports'
 
 // =============================================================
 // Super Admin → Customize Design (build plan step 6; was "Branded")
@@ -143,6 +144,9 @@ export function CustomizeDesignTab({ pools }: { pools: SuperPoolData[] }) {
           {designed.length} pool{designed.length === 1 ? '' : 's'} with a design
         </p>
       </div>
+
+      {/* Step 9: "Report this page" reports, and pages taken down. Hidden when there are none. */}
+      <LandingReports />
 
       <div className="mb-4">
         <input

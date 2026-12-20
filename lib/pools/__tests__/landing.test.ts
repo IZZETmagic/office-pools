@@ -23,3 +23,18 @@ describe('landingState', () => {
     expect(landingState({ ...live, brand_slug: null })).toBe('off')
   })
 })
+
+describe('a take-down (step 9, migration 220)', () => {
+  it('is removed, whatever else is true of the pool', () => {
+    const down = { taken_down_at: '2026-12-20T00:00:00Z' }
+    expect(landingState({ ...live, landing_takedowns: down })).toBe('removed')
+    expect(landingState({ ...live, landing_takedowns: [down] })).toBe('removed')
+    expect(landingState({ ...live, status: 'completed', landing_takedowns: [down] })).toBe('removed')
+    expect(landingState({ ...live, brand_landing_on: false, landing_takedowns: down })).toBe('removed')
+  })
+
+  it('an empty embed is no take-down', () => {
+    expect(landingState({ ...live, landing_takedowns: [] })).toBe('live')
+    expect(landingState({ ...live, landing_takedowns: null })).toBe('live')
+  })
+})

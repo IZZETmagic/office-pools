@@ -5,6 +5,7 @@ import { BrandMark } from '@/components/pools/cardParts'
 import type { LandingBoard, LandingProgress, LandingShell, LandingView } from '@/lib/pools/landingView'
 import { Countdown } from './Countdown'
 import { GameSection } from './sections'
+import { ReportPage } from './ReportPage'
 
 // =============================================================
 // A pool's landing page (Customize Design step 7)
@@ -28,7 +29,7 @@ export function LandingPage({ view }: { view: LandingView }) {
       {shell.prizes ? <Prizes shell={shell} prizes={shell.prizes} /> : null}
       <Join shell={shell} />
       <footer className="border-t border-border-subtle px-4 py-6 text-center text-sm text-muted">
-        Powered by <b>SportPool</b>
+        Powered by <b>SportPool</b> · <ReportPage slug={shell.slug} />
       </footer>
     </div>
   )
