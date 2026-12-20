@@ -1,0 +1,9 @@
+name: showdown-walkout
+main: Walkout
+exclude:
+  - fonts/*.txt
+  - README.md
+  # v1's vector faces, kept for reference: members' own avatars arrive as images now
+  - avatars/you.rml
+  - avatars/them.rml
+  - sound/**

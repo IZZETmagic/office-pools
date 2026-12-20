@@ -59,6 +59,7 @@
 // =============================================================
 
 import { useCallback, useMemo, useState } from 'react'
+import dynamic from 'next/dynamic'
 import { useRouter } from 'next/navigation'
 import { Card } from '@/components/ui/Card'
 import { Avatar, type AvatarPerson } from '@/components/ui/Avatar'
@@ -72,6 +73,18 @@ import {
   type AvatarInk,
 } from '@/lib/design/avatarGradient'
 import { DuelRevealCeremony, type RevealOpponent } from './DuelRevealCeremony'
+import type { WalkoutSide } from './ShowdownWalkoutRive'
+
+/**
+ * ⚠ LAZY, AND `ssr: false`. The Rive runtime and its 2.8 MB wasm load when a
+ * member presses Reveal, at most once a week, never with the pool page. The
+ * stand-in is the walk-out's own ground, so the press goes straight to dark
+ * rather than flashing the page or a spinner.
+ */
+const ShowdownWalkoutRive = dynamic(() => import('./ShowdownWalkoutRive'), {
+  ssr: false,
+  loading: () => <div className="fixed inset-0 z-50" style={{ backgroundColor: '#070A14' }} />,
+})
 import { DUEL_WIN, DUEL_TIE, duelResult } from '@/lib/league/duelPoints'
 import { createClient } from '@/lib/supabase/client'
 import { Icon } from '@/components/ui/Icon'
@@ -151,8 +164,12 @@ type Props = {
    * nobody had kicked anything.
    */
   openFirstKickoff: string | null
-  /** entry_id → the person behind it, for the faces in the corners. */
-  entryPeople: Map<string, AvatarPerson>
+  /**
+   * entry_id → the person behind it, for the faces in the corners.
+   * `avatar_build` (`users.avatar_build`) draws their built face in the
+   * walk-out; absent or null, the walk-out draws their initials.
+   */
+  entryPeople: Map<string, AvatarPerson & { avatar_build?: unknown }>
   /**
    * The RUNNING score of the matchweek being played, and how many of its
    * fixtures have been scored so far.
@@ -636,6 +653,35 @@ export default function DuelsTab({
       duelPoints: t?.duelPoints ?? 0,
       rank: t?.rank ?? null,
     }
+  }, [current, entryPeople, entryNames, table, totals])
+
+  /**
+   * The two corners for the Fight Night walk-out — the same facts as
+   * `revealOpponent`, for both sides, from the same sources (`table` for the
+   * record, `totals` for points and the standing), so the walk-out's tale of
+   * the tape matches the boards a tap away.
+   */
+  const walkoutSides = useMemo<{ you: WalkoutSide; them: WalkoutSide } | null>(() => {
+    const youEntry = current?.you.entry
+    const themEntry = current?.them?.entry
+    if (!youEntry || !themEntry) return null
+    const side = (entry: string): WalkoutSide | null => {
+      const person = entryPeople.get(entry)
+      if (!person) return null
+      const row = table.find((r) => r.entry === entry)
+      const t = totals.get(entry)
+      return {
+        name: entryNames.get(entry) ?? 'Unknown',
+        person,
+        avatarBuild: person.avatar_build ?? null,
+        record: { won: row?.w ?? 0, tied: row?.d ?? 0, lost: row?.l ?? 0 },
+        duelPoints: t?.duelPoints ?? 0,
+        rank: t?.rank ?? null,
+      }
+    }
+    const you = side(youEntry)
+    const them = side(themEntry)
+    return you && them ? { you, them } : null
   }, [current, entryPeople, entryNames, table, totals])
 
 
@@ -1330,16 +1376,36 @@ export default function DuelsTab({
    * shape for "nobody was drawn against you", so the band's own copy handles it
    * and the marker is never stamped. Same guard as the phone's.
    */
-  const ceremony =
+  const closeCeremony = () => { markRevealSeen(); setCeremonyOpen(false) }
+  const legacyCeremony =
     ceremonyOpen && revealOpponent && current?.them ? (
       <DuelRevealCeremony
         matchweek={current.matchweek}
         opponent={revealOpponent}
         poolId={poolId}
         duelId={current.duel.duel_id}
-        onClose={() => { markRevealSeen(); setCeremonyOpen(false) }}
+        onClose={closeCeremony}
       />
     ) : null
+  /**
+   * ⚠ FIGHT NIGHT FIRST, THE CORRIDOR AS ITS FALLBACK. The Rive walk-out
+   * (Ryan, 2026-12-19) plays wherever it can; where it cannot — no WebGL2, a
+   * failed load — the previous walk-out takes over, so the press always plays
+   * something and closing always stamps the marker.
+   */
+  const ceremony =
+    legacyCeremony && current && walkoutSides ? (
+      <ShowdownWalkoutRive
+        poolId={poolId}
+        duelId={current.duel.duel_id}
+        matchweek={current.matchweek}
+        you={walkoutSides.you}
+        them={walkoutSides.them}
+        onClose={closeCeremony}
+        onMakePicks={onGoToPicks}
+        fallback={legacyCeremony}
+      />
+    ) : legacyCeremony
 
   if (layout === 'onepage' && !showContent) return <>{bandNode}{ceremony}</>
 

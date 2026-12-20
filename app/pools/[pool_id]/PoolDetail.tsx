@@ -245,7 +245,12 @@ export type ShowdownData = {
    */
   openFirstKickoff: string | null
   /** entry_id → the person behind it, for the faces in the corners. */
-  entryPeople: Map<string, { user_id: string; full_name: string | null; username: string | null }>
+  entryPeople: Map<string, {
+    user_id: string; full_name: string | null; username: string | null
+    avatar_colour?: string | null
+    /** `users.avatar_build`, raw — the walk-out draws the built face from it. */
+    avatar_build?: unknown
+  }>
   /**
    * The RUNNING score of the matchweek being played, per entry, and how many of
    * its fixtures have been scored so far.

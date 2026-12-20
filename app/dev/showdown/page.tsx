@@ -18,6 +18,7 @@
 // a flag someone can forget to set.
 // =============================================================
 
+import dynamic from 'next/dynamic'
 import { notFound } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
@@ -26,6 +27,13 @@ import { Countdown } from '../../pools/[pool_id]/DuelsTab'
 import { DuelRevealCeremony, type RevealOpponent } from '../../pools/[pool_id]/DuelRevealCeremony'
 import type { AvatarPerson } from '@/components/ui/Avatar'
 import { ShowdownLadder, type LadderEntry } from '../../pools/[pool_id]/ShowdownLadder'
+import type { WalkoutSide } from '../../pools/[pool_id]/ShowdownWalkoutRive'
+
+/** Fight Night, the shipped component — lazy, exactly as DuelsTab loads it. */
+const ShowdownWalkoutRive = dynamic(() => import('../../pools/[pool_id]/ShowdownWalkoutRive'), {
+  ssr: false,
+  loading: () => <div className="fixed inset-0 z-50" style={{ backgroundColor: '#070A14' }} />,
+})
 
 /** Two real seeded testers, so the colours and initials are the app's own. */
 const YOU: AvatarPerson = {
@@ -45,6 +53,21 @@ const OPPONENT: RevealOpponent = {
   record: { won: 1, tied: 0, lost: 0 },
   duelPoints: 500,
   rank: 1,
+}
+
+/**
+ * The two corners for Fight Night. ⚠ The duel id below is a seeded one this
+ * page's viewer is not part of, so the lines endpoint answers 404 and the
+ * walk-out shows its no-lines path (straight to the face-off). Point `duelId`
+ * at one of your own revealed duels to hear the announcer.
+ */
+const WALKOUT_YOU: WalkoutSide = {
+  name: 'Priya Nair', person: YOU, avatarBuild: null,
+  record: { won: 3, tied: 1, lost: 2 }, duelPoints: 1750, rank: 3,
+}
+const WALKOUT_THEM: WalkoutSide = {
+  name: 'Sarah Chen', person: THEM, avatarBuild: null,
+  record: { won: 4, tied: 1, lost: 1 }, duelPoints: 2250, rank: 1,
 }
 
 type State = 'sealed' | 'revealed' | 'inplay'
@@ -80,6 +103,8 @@ export default function Page() {
   const [horizon, setHorizon] = useState<Horizon>(DEFAULT_HORIZON)
   const [ceremonyOpen, setCeremonyOpen] = useState(false)
   const [bye, setBye] = useState(false)
+  /** Fight Night (Rive) or the previous corridor walk-out. */
+  const [fightNight, setFightNight] = useState(true)
   /**
    * Has the walkout been played? Mirrors `revealSeen` in DuelsTab — the shipped
    * one reads localStorage per duel; here it is plain state so every press of
@@ -114,7 +139,27 @@ export default function Page() {
 
   return (
     <div className="min-h-screen bg-snow">
-      {ceremonyOpen && (
+      {ceremonyOpen && fightNight && !bye && (
+        <ShowdownWalkoutRive
+          poolId="5eed0004-0000-4000-8000-000000000004"
+          duelId="f41d89d1-f24a-4330-9e67-6deb0b01e1bc"
+          matchweek={3}
+          you={WALKOUT_YOU}
+          them={WALKOUT_THEM}
+          onClose={() => { setSeen(true); setCeremonyOpen(false) }}
+          onMakePicks={() => {}}
+          fallback={
+            <DuelRevealCeremony
+              matchweek={3}
+              opponent={OPPONENT}
+              poolId="5eed0004-0000-4000-8000-000000000004"
+              duelId="f41d89d1-f24a-4330-9e67-6deb0b01e1bc"
+              onClose={() => { setSeen(true); setCeremonyOpen(false) }}
+            />
+          }
+        />
+      )}
+      {ceremonyOpen && !(fightNight && !bye) && (
         <DuelRevealCeremony
           matchweek={3}
           opponent={bye ? null : OPPONENT}
@@ -226,6 +271,11 @@ export default function Page() {
                 ? 'Met them. No button left — 0–0 and a clock to the first game.'
                 : 'Open — press Reveal. Their spot is still empty.'}
           </span>
+        </Row>
+
+        <Row label="Walk-out">
+          <Chip on={fightNight} onClick={() => setFightNight(true)}>Fight Night (Rive)</Chip>
+          <Chip on={!fightNight} onClick={() => setFightNight(false)}>the corridor</Chip>
         </Row>
 
         <Row label="Opponent">

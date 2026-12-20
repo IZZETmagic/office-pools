@@ -25,6 +25,7 @@
     "@remotion/effects": "4.0.520",
     "@remotion/three": "4.0.520",
     "@remotion/vercel": "4.0.520",
+    "@rive-app/react-webgl2": "4.45.0",
     "@supabase/ssr": "^0.8.0",
     "@supabase/supabase-js": "^2.95.3",
     "@types/qrcode": "^1.5.6",

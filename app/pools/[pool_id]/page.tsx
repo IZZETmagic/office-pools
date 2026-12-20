@@ -217,7 +217,10 @@ export default async function PoolPage({
       // two letters. Same rows the names come from — no extra read.
       const entryPeople = new Map<
         string,
-        { user_id: string; full_name: string | null; username: string | null; avatar_colour: string | null }
+        {
+          user_id: string; full_name: string | null; username: string | null; avatar_colour: string | null
+          avatar_build: unknown
+        }
       >()
       for (const m of members) {
         for (const e of m.entries ?? []) {
@@ -230,6 +233,9 @@ export default async function PoolPage({
               // ⚠ The member's PICKED colour. Undefined here would silently drop every
               // Showdown side back to its hashed colour — see avatarIndexFor.
               avatar_colour: m.users.avatar_colour ?? null,
+              // The built face, for the walk-out. Already on the row — the
+              // members read selects it for Banter (poolData.ts).
+              avatar_build: m.users.avatar_build ?? null,
             })
           }
         }
