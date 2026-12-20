@@ -3783,8 +3783,10 @@ registers are not decoration.
 >   Today the code refuses (`lib/crews/store.ts:355`, "This pool can't be linked to a crew") and leaves such
 >   pools out of the crew's list (`lib/crews/read.ts:309`). That rule was written when only sponsor pools had a
 >   landing page. It comes out when admins get landing pages, so a friends' pool never drops out of its crew.
-> - **Also found 2026-12-20, open:** search engines can index `/play/` pages, members' names included
->   (`app/robots.ts` allows it); anyone could pose as a company or club at `/play/anything` (needs reserved
+> - **Decided 2026-12-20: landing pages are hidden from search engines by default.** Ryan: **"hide landing pages
+>   from search engines by default"**. Every page under `/play` says `noindex, nofollow` (a new `app/play/layout.tsx`);
+>   the marketing demo opts back in. **LIVE 2026-12-20:** `82c454fe`, pushed `d795c641..82c454fe` on Ryan's "Yes, push"; checked on sportpool.io (Road To Glory and Sargasso Sea say `noindex, nofollow`, the demo `index, follow`, other pages unchanged, robots.txt still allows `/play/`). Rollback: revert `82c454fe`.
+> - **Also found 2026-12-20, open:** anyone could pose as a company or club at `/play/anything` (needs reserved
 >   addresses, a report link and a take-down switch); uploaded logos aren't reviewed; the landing page has no share
 >   preview of its own, so an invite shows the generic SportPool card; whether the design carries over when a pool
 >   is rebuilt for next season; the emails don't use the design (a choice to make).
