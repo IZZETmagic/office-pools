@@ -163,15 +163,15 @@ export function closestReadable(hex: string | null | undefined): string | null {
   return '#000000'
 }
 
-// ── landing pages: closed to pool admins until they can be run safely ─────────────────────────────
+// ── landing pages: open to pool admins ────────────────────────────────────────────────────────────
 
 /**
- * Pool admins can't turn a landing page on, or set its address or prizes, until build plan steps 7–9
- * ship together (a page for every game, the share preview, report and take-down) — "before any pool
- * admin can turn a landing page on" (Customize Design build plan, Order). Super admins could already,
- * from Super Admin, and still can. Flip this when 7–9 are live; nothing else needs to change.
+ * Pool admins turn their pool's landing page on, and set its address and prizes. Opened 2026-12-20
+ * (Ryan: "Yes") once build plan steps 7–9 were all live — a page for every game, the share preview,
+ * report and take-down — as the plan's Order required. Super admins always could. Set false to close
+ * them again; nothing else needs to change (the route, the pages and the app all read canEditLanding).
  */
-export const LANDING_PAGES_OPEN = false
+export const LANDING_PAGES_OPEN = true
 
 export function canEditLanding(who: { isSuperAdmin: boolean }): boolean {
   return LANDING_PAGES_OPEN || who.isSuperAdmin

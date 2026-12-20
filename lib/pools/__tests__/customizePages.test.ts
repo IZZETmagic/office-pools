@@ -2,7 +2,7 @@
 // pages stay closed to pool admins until steps 7–9 ship together.
 
 import { describe, expect, it } from 'vitest'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import {
   ACCENT_SWATCHES,
@@ -45,11 +45,18 @@ describe('"Closest that works"', () => {
   })
 })
 
-describe('landing pages are closed to pool admins until steps 7–9', () => {
-  it('is closed today', () => {
-    expect(LANDING_PAGES_OPEN).toBe(false)
-    expect(canEditLanding({ isSuperAdmin: false })).toBe(false)
+describe('landing pages are open to pool admins (opened 2026-12-20, once steps 7–9 were live)', () => {
+  it('is open: pool admins and super admins can edit a landing page', () => {
+    expect(LANDING_PAGES_OPEN).toBe(true)
+    expect(canEditLanding({ isSuperAdmin: false })).toBe(true)
     expect(canEditLanding({ isSuperAdmin: true })).toBe(true)
+  })
+
+  it('opened only once report and take-down existed', () => {
+    // Steps 7–9 had to be live first (build plan, Order). Their parts are on disk.
+    for (const p of ['app/api/play/[slug]/report/route.ts', 'app/api/admin/landing-reports/route.ts', 'app/play/[slug]/opengraph-image.tsx', 'lib/pools/landingData.ts']) {
+      expect(existsSync(path.resolve(process.cwd(), p)), p).toBe(true)
+    }
   })
 
   it('knows which saves touch the landing page', () => {

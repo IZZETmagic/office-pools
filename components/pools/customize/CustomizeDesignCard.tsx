@@ -13,7 +13,7 @@ import type { PoolData } from '@/app/pools/[pool_id]/types'
 export function CustomizeDesignCard({ pool, league = null }: { pool: PoolData; league?: number | null }) {
   const brand = resolveDesign(pool, league)
   const landingOn = !!pool.brand_slug && pool.brand_landing_on !== false
-  // Until landing pages open to pool admins (build plan steps 7–9), the card doesn't offer one.
+  // The card mentions the landing page only while pool admins can have one (LANDING_PAGES_OPEN).
   const about = LANDING_PAGES_OPEN
     ? 'Your logo or picture, your colours, the pool card and a landing page to invite people.'
     : 'Your logo or picture, your colours and the pool card.'

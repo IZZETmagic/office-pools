@@ -10,9 +10,8 @@ import type { createAdminClient } from '@/lib/supabase/server'
 //       ?slug=x — is that web address free for this pool? { available, error? }
 // PATCH /api/pools/:pool_id/design — save part of it. Body: DesignPatch (lib/pools/design.ts).
 //
-// ⚠ LANDING PAGES ARE CLOSED TO POOL ADMINS (`canEditLanding`) until build plan steps 7–9 ship. A save
-// that turns a page on or sets its address, prizes or description is refused for them; super admins
-// keep the power they had in Super Admin.
+// Landing pages: `canEditLanding` decides who may turn a page on or set its address, prizes or
+// description. Open to pool admins since 2026-12-20 (steps 7–9 live); a save from anyone else is refused.
 //
 // Customize Design, step 1. Pool admins (free for now) and super admins. Every value is checked by
 // `validateDesignPatch`, then written with the service role — migration 217 refuses the design

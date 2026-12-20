@@ -44,10 +44,10 @@ const INK = '#1B2340';
 export const MIN_TEXT_CONTRAST = 4.5;
 
 /**
- * Landing pages are closed to pool admins until build plan steps 7–9 ship together — the website's
- * LANDING_PAGES_OPEN. The route decides for real (`landingAllowed`); this only words the Settings card.
+ * Landing pages are open to pool admins (2026-12-20) — the website's LANDING_PAGES_OPEN. The route
+ * decides for real (`landingAllowed`); this only words the Settings card.
  */
-export const LANDING_PAGES_OPEN = false;
+export const LANDING_PAGES_OPEN = true;
 export const NAME_MAX = 30;
 export const PRIZE_MAX = 40;
 export const SLUG_MAX = 40;

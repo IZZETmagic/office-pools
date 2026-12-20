@@ -14,7 +14,7 @@ import { createAdminClient, createClient } from '@/lib/supabase/server'
 // /pools/[id]/customize            the menu (phones); Logo and name opened beside it (desktop)
 // /pools/[id]/customize/look       Logo and name
 // /pools/[id]/customize/colours    Colours
-// /pools/[id]/customize/landing    Landing page (super admins only until steps 7–9: `canEditLanding`)
+// /pools/[id]/customize/landing    Landing page (`canEditLanding`: pool admins and super admins)
 //
 // Reached from the Customize Design card in the pool's Settings tab. Pool admins and super admins
 // (`canCustomize` — free for now; a plan check drops in there). Saves go through
