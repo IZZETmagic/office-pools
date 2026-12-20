@@ -3508,6 +3508,12 @@ registers are not decoration.
 > that fills a landscape window. Checked in the browser at 1280 × 800, 1600 × 900 and phone width.
 > Preview: `drafts/2026-12-16_showdown_walkout_review/rive/walkout-v3-desktop.mp4`.
 >
+> **No red v blue (Ryan, 2026-12-20).** Each side is painted in its member's own picked colour, the pair
+> resolved by `duelColourIndices`. The opponent stays the app's slate until the hit, because their colour
+> would name them early. The wording is "In this corner" / "And in this corner…", and the plates say "You" and
+> "Opponent" (my wording, open to Ryan). The skull Ryan saw was the vector silhouette mid-fade; it is one
+> flat picture now. Previews: `walkout-v4-phone.mp4`, `walkout-v4-desktop.mp4`.
+>
 > 🔴 **BLOCKER: the Free-plan Rive splash.** The published file opens with Rive's splash screen, and it
 > held the screen for **about 11 seconds** before the walk-out started (measured twice from play to the
 > blue-corner cue: 12.1 s and 12.2 s, of which the doors are 0.7 s). That file is therefore NOT in
@@ -3745,6 +3751,40 @@ registers are not decoration.
 > should make none. `/activity` also counts website loads, so the ratio is approximate.
 >
 > ⚠ **Not checked:** the feed on a device.
+
+### 🎨 Customize Design (was Branded Pools): pool admins design their own pool — DECIDED 2026-12-20, mocked up, not built
+
+> Ryan: *"I want to change the name from Branded Pools to Customize Design"*, then mockups of *"everything from
+> colours, logo/picture, what the pool card will look like, what the custom design page will look like… for the
+> app, Web desktop, and web mobile"*. Canvas: https://claude.ai/artifact/BNWJHX8XJdv9rsQPz1fzkP (built from The
+> Road To Glory's live data). Asked whether pool admins can do it themselves: **"Yes, pool admins."**
+>
+> - **Decided:** a pool's own admins customize its design (logo or emoji, the name on the banner, a main and an
+>   accent colour) from Pool settings, on the app, web desktop and web mobile. Today only a super admin can, from
+>   Super Admin → Branded.
+> - **The name** "Branded Pools" becomes **Customize Design** in the product. Public copy that says "branded" today:
+>   the FAQ, Terms §7 (legal text), a Contact category, the pricing page and the upgrade blurbs.
+> - **Open:** free, or Pool Plus? `MONETIZATION_V2.md` puts branding on the Pool Plus rung of the admin ladder;
+>   no tier is on sale and nothing checks one. ⚠ Principle 11's spirit: whatever ships free is hard to gate later.
+> - **Decided 2026-12-20: pool admins set up their own landing page** (`/play/[slug]`), its web address and its
+>   prizes. Ryan, asked whether it should stay super-admin: **"Let pool admins"**. Examples:
+>   https://claude.ai/artifact/VLs1cBRm4ULg5jzQKW7W7M (The Road To Glory as it is; Prem 2026/27 Showdown mid-season;
+>   Office Premier League Pool with one player). The pricing page sells it as Pool Max; free or paid is open with
+>   the rest of this entry.
+>   - **Before admins get it, the page must stop being World-Cup-only.** Today the headline ("World Cup Pool"), the
+>     kickoff countdown and the Groups → Final tracker are fixed in code, so a Premier League pool would say World
+>     Cup. In the examples the words, the countdown and the progress follow the pool's competition and game.
+>   - **Two fixes seen on the live page:** after the final it still says "View Live Standings" and "Watch the live
+>     board as it's decided"; and white on the gold accent button reads at about 2 : 1.
+>   - **Open:** the TV board (`/tv/[slug]`) finds its pool by the same web address, so it comes with the landing
+>     page unless it's hidden. And the page shows members' names to anyone with the link, so members should be
+>     told, or names kept to signed-in visitors.
+> - **The card, chosen 2026-12-20: "A · Full colour"** (options canvas https://claude.ai/artifact/FZGVPE1U39XPp8MaW8DsG7).
+>   The whole Pools card and Home card are the pool's main colour (a gradient to a darker shade); the logo sits on
+>   a white tile (an emoji on a light tile), the banner name in small capitals over the pool name; chips and numbers
+>   in white on a darker strip; the **accent colour marks the picks ring and the status**. Same data as the normal
+>   card for each game. Replaces today's banner-and-wash card. The design page's readability check (white text
+>   ≥ 4.5 : 1 on the main colour) is what makes this safe for any colour it allows.
 
 ### 📱 The phone views of Pools and Home match their desktop views — LIVE 2026-12-19
 
