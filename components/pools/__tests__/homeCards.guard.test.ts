@@ -27,12 +27,18 @@ const code = (src: string) =>
     .filter((l) => !l.trimStart().startsWith('//'))
     .join('\n')
 
-/** The className of the element that renders `<Tag`, read from the nearest wrapper above it. */
+/**
+ * The className of the element that renders `<Tag`, read from the nearest wrapper above it.
+ * Each card sits in a PinnableCard (the pin menu, pool order step 4, 2026-12-20). That is the
+ * card's own wrapper, not the row or grid, so it is passed over.
+ */
 function wrapperClassOf(src: string, tag: string): string {
   const at = src.indexOf(`<${tag}`)
   if (at < 0) throw new Error(`<${tag}> not found`)
   const before = src.slice(0, at)
-  const m = [...before.matchAll(/className="([^"]+)"/g)].pop()
+  const m = [...before.matchAll(/className="([^"]+)"/g)]
+    .filter((c) => !before.slice(before.lastIndexOf('<', c.index), c.index).startsWith('<PinnableCard'))
+    .pop()
   if (!m) throw new Error(`no wrapper above <${tag}>`)
   return m[1]
 }

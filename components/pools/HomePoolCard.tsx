@@ -32,17 +32,20 @@ import { getCompetitionColor } from '@/lib/design/competitionColor'
 import { designGradient, designShade } from '@/lib/pools/design'
 import type { HomeCardFace, HomeCardView } from '@/lib/pools/homeCard'
 import type { WebPoolCard } from '@/lib/pools/webCard'
-import { BrandMark } from './cardParts'
+import { BrandMark, CardName } from './cardParts'
 
 type Brand = NonNullable<WebPoolCard['brand']>
 
 export function HomePoolCard({
   card,
   unreadCount = 0,
+  pinned = false,
 }: {
   card: WebPoolCard
   /** Unread Banter messages — the red count beside the name, as in the app. */
   unreadCount?: number
+  /** The member pinned this pool: the pin at the card's top right (pool order, 2026-12-20). */
+  pinned?: boolean
 }) {
   // ⚠ `flex-none` and a fixed 244 × 180, so the row scrolls rather than squeezing
   // the cards; `snap-start` so a swipe lands on a card's edge, as in the app.
@@ -55,7 +58,7 @@ export function HomePoolCard({
         className={`dark-scope ${frame} flex-col gap-2 p-3`}
         style={{ background: designGradient(brand.color) }}
       >
-        <HomeCardTitle name={card.poolName} unreadCount={unreadCount} brand={brand} league={card.externalLeagueId} />
+        <HomeCardTitle name={card.poolName} unreadCount={unreadCount} brand={brand} league={card.externalLeagueId} pinned={pinned} />
         <HomeCardRank home={card.home} brand={brand} />
         <div className="flex-1" />
         <HomeCardFooter card={card} accent={brand.accent ?? '#FFFFFF'} brand={brand} />
@@ -72,7 +75,7 @@ export function HomePoolCard({
 
       <div className="flex flex-1 min-w-0 flex-col">
         <div className="flex flex-1 min-h-0 flex-col gap-2 p-3">
-          <HomeCardTitle name={card.poolName} unreadCount={unreadCount} />
+          <HomeCardTitle name={card.poolName} unreadCount={unreadCount} pinned={pinned} />
           <HomeCardRank home={card.home} />
           <div className="flex-1" />
           <HomeCardFooter card={card} accent={getCompetitionColor(card.externalLeagueId)} />
@@ -88,22 +91,35 @@ export function HomeCardTitle({
   unreadCount,
   brand,
   league = null,
+  pinned = false,
+  menuSpace = false,
 }: {
   name: string
   unreadCount: number
   brand?: Brand
   /** The pool's competition, for the tile's league-logo fallback. */
   league?: number | null
+  /** Pinned: the pin at the top right, dropping below a long name (CardName). */
+  pinned?: boolean
+  /** Leave room at the right for the desktop card's ⋯ (PinnableCard). */
+  menuSpace?: boolean
 }) {
+  const unread = unreadCount > 0 && (
+    <span className="mt-0.5 min-w-[20px] h-[18px] px-[5px] rounded-[9px] bg-danger-fill text-on-danger text-[10px] font-bold flex items-center justify-center shrink-0">
+      {unreadCount > 99 ? '99+' : unreadCount}
+    </span>
+  )
   return (
     <div className={`flex gap-1.5 ${brand ? 'items-center gap-2' : 'items-start'}`}>
       {brand && <BrandMark brand={brand} size={22} pad={2} fallback={name} league={league} />}
-      <h4 className={`flex-1 min-w-0 line-clamp-2 text-base leading-5 font-bold ${brand ? 'text-white' : 'text-ink'}`}>{name}</h4>
-      {unreadCount > 0 && (
-        <span className="mt-0.5 min-w-[20px] h-[18px] px-[5px] rounded-[9px] bg-danger-fill text-on-danger text-[10px] font-bold flex items-center justify-center shrink-0">
-          {unreadCount > 99 ? '99+' : unreadCount}
-        </span>
-      )}
+      <CardName
+        name={name}
+        className={`line-clamp-2 text-base leading-5 font-bold ${brand ? 'text-white' : 'text-ink'}`}
+        pinned={pinned}
+        onBrand={!!brand}
+        trailing={unread || null}
+        reserve={menuSpace}
+      />
     </div>
   )
 }

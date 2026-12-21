@@ -26,7 +26,7 @@ import { CompetitionRail } from '@/components/competitions/CompetitionRail'
 import { getCompetitionColor } from '@/lib/design/competitionColor'
 import { designGradient } from '@/lib/pools/design'
 import type { WebCardCell, WebPoolCard } from '@/lib/pools/webCard'
-import { BrandMark, CardChips, CardStatusLine } from './cardParts'
+import { BrandMark, CardChips, CardName, CardStatusLine } from './cardParts'
 
 /** The app's result-dot colours (PoolListItem's FORM_COLOR), so a dot means the same on both. */
 const FORM_COLOR: Record<string, string> = {
@@ -49,14 +49,24 @@ export function AppPoolCard({
   card,
   unreadCount = 0,
   index = 0,
+  pinned = false,
+  menuSpace = false,
 }: {
   card: WebPoolCard
   /** Unread Banter messages — the red count beside the name, as in the app. */
   unreadCount?: number
   /** Staggers the fade-up. */
   index?: number
+  /** The member pinned this pool: the pin at the card's top right (pool order, 2026-12-20). */
+  pinned?: boolean
+  /** Leave room at the right for the ⋯ that shows on hover (PinnableCard). */
+  menuSpace?: boolean
 }) {
-  if (card.brand) return <FullColourPoolCard card={card} brand={card.brand} unreadCount={unreadCount} index={index} />
+  if (card.brand) {
+    return (
+      <FullColourPoolCard card={card} brand={card.brand} unreadCount={unreadCount} index={index} pinned={pinned} menuSpace={menuSpace} />
+    )
+  }
   const accent = getCompetitionColor(card.externalLeagueId)
   return (
     <Link
@@ -71,12 +81,19 @@ export function AppPoolCard({
           {/* Name, then the chips */}
           <div className="flex flex-col gap-1">
             <div className="flex items-center gap-2">
-              <h4 className="flex-1 min-w-0 truncate text-base leading-5 font-bold text-ink">{card.poolName}</h4>
-              {unreadCount > 0 && (
-                <span className="min-w-[22px] h-5 px-1.5 rounded-pill bg-danger-fill text-on-danger text-[11px] font-bold flex items-center justify-center shrink-0">
-                  {unreadCount > 99 ? '99+' : unreadCount}
-                </span>
-              )}
+              <CardName
+                name={card.poolName}
+                className="truncate text-base leading-5 font-bold text-ink"
+                pinned={pinned}
+                reserve={menuSpace}
+                trailing={
+                  unreadCount > 0 ? (
+                    <span className="min-w-[22px] h-5 px-1.5 rounded-pill bg-danger-fill text-on-danger text-[11px] font-bold flex items-center justify-center shrink-0">
+                      {unreadCount > 99 ? '99+' : unreadCount}
+                    </span>
+                  ) : null
+                }
+              />
             </div>
             <CardChips card={card} />
           </div>
@@ -107,13 +124,23 @@ function FullColourPoolCard({
   brand,
   unreadCount,
   index,
+  pinned,
+  menuSpace,
 }: {
   card: WebPoolCard
   brand: NonNullable<WebPoolCard['brand']>
   unreadCount: number
   index: number
+  pinned: boolean
+  menuSpace: boolean
 }) {
   const accent = brand.accent ?? '#FFFFFF'
+  const unread =
+    unreadCount > 0 ? (
+      <span className="min-w-[22px] h-5 px-1.5 rounded-pill bg-danger-fill text-on-danger text-[11px] font-bold flex items-center justify-center shrink-0">
+        {unreadCount > 99 ? '99+' : unreadCount}
+      </span>
+    ) : null
   return (
     <Link
       href={`/pools/${card.poolId}`}
@@ -125,15 +152,31 @@ function FullColourPoolCard({
         <BrandMark brand={brand} size={34} pad={3} fallback={card.poolName} league={card.externalLeagueId} />
         <div className="flex-1 min-w-0">
           {brand.name && (
-            <p className="truncate text-[10px] leading-[13px] font-extrabold uppercase tracking-[1px] text-white/70">{brand.name}</p>
+            <p
+              className={`truncate text-[10px] leading-[13px] font-extrabold uppercase tracking-[1px] text-white/70${
+                menuSpace ? ' md:pointer-fine:pr-7' : ''
+              }`}
+            >
+              {brand.name}
+            </p>
           )}
-          <h4 className="truncate text-base leading-5 font-bold text-white">{card.poolName}</h4>
+          {pinned || menuSpace ? (
+            // The pin and the unread count in the corner, as on the plain card (CardName).
+            <div className="flex">
+              <CardName
+                name={card.poolName}
+                className="truncate text-base leading-5 font-bold text-white"
+                pinned={pinned}
+                onBrand
+                reserve={menuSpace}
+                trailing={unread}
+              />
+            </div>
+          ) : (
+            <h4 className="truncate text-base leading-5 font-bold text-white">{card.poolName}</h4>
+          )}
         </div>
-        {unreadCount > 0 && (
-          <span className="min-w-[22px] h-5 px-1.5 rounded-pill bg-danger-fill text-on-danger text-[11px] font-bold flex items-center justify-center shrink-0">
-            {unreadCount > 99 ? '99+' : unreadCount}
-          </span>
-        )}
+        {!(pinned || menuSpace) && unread}
       </div>
 
       <CardChips card={card} onBrand />

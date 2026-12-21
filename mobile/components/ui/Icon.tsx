@@ -89,6 +89,8 @@ import {
   MailAtSign01Icon,
   MailSend01Icon,
   MapPinIcon,
+  PinIcon,
+  PinOffIcon,
   Medal01Icon,
   GripVerticalIcon,
   Menu01Icon,
@@ -154,6 +156,7 @@ import {
   FlashIcon as FlashSolidIcon,
   InformationCircleIcon as InformationCircleSolidIcon,
   FootballIcon as FootballSolidIcon,
+  PinIcon as PinSolidIcon,
   Video01Icon as Video01SolidIcon,
 } from '@hugeicons-pro/core-solid-rounded';
 
@@ -224,6 +227,8 @@ const SOLID_ICON_MAP: Record<string, IconConstant> = {
   'exclamationmark.triangle.fill': Alert02SolidIcon,
   'flame.fill': Fire03SolidIcon,
   'info.circle.fill': InformationCircleSolidIcon,
+  // A pinned pool's mark (pool order, 2026-12-20).
+  'pin.fill': PinSolidIcon,
   'sportscourt.fill': FootballSolidIcon,
   'trophy': ChampionSolidIcon,
   'trophy.circle.fill': ChampionSolidIcon,
@@ -369,6 +374,9 @@ const ICON_MAP: Record<string, IconConstant> = {
   'person.crop.circle.fill': UserCircleIcon,
   'person.fill': UserIcon,
   'photo.on.rectangle': Image01Icon,
+  'pin': PinIcon,
+  'pin.fill': PinIcon,
+  'pin.slash': PinOffIcon,
   'plus': PlusSignIcon,
   'plus.circle.fill': PlusSignCircleIcon,
   'plus.forwardslash.minus': PlusMinus01Icon,

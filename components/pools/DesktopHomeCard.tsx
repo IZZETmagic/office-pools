@@ -32,12 +32,18 @@ export function DesktopHomeCard({
   card,
   unreadCount = 0,
   index = 0,
+  pinned = false,
+  menuSpace = false,
 }: {
   card: WebPoolCard
   /** Unread Banter messages — the red count beside the name, as in the app. */
   unreadCount?: number
   /** Staggers the fade-up, as on the Pools page. */
   index?: number
+  /** The member pinned this pool: the pin at the card's top right (pool order, 2026-12-20). */
+  pinned?: boolean
+  /** Leave room at the right for the ⋯ that shows on hover (PinnableCard). */
+  menuSpace?: boolean
 }) {
   const frame =
     'flex h-full min-h-[196px] overflow-hidden rounded-card shadow-card hover:-translate-y-0.5 hover:shadow-md active:scale-[0.98] transition-all [transition-duration:var(--motion-base)] animate-fade-up'
@@ -49,7 +55,7 @@ export function DesktopHomeCard({
         className={`dark-scope ${frame} flex-col gap-2 p-3`}
         style={{ animationDelay: `${index * 0.06}s`, background: designGradient(brand.color) }}
       >
-        <HomeCardTitle name={card.poolName} unreadCount={unreadCount} brand={brand} league={card.externalLeagueId} />
+        <HomeCardTitle name={card.poolName} unreadCount={unreadCount} brand={brand} league={card.externalLeagueId} pinned={pinned} menuSpace={menuSpace} />
         <CardChips card={card} onBrand />
         <HomeCardRank home={card.home} brand={brand} />
         <div className="flex-1" />
@@ -72,7 +78,7 @@ export function DesktopHomeCard({
 
       <div className="flex flex-1 min-w-0 flex-col">
         <div className="flex flex-1 flex-col gap-2 p-3">
-          <HomeCardTitle name={card.poolName} unreadCount={unreadCount} />
+          <HomeCardTitle name={card.poolName} unreadCount={unreadCount} pinned={pinned} menuSpace={menuSpace} />
           <CardChips card={card} />
           <HomeCardRank home={card.home} />
           <div className="flex-1" />

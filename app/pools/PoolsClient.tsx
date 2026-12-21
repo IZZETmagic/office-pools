@@ -21,6 +21,8 @@ import type { PredictionMode } from '@/lib/predictionMode'
 import type { ShowdownCardFacts, LmsCardFacts, TableCardFacts } from '@/lib/league/poolCards'
 import { LocalTime } from '@/components/LocalTime'
 import { AppPoolCard } from '@/components/pools/AppPoolCard'
+import { PinnableCard } from '@/components/pools/PinnableCard'
+import { usePoolPins } from '@/lib/pools/usePoolPins'
 import type { WebPoolCard } from '@/lib/pools/webCard'
 import { deadlineChip } from '@/lib/pools/card'
 import type { PoolCardMember } from '@/lib/pools/card'
@@ -165,6 +167,9 @@ export function PoolsClient({ user, pools, stats }: PoolsClientProps) {
   const poolIds = useMemo(() => pools.map(p => p.pool_id), [pools])
   const { unreadCounts } = useUnreadBanter({ userId: user.user_id, poolIds })
 
+  // The member's pins, laid over the server's cards the moment they change (pool order step 4).
+  const { orderOf, viewOf, setPinned } = usePoolPins(pools)
+
   // Filter state (My Pools)
   const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
@@ -204,10 +209,10 @@ export function PoolsClient({ user, pools, stats }: PoolsClientProps) {
     // and Smart puts picks wanted now first, then the next to lock. Designed pools no longer lead and
     // unread Banter no longer moves a card (Ryan, 2026-12-20).
     const byOrder = comparePools(sortBy)
-    result.sort((a, b) => byOrder(a.appCard.order, b.appCard.order))
+    result.sort((a, b) => byOrder(orderOf(a), orderOf(b)))
 
     return result
-  }, [pools, searchQuery, statusFilter, sortBy])
+  }, [pools, searchQuery, statusFilter, sortBy, orderOf])
 
   // Sort discover results client-side
   const sortedDiscoverResults = useMemo(() => {
@@ -441,14 +446,35 @@ export function PoolsClient({ user, pools, stats }: PoolsClientProps) {
                 </p>
                 <div className={CARD_GRID(filteredPools.length)}>
                   {/* The app's Pools-tab card (design review Decision 22, "Match exactly"). */}
-                  {filteredPools.map((pool, i) => (
-                    <AppPoolCard
-                      key={pool.pool_id}
-                      card={pool.appCard}
-                      index={i}
-                      unreadCount={unreadCounts.get(pool.pool_id) ?? 0}
-                    />
-                  ))}
+                  {filteredPools.map((pool, i) => {
+                    const pin = viewOf(pool)
+                    return (
+                      <PinnableCard
+                        key={pool.pool_id}
+                        className="h-full"
+                        canPin={pin.canPin}
+                        pinned={pin.pinned}
+                        onPinChange={(on) => setPinned(pool, on)}
+                        onBrand={!!pool.appCard.brand}
+                        // The full-colour card: 14px padding, the name line beside a 34px logo, below the banner name if any.
+                        buttonAt={
+                          pool.appCard.brand
+                            ? pool.appCard.brand.name
+                              ? 'top-6 right-[7px]'
+                              : 'top-[17px] right-[7px]'
+                            : undefined
+                        }
+                      >
+                        <AppPoolCard
+                          card={pool.appCard}
+                          index={i}
+                          unreadCount={unreadCounts.get(pool.pool_id) ?? 0}
+                          pinned={pin.pinned}
+                          menuSpace={pin.canPin}
+                        />
+                      </PinnableCard>
+                    )
+                  })}
                 </div>
               </>
             )}

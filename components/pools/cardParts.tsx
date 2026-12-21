@@ -144,3 +144,74 @@ export function BrandMark({
     </span>
   )
 }
+
+// -------------------------------------------------------------
+// A pinned pool (pool order step 4, Ryan 2026-12-20)
+// -------------------------------------------------------------
+
+/** The small pin a pinned pool's card carries. Quiet on a plain card, white on a design's colour. */
+export function PinMark({ onBrand = false }: { onBrand?: boolean }) {
+  return (
+    <Icon
+      name="pin.fill"
+      solid
+      size={14}
+      className={onBrand ? 'text-white/80' : 'text-muted'}
+      aria-label="Pinned"
+    />
+  )
+}
+
+/**
+ * The pool's name, and — when pinned — the pin in the card's top right corner (Ryan, 2026-12-20: "the
+ * pin icon should go on the top right… this should also be able to move below the pool name on the
+ * right side if the name is long enough"). A wrapping row does exactly that: the name keeps the line
+ * when it needs it, and the pin drops to the next one, still on the right. `trailing` (the unread
+ * count) sits just before the pin.
+ *
+ * `reserve`: the card has the desktop ⋯ (PinnableCard), which shows in that same corner on hover. The
+ * name stops short of the corner, and the pin and count step aside while the ⋯ is there.
+ *
+ * Neither pinned nor reserved, it is the name and `trailing` side by side as the cards always drew them
+ * — a fragment, so the card's own row lays them out unchanged.
+ */
+export function CardName({
+  name,
+  className,
+  pinned,
+  onBrand = false,
+  trailing = null,
+  reserve = false,
+}: {
+  name: string
+  /** The name's own type and clamp: `truncate …` or `line-clamp-2 …`. */
+  className: string
+  pinned: boolean
+  onBrand?: boolean
+  trailing?: React.ReactNode
+  reserve?: boolean
+}) {
+  if (!pinned && !reserve) {
+    return (
+      <>
+        <h4 className={`flex-1 min-w-0 ${className}`}>{name}</h4>
+        {trailing}
+      </>
+    )
+  }
+  return (
+    <div className="flex flex-1 min-w-0 flex-wrap items-start gap-x-1.5 gap-y-0.5">
+      <h4 className={`min-w-0 max-w-full ${reserve ? 'md:pointer-fine:max-w-[calc(100%-28px)] ' : ''}${className}`}>{name}</h4>
+      {(pinned || trailing) && (
+        <span
+          className={`ml-auto flex h-5 shrink-0 items-center gap-1.5${
+            reserve ? ' transition-opacity md:pointer-fine:group-hover/pin:opacity-0' : ''
+          }`}
+        >
+          {trailing}
+          {pinned && <PinMark onBrand={onBrand} />}
+        </span>
+      )}
+    </div>
+  )
+}

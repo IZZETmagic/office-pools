@@ -21,9 +21,11 @@ import type { ShowdownCardFacts, LmsCardFacts, TableCardFacts } from '@/lib/leag
 import { shortClubName } from '@/lib/league/clubName'
 import { DesktopHomeCard } from '@/components/pools/DesktopHomeCard'
 import { HomePoolCard } from '@/components/pools/HomePoolCard'
+import { PinnableCard } from '@/components/pools/PinnableCard'
 import { PersonFace } from '@/components/avatar/PersonFace'
 import type { WebPoolCard } from '@/lib/pools/webCard'
 import { comparePools } from '@/lib/pools/poolOrder'
+import { usePoolPins } from '@/lib/pools/usePoolPins'
 import type { PoolCardMember } from '@/lib/pools/card'
 
 // =====================
@@ -307,7 +309,12 @@ export function DashboardClient({
   const { unreadCounts } = useUnreadBanter({ userId: user.user_id, poolIds })
   // The one order for every pool list (lib/pools/poolOrder.ts): picks wanted now first, then the
   // next to lock. Unread Banter no longer moves a card — its badge says so.
-  const byOrder = comparePools('smart')
+  // The member's pins, laid over the server's cards the moment they change (pool order step 4).
+  const { orderOf, viewOf, setPinned } = usePoolPins(pools)
+  const orderedPools = useMemo(() => {
+    const byOrder = comparePools('smart')
+    return [...pools].sort((a, b) => byOrder(orderOf(a), orderOf(b)))
+  }, [pools, orderOf])
 
   // Best active streak across all pools (consecutive non-miss from most recent)
   const bestStreak = pools.reduce((best, pool) => {
@@ -423,13 +430,25 @@ export function DashboardClient({
                 className="md:hidden -mx-4 px-4 flex gap-3 overflow-x-auto snap-x snap-mandatory scroll-pl-4 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
                 aria-label="Your pools"
               >
-                {[...pools].sort((a, b) => byOrder(a.appCard.order, b.appCard.order)).map((pool) => (
-                  <HomePoolCard
-                    key={pool.pool_id}
-                    card={pool.appCard}
-                    unreadCount={unreadCounts.get(pool.pool_id) ?? 0}
-                  />
-                ))}
+                {orderedPools.map((pool) => {
+                  const pin = viewOf(pool)
+                  return (
+                    <PinnableCard
+                      key={pool.pool_id}
+                      className="flex-none snap-start"
+                      canPin={pin.canPin}
+                      pinned={pin.pinned}
+                      onPinChange={(on) => setPinned(pool, on)}
+                      onBrand={!!pool.appCard.brand}
+                    >
+                      <HomePoolCard
+                        card={pool.appCard}
+                        unreadCount={unreadCounts.get(pool.pool_id) ?? 0}
+                        pinned={pin.pinned}
+                      />
+                    </PinnableCard>
+                  )
+                })}
               </div>
 
               {/* ⚠ FROM TABLET UP, THE APP'S HOME CARD IN A GRID (Ryan, 2026-12-17: option B, "just a
@@ -438,14 +457,27 @@ export function DashboardClient({
                   1024px. The columns are fixed fractions, so one or two pools keep a card's width
                   rather than stretching. The Pools page keeps the Pools-tab card. */}
               <div className="hidden md:grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {[...pools].sort((a, b) => byOrder(a.appCard.order, b.appCard.order)).map((pool, i) => (
-                  <DesktopHomeCard
-                    key={pool.pool_id}
-                    card={pool.appCard}
-                    index={i}
-                    unreadCount={unreadCounts.get(pool.pool_id) ?? 0}
-                  />
-                ))}
+                {orderedPools.map((pool, i) => {
+                  const pin = viewOf(pool)
+                  return (
+                    <PinnableCard
+                      key={pool.pool_id}
+                      className="h-full"
+                      canPin={pin.canPin}
+                      pinned={pin.pinned}
+                      onPinChange={(on) => setPinned(pool, on)}
+                      onBrand={!!pool.appCard.brand}
+                    >
+                      <DesktopHomeCard
+                        card={pool.appCard}
+                        index={i}
+                        unreadCount={unreadCounts.get(pool.pool_id) ?? 0}
+                        pinned={pin.pinned}
+                        menuSpace={pin.canPin}
+                      />
+                    </PinnableCard>
+                  )
+                })}
               </div>
             </>
           )}
