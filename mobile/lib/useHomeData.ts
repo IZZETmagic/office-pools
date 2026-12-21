@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from './auth';
 import { CACHE_KEYS, readCache, writeCache } from './cache/persistentCache';
 import { fetchPoolCards, type HomeLeagueFacts } from './api';
-import { comparePoolSummaries, toPoolSummary } from './poolSummary';
+import { sortPools, toPoolSummary } from './poolSummary';
 
 // How long the home data is considered "fresh" before a focus-driven check
 // will actually refetch. Tab switches inside this window show the cached
@@ -243,7 +243,7 @@ export function useHomeDataInternal() {
         // user's chosen sort mode, but keeping a sensible default order here
         // means any consumer reading the raw list (and `activePools`, derived
         // below by filtering, which preserves this order) gets it too.
-        const allPools = res.cards.map(toPoolSummary).sort(comparePoolSummaries);
+        const allPools = sortPools(res.cards.map(toPoolSummary));
 
         // The home dashboard + aggregate stats are an active-only view.
         // `filter` preserves the sort order established above.

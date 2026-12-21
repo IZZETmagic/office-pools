@@ -8,7 +8,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { PoolCardWire } from '../api';
-import { comparePoolSummaries, initialsOf, toPoolSummary } from '../poolSummary';
+import { initialsOf, sortPools, toPoolSummary } from '../poolSummary';
 
 const wire = (extra: Partial<PoolCardWire> = {}): PoolCardWire => ({
   poolId: 'p1',
@@ -89,15 +89,15 @@ describe('initialsOf', () => {
   ])('%s -> %s', (name, out) => expect(initialsOf(name)).toBe(out));
 });
 
-describe('comparePoolSummaries', () => {
-  it('branded first, then unsubmitted, then points, then name', () => {
+describe('sortPools — the one order (lib/poolOrder.ts)', () => {
+  it('picks wanted first, then name; a designed pool gets no place of its own; finished last', () => {
     const pools = [
       toPoolSummary(wire({ poolId: 'b', poolName: 'B', totalPoints: 5 })),
       toPoolSummary(wire({ poolId: 'a', poolName: 'A', totalPoints: 5 })),
-      toPoolSummary(wire({ poolId: 'hi', poolName: 'Z', totalPoints: 900 })),
-      toPoolSummary(wire({ poolId: 'todo', poolName: 'T', hasSubmittedPredictions: false })),
+      toPoolSummary(wire({ poolId: 'done', poolName: 'D', status: 'completed', brandName: 'Acme' })),
+      toPoolSummary(wire({ poolId: 'todo', poolName: 'T', entryCount: 1, bestEntrySubmitted: false, picksDue: true })),
       toPoolSummary(wire({ poolId: 'brand', poolName: 'Q', brandName: 'Acme' })),
     ];
-    expect(pools.sort(comparePoolSummaries).map((p) => p.poolId)).toEqual(['brand', 'todo', 'hi', 'a', 'b']);
+    expect(sortPools(pools).map((p) => p.poolId)).toEqual(['todo', 'a', 'b', 'brand', 'done']);
   });
 });

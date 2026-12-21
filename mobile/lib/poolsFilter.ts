@@ -14,6 +14,7 @@
 import { getCompetitionMonogram, getCompetitionName } from './design/competition';
 import { isLeaguePoolMode, LEAGUE_MODES, type LeagueMode } from './design/poolMode';
 import { isAskingForPicks } from './needsPredictions';
+import { sortPools } from './poolSummary';
 import type { PoolSummary } from './useHomeData';
 
 // Mirrors the values pools.status can actually hold. Migration 025b constrains
@@ -63,10 +64,11 @@ export type FilterablePool = Pick<
   | 'needsPredictions'
   | 'picksDue'
   | 'externalLeagueId'
-  | 'brandName'
   | 'joinedAt'
   | 'poolName'
   | 'totalPoints'
+  | 'predictionsCompleted'
+  | 'predictionDeadline'
 >;
 
 /**
@@ -127,36 +129,17 @@ function matches(pool: FilterablePool, filters: PoolsFilters): boolean {
   return true;
 }
 
-/** The pools the tab shows, in the order it shows them. */
+/**
+ * The pools the tab shows, in the order it shows them — the one order every pool list uses
+ * (lib/poolOrder.ts), the website's Pools page included. ⚠ Designed pools no longer lead whatever the
+ * sort (Ryan, 2026-12-20): the rule came from when design was paid, and it put a FINISHED designed pool
+ * above every open one. Finished pools now go last in every sort.
+ */
 export function applyFilters<T extends FilterablePool>(pools: T[], filters: PoolsFilters): T[] {
-  const next = pools.filter((p) => matches(p, filters));
-
-  next.sort((a, b) => {
-    // ⚠ BRANDED POOLS ALWAYS LEAD, whatever the sort says — the sponsorship
-    // rule. The sheet does not hide this: a "Name A–Z" list with a "W" pool on
-    // top would otherwise look broken.
-    const aBranded = a.brandName ? 0 : 1;
-    const bBranded = b.brandName ? 0 : 1;
-    if (aBranded !== bBranded) return aBranded - bBranded;
-
-    switch (filters.sort) {
-      case 'newest':
-        return new Date(b.joinedAt).getTime() - new Date(a.joinedAt).getTime();
-      case 'name':
-        return a.poolName.localeCompare(b.poolName);
-      case 'points':
-        return b.totalPoints - a.totalPoints;
-      case 'smart':
-      default:
-        if (isAskingForPicks(a) !== isAskingForPicks(b)) {
-          return isAskingForPicks(a) ? -1 : 1;
-        }
-        if (a.totalPoints !== b.totalPoints) return b.totalPoints - a.totalPoints;
-        return a.poolName.localeCompare(b.poolName);
-    }
-  });
-
-  return next;
+  return sortPools(
+    pools.filter((p) => matches(p, filters)),
+    filters.sort,
+  );
 }
 
 /**

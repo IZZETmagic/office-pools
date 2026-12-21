@@ -96,7 +96,8 @@ describe('poolSummary.ts stays testable', () => {
       from: m[2],
     }))
     for (const i of imports.filter((i) => !i.typeOnly)) {
-      expect(['./needsPredictions']).toContain(i.from)
+      // ./poolOrder has no imports at all (it is the website's order, mirrored).
+      expect(['./needsPredictions', './poolOrder']).toContain(i.from)
     }
   })
 })

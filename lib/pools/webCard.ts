@@ -20,6 +20,7 @@ import { poolCardBlocks } from './appCardBlocks'
 import { cardStatus, type CardStatus } from './picksStatus'
 import { isPoolFinished, poolStatusDisplay } from '@/lib/poolStatus'
 import { resolveDesign } from './design'
+import { orderFactsOf, type PoolOrderFacts } from './poolOrder'
 
 /** One part of the stat strip: a value with a caption under it, five dots, or the picks ring. */
 export type WebCardCell =
@@ -44,6 +45,8 @@ export type WebPoolCard = {
   ring: { completed: number; total: number; singleDecision: boolean }
   /** What the app's HOME card shows — the phone Home row (lib/pools/homeCard.ts). */
   home: HomeCardView
+  /** What the lists sort by (lib/pools/poolOrder.ts) — the same facts the app sorts by. */
+  order: PoolOrderFacts
 }
 
 export function toWebPoolCard(card: AppPoolCard): WebPoolCard {
@@ -79,5 +82,6 @@ export function toWebPoolCard(card: AppPoolCard): WebPoolCard {
     status: cardStatus(card),
     ring: { completed: card.predictionsCompleted, total: card.predictionsTotal, singleDecision: card.isSingleDecision },
     home: homeCardView(card),
+    order: orderFactsOf(card),
   }
 }

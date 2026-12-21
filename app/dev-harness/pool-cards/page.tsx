@@ -39,6 +39,10 @@ const base = (o: Partial<WebPoolCard> & Pick<WebPoolCard, 'poolId' | 'poolName'>
   ring: { completed: 10, total: 10, singleDecision: false },
   home: { rank: '#2', of: 'of 12', rankMuted: false, faces: FACES, more: 9, points: '7,600 pts' },
   ...o,
+  order: o.order ?? {
+    name: o.poolName, status: 'open', joinedAt: '2026-08-01T00:00:00Z', totalPoints: 7600,
+    askingForPicks: false, picksStarted: false, nextLock: null, pinnedAt: null,
+  },
 })
 
 const CARDS: WebPoolCard[] = [

@@ -18,7 +18,6 @@ import { describe, it, expect } from 'vitest'
 import {
   poolCardAction,
   deadlineChip,
-  byAttention,
   kpiTiles,
   duelDotClass,
   type PoolCardPool,
@@ -200,53 +199,7 @@ describe('deadlineChip — the clock', () => {
   })
 })
 
-describe('byAttention — the dashboard order', () => {
-  const unread = new Map<string, number>()
-
-  it('puts a half-finished pool above an untouched one', () => {
-    // The half-done pool is the one you lose by forgetting.
-    const started = pool({ pool_id: 'started', predictedMatches: 3 })
-    const untouched = pool({ pool_id: 'untouched', predictedMatches: 0 })
-    expect([untouched, started].sort(byAttention(unread))[0].pool_id).toBe('started')
-  })
-
-  it('sinks a finished pool below both', () => {
-    const done = pool({ pool_id: 'done', predictedMatches: 10 })
-    const untouched = pool({ pool_id: 'untouched', predictedMatches: 0 })
-    expect([done, untouched].sort(byAttention(unread))[0].pool_id).toBe('untouched')
-  })
-
-  it('sinks a pool not asked for yet with the finished ones (185)', () => {
-    const waiting = pool({ pool_id: 'waiting', predictedMatches: 3, picks_due: false })
-    const untouched = pool({ pool_id: 'untouched', predictedMatches: 0 })
-    expect([waiting, untouched].sort(byAttention(unread))[0].pool_id).toBe('untouched')
-  })
-
-  it('floats unread banter over pick progress', () => {
-    const chatty = pool({ pool_id: 'chatty', predictedMatches: 10 })
-    const quiet = pool({ pool_id: 'quiet', predictedMatches: 0 })
-    const counts = new Map([['chatty', 3]])
-    expect([quiet, chatty].sort(byAttention(counts))[0].pool_id).toBe('chatty')
-  })
-
-  it('puts a branded pool first regardless — it is somebody\'s front door', () => {
-    const branded = pool({
-      pool_id: 'branded',
-      predictedMatches: 10,
-      brand_name: 'Acme',
-      brand_emoji: '🏆',
-      brand_color: '#123456',
-    })
-    const urgent = pool({ pool_id: 'urgent', predictedMatches: 1 })
-    expect([urgent, branded].sort(byAttention(unread))[0].pool_id).toBe('branded')
-  })
-
-  it('breaks a tie on whichever locks soonest', () => {
-    const soon = pool({ pool_id: 'soon', prediction_deadline: inHours(2) })
-    const later = pool({ pool_id: 'later', prediction_deadline: inHours(200) })
-    expect([later, soon].sort(byAttention(unread))[0].pool_id).toBe('soon')
-  })
-})
+// The dashboard's order moved to lib/pools/poolOrder.ts (2026-12-20); its tests are poolOrderMirror.guard.test.ts.
 
 describe('kpiTiles — the mode-dependent slot', () => {
   const showdown = {

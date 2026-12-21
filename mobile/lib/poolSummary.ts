@@ -14,7 +14,8 @@
 // =============================================================
 
 import type { PoolCardWire } from './api';
-import { poolNeedsPredictions } from './needsPredictions';
+import { isAskingForPicks, poolNeedsPredictions } from './needsPredictions';
+import { comparePools, type PoolOrderFacts, type PoolSort } from './poolOrder';
 import type { FormResult, PoolSummary } from './useHomeData';
 
 export function initialsOf(name: string | null | undefined): string {
@@ -75,24 +76,44 @@ export function toPoolSummary(card: PoolCardWire): PoolSummary {
   };
 }
 
+/** What the order reads (lib/poolOrder.ts), from a summary. */
+export type OrderablePool = Pick<
+  PoolSummary,
+  | 'poolName'
+  | 'status'
+  | 'joinedAt'
+  | 'totalPoints'
+  | 'needsPredictions'
+  | 'picksDue'
+  | 'predictionsCompleted'
+  | 'predictionDeadline'
+>;
+
 /**
- * The default order of every pool list the app draws. The Pools tab re-sorts
- * by the member's chosen mode; `pools` (Home) keeps this one.
+ * A pool's order facts — the same ones the website builds from the same card (`orderFactsOf` in
+ * lib/pools/poolOrder.ts), so the app and the website list a member's pools in the same order.
  */
-export function comparePoolSummaries(a: PoolSummary, b: PoolSummary): number {
-  // 1. Branded (sponsored) pools always come first.
-  const aBranded = a.brandName ? 0 : 1;
-  const bBranded = b.brandName ? 0 : 1;
-  if (aBranded !== bBranded) return aBranded - bBranded;
+export function orderFactsOfSummary(p: OrderablePool): PoolOrderFacts {
+  return {
+    name: p.poolName,
+    status: p.status,
+    joinedAt: p.joinedAt,
+    totalPoints: p.totalPoints,
+    askingForPicks: isAskingForPicks(p),
+    picksStarted: p.predictionsCompleted > 0,
+    nextLock: p.predictionDeadline,
+    pinnedAt: null,
+  };
+}
 
-  // 2. Pools that need predictions before ones already submitted.
-  if (a.hasSubmittedPredictions !== b.hasSubmittedPredictions) {
-    return a.hasSubmittedPredictions ? 1 : -1;
-  }
-
-  // 3. Highest total points first.
-  if (a.totalPoints !== b.totalPoints) return b.totalPoints - a.totalPoints;
-
-  // 4. Alphabetical by pool name.
-  return a.poolName.localeCompare(b.poolName);
+/**
+ * Pools in the one order (lib/poolOrder.ts): Home always takes Smart; the Pools tab takes the
+ * member's choice. ⚠ No automatic place for designed pools any more (Ryan, 2026-12-20).
+ */
+export function sortPools<T extends OrderablePool>(pools: T[], sort: PoolSort = 'smart', now: number = Date.now()): T[] {
+  const compare = comparePools(sort, now);
+  return pools
+    .map((pool) => ({ pool, facts: orderFactsOfSummary(pool) }))
+    .sort((a, b) => compare(a.facts, b.facts))
+    .map((x) => x.pool);
 }

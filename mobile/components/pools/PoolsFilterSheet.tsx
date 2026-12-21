@@ -131,7 +131,7 @@ const PICKS_OPTIONS: Array<{ value: PredictionFilter; label: string }> = [
 // "Joined" because that is what it sorts by — `pool_members.joined_at` — and
 // the old "Newest" read as the pool's age.
 const SORT_OPTIONS: Array<SortOption<SortMode>> = [
-  { value: 'smart', label: 'Smart', icon: 'sparkles', a11y: 'Smart: pools waiting on your picks first, then most points' },
+  { value: 'smart', label: 'Smart', icon: 'sparkles', a11y: 'Smart: pools waiting on your picks first, then the next to lock' },
   { value: 'newest', label: 'Joined', icon: 'calendar', a11y: 'Recently joined first' },
   { value: 'name', label: 'Name', icon: 'textformat.abc', a11y: 'Name, A to Z' },
   { value: 'points', label: 'Points', icon: 'chart.xyaxis.line', a11y: 'Most points first' },

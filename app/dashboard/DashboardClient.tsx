@@ -23,7 +23,7 @@ import { DesktopHomeCard } from '@/components/pools/DesktopHomeCard'
 import { HomePoolCard } from '@/components/pools/HomePoolCard'
 import { PersonFace } from '@/components/avatar/PersonFace'
 import type { WebPoolCard } from '@/lib/pools/webCard'
-import { byAttention } from '@/lib/pools/card'
+import { comparePools } from '@/lib/pools/poolOrder'
 import type { PoolCardMember } from '@/lib/pools/card'
 
 // =====================
@@ -305,6 +305,9 @@ export function DashboardClient({
   // Unread banter badges
   const poolIds = useMemo(() => pools.map(p => p.pool_id), [pools])
   const { unreadCounts } = useUnreadBanter({ userId: user.user_id, poolIds })
+  // The one order for every pool list (lib/pools/poolOrder.ts): picks wanted now first, then the
+  // next to lock. Unread Banter no longer moves a card — its badge says so.
+  const byOrder = comparePools('smart')
 
   // Best active streak across all pools (consecutive non-miss from most recent)
   const bestStreak = pools.reduce((best, pool) => {
@@ -420,7 +423,7 @@ export function DashboardClient({
                 className="md:hidden -mx-4 px-4 flex gap-3 overflow-x-auto snap-x snap-mandatory scroll-pl-4 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
                 aria-label="Your pools"
               >
-                {[...pools].sort(byAttention(unreadCounts)).map((pool) => (
+                {[...pools].sort((a, b) => byOrder(a.appCard.order, b.appCard.order)).map((pool) => (
                   <HomePoolCard
                     key={pool.pool_id}
                     card={pool.appCard}
@@ -435,7 +438,7 @@ export function DashboardClient({
                   1024px. The columns are fixed fractions, so one or two pools keep a card's width
                   rather than stretching. The Pools page keeps the Pools-tab card. */}
               <div className="hidden md:grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {[...pools].sort(byAttention(unreadCounts)).map((pool, i) => (
+                {[...pools].sort((a, b) => byOrder(a.appCard.order, b.appCard.order)).map((pool, i) => (
                   <DesktopHomeCard
                     key={pool.pool_id}
                     card={pool.appCard}

@@ -1,6 +1,6 @@
 'use client'
 
-import { hasCustomDesign } from '@/lib/pools/design'
+import { comparePools, type PoolSort } from '@/lib/pools/poolOrder'
 import { useState, useMemo, useEffect, useCallback } from 'react'
 import type { CSSProperties } from 'react'
 import { useUnreadBanter } from '@/hooks/useUnreadBanter'
@@ -168,7 +168,7 @@ export function PoolsClient({ user, pools, stats }: PoolsClientProps) {
   // Filter state (My Pools)
   const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
-  const [sortBy, setSortBy] = useState('newest')
+  const [sortBy, setSortBy] = useState<PoolSort>('smart')
 
   // Discover state
   const [discoverQuery, setDiscoverQuery] = useState('')
@@ -200,39 +200,14 @@ export function PoolsClient({ user, pools, stats }: PoolsClientProps) {
       result = result.filter((p) => p.status === statusFilter)
     }
 
-    // Sort: branded pools first, then open pools, then upcoming, then closed/completed
-    // Within each tier, pools with unread banter float to top
-    const statusOrder: Record<string, number> = { open: 0, active: 0, upcoming: 1, closed: 2, completed: 3 }
-    result.sort((a, b) => {
-      // Branded pools always first
-      const aBrand = hasCustomDesign(a) ? 0 : 1
-      const bBrand = hasCustomDesign(b) ? 0 : 1
-      if (aBrand !== bBrand) return aBrand - bBrand
-
-      const statusDiff = (statusOrder[a.status] ?? 9) - (statusOrder[b.status] ?? 9)
-      if (statusDiff !== 0) return statusDiff
-
-      // Pools with unread banter first
-      const aUnread = (unreadCounts.get(a.pool_id) ?? 0) > 0 ? 0 : 1
-      const bUnread = (unreadCounts.get(b.pool_id) ?? 0) > 0 ? 0 : 1
-      if (aUnread !== bUnread) return aUnread - bUnread
-
-      switch (sortBy) {
-        case 'newest':
-          return new Date(b.joined_at).getTime() - new Date(a.joined_at).getTime()
-        case 'oldest':
-          return new Date(a.joined_at).getTime() - new Date(b.joined_at).getTime()
-        case 'name':
-          return a.pool_name.localeCompare(b.pool_name)
-        case 'points':
-          return (b.total_points ?? 0) - (a.total_points ?? 0)
-        default:
-          return 0
-      }
-    })
+    // The one order for every pool list (lib/pools/poolOrder.ts), the app's too: finished last,
+    // and Smart puts picks wanted now first, then the next to lock. Designed pools no longer lead and
+    // unread Banter no longer moves a card (Ryan, 2026-12-20).
+    const byOrder = comparePools(sortBy)
+    result.sort((a, b) => byOrder(a.appCard.order, b.appCard.order))
 
     return result
-  }, [pools, searchQuery, statusFilter, sortBy, unreadCounts])
+  }, [pools, searchQuery, statusFilter, sortBy])
 
   // Sort discover results client-side
   const sortedDiscoverResults = useMemo(() => {
@@ -395,15 +370,16 @@ export function PoolsClient({ user, pools, stats }: PoolsClientProps) {
                     </option>
                   ))}
                 </Select>
+                {/* The app's sort sheet: Smart, Joined, Name, Points. */}
                 <Select
                   value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value)}
+                  onChange={(e) => setSortBy(e.target.value as PoolSort)}
                   aria-label="Sort by"
                                   >
-                  <option value="newest">Newest Joined</option>
-                  <option value="oldest">Oldest Joined</option>
-                  <option value="name">Name A-Z</option>
-                  <option value="points">Most Points</option>
+                  <option value="smart">Smart</option>
+                  <option value="newest">Joined</option>
+                  <option value="name">Name</option>
+                  <option value="points">Points</option>
                 </Select>
               </div>
             </div>

@@ -25,10 +25,11 @@ function pool(over: Partial<FilterablePool> = {}): FilterablePool {
     needsPredictions: false,
     picksDue: true,
     externalLeagueId: LEAGUE_ID.worldCup,
-    brandName: null,
     joinedAt: '2026-06-01T00:00:00Z',
     poolName: 'Pool',
     totalPoints: 0,
+    predictionsCompleted: 0,
+    predictionDeadline: null,
     ...over,
   };
 }
@@ -126,19 +127,22 @@ describe('applyFilters', () => {
     expect(applyFilters(pools, filters)).toEqual([hit]);
   });
 
-  it('keeps branded pools first under every sort', () => {
-    const branded = pool({ poolName: 'Zed', brandName: 'Brand', totalPoints: 0 });
-    const plain = pool({ poolName: 'Abe', totalPoints: 100 });
+  it('puts finished pools last under every sort (designed pools no longer lead)', () => {
+    const done = pool({ poolName: 'Abe', status: 'completed', totalPoints: 900 });
+    const open = pool({ poolName: 'Zed', totalPoints: 0 });
     for (const sort of ['smart', 'newest', 'name', 'points'] as const) {
-      expect(applyFilters([plain, branded], f({ sort }))[0]).toBe(branded);
+      expect(applyFilters([done, open], f({ sort }))[0]).toBe(open);
     }
   });
 
-  it('smart puts owed picks first, then points, then name', () => {
-    const a = pool({ poolName: 'a', totalPoints: 10 });
-    const b = pool({ poolName: 'b', totalPoints: 50 });
+  it('smart puts picks wanted now first, then the next to lock, then name', () => {
+    const soon = new Date(Date.now() + 86_400_000).toISOString();
+    const later = new Date(Date.now() + 5 * 86_400_000).toISOString();
+    const a = pool({ poolName: 'a', totalPoints: 10, predictionDeadline: later });
+    const b = pool({ poolName: 'b', totalPoints: 50, predictionDeadline: soon });
     const c = pool({ poolName: 'c', totalPoints: 0, needsPredictions: true });
-    expect(applyFilters([a, b, c], f({ sort: 'smart' })).map((p) => p.poolName)).toEqual(['c', 'b', 'a']);
+    const d = pool({ poolName: 'd', totalPoints: 99 });
+    expect(applyFilters([a, b, c, d], f({ sort: 'smart' })).map((p) => p.poolName)).toEqual(['c', 'b', 'a', 'd']);
   });
 
   it('newest is the pool joined last', () => {

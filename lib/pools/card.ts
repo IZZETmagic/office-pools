@@ -36,7 +36,6 @@
 // =============================================================
 
 import type { PredictionMode } from '@/lib/predictionMode'
-import { hasCustomDesign } from './design'
 import type { FormResult } from '@/lib/design/formDots'
 import type { ShowdownCardFacts, DuelOutcome, LmsCardFacts, TableCardFacts } from '@/lib/league/poolCards'
 import { isLeaguePoolMode } from '@/lib/design/poolMode'
@@ -358,52 +357,9 @@ function clockTime(d: Date): string {
 }
 
 // -------------------------------------------------------------
-// THE ORDER THE CARDS COME IN
+// THE ORDER THE CARDS COME IN — moved to lib/pools/poolOrder.ts (2026-12-20), one rule for every
+// pool list on the website and in the app. `byAttention` (designed first, unread Banter next) is gone.
 // -------------------------------------------------------------
-
-/**
- * The dashboard's needs-attention sort, which existed twice verbatim inside
- * DashboardClient — once for the mobile strip and once for the desktop grid.
- *
- * Reading order: a branded pool is somebody's front door and goes first;
- * unread banter is a person waiting on you; then how much of the current
- * decision is outstanding, with STARTED-BUT-UNFINISHED ahead of untouched
- * (the half-done one is the one you will lose by forgetting); then whichever
- * locks soonest.
- */
-export function byAttention(unreadCounts: Map<string, number>) {
-  return (a: PoolCardPool, b: PoolCardPool): number => {
-    const brand = rankBrand(a) - rankBrand(b)
-    if (brand !== 0) return brand
-
-    const unread = rankUnread(a, unreadCounts) - rankUnread(b, unreadCounts)
-    if (unread !== 0) return unread
-
-    const progress = rankProgress(a) - rankProgress(b)
-    if (progress !== 0) return progress
-
-    return deadlineOrder(a) - deadlineOrder(b)
-  }
-}
-
-function rankBrand(p: PoolCardPool): number {
-  return hasCustomDesign(p) ? 0 : 1
-}
-
-function rankUnread(p: PoolCardPool, unread: Map<string, number>): number {
-  return (unread.get(p.pool_id) ?? 0) > 0 ? 0 : 1
-}
-
-function rankProgress(p: PoolCardPool): number {
-  const done = p.totalMatches > 0 && p.predictedMatches >= p.totalMatches
-  // A pool not being asked yet (185) is not needing attention, whatever is owed.
-  if (done || p.has_submitted_predictions || !p.picks_due) return 2
-  return p.predictedMatches > 0 ? 0 : 1
-}
-
-function deadlineOrder(p: PoolCardPool): number {
-  return p.prediction_deadline ? new Date(p.prediction_deadline).getTime() : Infinity
-}
 
 
 // -------------------------------------------------------------
