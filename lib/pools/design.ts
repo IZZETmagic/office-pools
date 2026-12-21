@@ -100,11 +100,15 @@ export function designGradient(hex: string): string {
 
 /**
  * The top of a designed pool on the website (Step 3, matched to the app's header): the main colour
- * at the top left, darkening to about a third of its brightness at the bottom right.
+ * at the left, darkening to about a third of its brightness at the right.
+ *
+ * ⚠ LEFT TO RIGHT, NOT CORNER TO CORNER (option A header, 2026-12-20). The header is two layers — a
+ * pinned top row and the folding block under it — that meet in a straight line. A sideways sweep is
+ * the same colour at every height, so the join cannot show.
  */
 export function designHeaderGradient(hex: string): string {
   const h = normalizeHex(hex) ?? '#000000'
-  return `linear-gradient(135deg, ${h} 0%, ${designShade(h, 0.72)} 60%, ${designShade(h, 0.35)} 100%)`
+  return `linear-gradient(90deg, ${h} 0%, ${designShade(h, 0.72)} 60%, ${designShade(h, 0.35)} 100%)`
 }
 
 /**

@@ -49,6 +49,7 @@ import {
 import { Button, Text } from '@/components/ui';
 import { fetchLmsState } from '@/lib/api';
 import type { Standing } from '@/components/pool-detail/ShowdownDuelHeader';
+import { DesignedPoolHeader } from '@/components/pool-detail/DesignedPoolHeader';
 import { ShowdownRecapSheet } from '@/components/pool-detail/ShowdownRecapSheet';
 import { ShowdownWalkout } from '@/components/pool-detail/ShowdownWalkout';
 import { predictionSurfaceFor } from '@/lib/leagueSurface';
@@ -114,6 +115,8 @@ const MemoPoolDetailHeader = memo(PoolDetailHeader);
 // expensive: two locally composed SVG avatars (~42 native views each) and six
 // animated styles, all rebuilt on every screen render.
 const MemoShowdownDuelHeader = memo(ShowdownDuelHeader);
+// A designed pool's band (option A, 2026-12-20) folds the same way, so it needs the same boundary.
+const MemoDesignedPoolHeader = memo(DesignedPoolHeader);
 const MemoDuelTab = memo(DuelTab);
 const MemoShowdownLeaderboard = memo(ShowdownLeaderboard);
 const MemoShowdownRoom = memo(ShowdownRoom);
@@ -236,12 +239,14 @@ export default function PoolDetailScreen() {
    */
   const scrollY = useSharedValue(0);
   /**
-   * How tall the Showdown band is when expanded.
+   * How tall the folding band is when expanded — Showdown's, or a designed
+   * pool's (option A, 2026-12-20).
    *
    * ⚠ The band FLOATS over the pager — that is what lets it slide up without a
    * layout pass — so nothing reserves its space automatically. Every page pads
-   * by this or its first screenful sits underneath the header. Zero for every
-   * other mode, where the header is an ordinary sibling above the pager.
+   * by this or its first screenful sits underneath the header. Unused for a
+   * pool without a design, where the header is an ordinary sibling above the
+   * pager.
    */
   const [bandHeight, setBandHeight] = useState(0);
   /**
@@ -647,14 +652,26 @@ export default function PoolDetailScreen() {
   // header use the same. Its main colour tints the screen; its accent fills the selected tab.
   // ⚠ NOT FOR SHOWDOWN (Ryan, 2026-12-20): the duel page keeps SportPool's look; a Showdown pool's
   // cards and landing page still take its design.
-  const design = data && !isShowdownPool ? cardDesign(data.pool, leagueColorFor(data.pool.externalLeagueId)) : null;
+  //
+  // ⚠ MEMOISED: it is a prop of the folding band (option A, 2026-12-20), and a fresh object every
+  // render would re-render the band mid-scroll — on iOS that is a band that stops moving.
+  const designPool = data?.pool ?? null;
+  const design = useMemo(
+    () =>
+      designPool && !isShowdownPool
+        ? cardDesign(designPool, leagueColorFor(designPool.externalLeagueId))
+        : null,
+    [designPool, isShowdownPool],
+  );
   const accentColor = design ? design.color : null;
-  const brandAccent = data?.pool.brandAccent ?? null;
+  // The design's accent, which is WHITE when none is chosen: the tabs sit inside the main colour
+  // now, so a selected tab filled with the main colour would vanish into it.
+  const bandAccent = design ? design.accent : null;
   // Memoised on its two inputs: the tab bar below is itself memoised, and a fresh object every
   // render would rebuild it every render.
   const selectedTab = useMemo(
-    () => (accentColor ? selectedTabColours(accentColor, brandAccent) : null),
-    [accentColor, brandAccent],
+    () => (accentColor ? selectedTabColours(accentColor, bandAccent) : null),
+    [accentColor, bandAccent],
   );
   // ⚠ Same FIVE arguments as the tab bar's own call, and they have to stay that
   // way: this list orders the PAGER PAGES and that one orders the PILLS. If they
@@ -805,6 +822,8 @@ export default function PoolDetailScreen() {
         // themes, and the strip sits inside it — so the strip goes transparent
         // AND dark, from the one flag that says where it is.
         onDarkBand={isShowdownPool}
+        // A designed pool's strip sits inside its colour band (option A).
+        onColourBand={accentColor !== null}
       />
     );
   }, [
@@ -821,6 +840,8 @@ export default function PoolDetailScreen() {
     leagueMode,
     isShowdownPool,
   ]);
+  /** The header floats over the pager and folds: Showdown's band, or a designed pool's. */
+  const hasBand = isShowdownPool || accentColor !== null;
 
   const tabIndex = Math.max(0, visibleTabs.indexOf(tab));
 
@@ -1191,11 +1212,12 @@ export default function PoolDetailScreen() {
         the pager and the pills start disagreeing about tab order.
       */}
       {/*
-        ⚠ NOT RENDERED HERE FOR SHOWDOWN. Its band floats OVER the pager and is
-        drawn after it, further down — see the note by the header itself. Every
-        other mode keeps the ordinary arrangement: header, strip, then pager.
+        ⚠ NOT RENDERED HERE FOR SHOWDOWN OR A DESIGNED POOL. Their bands float
+        OVER the pager and are drawn after it, further down — see the note by
+        the header itself. A pool without a design keeps the ordinary
+        arrangement: header, strip, then pager.
       */}
-      {isShowdownPool ? null : (
+      {hasBand ? null : (
         <>
           <MemoPoolDetailHeader pool={pool} />
           {tabBar}
@@ -1219,8 +1241,8 @@ export default function PoolDetailScreen() {
             width={width}
             pageOffset={pageOffset}
             scrollY={scrollY}
-            collapseDistance={isShowdownPool ? collapseDistance : 0}
-            paddingTop={bandHeight}
+            collapseDistance={hasBand ? collapseDistance : 0}
+            paddingTop={hasBand ? bandHeight : 0}
             paddingBottom={theme.spacing.xxxl}
             refreshControl={refreshControl}
           >
@@ -1267,6 +1289,18 @@ export default function PoolDetailScreen() {
         >
           {tabBar}
         </MemoShowdownDuelHeader>
+      ) : null}
+      {/* A designed pool's band (option A, 2026-12-20): the same float-and-fold, so the same place. */}
+      {!isShowdownPool && design ? (
+        <MemoDesignedPoolHeader
+          pool={pool}
+          design={design}
+          scrollY={scrollY}
+          onExpandedHeight={setBandHeight}
+          onCollapseDistance={setCollapseDistance}
+        >
+          {tabBar}
+        </MemoDesignedPoolHeader>
       ) : null}
 
       <BanterFab

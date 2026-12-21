@@ -1,7 +1,7 @@
 'use client'
 
-import { designHeaderGradient, resolveDesign, selectedTabColours } from '@/lib/pools/design'
-import { BrandMark } from '@/components/pools/cardParts'
+import { resolveDesign, selectedTabColours } from '@/lib/pools/design'
+import { DesignedPoolHeader } from './DesignedPoolHeader'
 import { useState, useRef, useCallback, useEffect, useMemo, type CSSProperties, type ReactNode } from 'react'
 import { Alert } from '@/components/ui/Alert'
 import { useSearchParams, useRouter } from 'next/navigation'
@@ -2285,114 +2285,160 @@ export function PoolDetail({
       </>
     ) : null
 
+  /** A designed pool's top row, right-hand side: the desktop links and the phone menu. */
+  const designedNav = (
+    <>
+      {/* Desktop nav links */}
+      <div className="hidden sm:flex items-center gap-[18px] shrink-0">
+        {brandedNavLinks.map((link) => (
+          <Link key={link.href} href={link.href} className="text-sm font-medium text-white/70 hover:text-white transition"
+                title={link.href === '/activity' ? ACTIVITY_DOT_LABEL : undefined}>
+            {link.label}
+            {brandedDot(link)}
+          </Link>
+        ))}
+        <form action="/auth/signout" method="post">
+          <button type="submit" className="text-sm text-white/70 hover:text-white font-semibold">Sign Out</button>
+        </form>
+      </div>
+
+      {/* Mobile hamburger menu */}
+      <div className="sm:hidden relative">
+        <button
+          onClick={() => setBrandedNavOpen(prev => !prev)}
+          className="p-2 rounded-lg text-white/60 hover:text-white hover:bg-white/10 transition-colors"
+          aria-label={!brandedNavOpen && activityDot ? `Navigation menu. ${ACTIVITY_DOT_LABEL}` : 'Navigation menu'}
+        >
+          <span className="relative inline-flex">
+            {brandedNavOpen ? (
+              <Icon name="xmark" size={18} weight="semibold" />
+            ) : (
+              <Icon name="line.3.horizontal" size={18} weight="semibold" />
+            )}
+            {/* Activity lives in this menu, so its dot shows on the button too. */}
+            {!brandedNavOpen && activityDot && (
+              <span aria-hidden="true" className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-pill bg-danger-500" />
+            )}
+          </span>
+        </button>
+
+        {brandedNavOpen && (
+          <div className="absolute right-0 top-full mt-1 w-48 rounded-chip shadow-lg border border-white/10 py-1 z-50 overflow-hidden" style={{ backgroundColor: design?.color }}>
+            {brandedNavLinks.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                className="block px-4 py-2.5 text-sm font-medium text-white/70 hover:text-white hover:bg-white/10 transition-colors"
+                onClick={() => setBrandedNavOpen(false)}
+              >
+                {link.label}
+                {brandedDot(link)}
+              </Link>
+            ))}
+            <div className="my-1 border-t border-white/10" />
+            {/* AppHeader carries these in its menu; the branded copy did not,
+                so a branded pool was the one place with no route to help or
+                the legal pages. */}
+            {[
+              { href: '/faq', label: 'FAQ' },
+              { href: '/contact', label: 'Contact' },
+              { href: '/privacy', label: 'Privacy' },
+              { href: '/terms', label: 'Terms' },
+            ].map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                onClick={() => setBrandedNavOpen(false)}
+                className="block px-4 py-2 text-xs font-medium text-white/50 hover:text-white/80 hover:bg-white/10 transition-colors"
+              >
+                {link.label}
+              </Link>
+            ))}
+            <div className="my-1 border-t border-white/10" />
+            <form action="/auth/signout" method="post">
+              <button
+                type="submit"
+                className="w-full text-left px-4 py-2.5 text-sm font-medium text-white/70 hover:text-white hover:bg-white/10 transition-colors"
+              >
+                Sign Out
+              </button>
+            </form>
+          </div>
+        )}
+      </div>
+    </>
+  )
+  /** Under the header proper, in both headers: the notices and the tab row. */
+  const headerBelow = (
+    <>
+      {/* Super Admin viewing banner */}
+      {isSuperAdminViewing && (
+        <div className="bg-warning-500/12 border-b border-warning-500/25">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-2 flex items-center gap-2">
+            <Icon name="exclamationmark.triangle.fill" size={16} weight="semibold" className="text-warning-800 shrink-0" />
+            <span className="text-xs sm:text-sm font-medium text-warning-800">
+              Viewing as Super Admin — You are not a member of this pool
+            </span>
+          </div>
+        </div>
+      )}
+
+      {/* Archived banner — says why the admin tabs are missing, rather than
+          leaving an admin to wonder where Settings went. */}
+      {isArchived && (
+        <div className="bg-mist border-b border-border-default">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-2 flex items-center gap-2">
+            <Icon name="archivebox.fill" size={16} weight="semibold" className="text-muted shrink-0" />
+            <span className="text-xs sm:text-sm font-medium text-muted">
+              This pool is archived — read only.
+              {isAdmin ? ' Restore it from your profile to make changes.' : ''}
+            </span>
+          </div>
+        </div>
+      )}
+
+      {/* Tab navigation */}
+      <div>
+      <div className="relative">
+        <div className={`max-w-6xl mx-auto px-2 sm:px-6${design ? ' sm:flex sm:items-center sm:gap-3 sm:pt-2.5 sm:pb-2' : ''}`}>
+
+
+          {/* ===== Tab bar =====
+              ⚠ NOT RENDERED HERE WHEN IT RIDES IN THE BAND. See `stripInBand`
+              — the Showdown band is `position: fixed`, so a strip in its usual
+              place would scroll away underneath the header that holds it. */}
+          {showTabStrip && !stripInBand && (design ? <div className="min-w-0 sm:flex-1">{tabStripNode(false)}</div> : tabStripNode(false))}
+          {design && (
+            <p className="hidden sm:block shrink-0 ml-auto text-[11px] font-bold text-white/55">Powered by SportPool</p>
+          )}
+
+        </div>
+      </div>
+      </div>
+    </>
+  )
+
   return (
     <div className="min-h-screen bg-surface-secondary">
 
-      {/* Sticky header + tab bar wrapper */}
-      <div
-        className={`sticky top-0 z-40 [transform:translateZ(0)] ${
-          hasBranding
-            ? 'shadow-md'
-            : 'bg-surface shadow-sm dark:shadow-none border-b border-neutral-200 dark:border-border-default'
-        }`}
-        style={design ? { background: designHeaderGradient(design.color) } : undefined}
-      >
-        {design ? (
-          /* ── A designed pool's header (Customize Design step 3), matched to the app's
-                PoolDetailHeader: the gradient, the logo on a light tile, the banner name in small
-                capitals over the pool name. "Powered by SportPool" sits at the end of the tab row
-                on desktop. ── */
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-3.5 sm:pt-[18px] pb-1 sm:pb-0 flex justify-between items-center gap-3">
-            <div className="flex items-center gap-3 sm:gap-3.5 min-w-0">
-              <span className="sm:hidden"><BrandMark brand={design} size={36} pad={4} fallback={pool.pool_name} league={externalLeagueId} /></span>
-              <span className="hidden sm:inline-flex"><BrandMark brand={design} size={44} pad={4} fallback={pool.pool_name} league={externalLeagueId} /></span>
-              <div className="min-w-0">
-                {design.name && (
-                  <p className="truncate text-[10px] sm:text-[11px] leading-[14px] font-extrabold uppercase tracking-[1px] sm:tracking-[1.2px] text-white/80">{design.name}</p>
-                )}
-                <h1 className="truncate mt-0.5 text-lg sm:text-[22px] leading-6 sm:leading-7 font-black text-white">{pool.pool_name}</h1>
-              </div>
-            </div>
-            {/* Desktop nav links */}
-            <div className="hidden sm:flex items-center gap-[18px] shrink-0">
-              {brandedNavLinks.map((link) => (
-                <Link key={link.href} href={link.href} className="text-sm font-medium text-white/70 hover:text-white transition"
-                      title={link.href === '/activity' ? ACTIVITY_DOT_LABEL : undefined}>
-                  {link.label}
-                  {brandedDot(link)}
-                </Link>
-              ))}
-              <form action="/auth/signout" method="post">
-                <button type="submit" className="text-sm text-white/70 hover:text-white font-semibold">Sign Out</button>
-              </form>
-            </div>
-
-            {/* Mobile hamburger menu */}
-            <div className="sm:hidden relative">
-              <button
-                onClick={() => setBrandedNavOpen(prev => !prev)}
-                className="p-2 rounded-lg text-white/60 hover:text-white hover:bg-white/10 transition-colors"
-                aria-label={!brandedNavOpen && activityDot ? `Navigation menu. ${ACTIVITY_DOT_LABEL}` : 'Navigation menu'}
-              >
-                <span className="relative inline-flex">
-                  {brandedNavOpen ? (
-                    <Icon name="xmark" size={18} weight="semibold" />
-                  ) : (
-                    <Icon name="line.3.horizontal" size={18} weight="semibold" />
-                  )}
-                  {/* Activity lives in this menu, so its dot shows on the button too. */}
-                  {!brandedNavOpen && activityDot && (
-                    <span aria-hidden="true" className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-pill bg-danger-500" />
-                  )}
-                </span>
-              </button>
-
-              {brandedNavOpen && (
-                <div className="absolute right-0 top-full mt-1 w-48 rounded-chip shadow-lg border border-white/10 py-1 z-50 overflow-hidden" style={{ backgroundColor: design?.color }}>
-                  {brandedNavLinks.map((link) => (
-                    <Link
-                      key={link.href}
-                      href={link.href}
-                      className="block px-4 py-2.5 text-sm font-medium text-white/70 hover:text-white hover:bg-white/10 transition-colors"
-                      onClick={() => setBrandedNavOpen(false)}
-                    >
-                      {link.label}
-                      {brandedDot(link)}
-                    </Link>
-                  ))}
-                  <div className="my-1 border-t border-white/10" />
-                  {/* AppHeader carries these in its menu; the branded copy did not,
-                      so a branded pool was the one place with no route to help or
-                      the legal pages. */}
-                  {[
-                    { href: '/faq', label: 'FAQ' },
-                    { href: '/contact', label: 'Contact' },
-                    { href: '/privacy', label: 'Privacy' },
-                    { href: '/terms', label: 'Terms' },
-                  ].map((link) => (
-                    <Link
-                      key={link.href}
-                      href={link.href}
-                      onClick={() => setBrandedNavOpen(false)}
-                      className="block px-4 py-2 text-xs font-medium text-white/50 hover:text-white/80 hover:bg-white/10 transition-colors"
-                    >
-                      {link.label}
-                    </Link>
-                  ))}
-                  <div className="my-1 border-t border-white/10" />
-                  <form action="/auth/signout" method="post">
-                    <button
-                      type="submit"
-                      className="w-full text-left px-4 py-2.5 text-sm font-medium text-white/70 hover:text-white hover:bg-white/10 transition-colors"
-                    >
-                      Sign Out
-                    </button>
-                  </form>
-                </div>
-              )}
-            </div>
-          </div>
-        ) : onePage ? (
+      {/* Sticky header + tab bar. A designed pool's folds as you scroll (option A, 2026-12-20, with
+          the app's): big at the top, today's small header once scrolled. See DesignedPoolHeader. */}
+      {design ? (
+        <DesignedPoolHeader
+          design={design}
+          poolName={pool.pool_name}
+          league={externalLeagueId}
+          predictionMode={pool.prediction_mode}
+          leagueMode={pool.league_mode ?? null}
+          memberCount={members.length}
+          isAdmin={isAdmin}
+          folded={activeTab === 'community'}
+          nav={designedNav}
+          below={headerBelow}
+        />
+      ) : (
+      <div className="sticky top-0 z-40 [transform:translateZ(0)] bg-surface shadow-sm dark:shadow-none border-b border-neutral-200 dark:border-border-default">
+        {onePage ? (
           /* ⚠ ONE-PAGE PUTS THE HEADER INSIDE THE BAND, so nothing renders
              here. The same AppHeader — the same links, the same menu, the same
              sign-out — is handed to DuelsTab and drawn over the gradient with
@@ -2422,51 +2468,9 @@ export function PoolDetail({
           />
         )}
 
-        {/* Super Admin viewing banner */}
-        {isSuperAdminViewing && (
-          <div className="bg-warning-500/12 border-b border-warning-500/25">
-            <div className="max-w-6xl mx-auto px-4 sm:px-6 py-2 flex items-center gap-2">
-              <Icon name="exclamationmark.triangle.fill" size={16} weight="semibold" className="text-warning-800 shrink-0" />
-              <span className="text-xs sm:text-sm font-medium text-warning-800">
-                Viewing as Super Admin — You are not a member of this pool
-              </span>
-            </div>
-          </div>
-        )}
-
-        {/* Archived banner — says why the admin tabs are missing, rather than
-            leaving an admin to wonder where Settings went. */}
-        {isArchived && (
-          <div className="bg-mist border-b border-border-default">
-            <div className="max-w-6xl mx-auto px-4 sm:px-6 py-2 flex items-center gap-2">
-              <Icon name="archivebox.fill" size={16} weight="semibold" className="text-muted shrink-0" />
-              <span className="text-xs sm:text-sm font-medium text-muted">
-                This pool is archived — read only.
-                {isAdmin ? ' Restore it from your profile to make changes.' : ''}
-              </span>
-            </div>
-          </div>
-        )}
-
-        {/* Tab navigation */}
-        <div>
-        <div className="relative">
-          <div className={`max-w-6xl mx-auto px-2 sm:px-6${design ? ' sm:flex sm:items-center sm:gap-3 sm:pt-2.5 sm:pb-2' : ''}`}>
-
-
-            {/* ===== Tab bar =====
-                ⚠ NOT RENDERED HERE WHEN IT RIDES IN THE BAND. See `stripInBand`
-                — the Showdown band is `position: fixed`, so a strip in its usual
-                place would scroll away underneath the header that holds it. */}
-            {showTabStrip && !stripInBand && (design ? <div className="min-w-0 sm:flex-1">{tabStripNode(false)}</div> : tabStripNode(false))}
-            {design && (
-              <p className="hidden sm:block shrink-0 ml-auto text-[11px] font-bold text-white/55">Powered by SportPool</p>
-            )}
-
-          </div>
-        </div>
-        </div>
+        {headerBelow}
       </div>
+      )}
 
       {/* ⚠ ONE MEASURE, ONE OWNER. The band's shell and <main> are siblings,
           and each carried its own `max-w-[940px] mx-auto` — two copies of a

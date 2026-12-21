@@ -96,6 +96,12 @@ type PoolTabBarProps = {
    * scrolls over page content there, where both are what keep it legible.
    */
   onDarkBand?: boolean;
+  /**
+   * Render inside a designed pool's colour band (option A header, 2026-12-20): no background of
+   * its own, idle tabs see-through with their words in white, so the strip sits IN the colour.
+   * The selected tab keeps `selectedFill`.
+   */
+  onColourBand?: boolean;
 };
 
 
@@ -113,6 +119,7 @@ function TabPill({
   activeColor,
   activeBg,
   inactiveBg,
+  inactiveColor = null,
   pageOffset,
   activeIndex,
   onPress,
@@ -126,13 +133,15 @@ function TabPill({
   activeBg: string;
   /** Fill for a pill that is not the current tab. */
   inactiveBg: string;
+  /** Words and icon of a pill that is not the current tab; null keeps the theme's slate. */
+  inactiveColor?: string | null;
   pageOffset?: SharedValue<number>;
   activeIndex: number;
   onPress: () => void;
   onLayout: (e: LayoutChangeEvent) => void;
   theme: ReturnType<typeof useTheme>;
 }) {
-  const slateColor = theme.colors.slate;
+  const slateColor = inactiveColor ?? theme.colors.slate;
 
   const bgStyle = useAnimatedStyle(() => {
     const offset = pageOffset?.value ?? activeIndex;
@@ -163,7 +172,11 @@ function TabPill({
           })}
         >
           <View>
-            <Icon name={tab.icon as never} color="slate" size={13} weight="semibold" />
+            {inactiveColor ? (
+              <Icon name={tab.icon as never} tint={inactiveColor} size={13} weight="semibold" />
+            ) : (
+              <Icon name={tab.icon as never} color="slate" size={13} weight="semibold" />
+            )}
             <Animated.View
               pointerEvents="none"
               style={[{ position: 'absolute', top: 0, left: 0 }, activeIconStyle]}
@@ -205,6 +218,7 @@ export function PoolTabBar({
   poolId,
   leagueMode = null,
   onDarkBand = false,
+  onColourBand = false,
 }: PoolTabBarProps) {
   const appTheme = useTheme();
   // ⚠ Colours only. Spacing, radii and typography are theme-independent, so the
@@ -251,7 +265,15 @@ export function PoolTabBar({
    * Everywhere else it stays solid: the strip scrolls over page content there,
    * and a see-through pill would pick up whatever happened to be behind it.
    */
-  const inactiveBg = onDarkBand ? withOpacity(theme.colors.mist, 0.45) : theme.colors.mist;
+  const inactiveBg = onColourBand
+    ? // ⚠ NOT 'transparent'. On iOS Reanimated turns it into 0 and skips the write, so a pill
+      // you swiped away from kept the accent fill (seen 2026-12-20). Clear white is non-zero.
+      'rgba(255,255,255,0)'
+    : onDarkBand
+      ? withOpacity(theme.colors.mist, 0.45)
+      : theme.colors.mist;
+  /** White words on a designed pool's colour — the words on its card (`ON_DESIGN.quiet`). */
+  const inactiveColor = onColourBand ? 'rgba(255,255,255,0.78)' : null;
   const activeIndex = tabs.findIndex((t) => t.key === active);
 
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
@@ -314,7 +336,7 @@ export function PoolTabBar({
         flexGrow: 0,
         flexShrink: 0,
         flexBasis: 'auto',
-        backgroundColor: onDarkBand ? 'transparent' : theme.colors.snow,
+        backgroundColor: onDarkBand || onColourBand ? 'transparent' : theme.colors.snow,
       }}
     >
       {tabs.map((tab, i) => (
@@ -326,6 +348,7 @@ export function PoolTabBar({
           activeColor={activeColor}
           activeBg={activeBg}
           inactiveBg={inactiveBg}
+          inactiveColor={inactiveColor}
           pageOffset={pageOffset}
           activeIndex={activeIndex}
           onPress={() => onChange(tab.key)}
