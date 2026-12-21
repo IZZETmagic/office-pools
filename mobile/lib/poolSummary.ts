@@ -73,6 +73,7 @@ export function toPoolSummary(card: PoolCardWire): PoolSummary {
     formResults: card.formResults as FormResult[],
     accuracyStats: card.accuracyStats,
     unreadBanterCount: card.unreadBanterCount,
+    pinnedAt: card.pinnedAt ?? null,
   };
 }
 
@@ -87,6 +88,7 @@ export type OrderablePool = Pick<
   | 'picksDue'
   | 'predictionsCompleted'
   | 'predictionDeadline'
+  | 'pinnedAt'
 >;
 
 /**
@@ -102,7 +104,7 @@ export function orderFactsOfSummary(p: OrderablePool): PoolOrderFacts {
     askingForPicks: isAskingForPicks(p),
     picksStarted: p.predictionsCompleted > 0,
     nextLock: p.predictionDeadline,
-    pinnedAt: null,
+    pinnedAt: p.pinnedAt ?? null,
   };
 }
 

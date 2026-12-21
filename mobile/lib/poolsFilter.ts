@@ -69,6 +69,7 @@ export type FilterablePool = Pick<
   | 'totalPoints'
   | 'predictionsCompleted'
   | 'predictionDeadline'
+  | 'pinnedAt'
 >;
 
 /**

@@ -122,6 +122,8 @@ export type AppPoolCard = {
   formResults: string[]
   accuracyStats: CardAccuracy | null
   unreadBanterCount: number
+  /** When this member pinned the pool (migration 221), or null. Pinned pools lead every list. */
+  pinnedAt: string | null
 }
 
 export type AppPoolCards = {
@@ -162,6 +164,7 @@ export function toAppPoolCard(
     isPrivate: !!card.is_private,
     role: card.role,
     joinedAt: card.joined_at,
+    pinnedAt: card.pinned_at ?? null,
     memberCount: card.memberCount,
     members: card.members.map((m) => ({
       userId: m.user_id,
@@ -304,6 +307,7 @@ export async function readAppPoolCards(
       faceAvatars: true,
       countFinishedPicks: true,
       accuracy: true,
+      pinsOf: appUserId,
     }),
     Promise.all(
       memberships.map((m) => countUnread(supabase, m.pools.pool_id, appUserId, m.last_read_at)),

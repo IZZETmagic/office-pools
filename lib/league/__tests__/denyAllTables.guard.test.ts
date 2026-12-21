@@ -68,6 +68,9 @@ const DENY_ALL = [
   'crew_members',
   'crew_seats',
   'crew_invites',
+  // Migration 221 — a member's pinned pools. Read by the card read and written by the pin route,
+  // both as the service role; a user-scoped read would come back empty and pin nothing.
+  'pool_pins',
 ] as const
 
 function walk(dir: string, out: string[] = []): string[] {

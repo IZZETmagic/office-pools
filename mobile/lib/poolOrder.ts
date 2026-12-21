@@ -29,7 +29,7 @@ export type PoolOrderFacts = {
   picksStarted: boolean;
   /** When the current picks lock; null when nothing locks. */
   nextLock: string | null;
-  /** When this member pinned the pool (step 3); null for now. */
+  /** When this member pinned the pool (`pool_pins`, migration 221); null for a pool not pinned. */
   pinnedAt: string | null;
 };
 

@@ -60,6 +60,7 @@ const base = (o: Partial<PoolSummary> & Pick<PoolSummary, 'poolId' | 'poolName'>
   formResults: ['exact', 'winner', 'miss', 'winner_gd', 'winner'],
   accuracyStats: null,
   unreadBanterCount: 0,
+  pinnedAt: null,
   ...o,
 });
 

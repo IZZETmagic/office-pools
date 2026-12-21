@@ -140,6 +140,8 @@ export type PoolSummary = {
     correctCount: number;
   } | null;
   unreadBanterCount: number;
+  /** When this member pinned the pool (migration 221), or null. Pinned pools lead Home and Pools. */
+  pinnedAt: string | null;
 };
 
 export type HomeData = {

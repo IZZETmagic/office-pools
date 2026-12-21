@@ -30,6 +30,7 @@ function pool(over: Partial<FilterablePool> = {}): FilterablePool {
     totalPoints: 0,
     predictionsCompleted: 0,
     predictionDeadline: null,
+    pinnedAt: null,
     ...over,
   };
 }

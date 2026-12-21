@@ -1741,6 +1741,8 @@ export type PoolCardWire = {
   formResults: Array<'exact' | 'winner_gd' | 'winner' | 'miss'>;
   accuracyStats: { totalCompleted: number; exactCount: number; correctCount: number } | null;
   unreadBanterCount: number;
+  /** When this member pinned the pool (migration 221), or null. Optional: a route from before pins omits it. */
+  pinnedAt?: string | null;
 };
 
 export type PoolCardsResponse = {

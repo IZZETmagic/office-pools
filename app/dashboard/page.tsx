@@ -216,6 +216,7 @@ export default async function DashboardPage() {
   const cardRows = await readPoolCards(supabase, createAdminClient(), activeMemberships, 'dashboard', {
     countFinishedPicks: true,
     faceAvatars: true,
+    pinsOf: userData.user_id,
   })
   const appCards = toWebPoolCards(cardRows, activeMemberships.map((m) => m.pool_entries))
   const pools = cardRows.map((card, i) => ({ ...card, appCard: appCards[i] }))

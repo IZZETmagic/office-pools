@@ -41,7 +41,7 @@ export type PoolOrderFacts = {
   picksStarted: boolean
   /** When the current picks lock; a league pool's is the open matchweek's. Null when nothing locks. */
   nextLock: string | null
-  /** When this member pinned the pool (step 3). Null until pins ship, and for a pool not pinned. */
+  /** When this member pinned the pool (`pool_pins`, migration 221); null for a pool not pinned. */
   pinnedAt: string | null
 }
 
@@ -63,7 +63,7 @@ export function orderFactsOf(card: AppPoolCard): PoolOrderFacts {
     askingForPicks: isAskingForPicks({ needsPredictions, picksDue: card.picksDue }),
     picksStarted: card.predictionsCompleted > 0,
     nextLock: card.predictionDeadline,
-    pinnedAt: null,
+    pinnedAt: card.pinnedAt ?? null,
   }
 }
 

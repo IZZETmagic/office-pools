@@ -92,6 +92,7 @@ export default async function PoolsPage() {
   // picks ring keeps its tick, as in the app.
   const cardRows = await readPoolCards(supabase, createAdminClient(), shownMemberships, 'pools', {
     countFinishedPicks: true,
+    pinsOf: userData.user_id,
   })
   const appCards = toWebPoolCards(cardRows, shownMemberships.map((m) => m.pool_entries))
   const visiblePools = cardRows.map((card, i) => ({ ...card, appCard: appCards[i] }))

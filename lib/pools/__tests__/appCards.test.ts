@@ -197,7 +197,8 @@ describe('readAppPoolCards', () => {
 
     const [, , ms, , options] = readPoolCardsMock.mock.calls[0]
     expect(ms).toHaveLength(2)
-    expect(options).toEqual({ faceAvatars: true, countFinishedPicks: true, accuracy: true })
+    // pinsOf: the caller's own pins (221), read with the service role.
+    expect(options).toEqual({ faceAvatars: true, countFinishedPicks: true, accuracy: true, pinsOf: 'me' })
 
     expect(out.profile).toEqual({
       appUserId: 'me',

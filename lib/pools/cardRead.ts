@@ -126,6 +126,11 @@ export type CardReadOptions = {
    * shows both.
    */
   accuracy?: boolean
+  /**
+   * The member whose pins to read (`pool_pins`, migration 221) — the caller's own user id. Without
+   * it every card reads as unpinned. Read as the service role (the table is closed to members).
+   */
+  pinsOf?: string
 }
 
 export type CardAccuracy = {
@@ -171,6 +176,8 @@ export type PoolCardFields = {
   best_entry_submitted: boolean
   /** A progressive pool has an open round that entry has not submitted. */
   open_round_unsubmitted: boolean
+  /** When the member pinned this pool (221), or null. Pinned pools lead every list (lib/pools/poolOrder.ts). */
+  pinned_at: string | null
   /**
    * Only with `accuracy`. NULL when the member has no entry here; zeros when the
    * entry has nothing scored (a league entry, a bracket entry, before kickoff) —
@@ -220,6 +227,24 @@ export async function readPoolCards<P extends CardPoolRow>(
 
   const isLeague = (p: CardPoolRow) => p.prediction_mode === 'league_pickem'
   const poolIds = Array.from(new Set(memberships.map((m) => m.pools.pool_id)))
+
+  // --- the member's pins (221) ----------------------------------------------
+  // ⚠ Tolerant: a failed read lists the pools unpinned rather than failing the cards — a pin only
+  // moves a card, it never decides what one says.
+  const pinnedAtByPool = new Map<string, string>()
+  if (options.pinsOf && poolIds.length > 0) {
+    const { data: pins, error: pinsErr } = await scoringAdmin
+      .from('pool_pins')
+      .select('pool_id, pinned_at')
+      .eq('user_id', options.pinsOf)
+      .in('pool_id', poolIds)
+    if (pinsErr) {
+      console.error(`[pool card] pins — ${pinsErr.code || 'no-code'}: ${pinsErr.message}`)
+    }
+    for (const p of (pins ?? []) as Array<{ pool_id: string; pinned_at: string }>) {
+      pinnedAtByPool.set(p.pool_id, p.pinned_at)
+    }
+  }
 
   // --- entry counts and the scoring gate ------------------------------------
   // Entry counts and the World Cup arm of "has anything scored", for every pool
@@ -464,6 +489,7 @@ export async function readPoolCards<P extends CardPoolRow>(
       const fields: PoolCardFields = {
         role: m.role,
         joined_at: m.joined_at,
+        pinned_at: pinnedAtByPool.get(pool.pool_id) ?? null,
         total_points: cardTotalPoints(scoring, best),
         current_rank: scoring?.current_rank ?? best?.current_rank ?? null,
         // Highest level across this member's entries: the scored snapshot where
