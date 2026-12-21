@@ -5,9 +5,9 @@
 // "Pin to top" / "Unpin" first, then Share Invite, View Leaderboard, Make Predictions. It moved here
 // from PoolListItem so the two cards cannot offer different things.
 //
-// The pin sits in the card's top right corner and drops below a long name, still on the right (Ryan,
-// 2026-12-20: "the pin icon should go on the top right of the different pool cards. this should also
-// be able to move below the pool name on the right side if the name is long enough"). The website
+// The pin sits in the card's top right corner and never leaves it (Ryan, 2026-12-21: "keep it in the
+// top-right corner and not put it below the name… when there's no pin there… the name can go the full
+// way… If it is pinned, then the name will wrap because that space will be taken up"). The website
 // draws the same with CardName in components/pools/cardParts.tsx.
 // =============================================================
 
@@ -139,9 +139,9 @@ export function PinMark({ onDesign = false }: { onDesign?: boolean }) {
 }
 
 /**
- * A pinned card's name row: the name, then the unread count and the pin at the right. A wrapping
- * row, so a name that needs the width keeps it and the count and pin drop to the next line, still on
- * the right. `trailing` is the card's own unread count.
+ * A pinned card's name row: the name, then the unread count and the pin in the top right corner. The
+ * corner is the pin's, so the name wraps (or is cut short) beside it. Unpinned cards draw the name
+ * alone, the full width. `trailing` is the card's own unread count.
  */
 export function PinnedName({
   name,
@@ -157,11 +157,11 @@ export function PinnedName({
   trailing?: ReactNode;
 }) {
   return (
-    <View style={{ flex: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', columnGap: 6, rowGap: 2 }}>
-      <Text variant="cardTitle" numberOfLines={numberOfLines} style={{ flexShrink: 1, ...(color ? { color } : null) }}>
+    <View style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'flex-start', gap: 6 }}>
+      <Text variant="cardTitle" numberOfLines={numberOfLines} style={{ flex: 1, ...(color ? { color } : null) }}>
         {name}
       </Text>
-      <View style={{ marginLeft: 'auto', height: 20, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+      <View style={{ height: 20, flexShrink: 0, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
         {trailing}
         <PinMark onDesign={onDesign} />
       </View>

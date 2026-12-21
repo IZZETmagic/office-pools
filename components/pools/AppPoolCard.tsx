@@ -152,17 +152,14 @@ function FullColourPoolCard({
         <BrandMark brand={brand} size={34} pad={3} fallback={card.poolName} league={card.externalLeagueId} />
         <div className="flex-1 min-w-0">
           {brand.name && (
-            <p
-              className={`truncate text-[10px] leading-[13px] font-extrabold uppercase tracking-[1px] text-white/70${
-                menuSpace ? ' md:pointer-fine:pr-7' : ''
-              }`}
-            >
+            <p className="truncate text-[10px] leading-[13px] font-extrabold uppercase tracking-[1px] text-white/70">
               {brand.name}
             </p>
           )}
           {pinned || menuSpace ? (
-            // The pin and the unread count in the corner, as on the plain card (CardName).
-            <div className="flex">
+            // The pin and the unread count in the corner, as on the plain card (CardName). The ⋯ sits on
+            // this line, not the banner name's (PoolsClient's buttonAt), so the banner name runs full width.
+            <div className="flex gap-1.5">
               <CardName
                 name={card.poolName}
                 className="truncate text-base leading-5 font-bold text-white"

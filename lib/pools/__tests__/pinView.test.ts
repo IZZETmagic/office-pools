@@ -98,6 +98,19 @@ describe('the website pin menu — source guards', () => {
     // The desktop Home card draws its name with the phone card's HomeCardTitle.
     expect(read('../../../components/pools/DesktopHomeCard.tsx')).toMatch(/<HomeCardTitle[^>]*pinned=\{pinned\}/)
   })
+
+  // Ryan 2026-12-21: the pin stays in the top right corner, never below the name; with no pin, the
+  // name runs the full width — nothing is held back for the desktop ⋯ either.
+  it('the pin never wraps below the name, and an unpinned name keeps its width', () => {
+    const parts = read('../../../components/pools/cardParts.tsx')
+    const cardName = parts.slice(parts.indexOf('export function CardName'))
+    expect(cardName).not.toContain('flex-wrap')
+    expect(cardName).not.toMatch(/max-w-\[calc/)
+    // Under the desktop ⋯ the end of the name fades instead (globals.css).
+    expect(cardName).toContain('under-pin-menu')
+    expect(read('../../../app/globals.css')).toMatch(/\.group\\\/pin:is\(:hover[^{]*\.under-pin-menu \{/)
+    expect(read('../../../components/pools/AppPoolCard.tsx')).not.toContain('pr-7')
+  })
 })
 
 // Step 5 (2026-12-20): the app's copy of the rules, and its menu.
@@ -145,10 +158,12 @@ describe('the app pin menu — source guards', () => {
     expect(list).toMatch(/delayLongPress=\{350\}/)
   })
 
-  it('both cards draw a pinned name with PinnedName (the pin in the corner, below a long name)', () => {
+  it('both cards draw a pinned name with PinnedName (the pin in the corner, the name wrapping beside it)', () => {
     expect(home.match(/<PinnedName\b/g)?.length).toBe(2)
     expect(list.match(/<PinnedName\b/g)?.length).toBe(2)
-    expect(menu).toMatch(/flexWrap: 'wrap'/)
-    expect(menu).toMatch(/marginLeft: 'auto'/)
+    const pinnedName = menu.slice(menu.indexOf('export function PinnedName'))
+    expect(pinnedName).not.toContain('flexWrap')
+    expect(pinnedName).toMatch(/style=\{\{ flex: 1,/)
+    expect(pinnedName).toMatch(/flexShrink: 0/)
   })
 })

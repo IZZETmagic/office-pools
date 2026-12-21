@@ -99,7 +99,7 @@ export function HomeCardTitle({
   brand?: Brand
   /** The pool's competition, for the tile's league-logo fallback. */
   league?: number | null
-  /** Pinned: the pin at the top right, dropping below a long name (CardName). */
+  /** Pinned: the pin in the top right corner; the name wraps beside it (CardName). */
   pinned?: boolean
   /** Leave room at the right for the desktop card's ⋯ (PinnableCard). */
   menuSpace?: boolean

@@ -1689,3 +1689,37 @@ html.dark .mode-ink {
   }
 }
 
+
+/* ------------------------------------------------------------------
+   The desktop ⋯ over a full-width pool name (pool pins, Ryan 2026-12-21)
+   With no pin in its corner, a card's name runs the full width (CardName). The desktop ⋯
+   (PinnableCard) shows in that corner while the card is hovered, its menu is open or the ⋯ has
+   keyboard focus — and the end of the name's first line fades out under it, so the two never
+   overlap and the name never gives up its width. Only the first line: a second line sits below
+   the ⋯. The ⋯ starts 21px inside the name's right edge on every card; the fade clears from 22px.
+   ------------------------------------------------------------------ */
+@property --under-pin-menu {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
+@media (min-width: 48rem) and (pointer: fine) {
+  .under-pin-menu {
+    mask-image:
+      linear-gradient(
+        to right,
+        #000 calc(100% - 36px * var(--under-pin-menu)),
+        transparent calc(100% - 22px * var(--under-pin-menu))
+      ),
+      linear-gradient(#000, #000);
+    mask-size: 100% 20px, 100% calc(100% - 20px);
+    mask-position: left top, left bottom;
+    mask-repeat: no-repeat;
+    transition: --under-pin-menu 200ms;
+  }
+
+  .group\/pin:is(:hover, :has(> button[aria-expanded='true']), :has(> button:focus-visible)) .under-pin-menu {
+    --under-pin-menu: 1;
+  }
+}

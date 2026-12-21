@@ -163,17 +163,17 @@ export function PinMark({ onBrand = false }: { onBrand?: boolean }) {
 }
 
 /**
- * The pool's name, and — when pinned — the pin in the card's top right corner (Ryan, 2026-12-20: "the
- * pin icon should go on the top right… this should also be able to move below the pool name on the
- * right side if the name is long enough"). A wrapping row does exactly that: the name keeps the line
- * when it needs it, and the pin drops to the next one, still on the right. `trailing` (the unread
- * count) sits just before the pin.
+ * The pool's name, and — when pinned — the pin in the card's top right corner. The pin never leaves
+ * that corner (Ryan, 2026-12-21: "keep it in the top-right corner and not put it below the name… when
+ * there's no pin there… the name can go the full way… If it is pinned, then the name will wrap because
+ * that space will be taken up"). So the name gives up the corner only to what is in it: the pin, and
+ * `trailing` (the unread count) just before it. With neither, the name runs the full width.
  *
- * `reserve`: the card has the desktop ⋯ (PinnableCard), which shows in that same corner on hover. The
- * name stops short of the corner, and the pin and count step aside while the ⋯ is there.
+ * `reserve`: the card has the desktop ⋯ (PinnableCard), which shows in that same corner while the card
+ * is hovered. The pin and count step aside for it; with nothing in the corner, the end of the name's
+ * first line fades out under it instead (`.under-pin-menu`, globals.css) — the name keeps its width.
  *
- * Neither pinned nor reserved, it is the name and `trailing` side by side as the cards always drew them
- * — a fragment, so the card's own row lays them out unchanged.
+ * A fragment: the card's own row lays out the name and the corner, as the cards always drew them.
  */
 export function CardName({
   name,
@@ -191,20 +191,13 @@ export function CardName({
   trailing?: React.ReactNode
   reserve?: boolean
 }) {
-  if (!pinned && !reserve) {
-    return (
-      <>
-        <h4 className={`flex-1 min-w-0 ${className}`}>{name}</h4>
-        {trailing}
-      </>
-    )
-  }
+  const corner = pinned || !!trailing
   return (
-    <div className="flex flex-1 min-w-0 flex-wrap items-start gap-x-1.5 gap-y-0.5">
-      <h4 className={`min-w-0 max-w-full ${reserve ? 'md:pointer-fine:max-w-[calc(100%-28px)] ' : ''}${className}`}>{name}</h4>
-      {(pinned || trailing) && (
+    <>
+      <h4 className={`flex-1 min-w-0 ${reserve && !corner ? 'under-pin-menu ' : ''}${className}`}>{name}</h4>
+      {corner && (
         <span
-          className={`ml-auto flex h-5 shrink-0 items-center gap-1.5${
+          className={`flex h-5 shrink-0 self-start items-center gap-1.5${
             reserve ? ' transition-opacity md:pointer-fine:group-hover/pin:opacity-0' : ''
           }`}
         >
@@ -212,6 +205,6 @@ export function CardName({
           {pinned && <PinMark onBrand={onBrand} />}
         </span>
       )}
-    </div>
+    </>
   )
 }
