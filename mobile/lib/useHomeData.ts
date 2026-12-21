@@ -391,6 +391,22 @@ export function useHomeDataInternal() {
     });
   }, []);
 
+  // A pin set on this phone (pool order step 5): the card moves at once, on Home and the Pools tab
+  // alike, and the cache keeps it so a cold start doesn't put it back for a moment. `null` unpins.
+  // ⚠ Both lists are re-sorted with the one order (lib/poolOrder.ts); Home's stays the active subset.
+  const setPoolPinnedAt = useCallback(
+    (poolId: string, pinnedAt: string | null) => {
+      setData((prev) => {
+        if (!prev) return prev;
+        const pin = (p: PoolSummary) => (p.poolId === poolId ? { ...p, pinnedAt } : p);
+        const next = { ...prev, pools: sortPools(prev.pools.map(pin)), allPools: sortPools(prev.allPools.map(pin)) };
+        if (user) writeCache(CACHE_KEYS.home, user.id, next);
+        return next;
+      });
+    },
+    [user],
+  );
+
   return {
     data,
     loading,
@@ -400,6 +416,7 @@ export function useHomeDataInternal() {
     refreshIfStale,
     bumpPoolUnread,
     clearPoolUnread,
+    setPoolPinnedAt,
   };
 }
 

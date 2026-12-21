@@ -948,6 +948,20 @@ export function savePublicName(hide: boolean) {
   return apiFetch<{ hide: boolean }>('/api/me/public-name', { method: 'PUT', body: { hide } });
 }
 
+/**
+ * Pin a pool to the top of the member's lists, or unpin it (pool order step 5). The website's route,
+ * `app/api/pools/[pool_id]/pin`: a member only, and the pin is theirs alone. Pinning twice keeps the
+ * first time, so the member's pins keep their places among themselves.
+ */
+export async function setPoolPin(
+  poolId: string,
+  pin: boolean,
+): Promise<{ pinned: boolean; pinnedAt: string | null }> {
+  return apiFetch<{ pinned: boolean; pinnedAt: string | null }>(`/api/pools/${poolId}/pin`, {
+    method: pin ? 'PUT' : 'DELETE',
+  });
+}
+
 /** "Keep this group together?" → Not now. For good. */
 export function dismissCrewPrompt(poolId: string) {
   return apiFetch<Record<string, never>>(`/api/pools/${poolId}/crew-prompt/dismiss`, { method: 'POST' });

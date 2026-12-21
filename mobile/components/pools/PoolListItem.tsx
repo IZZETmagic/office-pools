@@ -1,6 +1,5 @@
-import { router } from 'expo-router';
-import { Fragment, useState } from 'react';
-import { Share, Text as RNText, View } from 'react-native';
+import { Fragment } from 'react';
+import { Text as RNText, View } from 'react-native';
 
 import { CompetitionRail } from '@/components/CompetitionRail';
 import {
@@ -11,7 +10,6 @@ import {
   ON_DESIGN_PALETTE,
 } from '@/components/pools/FullColour';
 import { Icon, ProgressRing, Text, Pressable } from '@/components/ui';
-import { ActionSheet, type ActionSheetOption } from '@/components/ui/ActionSheet';
 import { getCompetitionColor, leagueColorFor } from '@/lib/design/competition';
 import { getModeChip, getModeName } from '@/lib/design/poolMode';
 import { isAskingForPicks, isWaitingForPicks } from '@/lib/needsPredictions';
@@ -19,6 +17,7 @@ import { poolCardBlocks, type PoolCardBlock } from '@/lib/poolCardBlocks';
 import { cardDesign, ON_DESIGN, type CardDesign } from '@/lib/poolDesign';
 import { isPoolFinished, poolStatusDisplay } from '@/lib/poolStatus';
 import { usePendingActionsOptional } from '@/lib/usePendingActions';
+import { PinnedName, usePoolMenu, type CardPin } from './PoolMenu';
 import type { PoolSummary } from '@/lib/useHomeData';
 import { fontFamilies, useTheme, withOpacity } from '@/theme';
 
@@ -41,6 +40,8 @@ import { fontFamilies, useTheme, withOpacity } from '@/theme';
 type PoolListItemProps = {
   pool: PoolSummary;
   onPress?: () => void;
+  /** The pin, from the screen that lists the card (lib/usePoolPins.ts). None: no pin, no menu row. */
+  pin?: CardPin;
 };
 
 type DotColors = ReturnType<typeof useTheme>['colors'];
@@ -69,7 +70,7 @@ const DUEL_COLOR = (c: DotColors): Record<string, string> => ({
   bye: c.tierNone,
 });
 
-export function PoolListItem({ pool, onPress }: PoolListItemProps) {
+export function PoolListItem({ pool, onPress, pin }: PoolListItemProps) {
   const theme = useTheme();
   const pending = usePendingActionsOptional();
   // Unified per-pool notification count. Combines unread banter messages
@@ -120,64 +121,15 @@ export function PoolListItem({ pool, onPress }: PoolListItemProps) {
   const accentColor = design ? design.accent : getCompetitionColor(pool.externalLeagueId);
   const blocks = poolCardBlocks(pool);
 
-  async function shareInvite() {
-    const url = `https://sportpool.io/join/${pool.poolCode}`;
-    await Share.share({
-      // Not "World Cup" — this card now renders Premier League, La Liga, Serie
-      // A, Bundesliga and Ligue 1 pools too, and the invite is the first thing
-      // a stranger reads.
-      message: `Join my prediction pool on SportPool!\n\n${url}`,
-      url,
-    });
-  }
-
-  // Non-admin members of a private pool can't share its invite — only
-  // the pool admin can. Public pools are shareable by anyone (the join
-  // code already isn't a secret since the pool is discoverable).
-  const canShareInvite = !pool.isPrivate || pool.role === 'admin';
-
-  // ── Long-press menu ────────────────────────────────────────────────────
-  // ⚠ IT USED TO BE IPHONE-ONLY AND HALF FAKE. `ActionSheetIOS` showed nothing
-  // on Android (`if (Platform.OS !== 'ios') return`), and on iPhone "View
-  // Leaderboard" and "Make Predictions" answered "Coming soon", though both
-  // screens existed (design review 2026-12-13, P-02). The kit's `ActionSheet`
-  // looks the same on both platforms, and both actions now open the pool on
-  // the right tab — the pool screen already reads `tab`.
-  const [menuOpen, setMenuOpen] = useState(false);
-  const menuOptions: ActionSheetOption<MenuAction>[] = [
-    // Dropped when this member may not share the invite (rule above).
-    ...(canShareInvite
-      ? [{ label: 'Share Invite', value: 'share' as const, icon: 'square.and.arrow.up' }]
-      : []),
-    { label: 'View Leaderboard', value: 'leaderboard', icon: 'trophy.fill' },
-    // Nothing to pick in a finished pool.
-    ...(isFinished
-      ? []
-      : [{ label: 'Make Predictions', value: 'predictions' as const, icon: 'pencil.line' }]),
-  ];
-
-  function onMenuSelect(action: MenuAction) {
-    setMenuOpen(false);
-    // ⚠ AFTER THE SHEET HAS GONE. It closes over 200ms (ActionSheet.tsx); a
-    // share sheet or a screen presented while it is still dismissing can be
-    // refused on iOS ("already presenting").
-    setTimeout(() => {
-      if (action === 'share') {
-        void shareInvite();
-        return;
-      }
-      router.push({
-        pathname: '/pool/[id]',
-        params: { id: pool.poolId, tab: action === 'leaderboard' ? 'leaderboard' : picksTabFor(pool) },
-      });
-    }, 220);
-  }
+  // The long-press menu, shared with the Home card (components/pools/PoolMenu.tsx).
+  const menu = usePoolMenu(pool, pin);
+  const pinned = !!pin?.pinned;
 
   return (
     <>
     <Pressable
       onPress={onPress}
-      onLongPress={() => setMenuOpen(true)}
+      onLongPress={menu.open}
       delayLongPress={350}
       style={({ pressed }) => ({
         backgroundColor: design ? undefined : theme.colors.surface,
@@ -195,6 +147,7 @@ export function PoolListItem({ pool, onPress }: PoolListItemProps) {
             pool={pool}
             design={design}
             countLabel={totalCount > 0 ? countLabel : null}
+            pinned={pinned}
             isAdmin={isAdmin}
             finishedLabel={isFinished ? finishedLabel : null}
             modeLabel={modeLabel}
@@ -226,10 +179,14 @@ export function PoolListItem({ pool, onPress }: PoolListItemProps) {
         <View style={{ padding: theme.spacing.md, gap: theme.spacing.md }}>
           <View style={{ gap: theme.spacing.xs }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>
-              <Text variant="cardTitle" numberOfLines={1} style={{ flex: 1 }}>
-                {pool.poolName}
-              </Text>
-              {totalCount > 0 ? (
+              {pinned ? (
+                <PinnedName name={pool.poolName} numberOfLines={1} trailing={totalCount > 0 ? <CountPill label={countLabel} /> : null} />
+              ) : (
+                <Text variant="cardTitle" numberOfLines={1} style={{ flex: 1 }}>
+                  {pool.poolName}
+                </Text>
+              )}
+              {!pinned && totalCount > 0 ? (
                 <View
                   style={{
                     minWidth: 22,
@@ -353,13 +310,7 @@ export function PoolListItem({ pool, onPress }: PoolListItemProps) {
       </>
       )}
     </Pressable>
-    <ActionSheet<MenuAction>
-      visible={menuOpen}
-      title={pool.poolName}
-      options={menuOptions}
-      onClose={() => setMenuOpen(false)}
-      onSelect={onMenuSelect}
-    />
+    {menu.sheet}
     </>
   );
 }
@@ -372,6 +323,7 @@ function FullColourBody({
   pool,
   design,
   countLabel,
+  pinned,
   isAdmin,
   finishedLabel,
   modeLabel,
@@ -381,6 +333,7 @@ function FullColourBody({
   pool: PoolSummary;
   design: CardDesign;
   countLabel: string | null;
+  pinned: boolean;
   isAdmin: boolean;
   finishedLabel: string | null;
   modeLabel: string;
@@ -394,11 +347,24 @@ function FullColourBody({
         <BrandMark design={design} size={34} pad={3} fallback={pool.poolName} league={pool.externalLeagueId} />
         <View style={{ flex: 1, minWidth: 0 }}>
           <BannerName design={design} />
-          <Text variant="cardTitle" numberOfLines={1} style={{ color: ON_DESIGN.text }}>
-            {pool.poolName}
-          </Text>
+          {pinned ? (
+            // The count moves beside the pin, in the corner (PoolMenu.tsx).
+            <View style={{ flexDirection: 'row' }}>
+              <PinnedName
+                name={pool.poolName}
+                numberOfLines={1}
+                color={ON_DESIGN.text}
+                onDesign
+                trailing={countLabel ? <CountPill label={countLabel} /> : null}
+              />
+            </View>
+          ) : (
+            <Text variant="cardTitle" numberOfLines={1} style={{ color: ON_DESIGN.text }}>
+              {pool.poolName}
+            </Text>
+          )}
         </View>
-        {countLabel ? (
+        {!pinned && countLabel ? (
           <View
             style={{
               minWidth: 22,
@@ -488,19 +454,6 @@ function FullColourBody({
       </View>
     </View>
   );
-}
-
-type MenuAction = 'share' | 'leaderboard' | 'predictions';
-
-/**
- * Where "Make Predictions" lands: the tab this game is picked on.
- *
- * ⚠ SHOWDOWN HAS NO PREDICTIONS TAB IN THE APP — its picks are made on the Duel
- * tab's sheet (`lib/poolTabs.ts`, "SHOWDOWN LOSES `predictions`"). Every other
- * game picks on Predictions.
- */
-function picksTabFor(pool: PoolSummary): 'duel' | 'predictions' {
-  return pool.leagueMode === 'showdown' ? 'duel' : 'predictions';
 }
 
 /**
@@ -740,6 +693,35 @@ function Badge({ label, tone }: { label: string; tone: 'primary' | 'success' }) 
           fontSize: 10,
           color: fg,
           letterSpacing: 0.5,
+        }}
+      >
+        {label}
+      </RNText>
+    </View>
+  );
+}
+
+/** The unread count, as the card's corner draws it beside the pin. */
+function CountPill({ label }: { label: string }) {
+  const theme = useTheme();
+  return (
+    <View
+      style={{
+        minWidth: 22,
+        height: 20,
+        paddingHorizontal: 6,
+        borderRadius: 10,
+        backgroundColor: theme.colors.dangerFill,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <RNText
+        style={{
+          fontFamily: fontFamilies.bold,
+          fontSize: 11,
+          color: theme.colors.onDanger,
+          includeFontPadding: false,
         }}
       >
         {label}

@@ -3,6 +3,7 @@ import { Text as RNText, View } from 'react-native';
 import { MemberAvatar } from '@/components/avatar/MemberAvatar';
 import { CompetitionRail } from '@/components/CompetitionRail';
 import { BrandMark, DesignBackground } from '@/components/pools/FullColour';
+import { PinnedName, usePoolMenu, type CardPin } from '@/components/pools/PoolMenu';
 import { ProgressRing, Text, Pressable } from '@/components/ui';
 import { avatarBackgroundFor, avatarIndexFor, groundInkFor } from '@/lib/avatarGradient';
 import { getCompetitionColor, leagueColorFor } from '@/lib/design/competition';
@@ -13,6 +14,8 @@ import { fontFamilies, useTheme } from '@/theme';
 type PoolCardProps = {
   pool: PoolSummary;
   onPress?: () => void;
+  /** The pin, from Home (lib/usePoolPins.ts). None: no pin, and the long-press menu has no pin row. */
+  pin?: CardPin;
 };
 
 // ⚠ THE MODE GRADIENT IS GONE, and it was not merely plainer than what
@@ -32,16 +35,35 @@ type PoolCardProps = {
 // the same content on its main colour, the logo on a white tile beside the name, the accent on the
 // picks ring. The website's HomePoolCard draws the same. See components/pools/FullColour.tsx.
 
-export function PoolCard({ pool, onPress }: PoolCardProps) {
+export function PoolCard({ pool, onPress, pin }: PoolCardProps) {
   const theme = useTheme();
+  // Pool order step 5 (Ryan, 2026-12-20): the Home card gets the Pools-tab card's long-press menu,
+  // with "Pin to top" first. 350ms, as the Pools tab and Banter.
+  const menu = usePoolMenu(pool, pin);
+  const pinned = !!pin?.pinned;
+  const longPress = { onLongPress: menu.open, delayLongPress: 350 };
   const design = cardDesign(pool, leagueColorFor(pool.externalLeagueId));
-  if (design) return <FullColourPoolCard pool={pool} design={design} onPress={onPress} />;
+  if (design) {
+    return (
+      <>
+        <FullColourPoolCard pool={pool} design={design} onPress={onPress} pinned={pinned} longPress={longPress} />
+        {menu.sheet}
+      </>
+    );
+  }
   // The progress ring's colour: the competition's, so the ring and the rail agree.
   const accent = getCompetitionColor(pool.externalLeagueId);
 
+  const unread =
+    pool.unreadBanterCount > 0 ? (
+      <UnreadPill count={pool.unreadBanterCount} />
+    ) : null;
+
   return (
+    <>
     <Pressable
       onPress={onPress}
+      {...longPress}
       style={({ pressed }) => ({
         // ⚠ 244 IS 220 PLUS THE RAIL, not a round number picked by eye. The
         // competition rail is 30px where the mode bar it replaced was 5, so the
@@ -68,33 +90,16 @@ export function PoolCard({ pool, onPress }: PoolCardProps) {
       <View style={{ flex: 1 }}>
         <View style={{ flex: 1, padding: 12, gap: 8 }}>
           <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 6 }}>
-            <Text variant="cardTitle" numberOfLines={2} style={{ flex: 1 }}>
-              {pool.poolName}
-            </Text>
-            {pool.unreadBanterCount > 0 ? (
-              <View
-                style={{
-                  minWidth: 20,
-                  height: 18,
-                  paddingHorizontal: 5,
-                  borderRadius: 9,
-                  backgroundColor: theme.colors.dangerFill,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  marginTop: 2,
-                }}
-              >
-                <RNText
-                  style={{
-                    fontFamily: fontFamilies.bold,
-                    fontSize: 10,
-                    color: theme.colors.onDanger,
-                  }}
-                >
-                  {pool.unreadBanterCount > 99 ? '99+' : pool.unreadBanterCount}
-                </RNText>
-              </View>
-            ) : null}
+            {pinned ? (
+              <PinnedName name={pool.poolName} numberOfLines={2} trailing={unread} />
+            ) : (
+              <>
+                <Text variant="cardTitle" numberOfLines={2} style={{ flex: 1 }}>
+                  {pool.poolName}
+                </Text>
+                {unread ? <View style={{ marginTop: 2 }}>{unread}</View> : null}
+              </>
+            )}
           </View>
 
           <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4 }}>
@@ -153,6 +158,8 @@ export function PoolCard({ pool, onPress }: PoolCardProps) {
         </View>
       </View>
     </Pressable>
+    {menu.sheet}
+    </>
   );
 }
 
@@ -161,16 +168,21 @@ function FullColourPoolCard({
   pool,
   design,
   onPress,
+  pinned,
+  longPress,
 }: {
   pool: PoolSummary;
   design: CardDesign;
   onPress?: () => void;
+  pinned: boolean;
+  longPress: { onLongPress: () => void; delayLongPress: number };
 }) {
   const theme = useTheme();
   const ranked = pool.hasScoringStarted && pool.currentRank !== null;
   return (
     <Pressable
       onPress={onPress}
+      {...longPress}
       style={({ pressed }) => ({
         width: 244,
         height: 180,
@@ -186,26 +198,22 @@ function FullColourPoolCard({
 
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <BrandMark design={design} size={22} pad={2} fallback={pool.poolName} league={pool.externalLeagueId} />
-        <Text variant="cardTitle" numberOfLines={2} style={{ flex: 1, color: ON_DESIGN.text }}>
-          {pool.poolName}
-        </Text>
-        {pool.unreadBanterCount > 0 ? (
-          <View
-            style={{
-              minWidth: 20,
-              height: 18,
-              paddingHorizontal: 5,
-              borderRadius: 9,
-              backgroundColor: theme.colors.dangerFill,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <RNText style={{ fontFamily: fontFamilies.bold, fontSize: 10, color: theme.colors.onDanger }}>
-              {pool.unreadBanterCount > 99 ? '99+' : pool.unreadBanterCount}
-            </RNText>
-          </View>
-        ) : null}
+        {pinned ? (
+          <PinnedName
+            name={pool.poolName}
+            numberOfLines={2}
+            color={ON_DESIGN.text}
+            onDesign
+            trailing={pool.unreadBanterCount > 0 ? <UnreadPill count={pool.unreadBanterCount} /> : null}
+          />
+        ) : (
+          <>
+            <Text variant="cardTitle" numberOfLines={2} style={{ flex: 1, color: ON_DESIGN.text }}>
+              {pool.poolName}
+            </Text>
+            {pool.unreadBanterCount > 0 ? <UnreadPill count={pool.unreadBanterCount} /> : null}
+          </>
+        )}
       </View>
 
       <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4 }}>
@@ -365,6 +373,28 @@ function MemberAvatars({
           +{overflow}
         </RNText>
       ) : null}
+    </View>
+  );
+}
+
+/** The unread Banter count beside the name. */
+function UnreadPill({ count }: { count: number }) {
+  const theme = useTheme();
+  return (
+    <View
+      style={{
+        minWidth: 20,
+        height: 18,
+        paddingHorizontal: 5,
+        borderRadius: 9,
+        backgroundColor: theme.colors.dangerFill,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <RNText style={{ fontFamily: fontFamilies.bold, fontSize: 10, color: theme.colors.onDanger }}>
+        {count > 99 ? '99+' : count}
+      </RNText>
     </View>
   );
 }

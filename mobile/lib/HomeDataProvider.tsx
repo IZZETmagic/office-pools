@@ -17,6 +17,8 @@ type HomeDataValue = {
   refreshIfStale: () => void;
   bumpPoolUnread: (poolId: string) => void;
   clearPoolUnread: (poolId: string) => void;
+  /** A pin set on this phone: re-sorts Home and the Pools tab at once. `null` unpins. */
+  setPoolPinnedAt: (poolId: string, pinnedAt: string | null) => void;
 };
 
 const HomeDataContext = createContext<HomeDataValue | null>(null);

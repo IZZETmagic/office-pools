@@ -162,6 +162,15 @@ const DISCOVER: DiscoverPool[] = [
   discover({ poolId: 'd-plain', poolName: 'Prem Showdown League', description: null }),
 ];
 
+// Pool order step 5: the same cards pinned, and a plain one with a long name — the pin sits in the
+// corner and drops below a name that needs the width.
+const PINNED: PoolSummary[] = [
+  ...CARDS.filter((c) => c.status !== 'completed'),
+  base({ poolId: 'p-long', poolName: 'Football Daddies Standing Office Sweepstake', unreadBanterCount: 2 }),
+  base({ poolId: 'p-short', poolName: 'Ligue My Crack' }),
+];
+const HARNESS_PIN = { pinned: true, canPin: true, onPinChange: () => {} };
+
 export default function PoolCardsHarness() {
   const theme = useTheme();
   if (!__DEV__) return null;
@@ -176,6 +185,13 @@ export default function PoolCardsHarness() {
         <Text variant="caption" color="slate">Pools</Text>
         <View style={{ gap: 12 }}>
           {CARDS.map((p) => <PoolListItem key={p.poolId} pool={p} />)}
+        </View>
+        <Text variant="caption" color="slate">Pinned</Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12 }}>
+          {PINNED.map((p) => <PoolCard key={p.poolId} pool={p} pin={HARNESS_PIN} />)}
+        </ScrollView>
+        <View style={{ gap: 12 }}>
+          {PINNED.map((p) => <PoolListItem key={p.poolId} pool={p} pin={HARNESS_PIN} />)}
         </View>
         <Text variant="caption" color="slate">Discover</Text>
         <View style={{ gap: 12 }}>

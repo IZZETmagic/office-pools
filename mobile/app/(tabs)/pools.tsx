@@ -29,6 +29,7 @@ import {
   type DiscoverFilters as DiscoverFilterState,
 } from '@/lib/discoverFilter';
 import { useHomeData } from '@/lib/HomeDataProvider';
+import { usePoolPins } from '@/lib/usePoolPins';
 import {
   applyFilters,
   clearFilters,
@@ -95,6 +96,8 @@ export default function PoolsScreen() {
   const allPools = data?.allPools ?? [];
 
   const visiblePools = useMemo(() => applyFilters(allPools, filters), [allPools, filters]);
+  // Pins (pool order step 5): "Pin to top" first in a card's long-press menu; the card moves at once.
+  const { viewOf, pinPool } = usePoolPins();
   const activeFilterCount = countActiveFilters(filters);
 
   const isMyPools = tab === 'my-pools';
@@ -226,6 +229,7 @@ export default function PoolsScreen() {
                 key={pool.poolId}
                 pool={pool}
                 onPress={() => router.navigate(`/pool/${pool.poolId}`)}
+                pin={{ ...viewOf(pool), onPinChange: (on) => void pinPool(pool, on) }}
               />
             ))
           )

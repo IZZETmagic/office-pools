@@ -28,6 +28,7 @@ import {
 import { PushAskGate } from '@/components/notifications';
 import { homeCrews } from '@/lib/crews';
 import { useHomeData } from '@/lib/HomeDataProvider';
+import { usePoolPins } from '@/lib/usePoolPins';
 import { homeMatchesFrom } from '@/lib/homeMatches';
 import { pickInviteTarget } from '@/lib/inviteCard';
 import { isAskingForPicks } from '@/lib/needsPredictions';
@@ -324,6 +325,10 @@ function HomeTournamentSection({
 
 function YourPoolsSection({ pools }: { pools: PoolSummary[] }) {
   const theme = useTheme();
+  // Pins (pool order step 5): hold a card for "Pin to top"; the card moves at once.
+  const { viewOf, pinPool } = usePoolPins();
+  // A pinned card goes to the front: bring the row back to it, as the phone website's row does.
+  const listRef = useRef<FlatList<PoolSummary>>(null);
   return (
     <View style={{ gap: theme.spacing.md }}>
       <View
@@ -336,6 +341,7 @@ function YourPoolsSection({ pools }: { pools: PoolSummary[] }) {
       </View>
 
       <FlatList
+        ref={listRef}
         data={pools}
         keyExtractor={(item) => item.poolId}
         horizontal
@@ -353,7 +359,17 @@ function YourPoolsSection({ pools }: { pools: PoolSummary[] }) {
           paddingBottom: theme.spacing.sm,
         }}
         renderItem={({ item }) => (
-          <PoolCard pool={item} onPress={() => router.navigate(`/pool/${item.poolId}`)} />
+          <PoolCard
+            pool={item}
+            onPress={() => router.navigate(`/pool/${item.poolId}`)}
+            pin={{
+              ...viewOf(item),
+              onPinChange: (on) => {
+                void pinPool(item, on);
+                if (on) listRef.current?.scrollToOffset({ offset: 0, animated: true });
+              },
+            }}
+          />
         )}
       />
     </View>

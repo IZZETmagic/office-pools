@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { openPoolCount, pinView } from '../pinView'
 import { comparePools, type PoolOrderFacts } from '../poolOrder'
+// The app's copy (step 5): it must answer as the website's does.
+import * as appPinView from '../../../mobile/lib/pinView'
 
 // Pool order step 4 (2026-12-20): what a card shows of a member's pin, and the website's pin menu.
 // Rules from drafts/2026-12-20_pool_order_and_pins_plan.md.
@@ -95,5 +97,58 @@ describe('the website pin menu — source guards', () => {
     }
     // The desktop Home card draws its name with the phone card's HomeCardTitle.
     expect(read('../../../components/pools/DesktopHomeCard.tsx')).toMatch(/<HomeCardTitle[^>]*pinned=\{pinned\}/)
+  })
+})
+
+// Step 5 (2026-12-20): the app's copy of the rules, and its menu.
+
+describe('the app answers exactly as the website does', () => {
+  const statuses = ['open', 'active', 'upcoming', 'closed', 'completed']
+  for (const status of statuses) {
+    for (const pinnedAt of [null, PIN]) {
+      for (const openCount of [0, 1, 2, 5]) {
+        it(`${status}, ${pinnedAt ? 'pinned' : 'not pinned'}, ${openCount} open`, () => {
+          expect(appPinView.pinView({ status, pinnedAt }, openCount)).toEqual(pinView({ status, pinnedAt }, openCount))
+        })
+      }
+    }
+  }
+
+  it('counts open pools alike', () => {
+    const pools = statuses.map((status) => ({ status, pinnedAt: null }))
+    expect(appPinView.openPoolCount(pools)).toBe(openPoolCount(pools))
+  })
+
+  it('the app copy imports nothing — the vitest runner and the app both load it', () => {
+    const src = readFileSync(new URL('../../../mobile/lib/pinView.ts', import.meta.url), 'utf8')
+    expect(src).not.toMatch(/^import /m)
+  })
+})
+
+describe('the app pin menu — source guards', () => {
+  const read = (rel: string) => readFileSync(new URL(rel, import.meta.url), 'utf8')
+  const menu = read('../../../mobile/components/pools/PoolMenu.tsx')
+  const home = read('../../../mobile/components/home/PoolCard.tsx')
+  const list = read('../../../mobile/components/pools/PoolListItem.tsx')
+
+  it('"Pin to top" / "Unpin" is the menu’s first row', () => {
+    const pinAt = menu.indexOf("label: 'Pin to top'")
+    expect(pinAt).toBeGreaterThan(0)
+    expect(menu.indexOf("label: 'Unpin'")).toBeGreaterThan(0)
+    expect(pinAt).toBeLessThan(menu.indexOf("label: 'Share Invite'"))
+  })
+
+  it('both cards open the one menu, and the Home card on a 350ms hold like the Pools tab', () => {
+    expect(home).toContain('usePoolMenu(pool, pin)')
+    expect(list).toContain('usePoolMenu(pool, pin)')
+    expect(home).toMatch(/onLongPress: menu\.open, delayLongPress: 350/)
+    expect(list).toMatch(/delayLongPress=\{350\}/)
+  })
+
+  it('both cards draw a pinned name with PinnedName (the pin in the corner, below a long name)', () => {
+    expect(home.match(/<PinnedName\b/g)?.length).toBe(2)
+    expect(list.match(/<PinnedName\b/g)?.length).toBe(2)
+    expect(menu).toMatch(/flexWrap: 'wrap'/)
+    expect(menu).toMatch(/marginLeft: 'auto'/)
   })
 })
