@@ -12,7 +12,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { RosterReviewSheet, type RosterReviewSheetHandle } from '@/components/crews/RosterReviewSheet';
 import { Button, ConfirmDialog, Icon, Input, Text, Pressable } from '@/components/ui';
-import { KeyboardAvoid } from '@/components/ui/KeyboardAvoid';
+import { KeyboardAvoid, useSheetOffset } from '@/components/ui/KeyboardAvoid';
 import { createPool } from '@/lib/api';
 import {
   LEAGUE_DEPTHS,
@@ -87,6 +87,7 @@ export default function CreatePoolModal() {
   const { refresh: refreshHomeData } = useHomeData();
 
   const [step, setStep] = useState<Step>('tournament');
+  const sheet = useSheetOffset();
   const stepIndex = STEP_ORDER.indexOf(step);
 
   // Step 1
@@ -398,9 +399,12 @@ export default function CreatePoolModal() {
     <SafeAreaView
       edges={['top', 'left', 'right', 'bottom']}
       style={{ flex: 1, backgroundColor: theme.colors.snow }}
+      onLayout={sheet.onLayout}
     >
-      {/* KeyboardAvoid, not React Native's KeyboardAvoidingView: see components/ui/KeyboardAvoid.tsx. */}
-      <KeyboardAvoid style={{ flex: 1 }}>
+      {/* KeyboardAvoid, not React Native's KeyboardAvoidingView: see components/ui/KeyboardAvoid.tsx.
+          ⚠ `sheetOffset`: this screen is a page sheet on iOS, and without it Back / Next sat under
+          the keyboard (Ryan, 2026-12-22). */}
+      <KeyboardAvoid style={{ flex: 1 }} sheetOffset={sheet.sheetOffset}>
         <View
           style={{
             flexDirection: 'row',

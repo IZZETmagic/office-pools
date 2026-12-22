@@ -61,6 +61,15 @@ describe('keyboard avoidance works on Android', () => {
     }
   });
 
+  it("create-pool (a page sheet on iOS) passes its measured sheet offset", () => {
+    // Without it React Native's KeyboardAvoidingView lifts short by the gap above the sheet and
+    // Back / Next sit under the keyboard (Ryan, iPhone, 2026-12-22).
+    const src = readFileSync(join(root, 'app/create-pool.tsx'), 'utf8');
+    expect(src).toMatch(/useSheetOffset\(\)/);
+    expect(src).toMatch(/sheetOffset=\{sheet\.sheetOffset\}/);
+    expect(src).toMatch(/onLayout=\{sheet\.onLayout\}/);
+  });
+
   it('KeyboardAvoid gives Android the keyboard library and keeps iOS on React Native', () => {
     const src = readFileSync(join(root, 'components/ui/KeyboardAvoid.tsx'), 'utf8');
     expect(src).toMatch(/from 'react-native-keyboard-controller'/);

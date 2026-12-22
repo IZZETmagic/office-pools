@@ -8,22 +8,41 @@
 // react-native-keyboard-controller's KeyboardAvoidingView, which follows the keyboard
 // itself (KeyboardProvider is mounted in app/_layout.tsx).
 //
-// iOS KEEPS REACT NATIVE'S, EXACTLY AS BEFORE, so this change cannot move anything on an
-// iPhone. (Both versions leave create-pool's Back / Next partly under the iOS keyboard: that
-// screen is a page sheet that starts below the status bar. Known, separate, 2026-12-22.)
+// ⚠ iOS: React Native's KeyboardAvoidingView. It works out the overlap as (its own bottom)
+// − (the keyboard's top), but it knows its own position only from the top of the screen it
+// is in, while the keyboard's comes from the top of the phone's screen. On a full screen the
+// two tops are the same. A PAGE SHEET (create-pool, `presentation: 'modal'`) starts lower
+// down, so the lift comes up short by that gap and the buttons sat under the keyboard (Ryan,
+// 2026-12-22). Such a screen passes the gap as `sheetOffset`, which it must MEASURE: see
+// `useSheetOffset`. ⚠ It cannot be measured from in here: inside a sheet React Native's
+// measureInWindow and the safe-area frame both answer from the sheet's own top (measured 0).
 //
 // keyboardAvoid.guard.test.ts fails if a screen goes back to a KeyboardAvoidingView that
 // does nothing on Android.
 // =============================================================
 
-import type { ReactNode } from 'react';
-import { KeyboardAvoidingView as RNKeyboardAvoidingView, Platform, type StyleProp, type ViewStyle } from 'react-native';
+import { useCallback, useState, type ReactNode } from 'react';
+import {
+  KeyboardAvoidingView as RNKeyboardAvoidingView,
+  Platform,
+  useWindowDimensions,
+  type LayoutChangeEvent,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 import { KeyboardAvoidingView as LibraryKeyboardAvoidingView } from 'react-native-keyboard-controller';
 
-export function KeyboardAvoid({ style, children }: { style?: StyleProp<ViewStyle>; children: ReactNode }) {
+type Props = {
+  style?: StyleProp<ViewStyle>;
+  /** iOS only: how far down the phone's screen this screen starts (a page sheet). See `useSheetOffset`. */
+  sheetOffset?: number;
+  children: ReactNode;
+};
+
+export function KeyboardAvoid({ style, sheetOffset = 0, children }: Props) {
   if (Platform.OS === 'ios') {
     return (
-      <RNKeyboardAvoidingView behavior="padding" style={style}>
+      <RNKeyboardAvoidingView behavior="padding" keyboardVerticalOffset={sheetOffset} style={style}>
         {children}
       </RNKeyboardAvoidingView>
     );
@@ -33,4 +52,18 @@ export function KeyboardAvoid({ style, children }: { style?: StyleProp<ViewStyle
       {children}
     </LibraryKeyboardAvoidingView>
   );
+}
+
+/**
+ * For a screen shown as a page sheet: put `onLayout` on its OUTERMOST view and pass `sheetOffset`
+ * to KeyboardAvoid. A page sheet sits on the bottom of the screen, so the gap above it is the
+ * window's height less the sheet's. Measured, so it is right on every iPhone (62pt on an iPhone
+ * 17 Pro) and 0 on a full screen.
+ */
+export function useSheetOffset(): { sheetOffset: number; onLayout: (e: LayoutChangeEvent) => void } {
+  const { height: windowHeight } = useWindowDimensions();
+  const [sheetHeight, setSheetHeight] = useState<number | null>(null);
+  const onLayout = useCallback((e: LayoutChangeEvent) => setSheetHeight(e.nativeEvent.layout.height), []);
+  const sheetOffset = sheetHeight === null ? 0 : Math.max(0, Math.round(windowHeight - sheetHeight));
+  return { sheetOffset, onLayout };
 }
