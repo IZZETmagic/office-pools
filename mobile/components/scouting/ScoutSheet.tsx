@@ -177,9 +177,10 @@ export function ScoutSheet({
   );
 
   return (
-    // ⚠ `box-none` WHEN CLOSED. gorhom keeps a full-parent container in the tree
-    // at `index={-1}`, and on Android it absorbs taps on the screen behind —
-    // `BanterSheet` carries the same wrapper for the same reason.
+    // ⚠ THIS WRAPPER IS NOT WHAT KEEPS THE SCREEN BEHIND TAPPABLE. A closed
+    // sheet's invisible backdrop could eat every tap on Android, and `box-none`
+    // does not stop it (measured 2026-12-21: 0 of 3 taps). The fix is
+    // patches/@gorhom+bottom-sheet+*.patch — see sheetBackdropPatch.guard.test.ts.
     <View
       pointerEvents={open ? 'auto' : 'box-none'}
       style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}

@@ -1,0 +1,42 @@
+diff --git a/node_modules/@gorhom/bottom-sheet/lib/commonjs/components/bottomSheetBackdrop/BottomSheetBackdrop.js b/node_modules/@gorhom/bottom-sheet/lib/commonjs/components/bottomSheetBackdrop/BottomSheetBackdrop.js
+index f779d6d..84fcc12 100644
+--- a/node_modules/@gorhom/bottom-sheet/lib/commonjs/components/bottomSheetBackdrop/BottomSheetBackdrop.js
++++ b/node_modules/@gorhom/bottom-sheet/lib/commonjs/components/bottomSheetBackdrop/BottomSheetBackdrop.js
+@@ -80,7 +80,7 @@ const BottomSheetBackdropComponent = ({
+   //#endregion
+ 
+   //#region effects
+-  (0, _reactNativeReanimated.useAnimatedReaction)(() => animatedIndex.value <= disappearsOnIndex, (shouldDisableTouchability, previous) => {
++  (0, _reactNativeReanimated.useAnimatedReaction)(() => animatedIndex.value <= disappearsOnIndex + 0.01 /* SportPool patch: see src */, (shouldDisableTouchability, previous) => {
+     if (shouldDisableTouchability === previous) {
+       return;
+     }
+diff --git a/node_modules/@gorhom/bottom-sheet/lib/module/components/bottomSheetBackdrop/BottomSheetBackdrop.js b/node_modules/@gorhom/bottom-sheet/lib/module/components/bottomSheetBackdrop/BottomSheetBackdrop.js
+index aac25f6..e89d622 100644
+--- a/node_modules/@gorhom/bottom-sheet/lib/module/components/bottomSheetBackdrop/BottomSheetBackdrop.js
++++ b/node_modules/@gorhom/bottom-sheet/lib/module/components/bottomSheetBackdrop/BottomSheetBackdrop.js
+@@ -75,7 +75,7 @@ const BottomSheetBackdropComponent = ({
+   //#endregion
+ 
+   //#region effects
+-  useAnimatedReaction(() => animatedIndex.value <= disappearsOnIndex, (shouldDisableTouchability, previous) => {
++  useAnimatedReaction(() => animatedIndex.value <= disappearsOnIndex + 0.01 /* SportPool patch: see src */, (shouldDisableTouchability, previous) => {
+     if (shouldDisableTouchability === previous) {
+       return;
+     }
+diff --git a/node_modules/@gorhom/bottom-sheet/src/components/bottomSheetBackdrop/BottomSheetBackdrop.tsx b/node_modules/@gorhom/bottom-sheet/src/components/bottomSheetBackdrop/BottomSheetBackdrop.tsx
+index a0345b0..f390394 100644
+--- a/node_modules/@gorhom/bottom-sheet/src/components/bottomSheetBackdrop/BottomSheetBackdrop.tsx
++++ b/node_modules/@gorhom/bottom-sheet/src/components/bottomSheetBackdrop/BottomSheetBackdrop.tsx
+@@ -120,7 +120,10 @@ const BottomSheetBackdropComponent = ({
+ 
+   //#region effects
+   useAnimatedReaction(
+-    () => animatedIndex.value <= disappearsOnIndex,
++    // SportPool patch: a closed sheet can settle a hair above -1 (-0.9999996
++    // measured on Android), which left this invisible backdrop catching every
++    // tap on the screen behind it. Count anything within 0.01 as closed.
++    () => animatedIndex.value <= disappearsOnIndex + 0.01,
+     (shouldDisableTouchability, previous) => {
+       if (shouldDisableTouchability === previous) {
+         return;

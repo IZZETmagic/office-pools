@@ -1313,12 +1313,12 @@ export const BanterSheet = memo(forwardRef<BanterSheetHandle, Props>(function Ba
   );
 
   return (
-    // pointerEvents wrapper — when the sheet is closed (translated
-    // off-screen but still mounted), gorhom keeps a full-parent
-    // container in the tree that absorbs taps on Android. Wrapping
-    // in a View with `box-none` (passes touches through unless a
-    // child captures them) lets the pool detail screen behind us
-    // stay interactive when the sheet's not in use.
+    // ⚠ THIS WRAPPER IS NOT WHAT KEEPS THE SCREEN BEHIND TAPPABLE. A closed
+    // sheet's invisible backdrop could eat every tap on Android, and
+    // `box-none` does not stop it (measured 2026-12-21: 0 of 3 taps). The
+    // fix is patches/@gorhom+bottom-sheet+*.patch — see
+    // sheetBackdropPatch.guard.test.ts. The wrapper only lays the sheet over
+    // the whole screen.
     <View
       pointerEvents={sheetOpen ? 'auto' : 'box-none'}
       style={{
