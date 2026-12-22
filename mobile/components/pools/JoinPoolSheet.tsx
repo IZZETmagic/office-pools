@@ -18,7 +18,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { Linking, View } from 'react-native';
+import { Linking, Text as RNText, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, Text, useSheetChrome, Pressable } from '@/components/ui';
@@ -199,7 +199,12 @@ export const JoinPoolSheet = forwardRef<JoinPoolSheetHandle>(function JoinPoolSh
           >
             <Icon name="person.badge.plus" color="primary" size={26} weight="semibold" />
           </View>
-          <Text variant="cardTitle" align="center">
+          {/* ⚠ FULL WIDTH, NOT SHRINK-TO-FIT. Sized to its own words inside this centred column,
+              Android laid "Join a Pool" out a fraction too narrow, wrapped "Pool" onto a second line
+              and cut it off: the title read "Join a" (Pixel 10 emulator, 2026-12-22). It depends on
+              the words, the font and the screen's density. Stretched, the line has the column's
+              width and textAlign centres it, so it looks the same on iOS. */}
+          <Text variant="cardTitle" align="center" style={{ alignSelf: 'stretch' }}>
             Join a Pool
           </Text>
           <Text variant="body" color="slate" align="center">
@@ -269,7 +274,11 @@ export const JoinPoolSheet = forwardRef<JoinPoolSheetHandle>(function JoinPoolSh
                   every path (circle AND inner plus) with the same white
                   tint, which collapses the plus into the filled disc. */}
               <Icon name="plus.circle.fill" tint={theme.colors.onPrimary} size={20} weight="bold" />
-              <Text
+              {/* ⚠ React Native's Text, NOT the app's. The app's adds its `body` line height (20),
+                  and on Android a line height on centred, sized-to-fit text can lay it out a pixel
+                  too narrow: "Pool" wrapped onto a hidden second line and the button read "Join"
+                  (Pixel 10 emulator, 2026-12-22). Without the line height it measures true. */}
+              <RNText
                 style={{
                   fontFamily: fontFamilies.bold,
                   fontSize: 16,
@@ -279,7 +288,7 @@ export const JoinPoolSheet = forwardRef<JoinPoolSheetHandle>(function JoinPoolSh
                 }}
               >
                 {loading ? 'Joining…' : 'Join Pool'}
-              </Text>
+              </RNText>
             </Pressable>
           </View>
         ) : (
