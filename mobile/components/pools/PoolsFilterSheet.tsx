@@ -44,15 +44,12 @@ import BottomSheet, {
   type BottomSheetBackdropProps,
 } from '@gorhom/bottom-sheet';
 import { forwardRef, useCallback, useImperativeHandle, useMemo, useRef, useState, type ReactNode } from 'react';
-import { LinearGradient } from 'expo-linear-gradient';
 import { Modal, useWindowDimensions, View, type StyleProp, type TextStyle } from 'react-native';
 import { GestureHandlerRootView, ScrollView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { CompetitionChip } from '@/components/CompetitionChip';
 import {
-  BADGE_GAP,
-  BADGE_RADIUS,
-  BADGE_SIZE,
   CONTROL_HEIGHT,
   CONTROL_RADIUS,
   SELECTION_BORDER,
@@ -63,8 +60,6 @@ import {
 } from './controlShape';
 import { Icon, Pressable, Text, useSheetChrome } from '@/components/ui';
 import { LEAGUE_MODES as LEAGUE_MODE_OPTIONS, WC_MODES } from '@/lib/createPool';
-import { getCompetitionColor, getPoolStripe } from '@/lib/design/competition';
-import { withLightness } from '@/lib/design/oklch';
 import { getModeChip, getModeName } from '@/lib/design/poolMode';
 import { PREDICTION_STYLE_LABEL } from '@/lib/discoverCard';
 import {
@@ -406,7 +401,6 @@ function CompetitionAndTypeRows<F extends CompetitionAndType>({
                 key={c.id}
                 competitionId={c.id}
                 name={c.name}
-                monogram={c.monogram}
                 selected={filters.competition === c.id}
                 onPress={() =>
                   onChange(withCompetition(pools, filters, filters.competition === c.id ? 'all' : c.id))
@@ -623,84 +617,6 @@ function SegmentedTrack<T extends string>({
         );
       })}
     </View>
-  );
-}
-
-/**
- * A competition: its monogram on a disc, then its name.
- *
- * The disc is BADGE_RADIUS inside the chip's inner edge — concentric. It wears
- * the competition's stripe gradient, the same one as the card's rail and the
- * Results tab's competition picker, so a competition looks like itself
- * everywhere. A monogram and not the competition's mark because the league
- * marks came out of the app on 2026-09-19 (see `MARK_PNG` in
- * lib/design/competition.ts).
- */
-function CompetitionChip({
-  competitionId,
-  name,
-  monogram,
-  selected,
-  onPress,
-}: {
-  competitionId: number;
-  name: string;
-  monogram: string;
-  selected: boolean;
-  onPress: () => void;
-}) {
-  const theme = useTheme();
-  const color = getCompetitionColor(competitionId);
-  // The Premier League's purple disappears on a dark sheet; the ring is lifted
-  // to a lightness that reads there, the disc keeps the true colour.
-  const ring = theme.mode === 'dark' ? withLightness(color, 0.72) : color;
-  return (
-    <Pressable
-      haptic="selection"
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={name}
-      accessibilityState={{ selected }}
-      style={({ pressed }) => ({
-        height: CONTROL_HEIGHT,
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: theme.spacing.sm,
-        paddingLeft: BADGE_GAP,
-        paddingRight: theme.spacing.lg,
-        borderRadius: CONTROL_RADIUS,
-        borderWidth: SELECTION_BORDER,
-        borderColor: selected ? ring : 'transparent',
-        backgroundColor: selected ? withOpacity(ring, 0.14) : theme.colors.mist,
-        opacity: pressed ? 0.7 : 1,
-      })}
-    >
-      <LinearGradient
-        colors={getPoolStripe(competitionId)}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 0, y: 1 }}
-        style={{
-          width: BADGE_SIZE,
-          height: BADGE_SIZE,
-          borderRadius: BADGE_RADIUS,
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        <Text style={{ fontFamily: fontFamilies.black, fontSize: 11, lineHeight: 14, color: '#FFFFFF' }}>
-          {monogram}
-        </Text>
-      </LinearGradient>
-      <Text
-        style={{
-          fontFamily: selected ? fontFamilies.black : fontFamilies.bold,
-          fontSize: 14,
-          color: theme.colors.ink,
-        }}
-      >
-        {name}
-      </Text>
-    </Pressable>
   );
 }
 

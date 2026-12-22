@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { ScrollView, Text as RNText, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
+import { CompetitionChip } from '@/components/CompetitionChip';
 import { ClubRow, HeaderRow, Legend } from '@/components/league/leagueTableRow';
-import { Text, Pressable } from '@/components/ui';
+import { Text } from '@/components/ui';
 import type { LeagueSeasonTable } from '@/lib/useTournamentMatches';
-import { fontFamilies, useTheme, withOpacity } from '@/theme';
+import { useTheme } from '@/theme';
 
 // =============================================================
 // THE LEAGUE TABLE, ON A PHONE — the real one, as the competition has it
@@ -65,6 +66,10 @@ export function LeagueTablesView({ tables, initialSeasonId = null }: Props) {
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
+          // ⚠ NEVER SHRINK. A sideways ScrollView may shrink by default, and the table below
+          // takes the room: on Ryan's Android phone the row was squeezed and the bottom of
+          // every league name was cut off (2026-12-22).
+          style={{ flexGrow: 0, flexShrink: 0 }}
           contentContainerStyle={{
             paddingHorizontal: theme.spacing.xl,
             paddingTop: theme.spacing.md,
@@ -72,34 +77,16 @@ export function LeagueTablesView({ tables, initialSeasonId = null }: Props) {
             gap: theme.spacing.sm,
           }}
         >
-          {tables.map((t) => {
-            const on = t.season_id === active.season_id;
-            return (
-              <Pressable
-                key={t.season_id}
-                onPress={() => setSeasonId(t.season_id)}
-                accessibilityRole="button"
-                accessibilityState={{ selected: on }}
-                style={({ pressed }) => ({
-                  paddingHorizontal: theme.spacing.md,
-                  paddingVertical: theme.spacing.sm,
-                  borderRadius: theme.radii.pill,
-                  backgroundColor: on ? withOpacity(theme.colors.primary, 0.12) : theme.colors.mist,
-                  opacity: pressed ? 0.7 : 1,
-                })}
-              >
-                <RNText
-                  style={{
-                    fontFamily: fontFamilies.bold,
-                    fontSize: 13,
-                    color: on ? theme.colors.primary : theme.colors.slate,
-                  }}
-                >
-                  {t.competition ?? 'League'}
-                </RNText>
-              </Pressable>
-            );
-          })}
+          {/* The Pools filter's chip: the league's logo on its colour, then its name (option C). */}
+          {tables.map((t) => (
+            <CompetitionChip
+              key={t.season_id}
+              competitionId={t.competition_id}
+              name={t.competition ?? 'League'}
+              selected={t.season_id === active.season_id}
+              onPress={() => setSeasonId(t.season_id)}
+            />
+          ))}
         </ScrollView>
       ) : (
         /*
