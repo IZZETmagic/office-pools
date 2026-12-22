@@ -4,7 +4,10 @@
 //   · Podium finishes — 1st / 2nd / 3rd across finished pools (rules in
 //     `podiumFinishes`, lib/profileHub.ts).
 //   · Badges — the lifetime ledger, each saying which pool it came from.
-//     Tapping one lists every time it was earned, newest first.
+//     Tapping one opens the badge sheet (the pool Form tab's, BadgeDetailSheet):
+//     how it is earned, how many times, and one row per pool it came from,
+//     newest first — a row opens that pool. Ryan picked a sheet over the old
+//     box under the grid, 2026-12-22.
 //
 // ⚠ NO "STILL TO EARN" SHELF, DELIBERATELY. The only badge rules that exist
 // (`BADGE_DEFINITIONS` in app/pools/[pool_id]/analytics/xpSystem.ts) are World
@@ -13,7 +16,7 @@
 // badges nobody can earn this season. It comes back when badges are
 // generalised per competition.
 
-import { useState } from 'react';
+import { useRef } from 'react';
 import {
   ActivityIndicator,
   Image,
@@ -22,19 +25,22 @@ import {
   Text as RNText,
   View,
 } from 'react-native';
+import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { badgeIcon } from '@/components/pool-detail/badge-icons';
+import { BadgeDetailSheet, type BadgeDetailSheetHandle } from '@/components/pool-detail/BadgeDetailSheet';
 import { SectionWrapper, SettingsHeader } from '@/components/settings';
 import { useHomeData } from '@/lib/HomeDataProvider';
 import { ordinal } from '@/lib/ordinal';
-import { badgeSource, formatBadgeName, type BadgeTally, type Podium } from '@/lib/profileHub';
+import { badgeInfo } from '@/lib/badgeCatalog';
+import { badgeSource, earnedIn, formatBadgeName, type BadgeTally, type Podium } from '@/lib/profileHub';
 import { useManualRefresh } from '@/lib/useManualRefresh';
 import { useArchivedPools } from '@/lib/useArchivedPools';
 import { usePodium } from '@/lib/usePodium';
 import { useTrophies } from '@/lib/useTrophies';
 import { Pressable } from '@/components/ui';
-import { fontFamilies, useTheme, withOpacity } from '@/theme';
+import { fontFamilies, useTheme } from '@/theme';
 
 export default function TrophyRoomScreen() {
   const theme = useTheme();
@@ -43,10 +49,32 @@ export default function TrophyRoomScreen() {
   const { badges, total, error, refresh } = useTrophies();
   const { rows: archived } = useArchivedPools();
   const podium = usePodium(archived);
-  const [openId, setOpenId] = useState<string | null>(null);
+  const router = useRouter();
+  const sheetRef = useRef<BadgeDetailSheetHandle>(null);
   const { refreshing, onRefresh } = useManualRefresh(() => Promise.all([refresh(), refreshHome()]));
 
-  const open = badges?.find((b) => b.id === openId) ?? null;
+  function openBadge(badge: BadgeTally) {
+    // A badge with no rule on file (a new one, before badgeCatalog.ts learns it) still opens:
+    // its name and the pools, without a rarity or a "how you earned it" line.
+    const info = badgeInfo(badge.id) ?? {
+      id: badge.id,
+      name: formatBadgeName(badge.id),
+      xp_bonus: 0,
+      condition: '',
+      rarity: '',
+      tier: '',
+    };
+    sheetRef.current?.open(info, true, {
+      count: badge.count,
+      places: earnedIn(badge).map((row) => ({
+        key: row.poolId,
+        title: row.poolName ?? 'A pool',
+        detail: row.entryNames.length > 0 ? row.entryNames.join(' · ') : undefined,
+        date: formatUnlockDate(row.unlockedAt),
+        onPress: () => router.navigate(`/pool/${row.poolId}`),
+      })),
+    });
+  }
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.snow }}>
@@ -73,22 +101,15 @@ export default function TrophyRoomScreen() {
           ) : badges && badges.length === 0 ? (
             <Note text="No badges yet. You earn them by making great predictions in your pools." />
           ) : (
-            <View style={{ gap: theme.spacing.sm }}>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
-                {(badges ?? []).map((badge) => (
-                  <BadgeTile
-                    key={badge.id}
-                    badge={badge}
-                    selected={badge.id === openId}
-                    onPress={() => setOpenId((cur) => (cur === badge.id ? null : badge.id))}
-                  />
-                ))}
-              </View>
-              {open ? <BadgeUnlocks badge={open} /> : null}
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
+              {(badges ?? []).map((badge) => (
+                <BadgeTile key={badge.id} badge={badge} onPress={() => openBadge(badge)} />
+              ))}
             </View>
           )}
         </SectionWrapper>
       </ScrollView>
+      <BadgeDetailSheet ref={sheetRef} />
     </View>
   );
 }
@@ -167,22 +188,19 @@ function PodiumCard({ podium }: { podium: Podium }) {
   );
 }
 
-function BadgeTile({ badge, selected, onPress }: { badge: BadgeTally; selected: boolean; onPress: () => void }) {
+function BadgeTile({ badge, onPress }: { badge: BadgeTally; onPress: () => void }) {
   const theme = useTheme();
   const icon = badgeIcon(badge.id);
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityState={{ expanded: selected }}
       accessibilityLabel={`${formatBadgeName(badge.id)}, earned ${badge.count} times`}
       style={({ pressed }) => ({
         width: '31.5%',
         alignItems: 'center',
         backgroundColor: theme.colors.surface,
         borderRadius: theme.radii.md,
-        borderWidth: 1.5,
-        borderColor: selected ? theme.colors.primary : 'transparent',
         paddingVertical: theme.spacing.md,
         paddingHorizontal: theme.spacing.sm,
         gap: 2,
@@ -220,37 +238,6 @@ function BadgeTile({ badge, selected, onPress }: { badge: BadgeTally; selected: 
         <RNText style={{ color: theme.colors.onPrimary, fontSize: 10, fontFamily: fontFamilies.bold }}>{badge.count}×</RNText>
       </View>
     </Pressable>
-  );
-}
-
-/** Every time the open badge was earned — pool and date, newest first. */
-function BadgeUnlocks({ badge }: { badge: BadgeTally }) {
-  const theme = useTheme();
-  return (
-    <View
-      style={{
-        backgroundColor: theme.colors.surface,
-        borderRadius: theme.radii.lg,
-        padding: theme.spacing.md,
-        gap: 8,
-        borderWidth: 1,
-        borderColor: withOpacity(theme.colors.primary, 0.25),
-      }}
-    >
-      <RNText style={{ fontFamily: fontFamilies.black, fontSize: 14, color: theme.colors.ink }}>
-        {formatBadgeName(badge.id)} · earned {badge.count === 1 ? 'once' : `${badge.count} times`}
-      </RNText>
-      {badge.unlocks.map((u, i) => (
-        <View key={`${u.poolId}-${i}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <RNText numberOfLines={1} style={{ flex: 1, fontFamily: fontFamilies.semibold, fontSize: 12.5, color: theme.colors.ink }}>
-            {u.poolName ?? 'A pool'}
-          </RNText>
-          <RNText style={{ fontFamily: fontFamilies.medium, fontSize: 11.5, color: theme.colors.slate }}>
-            {formatUnlockDate(u.unlockedAt)}
-          </RNText>
-        </View>
-      ))}
-    </View>
   );
 }
 

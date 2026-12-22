@@ -30,7 +30,7 @@ export async function readTrophyRoom(supabase: SupabaseClient, admin: Admin, use
   const [badges, podium] = await Promise.all([
     supabase
       .from('badge_unlocks')
-      .select('badge_id, pool_id, unlocked_at, pool:pools!inner(pool_name, archived_at)')
+      .select('badge_id, pool_id, unlocked_at, pool:pools!inner(pool_name, archived_at), entry:pool_entries(entry_name)')
       .eq('user_id', userId)
       .is('pool.archived_at', null)
       .then(({ data, error }) => {
@@ -38,12 +38,21 @@ export async function readTrophyRoom(supabase: SupabaseClient, admin: Admin, use
           console.error('[trophy room] badges read failed:', error.message)
           return null
         }
-        type Raw = { badge_id: string; pool_id: string; unlocked_at: string | null; pool: { pool_name: string | null } | { pool_name: string | null }[] | null }
+        type Name<K extends string> = { [k in K]: string | null }
+        type One<T> = T | T[] | null
+        type Raw = {
+          badge_id: string
+          pool_id: string
+          unlocked_at: string | null
+          pool: One<Name<'pool_name'>>
+          entry: One<Name<'entry_name'>>
+        }
         const rows: BadgeUnlockRow[] = ((data ?? []) as Raw[]).map((r) => ({
           badgeId: r.badge_id,
           poolId: r.pool_id,
           poolName: (Array.isArray(r.pool) ? r.pool[0]?.pool_name : r.pool?.pool_name) ?? null,
           unlockedAt: r.unlocked_at,
+          entryName: (Array.isArray(r.entry) ? r.entry[0]?.entry_name : r.entry?.entry_name) ?? null,
         }))
         return tallyBadges(rows)
       }),

@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   badgeSource as appSource,
+  earnedIn as appEarnedIn,
   formatBadgeName as appName,
   podiumFinishes as appPodium,
   tallyBadges as appTally,
@@ -14,12 +15,12 @@ import {
 } from '@/mobile/lib/profileHub'
 
 import { trophyTeaser } from '../doors'
-import { badgeSource, formatBadgeName, podiumFinishes, tallyBadges, type BadgeUnlockRow, type PodiumPoolInput } from '../trophies'
+import { badgeSource, earnedIn, formatBadgeName, podiumFinishes, tallyBadges, type BadgeUnlockRow, type PodiumPoolInput } from '../trophies'
 
 const ROWS: BadgeUnlockRow[] = [
-  { badgeId: 'oracle', poolId: 'a', poolName: 'Football Daddies', unlockedAt: '2026-07-01T10:00:00Z' },
-  { badgeId: 'oracle', poolId: 'b', poolName: 'The Road To Glory', unlockedAt: '2026-07-03T10:00:00Z' },
-  { badgeId: 'oracle', poolId: 'a', poolName: 'Football Daddies', unlockedAt: '2026-06-20T10:00:00Z' },
+  { badgeId: 'oracle', poolId: 'a', poolName: 'Football Daddies', unlockedAt: '2026-07-01T10:00:00Z', entryName: 'The B Team' },
+  { badgeId: 'oracle', poolId: 'b', poolName: 'The Road To Glory', unlockedAt: '2026-07-03T10:00:00Z', entryName: 'IZZETmagic' },
+  { badgeId: 'oracle', poolId: 'a', poolName: 'Football Daddies', unlockedAt: '2026-06-20T10:00:00Z', entryName: 'The A Team' },
   { badgeId: 'top_dog', poolId: 'a', poolName: 'Football Daddies', unlockedAt: '2026-07-04T10:00:00Z' },
   { badgeId: 'lightning_rod', poolId: 'b', poolName: null, unlockedAt: null },
   { badgeId: 'bp_world_map', poolId: 'c', poolName: 'Bracket Night', unlockedAt: '2026-07-10T10:00:00Z' },
@@ -60,6 +61,12 @@ describe('Trophy Room: the website and the app agree', () => {
     }
   })
 
+  it("list the same pools in a badge's sheet", () => {
+    for (const t of tallyBadges(ROWS)) {
+      expect(earnedIn(t)).toEqual(appEarnedIn(t))
+    }
+  })
+
   it('count the same podium finishes', () => {
     expect(podiumFinishes(POOLS, ARCHIVED)).toEqual(appPodium(POOLS, ARCHIVED))
   })
@@ -79,6 +86,16 @@ describe('what the Trophy Room shows (on its own terms)', () => {
     expect(oracle.count).toBe(3)
     expect(badgeSource(oracle)).toBe('2 pools')
     expect(oracle.unlocks.map((u) => u.unlockedAt)).toEqual(['2026-07-03T10:00:00Z', '2026-07-01T10:00:00Z', '2026-06-20T10:00:00Z'])
+  })
+
+  it("a badge's sheet: one row per pool, newest first, entries named only when there are two", () => {
+    const oracle = tallyBadges(ROWS).find((b) => b.id === 'oracle')!
+    expect(earnedIn(oracle)).toEqual([
+      { poolId: 'b', poolName: 'The Road To Glory', unlockedAt: '2026-07-03T10:00:00Z', entryNames: [] },
+      { poolId: 'a', poolName: 'Football Daddies', unlockedAt: '2026-07-01T10:00:00Z', entryNames: ['The A Team', 'The B Team'] },
+    ])
+    const rod = tallyBadges(ROWS).find((b) => b.id === 'lightning_rod')!
+    expect(earnedIn(rod)).toEqual([{ poolId: 'b', poolName: null, unlockedAt: null, entryNames: [] }])
   })
 
   it('no title for 1st of 1, 3rd of 3, a live pool, Last Man Standing or an archived pool', () => {

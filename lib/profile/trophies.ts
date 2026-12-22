@@ -23,6 +23,8 @@ export type BadgeUnlockRow = {
   poolName: string | null
   /** ISO timestamp. Null only in hand-built test rows. */
   unlockedAt?: string | null
+  /** The member's entry that earned it. Null when the read could not see the entry. */
+  entryName?: string | null
 }
 
 export type BadgeTally = {
@@ -31,7 +33,7 @@ export type BadgeTally = {
   /** Distinct pools it was earned in, in first-seen order. */
   pools: { poolId: string; poolName: string | null }[]
   /** Every unlock, newest first — the tap-a-badge list. */
-  unlocks: { poolId: string; poolName: string | null; unlockedAt: string | null }[]
+  unlocks: { poolId: string; poolName: string | null; unlockedAt: string | null; entryName: string | null }[]
 }
 
 /** One entry per badge, most-earned first, ties alphabetical. */
@@ -45,7 +47,12 @@ export function tallyBadges(rows: BadgeUnlockRow[]): BadgeTally[] {
       byBadge.set(row.badgeId, tally)
     }
     tally.count += 1
-    tally.unlocks.push({ poolId: row.poolId, poolName: row.poolName, unlockedAt: row.unlockedAt ?? null })
+    tally.unlocks.push({
+      poolId: row.poolId,
+      poolName: row.poolName,
+      unlockedAt: row.unlockedAt ?? null,
+      entryName: row.entryName ?? null,
+    })
     if (!tally.pools.some((p) => p.poolId === row.poolId)) {
       tally.pools.push({ poolId: row.poolId, poolName: row.poolName })
     }
@@ -68,6 +75,38 @@ export function formatBadgeName(id: string): string {
 export function badgeSource(tally: BadgeTally): string {
   if (tally.pools.length === 1) return tally.pools[0].poolName ?? '1 pool'
   return `${tally.pools.length} pools`
+}
+
+/** One row of a badge's sheet: a pool the badge was earned in. */
+export type EarnedInRow = {
+  poolId: string
+  poolName: string | null
+  /** The newest time it was earned in this pool. */
+  unlockedAt: string | null
+  /**
+   * The member's entries that earned it, named only when two or more did. One entry needs no name;
+   * two unnamed would read as the same pool listed twice (Ryan's "The Road To Glory" ×2, 2026-12-22).
+   */
+  entryNames: string[]
+}
+
+/** Where a badge was earned: one row per pool, newest first. */
+export function earnedIn(tally: BadgeTally): EarnedInRow[] {
+  const rows: EarnedInRow[] = []
+  const names = new Map<string, Set<string>>()
+  // `unlocks` is newest first, so the first unlock seen for a pool carries its newest date.
+  for (const u of tally.unlocks) {
+    if (!rows.some((r) => r.poolId === u.poolId)) {
+      rows.push({ poolId: u.poolId, poolName: u.poolName, unlockedAt: u.unlockedAt, entryNames: [] })
+      names.set(u.poolId, new Set())
+    }
+    if (u.entryName) names.get(u.poolId)!.add(u.entryName)
+  }
+  for (const row of rows) {
+    const entries = [...names.get(row.poolId)!].sort((a, b) => a.localeCompare(b))
+    row.entryNames = entries.length > 1 ? entries : []
+  }
+  return rows
 }
 
 // -------------------------------------------------------------
