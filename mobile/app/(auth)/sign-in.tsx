@@ -1,9 +1,10 @@
 import { Link, router } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, View } from 'react-native';
+import { View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button, Icon, Input, Text, Wordmark, Pressable } from '@/components/ui';
+import { KeyboardAvoid } from '@/components/ui/KeyboardAvoid';
 import { useAuth } from '@/lib/auth';
 import { useTheme, withOpacity } from '@/theme';
 
@@ -34,10 +35,8 @@ export default function SignInScreen() {
       style={{ flex: 1, backgroundColor: theme.colors.snow }}
       edges={['top', 'bottom', 'left', 'right']}
     >
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={{ flex: 1 }}
-      >
+      {/* KeyboardAvoid, not React Native's KeyboardAvoidingView: see components/ui/KeyboardAvoid.tsx. */}
+      <KeyboardAvoid style={{ flex: 1 }}>
         <View style={{ flex: 1, paddingHorizontal: theme.spacing.xl }}>
           <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: theme.spacing.lg }}>
             <Icon name="trophy.fill" color="primary" size={64} />
@@ -131,7 +130,7 @@ export default function SignInScreen() {
             </Link>
           </View>
         </View>
-      </KeyboardAvoidingView>
+      </KeyboardAvoid>
     </SafeAreaView>
   );
 }

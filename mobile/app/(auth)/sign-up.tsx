@@ -1,8 +1,9 @@
 import { Link } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { KeyboardAvoidingView, Platform, View } from 'react-native';
+import { View } from 'react-native';
 
 import { Button, Card, Input, Screen, Text, Wordmark } from '@/components/ui';
+import { KeyboardAvoid } from '@/components/ui/KeyboardAvoid';
 import { useAuth } from '@/lib/auth';
 import { useTheme } from '@/theme';
 
@@ -74,11 +75,9 @@ export default function SignUpScreen() {
     usernameStatus === 'taken' ||
     usernameStatus === 'checking';
 
+  // KeyboardAvoid, not React Native's KeyboardAvoidingView: see components/ui/KeyboardAvoid.tsx.
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      style={{ flex: 1 }}
-    >
+    <KeyboardAvoid style={{ flex: 1 }}>
       <Screen>
         <View style={{ gap: theme.spacing.sm, alignItems: 'center', marginTop: theme.spacing.lg }}>
           <Wordmark size={32} />
@@ -179,6 +178,6 @@ export default function SignUpScreen() {
           </Link>
         </View>
       </Screen>
-    </KeyboardAvoidingView>
+    </KeyboardAvoid>
   );
 }

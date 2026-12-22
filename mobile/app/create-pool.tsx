@@ -4,7 +4,6 @@ import {
   ActivityIndicator,
   Alert,
   Image,
-  KeyboardAvoidingView,
   Platform,
   ScrollView,
   View,
@@ -13,6 +12,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { RosterReviewSheet, type RosterReviewSheetHandle } from '@/components/crews/RosterReviewSheet';
 import { Button, ConfirmDialog, Icon, Input, Text, Pressable } from '@/components/ui';
+import { KeyboardAvoid } from '@/components/ui/KeyboardAvoid';
 import { createPool } from '@/lib/api';
 import {
   LEAGUE_DEPTHS,
@@ -399,10 +399,8 @@ export default function CreatePoolModal() {
       edges={['top', 'left', 'right', 'bottom']}
       style={{ flex: 1, backgroundColor: theme.colors.snow }}
     >
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={{ flex: 1 }}
-      >
+      {/* KeyboardAvoid, not React Native's KeyboardAvoidingView: see components/ui/KeyboardAvoid.tsx. */}
+      <KeyboardAvoid style={{ flex: 1 }}>
         <View
           style={{
             flexDirection: 'row',
@@ -544,7 +542,7 @@ export default function CreatePoolModal() {
           onNext={goNext}
           onSubmit={handleSubmit}
         />
-      </KeyboardAvoidingView>
+      </KeyboardAvoid>
 
       <RosterReviewSheet
         ref={rosterSheetRef}

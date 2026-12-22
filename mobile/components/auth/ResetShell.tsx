@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, View } from 'react-native';
+import { View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Icon, Text, Pressable } from '@/components/ui';
+import { KeyboardAvoid } from '@/components/ui/KeyboardAvoid';
 import { useTheme } from '@/theme';
 
 type ResetShellProps = {
@@ -30,10 +31,8 @@ export function ResetShell({ icon, title, body, error, notice, onBack, children 
       style={{ flex: 1, backgroundColor: theme.colors.snow }}
       edges={['top', 'bottom', 'left', 'right']}
     >
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={{ flex: 1 }}
-      >
+      {/* KeyboardAvoid, not React Native's KeyboardAvoidingView: see components/ui/KeyboardAvoid.tsx. */}
+      <KeyboardAvoid style={{ flex: 1 }}>
         <View style={{ flex: 1, paddingHorizontal: theme.spacing.xl }}>
           <View style={{ height: 44, justifyContent: 'center' }}>
             {onBack ? (
@@ -75,7 +74,7 @@ export function ResetShell({ icon, title, body, error, notice, onBack, children 
             {children}
           </View>
         </View>
-      </KeyboardAvoidingView>
+      </KeyboardAvoid>
     </SafeAreaView>
   );
 }

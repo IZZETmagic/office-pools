@@ -1,9 +1,10 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, View } from 'react-native';
+import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, Icon, Input, Text, Pressable } from '@/components/ui';
+import { KeyboardAvoid } from '@/components/ui/KeyboardAvoid';
 import { joinPool } from '@/lib/api';
 import { hapticFailure, hapticSuccess } from '@/lib/haptics';
 import { fontFamilies, useTheme, withOpacity } from '@/theme';
@@ -42,10 +43,8 @@ export default function JoinPoolModal() {
 
   return (
     <View style={{ backgroundColor: theme.colors.snow }}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={{ backgroundColor: theme.colors.snow }}
-      >
+      {/* KeyboardAvoid, not React Native's KeyboardAvoidingView: see components/ui/KeyboardAvoid.tsx. */}
+      <KeyboardAvoid style={{ backgroundColor: theme.colors.snow }}>
         <View
           style={{
             paddingHorizontal: theme.spacing.xl,
@@ -177,7 +176,7 @@ export default function JoinPoolModal() {
             </Text>
           </Pressable>
         </View>
-      </KeyboardAvoidingView>
+      </KeyboardAvoid>
     </View>
   );
 }
