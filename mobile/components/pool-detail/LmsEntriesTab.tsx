@@ -553,7 +553,7 @@ function PicksWall({ poolId, state, currentUserId }: { poolId: string; state: Lm
                         alignItems: 'center',
                         justifyContent: 'center',
                         gap: 3,
-                        backgroundColor: withOpacity(theme.colors.slate, 0.1),
+                        backgroundColor: theme.colors.mist,
                       }}
                     >
                       <RNText numberOfLines={1} style={{ ...micro, color: theme.colors.slate }}>
