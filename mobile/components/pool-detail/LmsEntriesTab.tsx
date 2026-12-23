@@ -1,12 +1,14 @@
+import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { useMemo } from 'react';
+import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, ScrollView, Text as RNText, View } from 'react-native';
 
 import { Jersey } from '@/components/match/Jersey';
 import { ClubMark, Icon, Pressable, Text } from '@/components/ui';
 import { LeaderboardAvatar } from './LeaderboardAvatar';
 import { clubColorFromCrestUrl } from '@/lib/design/clubColors';
-import type { LmsMember, LmsPickCell, LmsState } from '@/lib/api';
+import { fetchLmsHistory, type LmsMember, type LmsPickCell, type LmsState } from '@/lib/api';
+import { decodeLmsHistory, pastColumnCount } from '@/lib/lmsHistory';
 import { fontFamilies, useTheme, withOpacity } from '@/theme';
 
 // =============================================================
@@ -96,7 +98,7 @@ export function LmsEntriesTab({ poolId, state, loading, error, currentUserId }: 
   return (
     <View style={{ paddingHorizontal: theme.spacing.lg, paddingVertical: theme.spacing.md, gap: theme.spacing.lg }}>
       <StatusCard poolId={poolId} state={state} />
-      <PicksWall state={state} currentUserId={currentUserId} />
+      <PicksWall poolId={poolId} state={state} currentUserId={currentUserId} />
     </View>
   );
 }
@@ -277,17 +279,40 @@ function WeekBlock({
   );
 }
 
-/** A member's cell in one matchweek, resolved to one of four states. */
+/** A member's cell in one matchweek, resolved to one of five states. */
 type CellState =
-  | { kind: 'pick'; pick: LmsPickCell }
+  /** A club, with its result once settled. `ring`: they took this round, and this was their last week in it. */
+  | {
+      kind: 'pick';
+      name: string;
+      abbreviation: string | null;
+      crest: string | null;
+      result: 'survived' | 'eliminated' | null;
+      ring?: boolean;
+    }
   /** Their club is hidden from you — the week has not locked. */
   | { kind: 'sealed' }
   /** They were already out, or not in the round. Nothing was owed. */
   | { kind: 'gone' }
   /** Nothing picked, and nothing hiding it. */
-  | { kind: 'none' };
+  | { kind: 'none'; ring?: boolean }
+  /** An earlier round whose picks have not arrived yet. */
+  | { kind: 'loading' };
 
-function PicksWall({ state, currentUserId }: { state: LmsState; currentUserId: string | null }) {
+/** The round headings above the matchweeks, once there are earlier rounds to head. */
+const BAND_H = 24;
+
+/**
+ * Everyone's picks — the whole season (Ryan, 2026-12-23, option B; the website's SurvivorTab draws the
+ * same).
+ *
+ * A column per matchweek, grouped under its round, oldest left; it opens on the current round. The
+ * earlier rounds' headings and empty columns come with the round (`past_rounds`), so nothing jumps;
+ * their picks are fetched once a whole earlier matchweek is in view (`fetchLmsHistory`) and kept, since a
+ * finished round never changes. A three-week round leaves the edge of the last earlier week peeking in
+ * on a phone, and that alone does not cost a download.
+ */
+function PicksWall({ poolId, state, currentUserId }: { poolId: string; state: LmsState; currentUserId: string | null }) {
   const theme = useTheme();
 
   const locked = useMemo(() => new Set(state.locked_matchweeks), [state.locked_matchweeks]);
@@ -313,9 +338,80 @@ function PicksWall({ state, currentUserId }: { state: LmsState; currentUserId: s
     [state.members],
   );
 
+  // ── the earlier rounds ──────────────────────────────────────────────────────────────────────
+  const pastRounds = useMemo(() => state.past_rounds ?? [], [state.past_rounds]);
+  const hasPast = pastRounds.length > 0;
+  const through = hasPast ? pastRounds[pastRounds.length - 1].round_number : 0;
+  const pastWidth = pastColumnCount(pastRounds) * CELL_W;
+  const [wantHistory, setWantHistory] = useState(false);
+  const historyQuery = useQuery({
+    queryKey: ['lms-history', poolId, through],
+    queryFn: () => fetchLmsHistory(poolId, through),
+    enabled: wantHistory && through > 0,
+    // A finished round never changes: keep it for the session; a round closing changes `through`.
+    staleTime: Infinity,
+    gcTime: 60 * 60 * 1000,
+  });
+  const pastByNumber = useMemo(
+    () => new Map((historyQuery.data ? decodeLmsHistory(historyQuery.data) : []).map((r) => [r.roundNumber, r])),
+    [historyQuery.data],
+  );
+
+  /** Earlier rounds load once a whole earlier matchweek is in view. */
+  const askIfInView = useCallback(
+    (x: number) => {
+      if (!wantHistory && hasPast && pastWidth - x >= CELL_W) setWantHistory(true);
+    },
+    [wantHistory, hasPast, pastWidth],
+  );
+
+  /**
+   * THE NEWEST MATCHWEEK IS THE ONE YOU CAME TO READ, so the wall opens scrolled to the end. The earlier
+   * rounds' columns are there from the start (empty until loaded), so the width never changes under it.
+   */
+  const scrollRef = useRef<ScrollView>(null);
+  const viewW = useRef(0);
+  const opened = useRef(false);
+  const onContentSizeChange = (w: number) => {
+    if (opened.current || viewW.current === 0) return;
+    opened.current = true;
+    scrollRef.current?.scrollToEnd({ animated: false });
+    askIfInView(Math.max(0, w - viewW.current));
+  };
+
+  const cols = useMemo(
+    () => [
+      ...pastRounds.flatMap((r) =>
+        Array.from({ length: r.last_matchweek - r.first_matchweek + 1 }, (_, i) => ({
+          key: `p${r.round_number}:${r.first_matchweek + i}`,
+          mw: r.first_matchweek + i,
+          round: r.round_number,
+          past: true,
+          divider: i === 0 && r.round_number !== pastRounds[0].round_number,
+        })),
+      ),
+      ...state.matchweeks.map((mw, i) => ({
+        key: `c:${mw}`,
+        mw,
+        round: state.round?.round_number ?? 0,
+        past: false,
+        divider: i === 0 && hasPast,
+      })),
+    ],
+    [pastRounds, state.matchweeks, state.round?.round_number, hasPast],
+  );
+
   const cellFor = (member: LmsMember, mw: number): CellState => {
     const pick = byCell.get(`${member.entry_id}:${mw}`);
-    if (pick) return { kind: 'pick', pick };
+    if (pick) {
+      return {
+        kind: 'pick',
+        name: pick.club_name,
+        abbreviation: pick.abbreviation ?? null,
+        crest: pick.crest_url,
+        result: pick.result,
+      };
+    }
     if (!member.in_round) return { kind: 'gone' };
     // Out already: no pick was owed for a week they never played.
     if (member.eliminated_matchweek !== null && mw > member.eliminated_matchweek) return { kind: 'gone' };
@@ -323,7 +419,21 @@ function PicksWall({ state, currentUserId }: { state: LmsState; currentUserId: s
     return { kind: 'none' };
   };
 
-  if (state.matchweeks.length === 0) {
+  /** An earlier round's cell. Every week of it locked, so an absent pick is a missing pick. */
+  const pastCellFor = (member: LmsMember, roundN: number, mw: number): CellState => {
+    const r = pastByNumber.get(roundN);
+    if (!r) return { kind: 'loading' };
+    const s = r.survivors.get(member.entry_id);
+    const pick = r.picks.get(`${member.entry_id}:${mw}`);
+    // The gold ring: they took the round, on the last week they played in it.
+    const ring = !!s?.won && mw === (s.out ?? r.lastMatchweek);
+    if (pick) return { kind: 'pick', ...pick, ring };
+    if (!s) return { kind: 'gone' };
+    if (s.out !== null && mw > s.out) return { kind: 'gone' };
+    return { kind: 'none', ring };
+  };
+
+  if (state.matchweeks.length === 0 && !hasPast) {
     return (
       <View style={{ gap: theme.spacing.xs }}>
         <Text variant="caption" color="slate">
@@ -336,10 +446,13 @@ function PicksWall({ state, currentUserId }: { state: LmsState; currentUserId: s
     );
   }
 
+  const line = withOpacity(theme.colors.slate, 0.15);
+  const micro = { fontFamily: fontFamilies.bold, fontSize: 9, letterSpacing: 0.5 } as const;
+
   return (
     <View style={{ gap: theme.spacing.xs }}>
       <Text variant="caption" color="slate">
-        Everyone&apos;s picks — round {state.round?.round_number}
+        {hasPast ? 'Everyone’s picks — the season' : `Everyone’s picks — round ${state.round?.round_number}`}
       </Text>
 
       <View
@@ -352,9 +465,9 @@ function PicksWall({ state, currentUserId }: { state: LmsState; currentUserId: s
         }}
       >
         {/* Names stay put; only the weeks scroll. A member's row has to stay
-            findable when a round is six weeks long. */}
-        <View style={{ width: NAME_W, borderRightWidth: 1, borderRightColor: withOpacity(theme.colors.slate, 0.15) }}>
-          <View style={{ height: ROW_H * 0.7, justifyContent: 'center', paddingLeft: theme.spacing.md }} />
+            findable across a whole season. */}
+        <View style={{ width: NAME_W, borderRightWidth: 1, borderRightColor: line }}>
+          <View style={{ height: ROW_H * 0.7 + (hasPast ? BAND_H : 0) }} />
           {members.map((m) => (
             <View
               key={m.entry_id}
@@ -372,10 +485,6 @@ function PicksWall({ state, currentUserId }: { state: LmsState; currentUserId: s
                   ⚠ THE DOT STAYS AND THE FACE JOINS IT. The dot is not decoration — it is
                   still-in / eliminated / joined-late, three states the face cannot say. This
                   strip is the one place in LMS that answers "who is left", so it needs both.
-
-                  ⚠ 24pt inside a 52pt row, next to 11pt text: small, but this is a dense
-                  survivor list, not a leaderboard. FACE_LIMIT is irrelevant — `rank={1}` —
-                  because an LMS pool is bounded far below it and the list is never ranked.
                 */}
                 <View
                   style={{
@@ -414,20 +523,86 @@ function PicksWall({ state, currentUserId }: { state: LmsState; currentUserId: s
           ))}
         </View>
 
-        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+        <ScrollView
+          ref={scrollRef}
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          onLayout={(e) => {
+            viewW.current = e.nativeEvent.layout.width;
+          }}
+          onContentSizeChange={onContentSizeChange}
+          onScroll={hasPast ? (e) => askIfInView(e.nativeEvent.contentOffset.x) : undefined}
+          scrollEventThrottle={64}
+        >
           <View>
-            <View style={{ flexDirection: 'row', height: ROW_H * 0.7 }}>
-              {state.matchweeks.map((mw) => (
-                <View key={mw} style={{ width: CELL_W, alignItems: 'center', justifyContent: 'center' }}>
-                  <RNText
+            {hasPast ? (
+              <View style={{ flexDirection: 'row', height: BAND_H, alignItems: 'flex-end' }}>
+                {pastRounds.map((r) => {
+                  const span = r.last_matchweek - r.first_matchweek + 1;
+                  return (
+                    <View
+                      key={r.round_number}
+                      accessible
+                      accessibilityLabel={`Round ${r.round_number}, ${r.winners} won`}
+                      style={{
+                        width: span * CELL_W - 2,
+                        marginHorizontal: 1,
+                        height: 20,
+                        borderRadius: 6,
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: 3,
+                        backgroundColor: withOpacity(theme.colors.slate, 0.1),
+                      }}
+                    >
+                      <RNText numberOfLines={1} style={{ ...micro, color: theme.colors.slate }}>
+                        {span > 1 ? `Round ${r.round_number}` : `R${r.round_number}`}
+                      </RNText>
+                      <Icon name="trophy.fill" color="accent" size={8} />
+                      <RNText style={{ ...micro, color: theme.colors.slate }}>{r.winners}</RNText>
+                    </View>
+                  );
+                })}
+                {state.matchweeks.length > 0 ? (
+                  <View
                     style={{
-                      fontFamily: fontFamilies.bold,
-                      fontSize: 9,
-                      letterSpacing: 0.5,
-                      color: mw === state.in_play_matchweek ? theme.colors.primary : theme.colors.slate,
+                      width: state.matchweeks.length * CELL_W - 2,
+                      marginHorizontal: 1,
+                      height: 20,
+                      borderRadius: 6,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      backgroundColor: withOpacity(theme.colors.primary, 0.1),
                     }}
                   >
-                    MW{mw}
+                    <RNText numberOfLines={1} style={{ ...micro, color: theme.colors.primaryText }}>
+                      Round {state.round?.round_number}
+                    </RNText>
+                  </View>
+                ) : null}
+              </View>
+            ) : null}
+
+            <View style={{ flexDirection: 'row', height: ROW_H * 0.7 }}>
+              {cols.map((c) => (
+                <View
+                  key={c.key}
+                  style={{
+                    width: CELL_W,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    borderLeftWidth: c.divider ? 2 : 0,
+                    borderLeftColor: line,
+                  }}
+                >
+                  <RNText
+                    style={{
+                      ...micro,
+                      color: !c.past && c.mw === state.in_play_matchweek ? theme.colors.primary : theme.colors.slate,
+                    }}
+                  >
+                    MW{c.mw}
                   </RNText>
                 </View>
               ))}
@@ -443,8 +618,12 @@ function PicksWall({ state, currentUserId }: { state: LmsState; currentUserId: s
                     m.user_id === currentUserId ? withOpacity(theme.colors.primary, 0.06) : 'transparent',
                 }}
               >
-                {state.matchweeks.map((mw) => (
-                  <WallCell key={mw} cell={cellFor(m, mw)} />
+                {cols.map((c) => (
+                  <WallCell
+                    key={c.key}
+                    cell={c.past ? pastCellFor(m, c.round, c.mw) : cellFor(m, c.mw)}
+                    divider={c.divider}
+                  />
                 ))}
               </View>
             ))}
@@ -452,6 +631,13 @@ function PicksWall({ state, currentUserId }: { state: LmsState; currentUserId: s
         </ScrollView>
       </View>
 
+      {historyQuery.isError ? (
+        <Pressable onPress={() => historyQuery.refetch()} style={{ alignSelf: 'flex-start', paddingVertical: 4 }}>
+          <Text variant="detail" color="primaryText">
+            Earlier rounds didn&apos;t load. Try again
+          </Text>
+        </Pressable>
+      ) : null}
       <Text variant="detail" color="slate">
         Clubs stay hidden until their matchweek locks — otherwise the pool could copy the best player.
       </Text>
@@ -459,15 +645,49 @@ function PicksWall({ state, currentUserId }: { state: LmsState; currentUserId: s
   );
 }
 
-function WallCell({ cell }: { cell: CellState }) {
+function WallCell({ cell, divider = false }: { cell: CellState; divider?: boolean }) {
   const theme = useTheme();
+  /** The rule between rounds, and the not-yet-loaded placeholder: one faint slate. */
+  const faint = withOpacity(theme.colors.slate, 0.15);
 
   const base = {
     width: CELL_W,
     height: ROW_H,
     alignItems: 'center',
     justifyContent: 'center',
+    // A thin rule before the first matchweek of each round.
+    borderLeftWidth: divider ? 2 : 0,
+    borderLeftColor: faint,
   } as const;
+
+  /** A round's winner, on the last week they played in it: a gold ring (Ryan, 2026-12-23). */
+  const ringed = (ring: boolean | undefined, child: ReactNode) =>
+    ring ? (
+      <View
+        style={{
+          width: 46,
+          height: 46,
+          borderRadius: 23,
+          borderWidth: 2,
+          // The website's softer gold (SurvivorTab), so the two walls ring winners alike.
+          borderColor: withOpacity(theme.colors.goldText, 0.6),
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        {child}
+      </View>
+    ) : (
+      child
+    );
+
+  if (cell.kind === 'loading') {
+    return (
+      <View style={base}>
+        <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: faint }} />
+      </View>
+    );
+  }
 
   if (cell.kind === 'sealed') {
     return (
@@ -485,114 +705,71 @@ function WallCell({ cell }: { cell: CellState }) {
     );
   }
 
-  // ⚠ A locked week with no pick is a real, costly fact — it is how you go out
-  // without being beaten — so it is marked rather than left blank.
   if (cell.kind === 'none') {
-    return (
-      <View style={base}>
-        <Icon name="xmark" color="slate" size={10} />
-      </View>
-    );
+    return <View style={base}>{ringed(cell.ring, <Icon name="xmark" color="slate" size={10} />)}</View>;
   }
 
-  const { pick } = cell;
-  const colour = clubColorFromCrestUrl(pick.crest_url);
+  const colour = clubColorFromCrestUrl(cell.crest);
   const stroke =
-    pick.result === 'survived'
+    cell.result === 'survived'
       ? theme.colors.greenText
-      : pick.result === 'eliminated'
+      : cell.result === 'eliminated'
         ? theme.colors.redText
         : null;
 
-  // ⚠ THE ABBREVIATION, AND A LAST-RESORT SLICE. The feed's `abbreviation` is
-  // nullable; slicing the club name is what this cell used to do for every
-  // crestless club and it is wrong for "1. FC Köln" and "AC Milan", so it is
-  // the fallback rather than the rule.
-  const code = pick.abbreviation?.trim() || pick.club_name.slice(0, 3).toUpperCase();
+  const code = cell.abbreviation?.trim() || cell.name.slice(0, 3).toUpperCase();
 
   return (
     <View style={base}>
-      {/* ⚠⚠ THE CREST AGAIN (2026-12, design review step 5). Before September
-          the crest filled this cell and carried the club on its own. When the
-          crests came out a colour bar could not, and this grid is the one
-          screen where every cell is a different club, so it became a SHIRT
-          with the three-letter code on the chest (Ryan, 2026-09-20). With the
-          crests back the stand-in goes; the shirt stays only for a club with
-          no crest URL, and the bare code for one with no colour either.
+      {ringed(
+        cell.ring,
+        <View
+          accessible
+          accessibilityLabel={`${cell.name}, ${outcomeWord(cell.result)}${cell.ring ? ', won the round' : ''}`}
+        >
+          {/* ⚠⚠ THE CREST AGAIN (2026-12, design review step 5). The crest carries the club; a club with no
+              crest URL falls back to the shirt with its three-letter code, and one with no colour either
+              to the bare code. The outcome is a pip in the corner — the row already says it twice. */}
+          {cell.crest ? (
+            <View style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
+              <ClubMark url={cell.crest} size={36} />
+            </View>
+          ) : colour ? (
+            <Jersey colour={colour} number={null} position={null} label={code} labelPt={9} size={46} />
+          ) : (
+            <View
+              style={{
+                width: 46,
+                height: 46,
+                borderRadius: 8,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: withOpacity(theme.colors.slate, 0.18),
+              }}
+            >
+              <RNText style={{ fontFamily: fontFamilies.black, fontSize: 9, color: theme.colors.ink }}>{code}</RNText>
+            </View>
+          )}
 
-          ⚠ AND THE OUTCOME SHRANK TO A PIP. It was a tinted disc behind the
-          mark — the loudest thing in the cell — for a fact the row already
-          states twice: the dot beside the member's name, and the column they
-          stop at. The club is what this wall is for, so the club gets the
-          space and survived/out gets the corner. */}
-      <View accessible accessibilityLabel={`${pick.club_name}, ${outcomeWord(pick.result)}`}>
-        {pick.crest_url ? (
-          // ⚠ 36 IN A 40 BOX, so the pip below lands on the crest's corner
-          // rather than in the air the 46pt shirt needed. Silent: the cell
-          // itself carries the club's name and the outcome.
-          <View style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
-            <ClubMark url={pick.crest_url} size={36} />
-          </View>
-        ) : colour ? (
-          <Jersey
-            colour={colour}
-            number={null}
-            position={null}
-            label={code}
-            // ⚠⚠ 46 AND 9pt ARE A PAIR, both measured, and 46 is the THIRD
-            // size this cell has had. 30 put the letters off the shape
-            // entirely; 38 got them onto colour but only just — at 9pt the
-            // widest real abbreviation is `WHU` at 21.5pt against a 26.3pt
-            // chest, which is 2.4pt a side and reads as a code wearing a shirt
-            // rather than a shirt carrying a code (Ryan: "still a little bit
-            // too big"). 46 gives 31.8pt: 5.2pt a side on the worst code and
-            // 8.4 on a typical one like `LIV`.
-            //
-            // ⚠ THE TYPE DID NOT MOVE, DELIBERATELY. Shrinking the code would
-            // have bought the same margin for free and cost the thing the cell
-            // exists to say. The shirt grows instead — the same call as the
-            // pitch, where the number stayed at 16.3 while the jersey went 48
-            // to 56.
-            labelPt={9}
-            size={46}
-          />
-        ) : (
-          // A club we hold no colour for: the code alone, on the neutral bar's
-          // slate, so the cell is still a club rather than a gap.
-          <View
-            style={{
-              width: 46,
-              height: 46,
-              borderRadius: 8,
-              alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: withOpacity(theme.colors.slate, 0.18),
-            }}
-          >
-            <RNText style={{ fontFamily: fontFamilies.black, fontSize: 9, color: theme.colors.ink }}>
-              {code}
-            </RNText>
-          </View>
-        )}
-
-        {/* ⚠ RINGED IN THE CARD'S OWN WHITE so it reads as a pip sitting ON the
-            mark rather than a dot that happens to overlap it. */}
-        {stroke ? (
-          <View
-            style={{
-              position: 'absolute',
-              right: -1,
-              bottom: 0,
-              width: 9,
-              height: 9,
-              borderRadius: 5,
-              backgroundColor: stroke,
-              borderWidth: 1.5,
-              borderColor: theme.colors.surface,
-            }}
-          />
-        ) : null}
-      </View>
+          {/* ⚠ RINGED IN THE CARD'S OWN WHITE so it reads as a pip sitting ON the
+              mark rather than a dot that happens to overlap it. */}
+          {stroke ? (
+            <View
+              style={{
+                position: 'absolute',
+                right: -1,
+                bottom: 0,
+                width: 9,
+                height: 9,
+                borderRadius: 5,
+                backgroundColor: stroke,
+                borderWidth: 1.5,
+                borderColor: theme.colors.surface,
+              }}
+            />
+          ) : null}
+        </View>,
+      )}
     </View>
   );
 }

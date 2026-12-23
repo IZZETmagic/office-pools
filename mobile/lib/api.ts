@@ -1,6 +1,7 @@
 import Constants from 'expo-constants';
 
 import { fetchWithTimeout } from './fetchWithTimeout';
+import type { LmsHistorySlim, LmsPastRound } from './lmsHistory';
 import type { LeagueDepth, LeagueMode, PredictionMode } from './predictionMode';
 import { supabase } from './supabase';
 
@@ -1911,10 +1912,25 @@ export type LmsState = {
   clubs: LmsClub[];
   /** For the OPEN matchweek only — who each club plays, if anyone. */
   fixtures: LmsFixture[];
+  /**
+   * The finished rounds, oldest first (the season wall's headings, Ryan 2026-12-23). Their picks come
+   * from `fetchLmsHistory`, only when the member scrolls back.
+   *
+   * ⚠ OPTIONAL: an older API sends none, and the wall is then today's one round.
+   */
+  past_rounds?: LmsPastRound[];
 };
 
 export function fetchLmsState(poolId: string) {
   return apiFetch<LmsState>(`/api/pools/${poolId}/lms`);
+}
+
+/**
+ * Every finished round's picks and survivors, slim (lib/league/lmsHistory.ts on the website).
+ * `through` — the newest finished round — keys the cache: a finished round never changes.
+ */
+export function fetchLmsHistory(poolId: string, through: number) {
+  return apiFetch<LmsHistorySlim>(`/api/pools/${poolId}/lms/history?through=${through}`);
 }
 
 /**
