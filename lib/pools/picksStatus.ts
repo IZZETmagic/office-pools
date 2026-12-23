@@ -16,6 +16,7 @@
 // =============================================================
 
 import { isPoolFinished, poolStatusDisplay } from '@/lib/poolStatus'
+import { lmsOut, type CardLeagueFacts } from './appCardBlocks'
 
 export type NeedsPredictionsInput = {
   entryCount: number
@@ -50,6 +51,8 @@ export function isWaitingForPicks(p: PicksAsked): boolean {
 /** What the card's foot says. */
 export type CardStatus =
   | { kind: 'finished'; label: string }
+  /** Last Man Standing, knocked out of the open round: "Out · matchweek 16". */
+  | { kind: 'out'; matchweek: number | null }
   | { kind: 'needed' }
   | { kind: 'open' }
   | { kind: 'submitted' }
@@ -63,12 +66,16 @@ export type CardStatusInput = {
   openRoundUnsubmitted: boolean
   bestEntrySubmitted: boolean
   picksDue: boolean
+  /** Last Man Standing's facts, for "Out" (`lmsOut`). */
+  league?: { lms?: CardLeagueFacts['lms'] } | null
 }
 
-/** The foot, in the app's order: a finished pool says so; otherwise needed → open → submitted. */
+/** The foot, in the app's order: a finished pool says so; then out; otherwise needed → open → submitted. */
 export function cardStatus(card: CardStatusInput): CardStatus {
   const pool = { status: card.status }
   if (isPoolFinished(pool)) return { kind: 'finished', label: poolStatusDisplay(pool).label }
+  const out = lmsOut(card)
+  if (out) return { kind: 'out', matchweek: out.matchweek }
   const asked = {
     needsPredictions: poolNeedsPredictions({
       entryCount: card.entryCount,

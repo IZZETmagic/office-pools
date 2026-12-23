@@ -304,7 +304,8 @@ export type SeasonCell = { value: string; sub?: string; muted?: boolean };
  * one Pick'em row misalign with the rest.
  *
  * ⚠ LAST MAN STANDING HAS NO RANK BLOCK — `poolCardBlocks` decides that, and it
- * is inherited here: its columns are Rounds and Clubs.
+ * is inherited here. Its season score (rounds won, the trophy figure) leads, then the round:
+ * "Rounds won" and "Round" (option A, Ryan 2026-12-23).
  */
 export function seasonRowCells(p: BlockInput): {
   headers: [string, string];
@@ -330,6 +331,10 @@ export function seasonRowCells(p: BlockInput): {
         : { value: '—', muted: true };
     return { headers: ['Rank', header(0)], cells: [rankCell, statCell(0)] };
   }
+  // The season score leads where a game has one (Last Man Standing's rounds won), so a Seasons row
+  // shows what the season is played for before this week's state.
+  const lead = stats.findIndex((b) => b.icon === 'trophy');
+  if (lead > 0) return { headers: [header(lead), header(0)], cells: [statCell(lead), statCell(0)] };
   return { headers: [header(0), header(1)], cells: [statCell(0), statCell(1)] };
 }
 

@@ -1694,6 +1694,14 @@ export type HomeLeagueFacts = {
     survivorsLeft: number;
     roundEntrants: number;
     isEliminated: boolean;
+    /**
+     * ⚠ OPTIONAL: an API older than 2026-12-23 does not send these four. Without them the card shows
+     * the picks ring where the club's crest goes, and counts the member as in the round.
+     */
+    eliminatedMatchweek?: number | null;
+    inRound?: boolean;
+    clubName?: string | null;
+    clubCrest?: string | null;
   } | null;
   table: {
     spotOn: number;

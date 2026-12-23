@@ -189,6 +189,11 @@ export type LmsCardFacts = {
   /** Still standing in the open round? */
   isEliminated: boolean
   /**
+   * In the open round at all. FALSE for someone who joined after its first matchweek locked: they
+   * enter the next round (migration 212), so they are neither in nor out of this one.
+   */
+  inRound: boolean
+  /**
    * The matchweek whose RESULT knocked them out — not the one they failed to
    * pick in, so it reads as a football event rather than an administrative one.
    * See the column comment on league_lms_survivors.eliminated_matchweek.
@@ -692,6 +697,7 @@ export async function readLeagueCardFacts(
             roundsWon: roundsWonByEntry.get(me) ?? 0,
             roundNumber: round.round_number,
             isEliminated,
+            inRound: !!mine,
             eliminatedMatchweek: mine?.eliminated_matchweek ?? null,
             survivorsLeft: standingByRound.get(round.round_id) ?? 0,
             roundEntrants: entrantsByRound.get(round.round_id) ?? 0,

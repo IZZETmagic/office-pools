@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 
-import { poolCardBlocks, type BlockInput } from '../poolCardBlocks'
+import { lmsHomeLine, lmsOut, poolCardBlocks, type BlockInput } from '../poolCardBlocks'
 
 const base: BlockInput = {
   predictionMode: 'league_pickem',
@@ -109,50 +109,87 @@ describe('poolCardBlocks — each mode shows what its engine writes', () => {
     expect(poolCardBlocks(p)[3]).toMatchObject({ value: '—', muted: true })
   })
 
-  it('⚠ Last Man Standing shows NO rank and NO points', () => {
-    // The stored rank is entry_id order — every rung of the cascade is zero in
-    // this mode and the "picked first" rung is infinity, because LMS picks live
-    // in league_lms_picks. Survival is binary too, so there is no rank to show
-    // even if the number were right.
-    const p: BlockInput = {
-      ...base, leagueMode: 'last_man_standing', currentRank: 4, totalPoints: 0,
-      league: league({
-        leagueMode: 'last_man_standing',
-        lms: { roundsWon: 2, roundNumber: 3, clubsUsed: 7, clubPool: 20,
-               survivorsLeft: 4, roundEntrants: 10, isEliminated: false },
-      }),
-    }
-    expect(labels(p)).toEqual(['Rounds', 'Clubs', 'Still in', 'Picks'])
-    // `currentRank: 4` is on the fixture ON PURPOSE — the block is gone because
-    // the mode says so, not because the data happened to be absent.
+  // ── Last Man Standing, option A "In or out" (Ryan, 2026-12-23) ──────────────────────────────────
+  const lmsFacts = (over: Record<string, unknown> = {}) => ({
+    roundsWon: 2, roundNumber: 7, clubsUsed: 1, clubPool: 20, survivorsLeft: 3, roundEntrants: 3,
+    isEliminated: false, eliminatedMatchweek: null, inRound: true, clubName: 'Man Utd', clubCrest: 'https://x/33.png',
+    ...over,
+  })
+  const lmsPool = (over: Record<string, unknown> = {}): BlockInput => ({
+    ...base, leagueMode: 'last_man_standing', currentRank: 4, totalPoints: 0,
+    league: league({ leagueMode: 'last_man_standing', lms: lmsFacts(over) as never }),
+  })
+
+  it('⚠ Last Man Standing shows NO rank and NO points: In, still in, your club, rounds won', () => {
+    // The stored rank is entry_id order — every rung of the cascade is zero in this mode and the
+    // "picked first" rung is infinity, because LMS picks live in league_lms_picks. Survival is binary
+    // too, so there is no rank to show even if the number were right. `currentRank: 4` is on the
+    // fixture ON PURPOSE: the block is gone because the mode says so.
+    const p = lmsPool()
+    expect(labels(p)).toEqual(['Round', 'Still in', 'Man Utd', 'Rounds won'])
     expect(poolCardBlocks(p).some((b) => b.kind === 'rank')).toBe(false)
-    expect(poolCardBlocks(p)[0]).toMatchObject({ value: '2', sub: 'in 3' })
-    expect(poolCardBlocks(p)[1]).toMatchObject({ value: '7', sub: 'of 20' })
-    expect(poolCardBlocks(p)[2]).toMatchObject({ value: '4', sub: 'of 10' })
+    const b = poolCardBlocks(p)
+    // Each tile says what it is: the old strip printed "2 in 7", "1 of 20", "3 of 3" with no words.
+    expect(b[0]).toMatchObject({ value: 'In', sub: 'Round 7', muted: false })
+    expect(b[1]).toMatchObject({ value: '3 of 3' })
+    expect(b[1]).not.toHaveProperty('sub')
+    expect(b[2]).toMatchObject({ kind: 'club', name: 'Man Utd', crest: 'https://x/33.png' })
+    expect(b[3]).toMatchObject({ value: '2', icon: 'trophy' })
   })
 
-  it('an eliminated member still sees the count, dimmed', () => {
-    // Still true, still worth watching, but it has stopped being about them.
-    const p: BlockInput = {
-      ...base, leagueMode: 'last_man_standing',
-      league: league({ leagueMode: 'last_man_standing',
-        lms: { roundsWon: 0, roundNumber: 1, clubsUsed: 3, clubPool: 20,
-               survivorsLeft: 2, roundEntrants: 10, isEliminated: true } }),
-    }
-    expect(poolCardBlocks(p)[2]).toMatchObject({ value: '2', muted: true })
+  it('out: the round dimmed, no club, and the count still there, not dimmed', () => {
+    const b = poolCardBlocks(lmsPool({ isEliminated: true, eliminatedMatchweek: 16, survivorsLeft: 4, roundEntrants: 10, clubName: null, clubCrest: null }))
+    expect(b[0]).toMatchObject({ value: 'Out', sub: 'Round 7', muted: true })
+    expect(b[1]).toMatchObject({ value: '4 of 10' })
+    expect(b[1]).not.toMatchObject({ muted: true })
+    expect(b[2]).toMatchObject({ kind: 'stat', value: '—', sub: 'No club', muted: true })
   })
 
-  it('a missing club_count drops the fraction rather than printing "of 0"', () => {
-    const p: BlockInput = {
-      ...base, leagueMode: 'last_man_standing',
-      league: league({ leagueMode: 'last_man_standing',
-        lms: { roundsWon: 0, roundNumber: 1, clubsUsed: 5, clubPool: 0,
-               survivorsLeft: 9, roundEntrants: 10, isEliminated: false } }),
-    }
-    expect(poolCardBlocks(p)[1]).toMatchObject({ value: '5', sub: 'used' })
+  it('in, with no club yet: an amber ring where the crest goes', () => {
+    expect(poolCardBlocks(lmsPool({ clubName: null, clubCrest: null }))[2]).toEqual({ kind: 'pick', label: 'Pick a club' })
   })
 
-  it('every mode ends on the Picks ring, and only LMS omits the rank', () => {
+  it('a club with no crest keeps its name', () => {
+    expect(poolCardBlocks(lmsPool({ clubCrest: null }))[2]).toEqual({ kind: 'club', label: 'Man Utd', name: 'Man Utd', crest: null })
+  })
+
+  it('joined after the round started: "Next", for the next round, never "In"', () => {
+    const b = poolCardBlocks(lmsPool({ inRound: false, clubName: null, clubCrest: null }))
+    expect(b[0]).toMatchObject({ value: 'Next', sub: 'Round 8' })
+    expect(b[2]).toMatchObject({ value: '—', sub: 'No club' })
+  })
+
+  it('an API older than the club facts keeps the picks ring, and counts the member as in', () => {
+    const old = { roundsWon: 2, roundNumber: 7, clubsUsed: 1, clubPool: 20, survivorsLeft: 3, roundEntrants: 3, isEliminated: false }
+    const b = poolCardBlocks({ ...base, leagueMode: 'last_man_standing', league: league({ leagueMode: 'last_man_standing', lms: old }) })
+    expect(b[0]).toMatchObject({ value: 'In' })
+    expect(b[2]).toMatchObject({ kind: 'ring' })
+  })
+
+  it('a round whose size could not be read shows the count alone', () => {
+    expect(poolCardBlocks(lmsPool({ roundEntrants: 0 }))[1]).toMatchObject({ value: '3' })
+  })
+
+  it('the Home card: In with "3 of 3 left" and the crest; rounds won for the points', () => {
+    expect(lmsHomeLine(lmsPool())).toEqual({
+      word: 'In', beside: '3 of 3 left', end: { kind: 'club', name: 'Man Utd', crest: 'https://x/33.png' }, wins: '2',
+    })
+    expect(lmsHomeLine(lmsPool({ isEliminated: true, eliminatedMatchweek: 16, survivorsLeft: 4, roundEntrants: 10, clubName: null })))
+      .toMatchObject({ word: 'Out', beside: '4 of 10 left', end: null })
+    expect(lmsHomeLine(lmsPool({ clubName: null }))).toMatchObject({ end: { kind: 'pick' } })
+    expect(lmsHomeLine(lmsPool({ inRound: false, clubName: null }))).toMatchObject({ word: 'Next', beside: 'Round 8', end: null })
+    expect(lmsHomeLine(lmsPool({ clubName: undefined }))).toMatchObject({ end: { kind: 'ring' } })
+    expect(lmsHomeLine({ ...base, league: league({ leagueMode: 'pickem' }) })).toBeNull()
+  })
+
+  it('the foot says "Out · matchweek 16" only when out', () => {
+    expect(lmsOut(lmsPool({ isEliminated: true, eliminatedMatchweek: 16 }))).toEqual({ matchweek: 16 })
+    expect(lmsOut(lmsPool())).toBeNull()
+    expect(lmsOut(lmsPool({ inRound: false }))).toBeNull()
+    expect(lmsOut({ ...base, league: null })).toBeNull()
+  })
+
+  it('every mode ends on the Picks ring but LMS, and only LMS omits the rank', () => {
     // Stated positively so a future mode cannot quietly join the exception.
     const modes: Array<[string, BlockInput]> = [
       ['worldcup', { ...base, league: null }],
@@ -167,7 +204,8 @@ describe('poolCardBlocks — each mode shows what its engine writes', () => {
     ]
     for (const [name, p] of modes) {
       const bs = poolCardBlocks(p)
-      expect(bs[bs.length - 1], name).toMatchObject({ kind: 'ring' })
+      // Last Man Standing ends on its season score; its club (or, from an older API, the ring) is third.
+      expect(bs[bs.length - 1], name).toMatchObject(name === 'lms' ? { icon: 'trophy' } : { kind: 'ring' })
       expect(bs.length, name).toBeLessThanOrEqual(5)
     }
     const withoutRank = modes

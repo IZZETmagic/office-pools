@@ -29,7 +29,11 @@ import type { HomeLeagueFacts } from './api';
 /** What a block renders as. `rank` and `ring` carry their own renderers. */
 export type PoolCardBlock =
   | { kind: 'rank'; rank: number | null; totalEntries: number; show: boolean }
-  | { kind: 'stat'; label: string; value: string; sub?: string; muted?: boolean }
+  | { kind: 'stat'; label: string; value: string; sub?: string; muted?: boolean; icon?: 'trophy' }
+  /** Last Man Standing: the club you are backing, drawn as its crest (its name when it has none). */
+  | { kind: 'club'; label: string; name: string; crest: string | null }
+  /** Last Man Standing, in the round with no club yet: an amber empty ring. */
+  | { kind: 'pick'; label: string }
   | { kind: 'dots'; label: string; palette: 'form' | 'duel'; dots: string[] }
   | { kind: 'ring'; label: string };
 
@@ -107,29 +111,19 @@ export function poolCardBlocks(p: BlockInput): PoolCardBlock[] {
   // ⚠ AND NO POINTS BLOCK. The mode has none, by design.
   if (mode === 'last_man_standing' && L?.lms) {
     const lms = L.lms;
+    const word = lmsWord(lms);
+    // Ryan, 2026-12-23 (option A, "In or out"): each tile says what it is. The old strip printed only
+    // the small line under each figure, so "Rounds 2 in round 7" read as "2 in 7".
     return [
-      // The season score. Rounds repeat all season (migration 087), so this —
-      // not survival — is what the mode is actually played for.
-      {
-        kind: 'stat',
-        label: 'Rounds',
-        value: fmt(lms.roundsWon),
-        sub: lms.roundNumber != null ? `in ${lms.roundNumber}` : undefined,
-      },
-      // ⚠ PER ROUND, not per season: a club is spent for the round you spend it
-      // in, and a new round opens with everybody back in and every club free.
-      // The denominator is the season's own — 20 in England, 18 in Germany.
-      clubsBlock(lms.clubsUsed, lms.clubPool),
-      {
-        kind: 'stat',
-        label: 'Still in',
-        value: String(lms.survivorsLeft),
-        sub: lms.roundEntrants > 0 ? `of ${lms.roundEntrants}` : undefined,
-        // Dimmed once you are out: still true, still worth watching, but it has
-        // stopped being about you.
-        muted: lms.isEliminated,
-      },
-      RING,
+      // Your place in the round — the first thing a player checks.
+      { kind: 'stat', label: 'Round', value: word, sub: lmsRoundLine(lms, word), muted: word === 'Out' },
+      // How many are left — the round's drama. Not dimmed once you are out: still worth watching.
+      { kind: 'stat', label: 'Still in', value: lmsLeft(lms) },
+      // The club you are backing, as its crest, where the picks ring sits on other cards.
+      lmsClubBlock(lms, word),
+      // The season score — rounds won, the trophies on the leaderboard. Rounds repeat all season
+      // (migration 087), so this, not survival, is what the mode is played for.
+      { kind: 'stat', label: 'Rounds won', value: fmt(lms.roundsWon), icon: 'trophy' },
     ];
   }
 
@@ -191,13 +185,80 @@ export function poolCardBlocks(p: BlockInput): PoolCardBlock[] {
   ];
 }
 
-function clubsBlock(used: number, pool: number): PoolCardBlock {
-  // A denominator of zero would render "7 of 0" — the season's `club_count`
-  // could not be read, so the tile shows the count alone rather than a fraction
-  // that is arithmetically nonsense.
-  if (pool <= 0) return { kind: 'stat', label: 'Clubs', value: String(used), sub: 'used', muted: used === 0 };
-  return { kind: 'stat', label: 'Clubs', value: String(used), sub: `of ${pool}`, muted: used === 0 };
+// ── Last Man Standing, shared by the strip and the Home card ─────────────────────────────────────
+
+type LmsFacts = NonNullable<NonNullable<BlockInput['league']>['lms']>;
+
+/**
+ * In, Out, or Next (joined after the round started, so in the next one). ⚠ An API older than
+ * 2026-12-23 sends no `inRound`: undefined counts as in, the only answer it could give before.
+ */
+export function lmsWord(lms: LmsFacts): 'In' | 'Out' | 'Next' {
+  if (lms.inRound === false) return 'Next';
+  return lms.isEliminated ? 'Out' : 'In';
 }
+
+function lmsRoundLine(lms: LmsFacts, word: 'In' | 'Out' | 'Next'): string | undefined {
+  if (lms.roundNumber == null) return undefined;
+  return `Round ${word === 'Next' ? lms.roundNumber + 1 : lms.roundNumber}`;
+}
+
+/** "3 of 3" — or the count alone when the round's size could not be read. */
+function lmsLeft(lms: LmsFacts): string {
+  return lms.roundEntrants > 0 ? `${lms.survivorsLeft} of ${lms.roundEntrants}` : String(lms.survivorsLeft);
+}
+
+function lmsClubBlock(lms: LmsFacts, word: 'In' | 'Out' | 'Next'): PoolCardBlock {
+  if (word !== 'In') return { kind: 'stat', label: 'Club', value: '—', sub: 'No club', muted: true };
+  // An older API: no club to show, so the picks ring, as before.
+  if (lms.clubName === undefined) return RING;
+  if (lms.clubName === null) return { kind: 'pick', label: 'Pick a club' };
+  return { kind: 'club', label: lms.clubName, name: lms.clubName, crest: lms.clubCrest ?? null };
+}
+
+/**
+ * Knocked out of the open round: the card's foot says "Out · matchweek 16" in place of "Submitted",
+ * which it said before (the picks ring counts "out" as done). Null while in, or waiting for the next round.
+ */
+export function lmsOut(p: { league?: { lms?: LmsFacts | null } | null }): { matchweek: number | null } | null {
+  const lms = p.league?.lms;
+  if (!lms || lmsWord(lms) !== 'Out') return null;
+  return { matchweek: lms.eliminatedMatchweek ?? null };
+}
+
+/** What the Home card's big line says in Last Man Standing, where other games show the rank. */
+export type LmsHomeLine = {
+  word: 'In' | 'Out' | 'Next';
+  /** "3 of 3 left", or "Round 8" for a member waiting for the next round. */
+  beside: string;
+  /** At the end of the line: your club's crest, an amber ring before you pick, or (older API) the picks ring. */
+  end: { kind: 'club'; name: string; crest: string | null } | { kind: 'pick' } | { kind: 'ring' } | null;
+  /** The footer's figure in place of "0 pts": rounds won. */
+  wins: string;
+};
+
+export function lmsHomeLine(p: BlockInput): LmsHomeLine | null {
+  const L = p.league;
+  const mode = L?.leagueMode ?? p.leagueMode;
+  if (mode !== 'last_man_standing' || !L?.lms) return null;
+  const lms = L.lms;
+  const word = lmsWord(lms);
+  const club = lmsClubBlock(lms, word);
+  return {
+    word,
+    beside: word === 'Next' ? (lmsRoundLine(lms, word) ?? 'Next round') : `${lmsLeft(lms)} left`,
+    end:
+      club.kind === 'club'
+        ? { kind: 'club', name: club.name, crest: club.crest }
+        : club.kind === 'pick'
+          ? { kind: 'pick' }
+          : club.kind === 'ring'
+            ? { kind: 'ring' }
+            : null,
+    wins: fmt(lms.roundsWon),
+  };
+}
+
 
 /**
  * ⚠ AN UNPLAYED SEASON IS NOT A TABLE FULL OF MISSES. Every club's actual

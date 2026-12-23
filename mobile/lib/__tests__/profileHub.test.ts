@@ -252,10 +252,10 @@ describe('seasonRowCells', () => {
     expect(r.headers[1]).toBe('Points');
   });
 
-  it('never shows a rank in Last Man Standing — Rounds and Clubs instead', () => {
+  it('never shows a rank in Last Man Standing — rounds won, then the round', () => {
     const r = seasonRowCells(sp({ leagueMode: 'last_man_standing', currentRank: 2, league: lms }));
-    expect(r.headers).toEqual(['Rounds', 'Clubs']);
-    expect(r.cells.map((c) => c.value)).toEqual(['1', '5']);
+    expect(r.headers).toEqual(['Rounds won', 'Round']);
+    expect(r.cells.map((c) => c.value)).toEqual(['1', 'In']);
   });
 });
 

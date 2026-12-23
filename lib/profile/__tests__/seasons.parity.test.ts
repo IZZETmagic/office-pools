@@ -100,7 +100,8 @@ describe('what Seasons shows (on its own terms)', () => {
 
   it('Showdown shows the pool total beside the rank (2026-12-18), Last Man Standing never a rank', () => {
     expect(seasonRowCells(POOLS[0])).toEqual({ headers: ['Rank', 'Points'], cells: [{ value: '2nd', sub: 'of 12' }, { value: '7,500', sub: undefined, muted: undefined }] })
-    expect(seasonRowCells(POOLS[3]).headers).toEqual(['Rounds', 'Clubs'])
+    // Its season score leads, then the round (option A, 2026-12-23).
+    expect(seasonRowCells(POOLS[3])).toEqual({ headers: ['Rounds won', 'Round'], cells: [{ value: '2', sub: undefined, muted: undefined }, { value: 'In', sub: 'Round 6', muted: false }] })
   })
 
   it('before scoring the rank column says "—", and Points stays in its own column', () => {

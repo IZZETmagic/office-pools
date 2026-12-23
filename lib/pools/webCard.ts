@@ -24,7 +24,11 @@ import { orderFactsOf, type PoolOrderFacts } from './poolOrder'
 
 /** One part of the stat strip: a value with a caption under it, five dots, or the picks ring. */
 export type WebCardCell =
-  | { kind: 'value'; value: string; caption: string; muted: boolean }
+  | { kind: 'value'; value: string; caption: string; muted: boolean; icon?: 'trophy' }
+  /** Last Man Standing: the club you are backing, as its crest (its name when the feed has no crest). */
+  | { kind: 'club'; name: string; crest: string | null; caption: string }
+  /** Last Man Standing, in the round with no club yet: an amber empty ring. */
+  | { kind: 'pick'; caption: string }
   | { kind: 'dots'; caption: string; palette: 'form' | 'duel'; dots: string[] }
   | { kind: 'ring'; caption: string }
 
@@ -75,7 +79,9 @@ export function toWebPoolCard(card: AppPoolCard): WebPoolCard {
           ? { kind: 'value', value: `#${b.rank}`, caption: `of ${b.totalEntries.toLocaleString('en-US')}`, muted: false }
           : { kind: 'value', value: '—', caption: 'Rank', muted: true }
       }
-      if (b.kind === 'stat') return { kind: 'value', value: b.value, caption: b.sub ?? b.label, muted: !!b.muted }
+      if (b.kind === 'stat') return { kind: 'value', value: b.value, caption: b.sub ?? b.label, muted: !!b.muted, ...(b.icon ? { icon: b.icon } : {}) }
+      if (b.kind === 'club') return { kind: 'club', name: b.name, crest: b.crest, caption: b.label }
+      if (b.kind === 'pick') return { kind: 'pick', caption: b.label }
       if (b.kind === 'dots') return { kind: 'dots', caption: b.label, palette: b.palette, dots: b.dots }
       return { kind: 'ring', caption: b.label }
     }),

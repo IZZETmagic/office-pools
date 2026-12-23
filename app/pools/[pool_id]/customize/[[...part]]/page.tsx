@@ -113,7 +113,7 @@ async function previewCard(
     ],
     status: { kind: 'open' },
     ring: { completed: 0, total: 0, singleDecision: false },
-    home: { rank: '—', of: null, rankMuted: true, faces: [], more: 0, points: '0 pts' },
+    home: { rank: '—', of: null, rankMuted: true, faces: [], more: 0, points: '0 pts', lms: null },
     // A preview is never sorted; the facts are only there to complete the card.
     order: {
       name: pool.pool_name as string, status: 'open', joinedAt: new Date(0).toISOString(), totalPoints: 0,

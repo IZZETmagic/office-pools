@@ -10,11 +10,11 @@ import {
   designPalette,
   lookPalette,
 } from '@/components/pools/FullColour';
-import { Icon, ProgressRing, Text, Pressable } from '@/components/ui';
+import { ClubMark, Icon, ProgressRing, Text, Pressable } from '@/components/ui';
 import { getCompetitionColor, leagueColorFor } from '@/lib/design/competition';
 import { getModeChip, getModeName } from '@/lib/design/poolMode';
 import { isAskingForPicks, isWaitingForPicks } from '@/lib/needsPredictions';
-import { poolCardBlocks, type PoolCardBlock } from '@/lib/poolCardBlocks';
+import { lmsOut, poolCardBlocks, type PoolCardBlock } from '@/lib/poolCardBlocks';
 import { cardDesign, designNeedsEdge, designText, DESIGN_EDGE, type CardDesign, type DesignLook } from '@/lib/poolDesign';
 import { isPoolFinished, poolStatusDisplay } from '@/lib/poolStatus';
 import { usePendingActionsOptional } from '@/lib/usePendingActions';
@@ -103,6 +103,10 @@ export function PoolListItem({ pool, onPress, pin }: PoolListItemProps) {
   // and "Submitted" would be untrue. It reads as open, quietly.
   const needsPredictions = isAskingForPicks(pool);
   const waitingForPicks = isWaitingForPicks(pool);
+  // Last Man Standing, knocked out of the round: "Out · matchweek 16", not "Submitted" (the picks ring
+  // counts out as done). The website's `cardStatus` puts it in the same place.
+  const out = lmsOut(pool);
+  const outLabel = out ? (out.matchweek != null ? `Out · matchweek ${out.matchweek}` : 'Out') : null;
   // Pool lifecycle state. Once a pool is finished its footer must stop
   // reporting prediction status: "Predictions needed" (amber) is actively
   // misleading on a pool that can no longer be predicted, and "Submitted"
@@ -154,7 +158,8 @@ export function PoolListItem({ pool, onPress, pin }: PoolListItemProps) {
             isAdmin={isAdmin}
             finishedLabel={isFinished ? finishedLabel : null}
             modeLabel={modeLabel}
-            status={needsPredictions ? 'needed' : waitingForPicks ? 'open' : 'submitted'}
+            status={outLabel ? 'out' : needsPredictions ? 'needed' : waitingForPicks ? 'open' : 'submitted'}
+            outLabel={outLabel}
             blocks={blocks}
           />
         </>
@@ -269,6 +274,13 @@ export function PoolListItem({ pool, onPress, pin }: PoolListItemProps) {
                   {finishedLabel} &middot; final standings
                 </Text>
               </>
+            ) : outLabel ? (
+              <>
+                <Icon name="xmark.circle.fill" color="slate" size={14} />
+                <Text variant="caption" color="slate">
+                  {outLabel}
+                </Text>
+              </>
             ) : needsPredictions ? (
               <>
                 <View
@@ -331,6 +343,7 @@ function FullColourBody({
   finishedLabel,
   modeLabel,
   status,
+  outLabel,
   blocks,
 }: {
   pool: PoolSummary;
@@ -340,7 +353,9 @@ function FullColourBody({
   isAdmin: boolean;
   finishedLabel: string | null;
   modeLabel: string;
-  status: 'needed' | 'open' | 'submitted';
+  status: 'out' | 'needed' | 'open' | 'submitted';
+  /** "Out · matchweek 16" when `status` is out. */
+  outLabel: string | null;
   blocks: PoolCardBlock[];
 }) {
   const theme = useTheme();
@@ -432,6 +447,13 @@ function FullColourBody({
               {finishedLabel} &middot; final standings
             </Text>
           </>
+        ) : status === 'out' ? (
+          <>
+            <Icon name="xmark.circle.fill" size={14} tint={design.look.quiet} />
+            <Text variant="caption" style={{ color: design.look.quiet }}>
+              {outLabel}
+            </Text>
+          </>
         ) : status === 'needed' ? (
           <>
             <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: design.look.due ?? designPalette(design).amber }} />
@@ -505,6 +527,35 @@ function Block({
     );
   }
 
+  if (block.kind === 'club') {
+    // Last Man Standing: the club you are backing, as its crest (Ryan, 2026-12-23). A club with no crest
+    // in the feed shows its name instead.
+    if (!block.crest) {
+      return <BlockShell value={block.name} valueColor={strong} label="Club" labelColor={labelColor} />;
+    }
+    return (
+      <View style={{ flex: 1, alignItems: 'center', gap: theme.spacing.xs }}>
+        <ClubMark url={block.crest} size={18} role="alone" name={block.name} />
+        <Text variant="detail" color="slate" numberOfLines={1} style={labelColor ? { color: labelColor } : undefined}>
+          {block.label}
+        </Text>
+      </View>
+    );
+  }
+
+  if (block.kind === 'pick') {
+    // In the round with no club yet: an empty ring in amber, where the crest will go.
+    const amber = look ? (look.due ?? '#FBBF24') : theme.colors.amber;
+    return (
+      <View style={{ flex: 1, alignItems: 'center', gap: theme.spacing.xs }}>
+        <View style={{ width: 18, height: 18, borderRadius: 9, borderWidth: 2.5, borderColor: amber }} />
+        <Text variant="detail" color="slate" numberOfLines={1} style={labelColor ? { color: labelColor } : undefined}>
+          {block.label}
+        </Text>
+      </View>
+    );
+  }
+
   if (block.kind === 'ring') {
     return (
       <View style={{ flex: 1, alignItems: 'center', gap: theme.spacing.xs }}>
@@ -539,6 +590,7 @@ function Block({
       valueColor={block.muted ? weak : strong}
       label={block.sub ?? block.label}
       labelColor={labelColor}
+      icon={block.icon}
     />
   );
 }
@@ -554,26 +606,32 @@ export function BlockShell({
   valueColor,
   label,
   labelColor,
+  icon,
 }: {
   value: string;
   valueColor: string;
   label: string;
+  /** A small icon before the figure: the trophy beside Last Man Standing's rounds won. */
+  icon?: 'trophy';
   /** A full-colour card's caption white; otherwise the theme's slate. */
   labelColor?: string;
 }) {
   const theme = useTheme();
   return (
     <View style={{ flex: 1, alignItems: 'center', gap: theme.spacing.xs }}>
-      <RNText
-        numberOfLines={1}
-        style={{
-          fontFamily: fontFamilies.num,
-          fontSize: 13,
-          color: valueColor,
-        }}
-      >
-        {value}
-      </RNText>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+        {icon === 'trophy' ? <Icon name="trophy.fill" size={11} tint={valueColor} /> : null}
+        <RNText
+          numberOfLines={1}
+          style={{
+            fontFamily: fontFamilies.num,
+            fontSize: 13,
+            color: valueColor,
+          }}
+        >
+          {value}
+        </RNText>
+      </View>
       <Text variant="detail" color="slate" numberOfLines={1} style={labelColor ? { color: labelColor } : undefined}>
         {label}
       </Text>

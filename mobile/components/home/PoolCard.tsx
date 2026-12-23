@@ -4,10 +4,11 @@ import { MemberAvatar } from '@/components/avatar/MemberAvatar';
 import { CompetitionRail } from '@/components/CompetitionRail';
 import { BrandMark, DesignBackground } from '@/components/pools/FullColour';
 import { PinnedName, usePoolMenu, type CardPin } from '@/components/pools/PoolMenu';
-import { ProgressRing, Text, Pressable } from '@/components/ui';
+import { ClubMark, Icon, ProgressRing, Text, Pressable } from '@/components/ui';
 import { avatarBackgroundFor, avatarIndexFor, groundInkFor } from '@/lib/avatarGradient';
 import { getCompetitionColor, leagueColorFor } from '@/lib/design/competition';
-import { cardDesign, DESIGN_EDGE, designNeedsEdge, designText, type CardDesign } from '@/lib/poolDesign';
+import { lmsHomeLine, type LmsHomeLine } from '@/lib/poolCardBlocks';
+import { cardDesign, DESIGN_EDGE, designNeedsEdge, designText, type CardDesign, type DesignLook } from '@/lib/poolDesign';
 import type { PoolCardMember, PoolSummary } from '@/lib/useHomeData';
 import { fontFamilies, useTheme } from '@/theme';
 
@@ -53,6 +54,9 @@ export function PoolCard({ pool, onPress, pin }: PoolCardProps) {
   }
   // The progress ring's colour: the competition's, so the ring and the rail agree.
   const accent = getCompetitionColor(pool.externalLeagueId);
+  // Last Man Standing (option A, Ryan 2026-12-23): In / Out with the club's crest where the rank goes,
+  // rounds won where the points go. Null in every other game.
+  const lms = lmsHomeLine(pool);
 
   const unread =
     pool.unreadBanterCount > 0 ? (
@@ -102,6 +106,9 @@ export function PoolCard({ pool, onPress, pin }: PoolCardProps) {
             )}
           </View>
 
+          {lms ? (
+            <LmsBigLine line={lms} look={null} pool={pool} accent={accent} />
+          ) : (
           <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4 }}>
             {pool.hasScoringStarted && pool.currentRank !== null ? (
               <>
@@ -132,6 +139,7 @@ export function PoolCard({ pool, onPress, pin }: PoolCardProps) {
               </RNText>
             )}
           </View>
+          )}
 
           <View style={{ flex: 1 }} />
 
@@ -143,6 +151,9 @@ export function PoolCard({ pool, onPress, pin }: PoolCardProps) {
             }}
           >
             <MemberAvatars members={pool.members} totalMembers={pool.memberCount} />
+            {lms ? (
+              <LmsWins wins={lms.wins} color={theme.colors.slate} />
+            ) : (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <ProgressRing
                 completed={pool.predictionsCompleted}
@@ -154,6 +165,7 @@ export function PoolCard({ pool, onPress, pin }: PoolCardProps) {
                 {pool.totalPoints.toLocaleString()} pts
               </Text>
             </View>
+            )}
           </View>
         </View>
       </View>
@@ -179,6 +191,7 @@ function FullColourPoolCard({
 }) {
   const theme = useTheme();
   const ranked = pool.hasScoringStarted && pool.currentRank !== null;
+  const lms = lmsHomeLine(pool);
   return (
     <Pressable
       onPress={onPress}
@@ -218,6 +231,9 @@ function FullColourPoolCard({
         )}
       </View>
 
+      {lms ? (
+        <LmsBigLine line={lms} look={design.look} pool={pool} accent={design.look.mark} />
+      ) : (
       <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4 }}>
         <RNText
           style={{
@@ -235,6 +251,7 @@ function FullColourPoolCard({
           </Text>
         ) : null}
       </View>
+      )}
 
       <View style={{ flex: 1 }} />
 
@@ -246,6 +263,9 @@ function FullColourPoolCard({
           ringColor={design.look.faceRing}
           moreColor={design.look.soft}
         />
+        {lms ? (
+          <LmsWins wins={lms.wins} color={designText(design.look, 0.8)} />
+        ) : (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <ProgressRing
             completed={pool.predictionsCompleted}
@@ -260,8 +280,89 @@ function FullColourPoolCard({
             {pool.totalPoints.toLocaleString()} pts
           </Text>
         </View>
+        )}
       </View>
     </Pressable>
+  );
+}
+
+/**
+ * Last Man Standing's big line (option A, Ryan 2026-12-23): "In" with "3 of 3 left", and the club you are
+ * backing at the end of the line — on a colour, its crest on a white disc so it reads on any. Before
+ * you pick, an amber empty ring there; when you are out, nothing. The website's HomeCardRank draws the same.
+ */
+function LmsBigLine({ line, look, pool, accent }: { line: LmsHomeLine; look: DesignLook | null; pool: PoolSummary; accent: string }) {
+  const theme = useTheme();
+  const out = line.word === 'Out';
+  const end = line.end;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+      <RNText
+        style={{
+          fontFamily: fontFamilies.num,
+          fontSize: 32,
+          lineHeight: 36,
+          color: look ? (out ? look.muted : look.text) : out ? theme.colors.slate : theme.colors.ink,
+        }}
+      >
+        {line.word}
+      </RNText>
+      <Text variant="body" style={{ flexShrink: 1, alignSelf: 'flex-end', marginBottom: 4, color: look ? look.soft : theme.colors.slate }} numberOfLines={1}>
+        {line.beside}
+      </Text>
+      <View style={{ flex: 1 }} />
+      {end?.kind === 'club' ? (
+        end.crest ? (
+          <View
+            accessible
+            accessibilityLabel={end.name}
+            style={{
+              width: look ? 40 : 34,
+              height: look ? 40 : 34,
+              borderRadius: 20,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: look ? 'rgba(255,255,255,0.92)' : 'transparent',
+            }}
+          >
+            <ClubMark url={end.crest} size={look ? 28 : 32} role="alone" name={end.name} />
+          </View>
+        ) : (
+          <Text variant="caption" numberOfLines={1} style={{ flexShrink: 1, color: look ? look.text : theme.colors.ink }}>
+            {end.name}
+          </Text>
+        )
+      ) : end?.kind === 'pick' ? (
+        <View
+          accessible
+          accessibilityLabel="Pick a club"
+          style={{ width: 30, height: 30, borderRadius: 15, borderWidth: 3, borderColor: look ? (look.due ?? '#FBBF24') : theme.colors.amber }}
+        />
+      ) : end?.kind === 'ring' ? (
+        // An API older than the crest: the picks ring, where it was.
+        <ProgressRing
+          completed={pool.predictionsCompleted}
+          total={pool.predictionsTotal}
+          singleDecision={pool.isSingleDecision}
+          accent={accent}
+          onDesign={!!look}
+          track={look?.ringTrack}
+          labelColor={look?.text}
+        />
+      ) : null}
+    </View>
+  );
+}
+
+/** Rounds won with the leaderboard's trophy, where other games show "N pts". */
+function LmsWins({ wins, color }: { wins: string; color: string }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+      <Icon name="trophy.fill" size={12} tint={color} />
+      <Text variant="caption" style={{ color }}>
+        {wins}
+      </Text>
+    </View>
   );
 }
 

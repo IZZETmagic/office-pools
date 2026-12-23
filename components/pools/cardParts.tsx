@@ -85,6 +85,15 @@ export function CardStatusLine({ card, onBrand = false }: { card: WebPoolCard; o
       </>
     )
   }
+  if (s.kind === 'out') {
+    // Last Man Standing, knocked out of this round: it used to say "Submitted".
+    return (
+      <>
+        <span className={`${quiet} inline-flex`} style={quietStyle}><Icon name="xmark.circle.fill" size={14} /></span>
+        <span className={`${STATUS_TEXT} ${quiet}`} style={quietStyle}>{s.matchweek != null ? `Out · matchweek ${s.matchweek}` : 'Out'}</span>
+      </>
+    )
+  }
   if (s.kind === 'needed') {
     return (
       <>
@@ -112,6 +121,15 @@ export function CardStatusLine({ card, onBrand = false }: { card: WebPoolCard; o
   )
 }
 
+
+/**
+ * A club's crest from the feed, square, `size` px — Last Man Standing's club on the pool cards
+ * (option A, Ryan 2026-12-23). The cards' one other picture, beside BrandMark's logo.
+ */
+export function ClubCrest({ url, name, size }: { url: string; name: string; size: number }) {
+  // eslint-disable-next-line @next/next/no-img-element -- a feed crest, as the match forms draw them
+  return <img src={url} alt={name} className="block object-contain" style={{ width: size, height: size }} />
+}
 
 function Chip({ tone, look = null, children }: { tone: 'primary' | 'success' | 'onBrand'; look?: DesignLook | null; children: React.ReactNode }) {
   return (

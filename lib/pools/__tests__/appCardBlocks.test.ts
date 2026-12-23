@@ -17,6 +17,7 @@ const base: BlockInput = {
   formResults: [],
   league: { leagueMode: 'pickem', openMatchweek: 16, inPlayMatchweek: null, matchweekCount: 38, showdown: null, lms: null, table: null },
 }
+const c0 = { status: 'open', entryCount: 1, predictionMode: 'league_pickem', leagueHasSubmitted: true, openRoundUnsubmitted: false, bestEntrySubmitted: true, picksDue: true }
 const kinds = (b: ReturnType<typeof poolCardBlocks>) => b.map((x) => (x.kind === 'stat' || x.kind === 'dots' ? x.label : x.kind))
 
 describe('poolCardBlocks', () => {
@@ -43,9 +44,12 @@ describe('poolCardBlocks', () => {
     expect(b.some((x) => x.kind === 'stat' && x.label === 'Duel pts')).toBe(false)
   })
 
-  it('Last Man Standing never shows a rank or points', () => {
-    const b = poolCardBlocks({ ...base, league: { ...base.league!, leagueMode: 'last_man_standing', lms: { roundsWon: 2, roundNumber: 6, clubsUsed: 1, clubPool: 20, survivorsLeft: 7, roundEntrants: 10, isEliminated: false } } })
-    expect(kinds(b)).toEqual(['Rounds', 'Clubs', 'Still in', 'ring'])
+  it('Last Man Standing never shows a rank or points: In, still in, your club, rounds won (option A)', () => {
+    const lms = { roundsWon: 2, roundNumber: 6, clubsUsed: 1, clubPool: 20, survivorsLeft: 7, roundEntrants: 10, isEliminated: false, eliminatedMatchweek: null, inRound: true, clubName: 'Arsenal', clubCrest: null }
+    const b = poolCardBlocks({ ...base, league: { ...base.league!, leagueMode: 'last_man_standing', lms } })
+    expect(kinds(b)).toEqual(['Round', 'Still in', 'club', 'Rounds won'])
+    expect(cardStatus({ ...c0, league: { lms: { ...lms, isEliminated: true, eliminatedMatchweek: 16 } } })).toEqual({ kind: 'out', matchweek: 16 })
+    expect(cardStatus({ ...c0, leagueHasSubmitted: true, league: { lms } })).toEqual({ kind: 'submitted' })
   })
 
   it('Table has no form dots (one decision a season)', () => {

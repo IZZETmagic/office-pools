@@ -29,11 +29,13 @@ import Link from 'next/link'
 import { CompetitionRail } from '@/components/competitions/CompetitionRail'
 import { PersonFace } from '@/components/avatar/PersonFace'
 import { ProgressRing } from '@/components/ui/ProgressRing'
+import { Icon } from '@/components/ui/Icon'
 import { getCompetitionColor } from '@/lib/design/competitionColor'
-import { designGradient, designLook, designText } from '@/lib/pools/design'
+import { designGradient, designLook, designText, type DesignLook } from '@/lib/pools/design'
+import type { LmsHomeLine } from '@/lib/pools/appCardBlocks'
 import type { HomeCardFace, HomeCardView } from '@/lib/pools/homeCard'
 import type { WebPoolCard } from '@/lib/pools/webCard'
-import { BrandMark, CardName, lookScope } from './cardParts'
+import { BrandMark, CardName, ClubCrest, lookScope } from './cardParts'
 
 type Brand = NonNullable<WebPoolCard['brand']>
 
@@ -127,19 +129,64 @@ export function HomeCardTitle({
   )
 }
 
-/** The rank, large, with "of N" beside it. */
+/** The big figure's type: the rank, or Last Man Standing's In / Out. */
+const BIG_FIGURE = 'font-mono font-bold text-[32px] leading-9'
+/** The footer's figure: "7,200 pts", or rounds won. */
+const FOOT_FIGURE = 'text-[11px] leading-[14px] font-bold'
+
+/** The rank, large, with "of N" beside it — or, in Last Man Standing, In / Out with the club's crest. */
 export function HomeCardRank({ home, brand }: { home: HomeCardView; brand?: Brand }) {
   const look = brand ? designLook(brand.color, brand.accent) : null
+  if (home.lms) return <LmsLine line={home.lms} look={look} />
   const rankTone = look ? '' : home.rankMuted ? 'text-muted' : 'text-ink'
   return (
     <div className="flex items-baseline gap-1">
-      <span className={`font-mono font-bold text-[32px] leading-9 ${rankTone}`} style={look ? { color: home.rankMuted ? look.muted : look.text } : undefined}>
+      <span className={`${BIG_FIGURE} ${rankTone}`} style={look ? { color: home.rankMuted ? look.muted : look.text } : undefined}>
         {home.rank}
       </span>
       {home.of && (
         <span className={`text-sm font-medium ${look ? '' : 'text-muted'}`} style={look ? { color: look.soft } : undefined}>
           {home.of}
         </span>
+      )}
+    </div>
+  )
+}
+
+/**
+ * Last Man Standing's big line (option A, Ryan 2026-12-23): "In" with "3 of 3 left", and the club you
+ * are backing at the end of the line — on a colour, its crest on a white disc so it reads on any.
+ */
+function LmsLine({ line, look }: { line: LmsHomeLine; look: DesignLook | null }) {
+  const out = line.word === 'Out'
+  const tone = look ? '' : out ? 'text-muted' : 'text-ink'
+  return (
+    <div className="flex items-center gap-1.5">
+      <span className={`${BIG_FIGURE} ${tone}`} style={look ? { color: out ? look.muted : look.text } : undefined}>
+        {line.word}
+      </span>
+      <span className={`self-end mb-1.5 text-sm font-medium ${look ? '' : 'text-muted'}`} style={look ? { color: look.soft } : undefined}>
+        {line.beside}
+      </span>
+      {line.end?.kind === 'club' && (
+        line.end.crest ? (
+          <span
+            className={`ml-auto grid shrink-0 place-items-center rounded-pill ${look ? 'h-10 w-10' : 'h-9 w-9'}`}
+            style={look ? { backgroundColor: 'rgba(255,255,255,0.92)' } : undefined}
+            title={line.end.name}
+          >
+            <ClubCrest url={line.end.crest} name={line.end.name} size={look ? 28 : 32} />
+          </span>
+        ) : (
+          <span className={`ml-auto truncate text-sm font-bold ${look ? '' : 'text-ink'}`} style={look ? { color: look.text } : undefined}>{line.end.name}</span>
+        )
+      )}
+      {line.end?.kind === 'pick' && (
+        <span
+          aria-label="Pick a club"
+          className={`ml-auto block h-8 w-8 shrink-0 rounded-pill border-[3px] ${look?.due ? '' : 'border-warning-500'}`}
+          style={look?.due ? { borderColor: look.due } : undefined}
+        />
       )}
     </div>
   )
@@ -152,6 +199,13 @@ export function HomeCardFooter({ card, accent, brand }: { card: WebPoolCard; acc
     <div className="flex items-center justify-between">
       {/* On the colour, each face's ring is the colour where the faces sit (low on the gradient). */}
       <Faces faces={card.home.faces} more={card.home.more} ring={look?.faceRing} moreColour={look ? designText(look, 0.7) : undefined} />
+      {card.home.lms ? (
+        // Last Man Standing: rounds won, the leaderboard's trophies, where other games show points.
+        <span className={`inline-flex items-center gap-1 ${FOOT_FIGURE} ${look ? '' : 'text-muted'}`} style={look ? { color: designText(look, 0.8) } : undefined}>
+          <Icon name="trophy.fill" size={12} />
+          {card.home.lms.wins}
+        </span>
+      ) : (
       <div className="flex items-center gap-1.5">
         <ProgressRing
           completed={card.ring.completed}
@@ -162,10 +216,11 @@ export function HomeCardFooter({ card, accent, brand }: { card: WebPoolCard; acc
           track={look?.ringTrack}
           labelColour={look?.text}
         />
-        <span className={`text-[11px] leading-[14px] font-bold ${look ? '' : 'text-muted'}`} style={look ? { color: designText(look, 0.8) } : undefined}>
+        <span className={`${FOOT_FIGURE} ${look ? '' : 'text-muted'}`} style={look ? { color: designText(look, 0.8) } : undefined}>
           {card.home.points}
         </span>
       </div>
+      )}
     </div>
   )
 }

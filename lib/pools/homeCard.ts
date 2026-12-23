@@ -19,6 +19,7 @@
 // =============================================================
 
 import type { AppPoolCard } from './appCards'
+import { lmsHomeLine, type LmsHomeLine } from './appCardBlocks'
 
 export type HomeCardFace = {
   userId: string
@@ -40,6 +41,12 @@ export type HomeCardView = {
   more: number
   /** "7,200 pts". */
   points: string
+  /**
+   * Last Man Standing only (option A, Ryan 2026-12-23): the big line says In / Out / Next with
+   * "3 of 3 left" and the club's crest, where other games show the rank, and the footer shows
+   * rounds won where they show points. Null in every other game.
+   */
+  lms: LmsHomeLine | null
 }
 
 /** The app's `toLocaleString()` on a phone set to English — commas every three digits. */
@@ -57,5 +64,6 @@ export function homeCardView(card: AppPoolCard): HomeCardView {
     faces,
     more: Math.max(0, card.memberCount - faces.length),
     points: `${n(card.totalPoints)} pts`,
+    lms: lmsHomeLine(card),
   }
 }

@@ -10,7 +10,8 @@ import { AppPoolCard } from '@/components/pools/AppPoolCard'
 import { DesktopHomeCard } from '@/components/pools/DesktopHomeCard'
 import { HomePoolCard } from '@/components/pools/HomePoolCard'
 import { resolveDesign } from '@/lib/pools/design'
-import type { WebPoolCard } from '@/lib/pools/webCard'
+import { toWebPoolCard, type WebPoolCard } from '@/lib/pools/webCard'
+import type { AppPoolCard as AppCardData } from '@/lib/pools/appCards'
 
 const LOGO =
   'data:image/svg+xml;utf8,' +
@@ -37,7 +38,7 @@ const base = (o: Partial<WebPoolCard> & Pick<WebPoolCard, 'poolId' | 'poolName'>
   ],
   status: { kind: 'submitted' },
   ring: { completed: 10, total: 10, singleDecision: false },
-  home: { rank: '#2', of: 'of 12', rankMuted: false, faces: FACES, more: 9, points: '7,600 pts' },
+  home: { rank: '#2', of: 'of 12', rankMuted: false, faces: FACES, more: 9, points: '7,600 pts', lms: null },
   ...o,
   order: o.order ?? {
     name: o.poolName, status: 'open', joinedAt: '2026-08-01T00:00:00Z', totalPoints: 7600,
@@ -65,7 +66,7 @@ const CARDS: WebPoolCard[] = [
       { kind: 'ring', caption: 'Picks' },
     ],
     status: { kind: 'finished', label: 'Completed' },
-    home: { rank: '#7', of: 'of 42', rankMuted: false, faces: FACES, more: 32, points: '8,150 pts' },
+    home: { rank: '#7', of: 'of 42', rankMuted: false, faces: FACES, more: 32, points: '8,150 pts', lms: null },
   }),
   // An emoji, no accent chosen (white marks), a Showdown that needs picks.
   base({
@@ -82,7 +83,7 @@ const CARDS: WebPoolCard[] = [
     ],
     status: { kind: 'needed' },
     ring: { completed: 3, total: 10, singleDecision: false },
-    home: { rank: '#4', of: 'of 12', rankMuted: false, faces: FACES, more: 9, points: '5,250 pts' },
+    home: { rank: '#4', of: 'of 12', rankMuted: false, faces: FACES, more: 9, points: '5,250 pts', lms: null },
   }),
   // No logo and no emoji (the banner name's letter), a Last Man pool with picks open.
   base({
@@ -99,7 +100,7 @@ const CARDS: WebPoolCard[] = [
     ],
     status: { kind: 'open' },
     ring: { completed: 0, total: 1, singleDecision: true },
-    home: { rank: '—', of: null, rankMuted: true, faces: FACES.slice(0, 2), more: 1, points: '0 pts' },
+    home: { rank: '—', of: null, rankMuted: true, faces: FACES.slice(0, 2), more: 1, points: '0 pts', lms: null },
   }),
   // Not every part set (Ryan, 2026-12-20): an emoji and colours, no banner name — Test La Liga's case.
   base({
@@ -127,7 +128,7 @@ const CARDS: WebPoolCard[] = [
     ],
     status: { kind: 'submitted' },
     ring: { completed: 1, total: 1, singleDecision: true },
-    home: { rank: '#2', of: 'of 3', rankMuted: false, faces: FACES.slice(0, 3), more: 0, points: '1,690 pts' },
+    home: { rank: '#2', of: 'of 3', rankMuted: false, faces: FACES.slice(0, 3), more: 0, points: '1,690 pts', lms: null },
   }),
   // Sky + Navy, a Showdown with picks open and duel dots.
   base({
@@ -144,7 +145,7 @@ const CARDS: WebPoolCard[] = [
     ],
     status: { kind: 'open' },
     ring: { completed: 0, total: 10, singleDecision: false },
-    home: { rank: '#2', of: 'of 12', rankMuted: false, faces: FACES, more: 9, points: '7,600 pts' },
+    home: { rank: '#2', of: 'of 12', rankMuted: false, faces: FACES, more: 9, points: '7,600 pts', lms: null },
   }),
   // White + Claret: the hairline on the logo tile; the edge on the light theme comes in later.
   base({ poolId: 'p-white', poolName: 'Office Pick’em', brand: { name: 'The Office', color: '#FFFFFF', accent: '#7A1020', logoUrl: null, emoji: null } }),
@@ -152,6 +153,43 @@ const CARDS: WebPoolCard[] = [
   base({ poolId: 'p-orange', poolName: 'Sunday League', status: { kind: 'needed' }, brand: { name: '', color: '#F97316', accent: '#FFFFFF', logoUrl: null, emoji: null } }),
   // A plain card beside them.
   base({ poolId: 'p-plain', poolName: 'Prem 2026/27 Showdown', leagueMode: 'showdown', isAdmin: true, status: { kind: 'open' } }),
+]
+
+// Last Man Standing (option A, Ryan 2026-12-23), built through the REAL rules (`toWebPoolCard`) from
+// the facts the server sends — in, out, before you pick, and waiting for the next round.
+const MUFC = 'https://media.api-sports.io/football/teams/33.png'
+type LmsIn = NonNullable<NonNullable<AppCardData['league']>['lms']>
+const lms = (poolId: string, poolName: string, brand: Partial<AppCardData>, facts: Partial<LmsIn>, extra: Partial<AppCardData> = {}): WebPoolCard =>
+  toWebPoolCard({
+    poolId, poolName, poolCode: 'X', predictionMode: 'league_pickem', leagueMode: 'last_man_standing',
+    brandName: null, brandEmoji: null, brandColor: null, brandAccent: null, brandLogoUrl: null,
+    status: 'open', predictionDeadline: null, tournamentId: 't', externalLeagueId: 39, isPrivate: true,
+    role: 'admin', joinedAt: '2026-08-01T00:00:00Z', memberCount: 3, members: FACES, currentRank: null,
+    totalPoints: 0, level: null, totalEntries: 3, hasScoringStarted: false, hasSubmittedPredictions: true,
+    entryCount: 1, bestEntrySubmitted: true, openRoundUnsubmitted: false, leagueHasSubmitted: true, picksDue: true,
+    predictionsCompleted: 1, predictionsTotal: 1, isSingleDecision: true, formResults: [], accuracyStats: null,
+    unreadBanterCount: 0, pinnedAt: null,
+    league: {
+      leagueMode: 'last_man_standing', openMatchweek: 17, inPlayMatchweek: null, matchweekCount: 38, showdown: null, table: null,
+      lms: { roundsWon: 2, roundNumber: 7, clubsUsed: 1, clubPool: 20, survivorsLeft: 3, roundEntrants: 3, isEliminated: false,
+        eliminatedMatchweek: null, inRound: true, clubName: 'Man Utd', clubCrest: MUFC, ...facts },
+    },
+    ...brand,
+    ...extra,
+  } as AppCardData)
+
+const GREEN = { brandColor: '#0B5D3B', brandAccent: '#F87171', brandLogoUrl: LOGO }
+const LMS_CARDS: WebPoolCard[] = [
+  lms('l-in', 'Football Daddies Standing', GREEN, {}),
+  lms('l-out', 'Last Man Standing', { brandColor: '#0067B1', brandAccent: '#34D972', brandEmoji: '🏆' },
+    { roundsWon: 3, clubsUsed: 3, survivorsLeft: 4, roundEntrants: 10, isEliminated: true, eliminatedMatchweek: 16, clubName: null, clubCrest: null },
+    { memberCount: 10 }),
+  lms('l-due', 'Football Daddies Standing', GREEN, { clubsUsed: 0, clubName: null, clubCrest: null },
+    { leagueHasSubmitted: false, bestEntrySubmitted: false, predictionsCompleted: 0 }),
+  lms('l-plain', 'Office Survivors', {}, { survivorsLeft: 7, roundEntrants: 12, roundsWon: 1 }, { memberCount: 12 }),
+  lms('l-next', 'Office Survivors', {}, { inRound: false, clubName: null, clubCrest: null, survivorsLeft: 7, roundEntrants: 12, roundsWon: 0 }, { memberCount: 13 }),
+  lms('l-yellow', 'Sunshine Survivors', { brandColor: '#FFD100', brandAccent: '#0F2A44', brandEmoji: '☀️' }, { clubName: null, clubCrest: null },
+    { leagueHasSubmitted: false, bestEntrySubmitted: false, predictionsCompleted: 0 }),
 ]
 
 function Panel({ dark, children }: { dark: boolean; children: React.ReactNode }) {
@@ -164,25 +202,25 @@ function Panel({ dark, children }: { dark: boolean; children: React.ReactNode })
   )
 }
 
-function Cards() {
+function Cards({ cards }: { cards: WebPoolCard[] }) {
   return (
     <>
       <div className="flex flex-col gap-3">
         <h3 className="text-xs font-bold text-muted">Pools page</h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {CARDS.map((c, i) => <AppPoolCard key={c.poolId} card={c} unreadCount={i === 1 ? 3 : 0} index={i} />)}
+          {cards.map((c, i) => <AppPoolCard key={c.poolId} card={c} unreadCount={i === 1 ? 3 : 0} index={i} />)}
         </div>
       </div>
       <div className="flex flex-col gap-3">
         <h3 className="text-xs font-bold text-muted">Home, phone</h3>
         <div className="flex gap-3 overflow-x-auto pb-2">
-          {CARDS.map((c, i) => <HomePoolCard key={c.poolId} card={c} unreadCount={i === 1 ? 3 : 0} />)}
+          {cards.map((c, i) => <HomePoolCard key={c.poolId} card={c} unreadCount={i === 1 ? 3 : 0} />)}
         </div>
       </div>
       <div className="flex flex-col gap-3">
         <h3 className="text-xs font-bold text-muted">Home, desktop</h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {CARDS.map((c, i) => <DesktopHomeCard key={c.poolId} card={c} unreadCount={i === 1 ? 3 : 0} index={i} />)}
+          {cards.map((c, i) => <DesktopHomeCard key={c.poolId} card={c} unreadCount={i === 1 ? 3 : 0} index={i} />)}
         </div>
       </div>
     </>
@@ -192,8 +230,8 @@ function Cards() {
 export default function PoolCardsHarness() {
   return (
     <main className="grid grid-cols-1 xl:grid-cols-2">
-      <Panel dark={false}><Cards /></Panel>
-      <Panel dark><Cards /></Panel>
+      <Panel dark={false}><Cards cards={LMS_CARDS} /><Cards cards={CARDS} /></Panel>
+      <Panel dark><Cards cards={LMS_CARDS} /><Cards cards={CARDS} /></Panel>
     </main>
   )
 }

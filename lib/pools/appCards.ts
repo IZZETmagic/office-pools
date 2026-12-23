@@ -65,6 +65,16 @@ export type AppLeagueFacts = {
     survivorsLeft: number
     roundEntrants: number
     isEliminated: boolean
+    /** The matchweek that knocked them out of the open round; null while they are in. */
+    eliminatedMatchweek: number | null
+    /** False for a member who joined after the round started: they enter the next one. */
+    inRound: boolean
+    /**
+     * The club they are backing, shortened ("Man Utd"): the one in the matchweek being PLAYED, else
+     * the open week's. Null when they have not picked. The card shows its crest (Ryan, 2026-12-23).
+     */
+    clubName: string | null
+    clubCrest: string | null
   } | null
   table: {
     spotOn: number
@@ -210,6 +220,12 @@ export function toAppPoolCard(
                 survivorsLeft: card.lms.survivorsLeft,
                 roundEntrants: card.lms.roundEntrants,
                 isEliminated: card.lms.isEliminated,
+                eliminatedMatchweek: card.lms.eliminatedMatchweek,
+                inRound: card.lms.inRound,
+                // In play wins: from Friday's kickoff the open week is the NEXT one, and the club the
+                // member is watching is this week's.
+                clubName: card.lms.inPlayClubName ?? card.lms.openClubName,
+                clubCrest: card.lms.inPlayClubName ? card.lms.inPlayClubCrest : card.lms.openClubCrest,
               }
             : null,
           table: card.table

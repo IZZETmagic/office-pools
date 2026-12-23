@@ -126,6 +126,10 @@ export function seasonRowCells(p: BlockInput): {
         : { value: '—', muted: true }
     return { headers: ['Rank', header(0)], cells: [rankCell, statCell(0)] }
   }
+  // The season score leads where a game has one (Last Man Standing's rounds won), so a Seasons row
+  // shows what the season is played for before this week's state.
+  const lead = stats.findIndex((b) => b.icon === 'trophy')
+  if (lead > 0) return { headers: [header(lead), header(0)], cells: [statCell(lead), statCell(0)] }
   return { headers: [header(0), header(1)], cells: [statCell(0), statCell(1)] }
 }
 

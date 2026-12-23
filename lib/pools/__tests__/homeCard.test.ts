@@ -42,6 +42,15 @@ describe('homeCardView — the app Home card, for the website', () => {
     expect(v.more).toBe(9)
   })
 
+  it('Last Man Standing: In / Out with the club where the rank goes, rounds won for the points (option A)', () => {
+    const lms = { roundsWon: 2, roundNumber: 7, clubsUsed: 1, clubPool: 20, survivorsLeft: 3, roundEntrants: 3, isEliminated: false, eliminatedMatchweek: null, inRound: true, clubName: 'Man Utd', clubCrest: 'https://x/33.png' }
+    const league = { leagueMode: 'last_man_standing', openMatchweek: 17, inPlayMatchweek: null, matchweekCount: 38, showdown: null, table: null, lms }
+    expect(homeCardView(card({ leagueMode: 'last_man_standing', league } as Partial<AppPoolCard>)).lms).toEqual({
+      word: 'In', beside: '3 of 3 left', end: { kind: 'club', name: 'Man Utd', crest: 'https://x/33.png' }, wins: '2',
+    })
+    expect(homeCardView(card()).lms).toBeNull()
+  })
+
   it('no "+N" when every member is shown', () => {
     const v = homeCardView(card({ memberCount: 2, members: [member(1), member(2)] }))
     expect(v.faces).toHaveLength(2)
@@ -61,6 +70,8 @@ describe('⚠ the app card still uses these rules', () => {
     ['"+N" from the member count', 'totalMembers - visible.length'],
     ['"N pts"', '{pool.totalPoints.toLocaleString()} pts'],
     ['244 × 180', 'width: 244,'],
+    ['Last Man Standing from the shared rule', 'const lms = lmsHomeLine(pool);'],
+    ['rounds won in place of the points', '<LmsWins wins={lms.wins}'],
   ])('%s', (_label, needle) => {
     expect(app).toContain(needle)
   })

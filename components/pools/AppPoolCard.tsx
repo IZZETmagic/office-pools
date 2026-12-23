@@ -24,11 +24,12 @@
 import Link from 'next/link'
 import { Fragment } from 'react'
 import { ProgressRing } from '@/components/ui/ProgressRing'
+import { Icon } from '@/components/ui/Icon'
 import { CompetitionRail } from '@/components/competitions/CompetitionRail'
 import { getCompetitionColor } from '@/lib/design/competitionColor'
 import { designGradient, type DesignLook } from '@/lib/pools/design'
 import type { WebCardCell, WebPoolCard } from '@/lib/pools/webCard'
-import { BrandMark, CardChips, CardName, CardStatusLine, cardLook, lookScope } from './cardParts'
+import { BrandMark, CardChips, CardName, CardStatusLine, ClubCrest, cardLook, lookScope } from './cardParts'
 
 /** The app's result-dot colours (PoolListItem's FORM_COLOR), so a dot means the same on both. */
 const FORM_COLOR: Record<string, string> = {
@@ -198,17 +199,47 @@ function FullColourPoolCard({
   )
 }
 
+/** A strip figure's type: Geist Mono 13, as the app's BlockShell. */
+const CELL_FIGURE = 'font-mono text-[13px] font-bold leading-4 truncate max-w-full'
+
 function Cell({ cell, card, accent, look = null }: { cell: WebCardCell; card: WebPoolCard; accent: string; look?: DesignLook | null }) {
   if (cell.kind === 'value') {
     const tone = look ? '' : cell.muted ? 'text-muted' : 'text-ink'
     return (
       <span className="flex flex-1 min-w-0 flex-col items-center gap-1">
         <span
-          className={`font-mono text-[13px] font-bold leading-4 truncate max-w-full ${tone}`}
+          className={`inline-flex items-center gap-[3px] ${CELL_FIGURE} ${tone}`}
           style={look ? { color: cell.muted ? look.muted : look.text } : undefined}
         >
+          {cell.icon === 'trophy' && <Icon name="trophy.fill" size={11} />}
           {cell.value}
         </span>
+        <Caption look={look}>{cell.caption}</Caption>
+      </span>
+    )
+  }
+  if (cell.kind === 'club') {
+    // Last Man Standing: the club you are backing, as its crest (Ryan, 2026-12-23).
+    if (!cell.crest) {
+      return (
+        <span className="flex flex-1 min-w-0 flex-col items-center gap-1">
+          <span className={`${CELL_FIGURE} ${look ? '' : 'text-ink'}`} style={look ? { color: look.text } : undefined}>{cell.name}</span>
+          <Caption look={look}>Club</Caption>
+        </span>
+      )
+    }
+    return (
+      <span className="flex flex-1 min-w-0 flex-col items-center gap-1">
+        <ClubCrest url={cell.crest} name={cell.name} size={18} />
+        <Caption look={look}>{cell.caption}</Caption>
+      </span>
+    )
+  }
+  if (cell.kind === 'pick') {
+    // In the round with no club yet: an empty ring in amber, where the crest will go.
+    return (
+      <span className="flex flex-1 min-w-0 flex-col items-center gap-1">
+        <span aria-hidden="true" className={`block h-[18px] w-[18px] rounded-pill border-[2.5px] ${look?.due ? '' : 'border-warning-500'}`} style={look?.due ? { borderColor: look.due } : undefined} />
         <Caption look={look}>{cell.caption}</Caption>
       </span>
     )
