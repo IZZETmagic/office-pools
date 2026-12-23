@@ -440,49 +440,23 @@ export function CustomizeDesign({ poolId, poolName, poolDescription, memberCount
       // A light colour now gets dark words (light designs, step 5): no darker shade to offer while it's open.
       const closest = LIGHT_DESIGNS_OPEN ? null : closestReadable(color)
       return (
-        <>
-          <Section label="Main">
-            <Swatches options={MAIN_SWATCHES} value={color} label="Main colour" onPick={(h) => set('colorText', h)} />
-            <div className="flex flex-wrap items-center gap-2.5">
-              <span aria-hidden="true" className="h-7 w-7 rounded-[8px] border border-border-default" style={{ background: color ?? 'transparent' }} />
-              <input
-                aria-label="Main colour hex"
-                value={draft.colorText}
-                onChange={(e) => set('colorText', e.target.value)}
-                placeholder="#0F2A44"
-                aria-invalid={!!(colourError || errors.color)}
-                className={`${FIELD} h-[38px] w-[120px] font-mono text-sm`}
-              />
-              {color && !colourError && (
-                <span className="rounded-pill bg-success-500/14 px-2 py-0.5 t-detail font-bold tracking-[0.5px] text-green-text">✓ READABLE</span>
-              )}
-            </div>
-            <FieldError text={colourError ?? errors.color} />
-            {closest && (
-              <div className="flex items-center gap-2.5">
-                <span className="t-body text-muted">Closest that works:</span>
-                <button type="button" aria-label={`Use ${closest}`} onClick={() => set('colorText', closest)} className="h-7 w-7 rounded-pill border border-border-default" style={{ background: closest }} />
-                <span className="t-body text-muted font-mono">{closest}</span>
-              </div>
-            )}
-          </Section>
-          <Rule />
-          <Section label="Accent">
-            <Swatches options={ACCENT_SWATCHES} value={accent} label="Accent colour" onPick={(h) => set('accentText', h)} />
-            <div className="flex flex-wrap items-center gap-2.5">
-              <span aria-hidden="true" className="h-7 w-7 rounded-[8px] border border-border-default" style={{ background: accent ?? 'transparent' }} />
-              <input
-                aria-label="Accent hex"
-                value={draft.accentText}
-                onChange={(e) => set('accentText', e.target.value)}
-                placeholder="#E3A12B"
-                aria-invalid={!!(accentError || errors.accent)}
-                className={`${FIELD} h-[38px] w-[120px] font-mono text-sm`}
-              />
-            </div>
-            <FieldError text={accentError ?? errors.accent} />
-          </Section>
-        </>
+        <ColourTabs
+          main={{
+            value: color,
+            text: draft.colorText,
+            onText: (v) => set('colorText', v),
+            error: colourError ?? errors.color ?? null,
+            readable: !!color && !colourError,
+          }}
+          accent={{
+            value: accent,
+            text: draft.accentText,
+            onText: (v) => set('accentText', v),
+            error: accentError ?? errors.accent ?? null,
+          }}
+          closest={closest}
+          onClosest={(h) => set('colorText', h)}
+        />
       )
     }
 
@@ -786,6 +760,85 @@ function IconTile({ icon }: { icon: 'photo.on.rectangle' | 'link' }) {
   )
 }
 
+type ColourField = { value: string | null; text: string; onText: (v: string) => void; error: string | null }
+
+/**
+ * The Colours card (Ryan, 2026-12-23): "just like on the avatar selector have two different tabs for
+ * the main and accent colours and have them as swatches just like in the avatar customizer, but also
+ * keep the custom hex entry for both." The avatar builder's underlined tab strip and its square
+ * colour tiles (components/avatar/AvatarBuilder.tsx), a tab per colour with the one chosen shown
+ * beside its name, and the hex entry under the swatches.
+ */
+function ColourTabs({
+  main,
+  accent,
+  closest,
+  onClosest,
+}: {
+  main: ColourField & { readable: boolean }
+  accent: ColourField
+  closest: string | null
+  onClosest: (hex: string) => void
+}) {
+  const [tab, setTab] = useState<'main' | 'accent'>('main')
+  const tabs = [
+    { key: 'main', label: 'Main', value: main.value },
+    { key: 'accent', label: 'Accent', value: accent.value },
+  ] as const
+  const f = tab === 'main' ? main : accent
+  return (
+    <div className="flex flex-col gap-4">
+      {/* ⚠ `-mb-px` pulls the 2px underline over the strip's own rule, as on the avatar builder. */}
+      <div role="tablist" aria-label="Colours" className="-mx-[18px] -mt-1 flex items-stretch border-b border-gray-200 px-[18px] dark:border-gray-400">
+        {tabs.map((t) => (
+          <button
+            key={t.key}
+            type="button"
+            role="tab"
+            aria-selected={tab === t.key}
+            onClick={() => setTab(t.key)}
+            className={`-mb-px flex flex-1 items-center justify-center gap-2 border-b-2 py-3 text-sm font-extrabold transition-colors ${
+              tab === t.key ? 'border-primary-600 text-primary-text' : 'border-transparent sp-text-slate hover:text-ink'
+            }`}
+          >
+            <span aria-hidden="true" className="h-3.5 w-3.5 rounded-[4px] ring-1 ring-black/10 dark:ring-white/20" style={{ background: t.value ?? 'transparent' }} />
+            {t.label}
+          </button>
+        ))}
+      </div>
+      <Swatches
+        options={tab === 'main' ? MAIN_SWATCHES : ACCENT_SWATCHES}
+        value={f.value}
+        label={tab === 'main' ? 'Main colour' : 'Accent colour'}
+        onPick={f.onText}
+      />
+      <div className="flex flex-wrap items-center gap-2.5">
+        <span aria-hidden="true" className="h-7 w-7 rounded-[8px] border border-border-default" style={{ background: f.value ?? 'transparent' }} />
+        <input
+          aria-label={tab === 'main' ? 'Main colour hex' : 'Accent hex'}
+          value={f.text}
+          onChange={(e) => f.onText(e.target.value)}
+          placeholder={tab === 'main' ? '#0F2A44' : '#E3A12B'}
+          aria-invalid={!!f.error}
+          className={`${FIELD} h-[38px] w-[120px] font-mono text-sm`}
+        />
+        {tab === 'main' && main.readable && (
+          <span className="rounded-pill bg-success-500/14 px-2 py-0.5 t-detail font-bold tracking-[0.5px] text-green-text">✓ READABLE</span>
+        )}
+      </div>
+      <FieldError text={f.error} />
+      {tab === 'main' && closest && (
+        <div className="flex items-center gap-2.5">
+          <span className="t-body text-muted">Closest that works:</span>
+          <button type="button" aria-label={`Use ${closest}`} onClick={() => onClosest(closest)} className="h-7 w-7 rounded-pill border border-border-default" style={{ background: closest }} />
+          <span className="t-body text-muted font-mono">{closest}</span>
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** The avatar builder's colour tiles: a square with the colour in a rounded chip, outlined and tinted when chosen. */
 function Swatches({
   options,
   value,
@@ -798,7 +851,7 @@ function Swatches({
   onPick: (hex: string) => void
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-2.5">
+    <div role="radiogroup" aria-label={label} className="grid grid-cols-5 gap-2.5">
       {options.map((o) => (
         <button
           key={o.hex}
@@ -806,12 +859,18 @@ function Swatches({
           role="radio"
           aria-checked={value === o.hex}
           aria-label={o.name}
+          title={o.name}
           onClick={() => onPick(o.hex)}
-          className={`h-9 w-9 rounded-pill border border-border-default transition-shadow ${
-            value === o.hex ? 'ring-2 ring-primary-600 ring-offset-2 ring-offset-surface' : ''
+          // ⚠ Not `rounded-control` (18px) as on the avatar builder's 72px tiles: at this card's
+          // ~50px a 18px corner turns the tile into a circle. The same proportion, a quarter.
+          className={`grid aspect-square place-items-center rounded-[25%] border-2 transition ${
+            value === o.hex
+              ? 'border-primary-600 bg-primary-100'
+              : 'border-gray-200 bg-surface hover:border-gray-300 dark:border-gray-400 dark:hover:border-gray-500'
           }`}
-          style={{ background: o.hex }}
-        />
+        >
+          <span className="block h-[58%] w-[58%] rounded-[28%] ring-1 ring-black/5" style={{ background: o.hex }} />
+        </button>
       ))}
     </div>
   )

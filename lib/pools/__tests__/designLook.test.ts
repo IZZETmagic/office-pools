@@ -242,7 +242,7 @@ describe('saving a light colour (step 5, 2026-12-23)', () => {
   })
   it('offers the light mains and dark second colours, every one drawn readably', () => {
     const lights = MAIN_SWATCHES.filter((s) => !whiteIsReadableOn(s.hex)).map((s) => s.name)
-    expect(lights).toEqual(['Yellow', 'Sky', 'White', 'Lime', 'Pink'])
+    expect(lights).toEqual(['Yellow', 'Gold', 'Tangerine', 'Sky', 'Mint', 'Lime', 'Pink', 'Lilac', 'Silver', 'White'])
     for (const m of MAIN_SWATCHES) {
       for (const a of [null, ...ACCENT_SWATCHES.map((s) => s.hex)]) {
         const look = designLook(m.hex, a)

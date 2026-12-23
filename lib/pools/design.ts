@@ -386,39 +386,69 @@ export function designNeedsEdge(look: DesignLook, page: string): boolean {
 // ── the swatches on the Colours screen ───────────────────────────────────────────────────────────
 
 /**
- * The main colours offered (Customize Design mockups): eight that carry white words, then five light
- * ones whose words turn dark (light designs, step 5).
+ * The main colours offered on the Colours screen (Ryan, 2026-12-23: more of them, in tabs like the
+ * avatar builder): fifteen that carry white words, then ten light ones whose words turn dark.
  */
 export const MAIN_SWATCHES = [
+  // Fifteen that carry white words, then ten light ones whose words turn dark (`designWords`).
   { hex: '#0F2A44', name: 'Navy' },
-  { hex: '#7A1020', name: 'Claret' },
-  { hex: '#0B5D3B', name: 'Green' },
-  { hex: '#3D195B', name: 'Purple' },
+  { hex: '#1D4ED8', name: 'Royal' },
   { hex: '#0067B1', name: 'Blue' },
-  { hex: '#C2410C', name: 'Orange' },
-  { hex: '#111827', name: 'Black' },
   { hex: '#0E7490', name: 'Teal' },
-  // Light mains (step 5): their words turn dark (`designWords`).
+  { hex: '#0B5D3B', name: 'Green' },
+  { hex: '#14532D', name: 'Forest' },
+  { hex: '#7A1020', name: 'Claret' },
+  { hex: '#B91C1C', name: 'Red' },
+  { hex: '#5C1A33', name: 'Maroon' },
+  { hex: '#3D195B', name: 'Purple' },
+  { hex: '#6D28D9', name: 'Violet' },
+  { hex: '#C2410C', name: 'Orange' },
+  { hex: '#6B3E26', name: 'Brown' },
+  { hex: '#374151', name: 'Charcoal' },
+  { hex: '#111827', name: 'Black' },
+  // Light: dark words.
   { hex: '#FFD100', name: 'Yellow' },
+  { hex: '#E3A12B', name: 'Gold' },
+  { hex: '#F97316', name: 'Tangerine' },
   { hex: '#8FC9F0', name: 'Sky' },
-  { hex: '#FFFFFF', name: 'White' },
+  { hex: '#6EE7B7', name: 'Mint' },
   { hex: '#A3E635', name: 'Lime' },
   { hex: '#F9A8D4', name: 'Pink' },
+  { hex: '#C4B5FD', name: 'Lilac' },
+  { hex: '#D1D5DB', name: 'Silver' },
+  { hex: '#FFFFFF', name: 'White' },
 ] as const
 
 /** The accents offered. Words on an accent pick their own colour (`wordsOnAccent`). A colour in both lists has one name. */
 export const ACCENT_SWATCHES = [
+  // Fourteen bright ones for a dark main colour, then eleven dark ones for a light main colour,
+  // where they become its words if they read.
   { hex: '#E3A12B', name: 'Gold' },
-  { hex: '#FFFFFF', name: 'White' },
-  { hex: '#34D972', name: 'Lime' },
+  { hex: '#FFD100', name: 'Yellow' },
+  { hex: '#F59E0B', name: 'Amber' },
+  { hex: '#FB923C', name: 'Orange' },
   { hex: '#F87171', name: 'Coral' },
-  { hex: '#7FA4FF', name: 'Sky' },
+  { hex: '#EF4444', name: 'Scarlet' },
   { hex: '#F472B6', name: 'Pink' },
-  // Dark second colours (step 5), for a light main: they become its words where they read.
+  { hex: '#A78BFA', name: 'Lavender' },
+  { hex: '#7FA4FF', name: 'Sky' },
+  { hex: '#22D3EE', name: 'Cyan' },
+  { hex: '#6EE7B7', name: 'Mint' },
+  { hex: '#34D972', name: 'Lime' },
+  { hex: '#D1D5DB', name: 'Silver' },
+  { hex: '#FFFFFF', name: 'White' },
+  // Dark: for a light main colour.
   { hex: '#0F2A44', name: 'Navy' },
-  { hex: '#111827', name: 'Black' },
+  { hex: '#1D4ED8', name: 'Royal' },
+  { hex: '#0E7490', name: 'Teal' },
+  { hex: '#14532D', name: 'Forest' },
   { hex: '#7A1020', name: 'Claret' },
-  { hex: '#14532D', name: 'Green' },
+  { hex: '#B91C1C', name: 'Red' },
+  { hex: '#5C1A33', name: 'Maroon' },
+  { hex: '#3D195B', name: 'Purple' },
+  { hex: '#6B3E26', name: 'Brown' },
+  { hex: '#374151', name: 'Charcoal' },
+  { hex: '#111827', name: 'Black' },
 ] as const
 
 /** A swatch's name, or the colour itself ("#12AB34") when it isn't one of them. */

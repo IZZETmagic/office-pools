@@ -22,6 +22,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BrandMark } from '@/components/pools/FullColour';
 import { Button, ConfirmDialog, Icon, Pressable, Text } from '@/components/ui';
 import { apiRequest, uploadPoolLogo } from '@/lib/api';
+import { hapticPress, hapticSelection } from '@/lib/haptics';
 import {
   PART_TITLE,
   changes,
@@ -54,6 +55,7 @@ import {
 } from '@/lib/poolDesign';
 import { usePoolDetail } from '@/lib/usePoolDetail';
 import { useCustomizeDesign } from '@/lib/useCustomizeDesign';
+import { useScreenStatusBar } from '@/lib/useScreenStatusBar';
 import { tints, typography, useTheme, withOpacity } from '@/theme';
 
 import { PreviewPanel, type PreviewTab } from './Previews';
@@ -62,6 +64,9 @@ const EMOJIS = ['⚽', '🏆', '🍺', '🌊', '🦁'] as const;
 const MEDAL = ['#F5C518', '#AEB6CC', '#CD7F32'] as const;
 
 export function CustomizeScreen({ part }: { part: CustomizePart | null }) {
+  // ⚠ This screen's own status bar: the pool screen under it sets WHITE glyphs for a designed or
+  // Showdown pool, and that leaks onto every light screen pushed on top (lib/useScreenStatusBar.ts).
+  useScreenStatusBar('auto');
   const { id } = useLocalSearchParams<{ id: string }>();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -435,56 +440,24 @@ export function CustomizeScreen({ part }: { part: CustomizePart | null }) {
                 </Section>
               </>
             ) : part === 'colours' ? (
-              <>
-                <Section label="Main">
-                  <Swatches options={MAIN_SWATCHES} value={color} label="Main colour" onPick={(h) => set('colorText', h)} />
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                    <View style={{ width: 28, height: 28, borderRadius: 8, borderWidth: 1, borderColor: theme.colors.mist, backgroundColor: color ?? 'transparent' }} />
-                    <TextInput
-                      value={draft.colorText}
-                      onChangeText={(v) => set('colorText', v)}
-                      placeholder="#0F2A44"
-                      autoCapitalize="characters"
-                      autoCorrect={false}
-                      accessibilityLabel="Main colour hex"
-                      placeholderTextColor={theme.colors.slate}
-                      style={{ ...field, width: 120, height: 40 }}
-                    />
-                    {color && !colourError ? <Chip label="✓ READABLE" /> : null}
-                  </View>
-                  <FieldError text={colourError ?? errors.color} />
-                  {/* A light colour now gets dark words (light designs, step 5): no darker shade while it's open. */}
-                  {!LIGHT_DESIGNS_OPEN && closestReadable(color) ? (
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                      <Text color="slate">Closest that works:</Text>
-                      <Pressable
-                        accessibilityLabel={`Use ${closestReadable(color)}`}
-                        onPress={() => set('colorText', closestReadable(color)!)}
-                        style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: closestReadable(color)! }}
-                      />
-                      <Text color="slate">{closestReadable(color)}</Text>
-                    </View>
-                  ) : null}
-                </Section>
-                <Rule />
-                <Section label="Accent">
-                  <Swatches options={ACCENT_SWATCHES} value={accent} label="Accent colour" onPick={(h) => set('accentText', h)} />
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                    <View style={{ width: 28, height: 28, borderRadius: 8, borderWidth: 1, borderColor: theme.colors.mist, backgroundColor: accent ?? 'transparent' }} />
-                    <TextInput
-                      value={draft.accentText}
-                      onChangeText={(v) => set('accentText', v)}
-                      placeholder="#E3A12B"
-                      autoCapitalize="characters"
-                      autoCorrect={false}
-                      accessibilityLabel="Accent hex"
-                      placeholderTextColor={theme.colors.slate}
-                      style={{ ...field, width: 120, height: 40 }}
-                    />
-                  </View>
-                  <FieldError text={accentError ?? errors.accent} />
-                </Section>
-              </>
+              <ColourTabs
+                main={{
+                  value: color,
+                  text: draft.colorText,
+                  onText: (v) => set('colorText', v),
+                  error: colourError ?? errors.color ?? null,
+                  readable: !!color && !colourError,
+                }}
+                accent={{
+                  value: accent,
+                  text: draft.accentText,
+                  onText: (v) => set('accentText', v),
+                  error: accentError ?? errors.accent ?? null,
+                }}
+                closest={LIGHT_DESIGNS_OPEN ? null : closestReadable(color)}
+                onClosest={(h) => set('colorText', h)}
+                field={field}
+              />
             ) : (
               <LandingFields
                 poolId={id}
@@ -762,6 +735,116 @@ function Chip({ label }: { label: string }) {
   );
 }
 
+type ColourField = { value: string | null; text: string; onText: (v: string) => void; error: string | null };
+
+/**
+ * The Colours card (Ryan, 2026-12-23): "just like on the avatar selector have two different tabs for
+ * the main and accent colours and have them as swatches just like in the avatar customizer, but also
+ * keep the custom hex entry for both." The avatar builder's underlined tab strip and its colour
+ * tiles (app/profile/avatar.tsx), a tab per colour with the one chosen shown beside its name, and
+ * the hex entry under the swatches. The website's Colours card is the same (CustomizeDesign.tsx).
+ */
+function ColourTabs({
+  main,
+  accent,
+  closest,
+  onClosest,
+  field,
+}: {
+  main: ColourField & { readable: boolean };
+  accent: ColourField;
+  closest: string | null;
+  onClosest: (hex: string) => void;
+  field: object;
+}) {
+  const theme = useTheme();
+  const [tab, setTab] = useState<'main' | 'accent'>('main');
+  const f = tab === 'main' ? main : accent;
+  const tabs = [
+    { key: 'main', label: 'Main', value: main.value },
+    { key: 'accent', label: 'Accent', value: accent.value },
+  ] as const;
+  return (
+    <View style={{ gap: 16 }}>
+      {/* The card's 18pt padding is pulled back so the strip's rule runs edge to edge, as on the
+          avatar builder. */}
+      <View
+        accessibilityRole="tablist"
+        style={{ flexDirection: 'row', marginHorizontal: -18, marginTop: -6, paddingHorizontal: 18, borderBottomWidth: 1, borderBottomColor: theme.colors.silver }}
+      >
+        {tabs.map((t) => {
+          const on = tab === t.key;
+          return (
+            <Pressable
+              key={t.key}
+              haptic={false}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: on }}
+              accessibilityLabel={t.label}
+              onPress={() => {
+                hapticPress();
+                setTab(t.key);
+              }}
+              style={{
+                flex: 1,
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 8,
+                paddingVertical: 12,
+                borderBottomWidth: 2,
+                marginBottom: -1,
+                borderBottomColor: on ? theme.colors.primary : 'transparent',
+              }}
+            >
+              <View style={{ width: 14, height: 14, borderRadius: 4, borderWidth: 1, borderColor: theme.colors.silver, backgroundColor: t.value ?? 'transparent' }} />
+              <Text variant="cardTitle" style={{ color: on ? theme.colors.primaryText : theme.colors.slate }}>
+                {t.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      <Swatches
+        options={tab === 'main' ? MAIN_SWATCHES : ACCENT_SWATCHES}
+        value={f.value}
+        label={tab === 'main' ? 'Main colour' : 'Accent colour'}
+        onPick={f.onText}
+      />
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <View style={{ width: 28, height: 28, borderRadius: 8, borderWidth: 1, borderColor: theme.colors.mist, backgroundColor: f.value ?? 'transparent' }} />
+        <TextInput
+          value={f.text}
+          onChangeText={f.onText}
+          placeholder={tab === 'main' ? '#0F2A44' : '#E3A12B'}
+          autoCapitalize="characters"
+          autoCorrect={false}
+          accessibilityLabel={tab === 'main' ? 'Main colour hex' : 'Accent hex'}
+          placeholderTextColor={theme.colors.slate}
+          style={{ ...field, width: 120, height: 40 }}
+        />
+        {tab === 'main' && main.readable ? <Chip label="✓ READABLE" /> : null}
+      </View>
+      <FieldError text={f.error} />
+      {tab === 'main' && closest ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <Text color="slate">Closest that works:</Text>
+          <Pressable
+            accessibilityLabel={`Use ${closest}`}
+            onPress={() => onClosest(closest)}
+            style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: closest }}
+          />
+          <Text color="slate">{closest}</Text>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+/**
+ * The avatar builder's colour tiles (app/profile/avatar.tsx): a rounded square with the colour in a
+ * chip, outlined and tinted blue when chosen. Five to a row, the tile sized from the card's width.
+ */
 function Swatches({
   options,
   value,
@@ -774,30 +857,46 @@ function Swatches({
   onPick: (hex: string) => void;
 }) {
   const theme = useTheme();
+  const [width, setWidth] = useState(0);
+  const GAP = 10;
+  const tile = width > 0 ? Math.floor((width - GAP * 4) / 5) : 0;
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-      {options.map((o) => {
-        const on = value === o.hex;
-        return (
-          <Pressable
-            key={o.hex}
-            accessibilityRole="radio"
-            accessibilityLabel={o.name}
-            accessibilityState={{ checked: on }}
-            onPress={() => onPick(o.hex)}
-            style={{
-              width: 40,
-              height: 40,
-              borderRadius: 20,
-              padding: 3,
-              borderWidth: 2,
-              borderColor: on ? theme.colors.primary : 'transparent',
-            }}
-          >
-            <View style={{ flex: 1, borderRadius: 16, backgroundColor: o.hex, borderWidth: 1, borderColor: theme.colors.mist }} />
-          </Pressable>
-        );
-      })}
+    <View
+      accessibilityRole="radiogroup"
+      accessibilityLabel={label}
+      onLayout={(e) => setWidth(Math.round(e.nativeEvent.layout.width))}
+      style={{ flexDirection: 'row', flexWrap: 'wrap', gap: GAP }}
+    >
+      {tile > 0
+        ? options.map((o) => {
+            const on = value === o.hex;
+            return (
+              <Pressable
+                key={o.hex}
+                haptic={false}
+                accessibilityRole="radio"
+                accessibilityLabel={o.name}
+                accessibilityState={{ checked: on }}
+                onPress={() => {
+                  hapticSelection();
+                  onPick(o.hex);
+                }}
+                style={{
+                  width: tile,
+                  height: tile,
+                  borderRadius: 16,
+                  borderWidth: 2,
+                  borderColor: on ? theme.colors.primary : theme.colors.silver,
+                  backgroundColor: on ? withOpacity(theme.colors.primary, 0.12) : 'transparent',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <View style={{ width: Math.round(tile * 0.6), height: Math.round(tile * 0.6), borderRadius: 10, backgroundColor: o.hex, borderWidth: 1, borderColor: 'rgba(0,0,0,0.06)' }} />
+              </Pressable>
+            );
+          })
+        : null}
     </View>
   );
 }

@@ -21,11 +21,23 @@ import { savedFromRow } from '@/components/pools/customize/types'
 const read = (p: string) => readFileSync(path.join(process.cwd(), p), 'utf8')
 
 describe('the swatches', () => {
-  it('the first eight main colours carry white text; the five light ones after them get dark words (step 5)', () => {
-    expect(MAIN_SWATCHES.slice(0, 8).every((s) => whiteIsReadableOn(s.hex))).toBe(true)
-    expect(MAIN_SWATCHES.slice(8).map((s) => [s.name, whiteIsReadableOn(s.hex)])).toEqual([
-      ['Yellow', false], ['Sky', false], ['White', false], ['Lime', false], ['Pink', false],
-    ])
+  it('offers 25 of each: the main colours that carry white first, then the light ones (2026-12-23)', () => {
+    expect([MAIN_SWATCHES.length, ACCENT_SWATCHES.length]).toEqual([25, 25])
+    const carries = MAIN_SWATCHES.map((s) => whiteIsReadableOn(s.hex))
+    expect(carries.slice(0, 15).every(Boolean)).toBe(true)
+    expect(carries.slice(15).some(Boolean)).toBe(false)
+  })
+  it('still offers every colour offered before, under its old name (a renamed one: #14532D is Forest)', () => {
+    const before: [string, string][] = [
+      ['#0F2A44', 'Navy'], ['#7A1020', 'Claret'], ['#0B5D3B', 'Green'], ['#3D195B', 'Purple'], ['#0067B1', 'Blue'],
+      ['#C2410C', 'Orange'], ['#111827', 'Black'], ['#0E7490', 'Teal'], ['#FFD100', 'Yellow'], ['#8FC9F0', 'Sky'],
+      ['#FFFFFF', 'White'], ['#A3E635', 'Lime'], ['#F9A8D4', 'Pink'],
+    ]
+    for (const [hex, name] of before) expect(MAIN_SWATCHES.find((s) => s.hex === hex)?.name, hex).toBe(name)
+    for (const hex of ['#E3A12B', '#FFFFFF', '#34D972', '#F87171', '#7FA4FF', '#F472B6', '#0F2A44', '#111827', '#7A1020', '#14532D']) {
+      expect(ACCENT_SWATCHES.some((s) => s.hex === hex), hex).toBe(true)
+    }
+    expect(colourName('#14532D')).toBe('Forest')
   })
   it('names a swatch, and shows any other colour as itself', () => {
     expect(colourName('#0f2a44')).toBe('Navy')
