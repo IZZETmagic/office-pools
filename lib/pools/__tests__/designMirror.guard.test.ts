@@ -60,7 +60,7 @@ describe("the app's design rules mirror the website's", () => {
     expect(app.DEFAULT_MAIN).toBe(web.DEFAULT_MAIN)
   })
 
-  it('takes the league colour, made readable, when no main colour is saved — the same on both', () => {
+  it('takes the league colour, drawn readably, when no main colour is saved — the same on both', () => {
     // The competition's own colour, as the app's `leagueColorFor` gives it (the palettes are held equal
     // by competitionMirror.guard.test.ts).
     const colourOf = (id: number | null) => (hasCompetitionColor(id) ? getCompetitionColor(id) : null)
@@ -70,14 +70,17 @@ describe("the app's design rules mirror the website's", () => {
         const a = app.cardDesign({ brandName: f.name, brandEmoji: f.emoji, brandAccent: f.accent, brandColor: f.color }, colourOf(league))
         const w = web.resolveDesign({ brand_name: f.name, brand_emoji: f.emoji, brand_accent: f.accent, brand_color: f.color }, league)
         expect(a!.color, `${league} ${JSON.stringify(f)}`).toBe(w!.color)
-        expect(web.whiteIsReadableOn(w!.color)).toBe(true)
+        expect(app.contrastRatio(a!.look.words, w!.color), `${league} ${JSON.stringify(f)}`).toBeGreaterThanOrEqual(web.MIN_TEXT_CONTRAST)
       }
     }
-    // A saved main colour always wins; the World Cup's gold and La Liga's red darken to read.
+    // A saved main colour always wins; the World Cup's gold stays gold (ink words), La Liga's red
+    // darkens a touch to keep white words.
     expect(web.resolveDesign({ brand_name: 'X', brand_color: '#0F2A44' }, 39)!.color).toBe('#0F2A44')
     expect(web.resolveDesign({ brand_name: 'X' }, 39)!.color).toBe('#3D195B')
-    expect(web.leagueMain(1)).toBe('#896E1B')
+    expect(web.leagueMain(1)).toBe('#C9A227')
+    expect(app.leagueMain('#C9A227')).toBe('#C9A227')
     expect(web.leagueMain(140)).toBe('#E42535')
+    expect(app.leagueMain('#EE2737')).toBe('#E42535')
     expect(web.leagueMain(9999)).toBeNull()
   })
 

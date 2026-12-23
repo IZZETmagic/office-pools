@@ -16,7 +16,7 @@ import { contrastRatio } from '@/lib/design/colourOnSurface'
 import {
   ACCENT_SWATCHES, DESIGN_EDGE, INK, LIGHT_DESIGNS_OPEN, MAIN_SWATCHES, MIN_MARK_CONTRAST, MIN_TEXT_CONTRAST, designGradient,
   designHeaderGradient, designHeaderVars, designLook, designNeedsEdge, designShade, designText, designWords,
-  selectedTabColours, validateDesignPatch, whiteIsReadableOn,
+  leagueMain, selectedTabColours, validateDesignPatch, whiteIsReadableOn,
 } from '../design'
 import { ON_DESIGN, poolStatusBarStyle } from '../../../mobile/lib/poolDesign'
 
@@ -39,7 +39,7 @@ const ACCENTS = [null, '#0F2A44', '#111827', '#7A1020', '#FFFFFF', '#E3A12B', '#
 
 describe('a design with white words looks exactly as today', () => {
   // The swatches that carry white (the eight from before step 5), the league colours used as mains, the default.
-  const darks = [...MAIN_SWATCHES.filter((s) => whiteIsReadableOn(s.hex)).map((s) => s.hex), '#0F2A44', '#896E1B', '#E42535', '#3D195B', INK]
+  const darks = [...MAIN_SWATCHES.filter((s) => whiteIsReadableOn(s.hex)).map((s) => s.hex), '#0F2A44', '#E42535', '#3D195B', INK]
   it('the eight dark main swatches, the league colours used as mains, and the default carry white words', () => {
     expect(darks.length).toBeGreaterThanOrEqual(8 + 5)
     for (const h of darks) expect(whiteIsReadableOn(h), h).toBe(true)
@@ -251,5 +251,24 @@ describe('saving a light colour (step 5, 2026-12-23)', () => {
     }
     // Each dark second colour becomes a light main's words where it reads: Yellow + Navy is navy.
     for (const a of ['#0F2A44', '#111827', '#7A1020', '#14532D']) expect(designLook('#FFD100', a).words).toBe(a)
+  })
+})
+
+describe('the league colour, when no main colour is saved (2026-12-23)', () => {
+  it('keeps each league colour, darkening only La Liga a touch so its words stay white', () => {
+    const cases: [number, string, string][] = [
+      [39, '#3D195B', '#FFFFFF'], // Premier League
+      [78, '#7A1020', '#FFFFFF'], // Bundesliga
+      [135, '#0067B1', '#FFFFFF'], // Serie A
+      [61, '#101215', '#FFFFFF'], // Ligue 1
+      [2, '#050B5E', '#FFFFFF'], // Champions League
+      [140, '#E42535', '#FFFFFF'], // La Liga: its real red (4.2 : 1) would need black words
+      [1, '#C9A227', INK], // World Cup: its real gold, in ink (white reads at 2.4 : 1)
+    ]
+    for (const [league, main, words] of cases) {
+      expect(leagueMain(league), `${league}`).toBe(main)
+      expect(designLook(main, null).words, `${league}`).toBe(words)
+    }
+    expect(leagueMain(9999)).toBeNull()
   })
 })

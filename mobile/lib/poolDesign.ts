@@ -437,15 +437,22 @@ export type CardDesign = {
   look: DesignLook;
 };
 
+/** Below this, white is nowhere near reading on a league colour — the website's LEAGUE_KEEPS_WHITE_FROM. */
+const LEAGUE_KEEPS_WHITE_FROM = 3;
+
 /**
- * The league colour as a design's main colour (Ryan, 2026-12-20: "Use league colour"), made readable for
- * white words if it isn't — the website's `leagueMain`. `leagueColor` is the competition's own colour
- * (`leagueColorFor` in lib/design/competition.ts), or null when it has none.
+ * The league colour as a design's main colour (Ryan, 2026-12-20: "Use league colour") — the website's
+ * `leagueMain`. A colour white doesn't read on is used as it is with dark words when white is nowhere
+ * near reading (the World Cup's gold), else darkened a touch so it keeps white words (La Liga's red).
+ * `leagueColor` is the competition's own colour (`leagueColorFor` in lib/design/competition.ts), or null
+ * when it has none.
  */
 export function leagueMain(leagueColor: string | null | undefined): string | null {
   const c = normalizeHex(leagueColor);
   if (!c) return null;
-  return whiteIsReadableOn(c) ? c : closestReadable(c);
+  if (whiteIsReadableOn(c)) return c;
+  if (LIGHT_DESIGNS_OPEN && whiteContrast(c) < LEAGUE_KEEPS_WHITE_FROM) return c;
+  return closestReadable(c);
 }
 
 /**

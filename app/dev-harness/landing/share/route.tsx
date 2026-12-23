@@ -22,7 +22,7 @@ export async function GET(request: NextRequest) {
   const { share, look } = readLandingShare({
     ...pool,
     brand_slug: pool.brand_slug ?? 'preview',
-    ...(color ? { brand_color: `#${color}` } : {}),
+    ...(color ? { brand_color: color === 'none' ? null : `#${color}` } : {}),
     ...(accent ? { brand_accent: `#${accent}` } : {}),
     ...(q.get('plain') ? { brand_logo_url: null, brand_emoji: null } : {}),
   } as Parameters<typeof readLandingShare>[0])

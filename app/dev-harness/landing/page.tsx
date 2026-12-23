@@ -7,7 +7,8 @@ import { LandingPage } from '@/app/play/[slug]/landing/LandingPage'
 // Dev harness (not served on the public site — see ../layout.tsx): any pool's landing page from
 // its real data, whether or not its page is on. Read-only. /dev-harness/landing?pool=<pool_id>, and
 // &tv=1 for its TV board. &color=FFD100&accent=0F2A44 draws it in another design (in memory only,
-// nothing saved), and &plain=1 drops its logo and emoji to show the league mark.
+// nothing saved), &color=none with no main colour (so the league's is used), and &plain=1 drops its
+// logo and emoji to show the league mark.
 export const dynamic = 'force-dynamic'
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ pool?: string; tv?: string; color?: string; accent?: string; plain?: string }> }) {
@@ -43,7 +44,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
   const row = {
     ...pool,
     brand_slug: pool.brand_slug ?? 'preview',
-    ...(color ? { brand_color: `#${color}` } : {}),
+    ...(color ? { brand_color: color === 'none' ? null : `#${color}` } : {}),
     ...(accent ? { brand_accent: `#${accent}` } : {}),
     ...(plain ? { brand_logo_url: null, brand_emoji: null } : {}),
   } as Parameters<typeof readLandingView>[1]

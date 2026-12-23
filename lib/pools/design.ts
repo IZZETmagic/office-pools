@@ -519,14 +519,24 @@ export type DesignFields = {
 export const DEFAULT_MAIN = INK
 
 /**
+ * Below this, white is nowhere near reading on a league colour, so the fallback keeps the real colour
+ * and its words turn dark. From here up to 4.5 : 1 the colour darkens a touch and keeps white words.
+ */
+const LEAGUE_KEEPS_WHITE_FROM = 3
+
+/**
  * The pool's league colour, as a design's main colour when none is saved (Ryan, 2026-12-20: "Use
- * league colour"), made readable for white words if it isn't (the World Cup's gold and La Liga's red
- * darken a little). Null for a competition with no colour of its own: the design then uses navy.
+ * league colour"). A colour white doesn't read on is used as it is with dark words when white is
+ * nowhere near reading (the World Cup's gold, 2.4 : 1, takes ink words), else darkened a touch so it
+ * keeps white words (La Liga's red, 4.2 : 1: its real red would need black) — Ryan, 2026-12-23.
+ * Null for a competition with no colour of its own: the design then uses navy.
  */
 export function leagueMain(league: number | null | undefined): string | null {
   if (!hasCompetitionColor(league)) return null
   const c = getCompetitionColor(league)
-  return whiteIsReadableOn(c) ? c : closestReadable(c)
+  if (whiteIsReadableOn(c)) return c
+  if (LIGHT_DESIGNS_OPEN && whiteContrast(c) < LEAGUE_KEEPS_WHITE_FROM) return c
+  return closestReadable(c)
 }
 
 /**
