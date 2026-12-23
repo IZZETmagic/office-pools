@@ -104,6 +104,26 @@ describe("the app's design rules mirror the website's", () => {
     }
   })
 
+  it('draws light designs the same way: the same words, strengths, gradients and marks (option A, 2026-12-22)', () => {
+    const steps = [0, 51, 102, 153, 204, 255]
+    const sweep = steps.flatMap((r) => steps.flatMap((g) => steps.map((b) => `#${[r, g, b].map((c) => c.toString(16).padStart(2, '0')).join('').toUpperCase()}`)))
+    const accents = [null, undefined, '#0F2A44', '#111827', '#FFFFFF', '#E3A12B', '#b91c1c', 'nope']
+    for (const main of [...sweep, '#FFD100', '#8FC9F0', '#0F2A44', 'navy']) {
+      for (const accent of accents) {
+        const label = `${main} + ${String(accent)}`
+        const look = web.designLook(main, accent)
+        expect(app.designLook(main, accent), label).toEqual(look)
+        expect(app.designWords(main, accent), label).toEqual(web.designWords(main, accent))
+        for (const alpha of [0.55, 0.8, 0.85]) expect(app.designText(app.designLook(main, accent), alpha)).toBe(web.designText(look, alpha))
+        for (const page of ['#F7F8FC', '#121520']) expect(app.designNeedsEdge(app.designLook(main, accent), page)).toBe(web.designNeedsEdge(look, page))
+        if (app.normalizeHex(main)) expect(app.selectedTabColours(main, accent ?? null), label).toEqual(web.selectedTabColours(main, accent ?? null))
+      }
+    }
+    // The app's card gradient is the look's, light designs included.
+    expect(app.cardDesign({ brandColor: '#FFD100', brandAccent: '#0F2A44' })!.stops).toEqual(web.designLook('#FFD100', '#0F2A44').cardStops)
+    expect([app.LIGHT_DESIGNS_OPEN, app.MIN_MARK_CONTRAST]).toEqual([web.LIGHT_DESIGNS_OPEN, web.MIN_MARK_CONTRAST])
+  })
+
   it('reads a saved design the same way on both Customize Design screens', () => {
     const row = {
       brand_name: 'Road To Glory', brand_color: '0f2a44', brand_accent: '', brand_emoji: null,

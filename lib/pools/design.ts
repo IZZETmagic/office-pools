@@ -92,34 +92,233 @@ export function designShade(hex: string, keep = 0.5): string {
   return `#${ch.map((c) => c.toString(16).padStart(2, '0')).join('').toUpperCase()}`
 }
 
-/** The full-colour card's background (card "A · Full colour", Ryan 2026-12-20). */
-export function designGradient(hex: string): string {
-  const h = normalizeHex(hex) ?? '#000000'
-  return `linear-gradient(155deg, ${h} 0%, ${designShade(h)} 100%)`
+/**
+ * The full-colour card's background (card "A · Full colour", Ryan, 2026-12-20). A design that carries
+ * white words darkens to half its brightness; a light one (`designLook`) only as far as its words read.
+ */
+export function designGradient(hex: string, accent: string | null = null): string {
+  const [from, to] = designLook(hex, accent).cardStops
+  return `linear-gradient(155deg, ${from} 0%, ${to} 100%)`
 }
 
 /**
  * The top of a designed pool on the website (Step 3, matched to the app's header): the main colour
- * at the left, darkening to about a third of its brightness at the right.
+ * at the left, darkening to about a third of its brightness at the right (a light design: only as far
+ * as its words read, `designLook`).
  *
  * ⚠ LEFT TO RIGHT, NOT CORNER TO CORNER (option A header, 2026-12-20). The header is two layers — a
  * pinned top row and the folding block under it — that meet in a straight line. A sideways sweep is
  * the same colour at every height, so the join cannot show.
  */
-export function designHeaderGradient(hex: string): string {
-  const h = normalizeHex(hex) ?? '#000000'
-  return `linear-gradient(90deg, ${h} 0%, ${designShade(h, 0.72)} 60%, ${designShade(h, 0.35)} 100%)`
+export function designHeaderGradient(hex: string, accent: string | null = null): string {
+  const [a, b, c] = designLook(hex, accent).headerStops
+  return `linear-gradient(90deg, ${a} 0%, ${b} 60%, ${c} 100%)`
 }
 
 /**
  * The selected tab on a designed pool: filled with the accent, the words in whatever reads on it
- * (`wordsOnAccent`). With no accent chosen, the main colour and white — which always reads, since the
- * main colour must carry white text.
+ * (`wordsOnAccent`). With no accent chosen, the main colour in the design's own words (`designWords`):
+ * white on every design that carries it, dark on a light one.
  */
 export function selectedTabColours(main: string, accent: string | null): { fill: string; ink: string } {
   const m = normalizeHex(main) ?? INK
   const a = normalizeHex(accent)
-  return a ? { fill: a, ink: wordsOnAccent(a, m) } : { fill: m, ink: WHITE }
+  return a ? { fill: a, ink: wordsOnAccent(a, m) } : { fill: m, ink: designWords(m, null).colour }
+}
+
+// ── light designs: option A, "dark words" (Ryan, 2026-12-22) ─────────────────────────────────────
+// A pool may be a light colour (yellow, sky, white…) with a dark second colour. Its words turn dark
+// instead of white, so no colour has to be refused. Every surface that draws a design reads its
+// colours from `designLook`, so the cards, the header and the public pages agree, and the app's copy
+// (mobile/lib/poolDesign.ts) is held to the same answers by designMirror.guard.test.ts.
+// Plan: drafts/2026-12-22_light_pool_designs_plan.md.
+
+/**
+ * Pool admins may save a main colour that won't carry white words. OFF until the cards, the pool
+ * header and the public pages all draw a light design, and the app updates that draw them are out on
+ * both app versions (the plan's step 5). While false, `validateDesignPatch` refuses a light main colour
+ * exactly as before.
+ */
+export const LIGHT_DESIGNS_OPEN = false
+
+/** A mark (the picks ring, the tick, the status dot) must stand out at this ratio (WCAG, non-text). */
+export const MIN_MARK_CONTRAST = 3
+
+const BLACK = '#000000'
+/** A light design's number strip: white over the colour, so it is lighter than the card, not darker. */
+const LIGHT_STRIP = 'rgba(255,255,255,0.50)'
+
+export type WordsFrom = 'white' | 'accent' | 'ink' | 'black'
+
+/**
+ * The colour of every word on a design: white if it reads on the main colour, else the pool's second
+ * (accent) colour if that reads, else SportPool's ink, else black — which always reads where white
+ * doesn't. Every design that exists today gets white.
+ */
+export function designWords(main: string, accent: string | null | undefined): { colour: string; from: WordsFrom } {
+  const m = normalizeHex(main) ?? INK
+  if (contrastRatio(WHITE, m) >= MIN_TEXT_CONTRAST) return { colour: WHITE, from: 'white' }
+  const a = normalizeHex(accent)
+  if (a && contrastRatio(a, m) >= MIN_TEXT_CONTRAST) return { colour: a, from: 'accent' }
+  if (contrastRatio(INK, m) >= MIN_TEXT_CONTRAST) return { colour: INK, from: 'ink' }
+  return { colour: BLACK, from: 'black' }
+}
+
+/** Every colour a designed surface draws, for one design. */
+export type DesignLook = {
+  /** Dark words on a light colour: the strip lightens, and the result dots take their light-theme shades. */
+  light: boolean
+  /** The words' colour, and which rule gave it (`designWords`). */
+  words: string
+  wordsFrom: WordsFrom
+  /** The faintest the words may fade and still read (0 on a design with white words: today's strengths stand). */
+  minAlpha: number
+  /** The card's gradient, top left to bottom right. */
+  cardStops: [string, string]
+  /** The pool header's gradient, left to right, at 0 %, 60 % and 100 %. */
+  headerStops: [string, string, string]
+  /** The words at the card's strengths: the pool name, the status line, the banner name, captions, muted values. */
+  text: string
+  quiet: string
+  soft: string
+  caption: string
+  muted: string
+  /** Behind a chip, and behind an emoji, letter or league mark. */
+  chip: string
+  tile: string
+  /** Behind a logo, and the hairline round it on a light design (null when there is none). */
+  logoTile: string
+  logoEdge: string | null
+  divider: string
+  emptyDot: string
+  ringTrack: string
+  strip: string
+  /** A round button on the pool header. */
+  button: string
+  /** The picks ring, the tick and the status dot; and the check drawn inside the tick. */
+  mark: string
+  markInk: string
+}
+
+/** `colour` at `alpha`, as CSS: rgba(15,42,68,0.70). */
+function rgbaOf(hex: string, alpha: number): string {
+  const n = parseInt(hex.slice(1), 16)
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha.toFixed(2)})`
+}
+
+/** `fg` laid over `bg` at `alpha`, as the solid colour the eye sees. */
+function mix(fg: string, alpha: number, bg: string): string {
+  const f = parseInt(fg.slice(1), 16)
+  const b = parseInt(bg.slice(1), 16)
+  const ch = [16, 8, 0].map((sh) => Math.round(((f >> sh) & 255) * alpha + ((b >> sh) & 255) * (1 - alpha)))
+  return `#${ch.map((c) => c.toString(16).padStart(2, '0')).join('').toUpperCase()}`
+}
+
+/** Today's card A and header: white words, a darker strip, the accent (else white) on the marks. */
+function darkLook(main: string, accent: string | null): DesignLook {
+  return {
+    light: false,
+    words: WHITE,
+    wordsFrom: 'white',
+    minAlpha: 0,
+    cardStops: [main, designShade(main)],
+    headerStops: [main, designShade(main, 0.72), designShade(main, 0.35)],
+    text: WHITE,
+    quiet: 'rgba(255,255,255,0.78)',
+    soft: 'rgba(255,255,255,0.70)',
+    caption: 'rgba(255,255,255,0.68)',
+    muted: 'rgba(255,255,255,0.60)',
+    chip: 'rgba(255,255,255,0.16)',
+    tile: 'rgba(255,255,255,0.14)',
+    logoTile: 'rgba(255,255,255,0.95)',
+    logoEdge: null,
+    divider: 'rgba(255,255,255,0.12)',
+    emptyDot: 'rgba(255,255,255,0.20)',
+    ringTrack: 'rgba(255,255,255,0.18)',
+    strip: 'rgba(0,0,0,0.28)',
+    button: 'rgba(255,255,255,0.18)',
+    mark: accent ?? WHITE,
+    markInk: main,
+  }
+}
+
+/**
+ * Every colour a design is drawn in. A design whose main colour carries white words — every design
+ * saved so far — gets exactly today's look. A light one gets dark words (`designWords`), and:
+ * - its gradient deepens (to no less than 84 % brightness) only while the words keep 85 % of their contrast;
+ * - its softer words fade only as far as they still read at 4.5 : 1 on every part of the card and header;
+ * - its strip is lighter than the card, and its chips darker — or lighter, where darker would cost the words;
+ * - its marks take the second colour only where it stands out at 3 : 1 on the card and the strip, else the words.
+ */
+export function designLook(main: string, accent: string | null | undefined): DesignLook {
+  const m = normalizeHex(main) ?? INK
+  const a = normalizeHex(accent)
+  const { colour: words, from } = designWords(m, a)
+  if (from === 'white') return darkLook(m, a)
+
+  const keep = Math.max(MIN_TEXT_CONTRAST, contrastRatio(words, m) * 0.85)
+  let deep = m
+  for (let i = 1; i <= 8; i++) {
+    const s = designShade(m, (100 - 2 * i) / 100)
+    if (contrastRatio(words, s) < keep) break
+    deep = s
+  }
+  // Every part of the card and header the words sit on: the colour, its deepest end, the light strip, the header's middle.
+  const lightest = mix(WHITE, 0.5, m)
+  const grounds = [m, deep, lightest, mix(deep, 0.5, m)]
+  const readsOnAll = (c: string, alpha: number, need: number) => grounds.every((g) => contrastRatio(alpha < 1 ? mix(c, alpha, g) : c, g) >= need)
+  let minAlpha = 1
+  for (let i = 25; i < 50; i++) {
+    if (readsOnAll(words, i / 50, MIN_TEXT_CONTRAST)) {
+      minAlpha = i / 50
+      break
+    }
+  }
+  const text = (alpha: number) => rgbaOf(words, Math.max(alpha, minAlpha))
+  const darkFill = grounds.every((g) => contrastRatio(words, mix(words, 0.1, g)) >= MIN_TEXT_CONTRAST)
+  const fill = darkFill ? rgbaOf(words, 0.1) : 'rgba(255,255,255,0.45)'
+  const mark = a && readsOnAll(a, 1, MIN_MARK_CONTRAST) ? a : words
+  return {
+    light: true,
+    words,
+    wordsFrom: from,
+    minAlpha,
+    cardStops: [m, deep],
+    headerStops: [m, mix(deep, 0.5, m), deep],
+    text: words,
+    quiet: text(0.78),
+    soft: text(0.7),
+    caption: text(0.68),
+    muted: text(0.6),
+    chip: fill,
+    tile: fill,
+    logoTile: 'rgba(255,255,255,0.95)',
+    logoEdge: rgbaOf(words, 0.12),
+    divider: rgbaOf(words, 0.14),
+    emptyDot: rgbaOf(words, 0.18),
+    ringTrack: rgbaOf(words, 0.16),
+    strip: LIGHT_STRIP,
+    button: rgbaOf(words, 0.1),
+    mark,
+    markInk: m,
+  }
+}
+
+/**
+ * The design's words at another strength (the header's 85 %, "Powered by SportPool" at 55 %…). On a
+ * design with white words, exactly that strength; on a light one, never fainter than still reads.
+ */
+export function designText(look: DesignLook, alpha: number): string {
+  return rgbaOf(look.words, look.light ? Math.max(alpha, look.minAlpha) : alpha)
+}
+
+/**
+ * A light card close to the page behind it (a white design on the light theme) gets a hairline edge,
+ * so it doesn't merge into the page. Cards with white words never do: they look as they do today.
+ */
+export function designNeedsEdge(look: DesignLook, page: string): boolean {
+  const p = normalizeHex(page)
+  return look.light && p !== null && contrastRatio(look.cardStops[0], p) < 1.25
 }
 
 // ── the swatches on the Colours screen ───────────────────────────────────────────────────────────
@@ -394,7 +593,7 @@ export function validateDesignPatch(input: unknown, ctx: Context): DesignResult 
     else {
       const hex = str(p.color) ? normalizeHex(p.color) : null
       if (!hex) errors.color = 'A colour like #0F2A44.'
-      else if (!whiteIsReadableOn(hex)) errors.color = `Too light for white text (${whiteContrast(hex).toFixed(1)} : 1, needs ${MIN_TEXT_CONTRAST}).`
+      else if (!LIGHT_DESIGNS_OPEN && !whiteIsReadableOn(hex)) errors.color = `Too light for white text (${whiteContrast(hex).toFixed(1)} : 1, needs ${MIN_TEXT_CONTRAST}).`
       else update.brand_color = hex
     }
   }
