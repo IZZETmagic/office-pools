@@ -72,6 +72,12 @@ export const MAIN_SWATCHES = [
   { hex: '#C2410C', name: 'Orange' },
   { hex: '#111827', name: 'Black' },
   { hex: '#0E7490', name: 'Teal' },
+  // Light mains (step 5): their words turn dark (`designWords`).
+  { hex: '#FFD100', name: 'Yellow' },
+  { hex: '#8FC9F0', name: 'Sky' },
+  { hex: '#FFFFFF', name: 'White' },
+  { hex: '#A3E635', name: 'Lime' },
+  { hex: '#F9A8D4', name: 'Pink' },
 ] as const;
 
 /** The accents offered — the website's ACCENT_SWATCHES. */
@@ -82,6 +88,11 @@ export const ACCENT_SWATCHES = [
   { hex: '#F87171', name: 'Coral' },
   { hex: '#7FA4FF', name: 'Sky' },
   { hex: '#F472B6', name: 'Pink' },
+  // Dark second colours (step 5), for a light main: they become its words where they read.
+  { hex: '#0F2A44', name: 'Navy' },
+  { hex: '#111827', name: 'Black' },
+  { hex: '#7A1020', name: 'Claret' },
+  { hex: '#14532D', name: 'Green' },
 ] as const;
 
 /** A swatch's name, or the colour itself when it isn't one of them. */
@@ -141,12 +152,11 @@ export function selectedTabColours(main: string, accent: string | null): { fill:
 // Plan: drafts/2026-12-22_light_pool_designs_plan.md.
 
 /**
- * Pool admins may save a main colour that won't carry white words. OFF until the cards, the pool
- * header and the public pages all draw a light design, and the app updates that draw them are out on
- * both app versions (the plan's step 5). The website's copy decides what can be saved; the Colours
- * screen reads this one (step 5).
+ * Pool admins may save a main colour that won't carry white words. ON since step 5 (2026-12-23). The
+ * website's copy decides what can be saved; the Colours screen reads this one (no "Too light", no
+ * darker shade while it is on).
  */
-export const LIGHT_DESIGNS_OPEN = false;
+export const LIGHT_DESIGNS_OPEN = true;
 
 /** A mark (the picks ring, the tick, the status dot) must stand out at this ratio (WCAG, non-text). */
 export const MIN_MARK_CONTRAST = 3;

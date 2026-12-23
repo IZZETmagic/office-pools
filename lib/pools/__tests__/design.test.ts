@@ -128,11 +128,12 @@ describe('validateDesignPatch', () => {
   })
 
   it('says what is wrong, field by field', () => {
-    const r = validateDesignPatch({ name: '', color: '#FDE68A', slug: 'admin', emoji: '⚽⚽', prizes: ['x'.repeat(41)], landingOn: 'yes' }, ctx)
+    // A light colour saves since step 5 (light designs, 2026-12-23); what isn't a colour still doesn't.
+    const r = validateDesignPatch({ name: '', color: 'pale yellow', slug: 'admin', emoji: '⚽⚽', prizes: ['x'.repeat(41)], landingOn: 'yes' }, ctx)
     expect(r.ok).toBe(false)
     if (r.ok) return
     expect(Object.keys(r.errors).sort()).toEqual(['color', 'emoji', 'landingOn', 'name', 'prizes', 'slug'])
-    expect(r.errors.color).toMatch(/1\.\d : 1, needs 4\.5/)
+    expect(r.errors.color).toBe('A colour like #0F2A44.')
     expect(r.errors.slug).toBe('This address isn’t available.')
   })
 

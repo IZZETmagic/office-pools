@@ -12,7 +12,7 @@ import { BannerName, BrandMark } from '@/components/pools/FullColour';
 import { PoolListItem } from '@/components/pools/PoolListItem';
 import { Pressable, Text } from '@/components/ui';
 import { leagueColorFor } from '@/lib/design/competition';
-import { cardDesign, designShade, selectedTabColours, wordsOnAccent, type CardDesign } from '@/lib/poolDesign';
+import { cardDesign, designShade, designText, selectedTabColours, wordsOnAccent, type CardDesign } from '@/lib/poolDesign';
 import type { PoolSummary } from '@/lib/useHomeData';
 import { tints, useTheme, withOpacity } from '@/theme';
 
@@ -140,7 +140,7 @@ function PoolPagePreview({
         {design ? <BrandMark design={design} size={30} pad={3} fallback={poolName} league={league} /> : null}
         <View style={{ flex: 1, minWidth: 0 }}>
           {design ? <BannerName design={design} /> : null}
-          <Text variant="cardTitle" numberOfLines={1} style={{ color: design ? '#FFFFFF' : theme.colors.ink }}>
+          <Text variant="cardTitle" numberOfLines={1} style={{ color: design ? design.look.text : theme.colors.ink }}>
             {poolName}
           </Text>
         </View>
@@ -148,8 +148,10 @@ function PoolPagePreview({
       <View style={{ flexDirection: 'row', gap: 6 }}>
         {['Banter', 'Leaderboard', 'Predictions'].map((t) => {
           const on = t === 'Leaderboard';
-          const bg = design ? (on ? tab!.fill : 'rgba(255,255,255,0.10)') : on ? withOpacity(theme.colors.primary, tints.soft) : theme.colors.mist;
-          const ink = design ? (on ? tab!.ink : 'rgba(255,255,255,0.70)') : on ? theme.colors.primaryText : theme.colors.slate;
+          // A light design's idle tabs: no fill, its dark words (as the real header; light designs, step 5).
+          const idleBg = design?.look.light ? 'rgba(255,255,255,0)' : 'rgba(255,255,255,0.10)';
+          const bg = design ? (on ? tab!.fill : idleBg) : on ? withOpacity(theme.colors.primary, tints.soft) : theme.colors.mist;
+          const ink = design ? (on ? tab!.ink : designText(design.look, 0.7)) : on ? theme.colors.primaryText : theme.colors.slate;
           return (
             <View key={t} style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: theme.radii.pill, backgroundColor: bg }}>
               <Text variant="detail" style={{ color: ink, fontWeight: '700' }}>
@@ -165,7 +167,8 @@ function PoolPagePreview({
     <View style={{ borderRadius: 18, overflow: 'hidden', borderWidth: 1, borderColor: theme.colors.mist }}>
       {design ? (
         <LinearGradient
-          colors={[design.color, designShade(design.color, 0.72), designShade(design.color, 0.35)]}
+          // The header's stops: today's on a design with white words, a light one's own deep end.
+          colors={design.look.headerStops}
           locations={[0, 0.6, 1]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
@@ -204,6 +207,12 @@ function LandingPreview({
   const main = design?.color ?? '#1B2340';
   const accent = design?.accent ?? '#FFFFFF';
   const set = prizes.map((p, i) => ({ p, label: ['1ST', '2ND', '3RD'][i] })).filter((x) => x.p);
+  // A light design draws as its landing page does (light designs, step 5): dark words, its own deep
+  // end, its button in the second colour where it shows. Every other keeps this preview's own sweep.
+  const look = design?.look ?? null;
+  const light = look?.light ?? false;
+  const button = light ? selectedTabColours(main, accent) : { fill: accent, ink: wordsOnAccent(accent, design?.color ?? null) };
+  const words = light && look ? look.text : '#FFFFFF';
   return (
     <View style={{ borderRadius: 18, overflow: 'hidden', borderWidth: 1, borderColor: '#2E3448', backgroundColor: '#F7F8FC' }}>
       <View style={{ backgroundColor: '#1C2030', paddingHorizontal: 12, paddingVertical: 8 }}>
@@ -212,32 +221,32 @@ function LandingPreview({
         </Text>
       </View>
       <LinearGradient
-        colors={[main, designShade(main, 0.3), '#000008']}
-        locations={[0, 0.45, 1]}
+        colors={light && look ? [main, main, look.cardStops[1]] : [main, designShade(main, 0.3), '#000008']}
+        locations={light ? [0, 0.3, 1] : [0, 0.45, 1]}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={{ paddingHorizontal: 14, paddingVertical: 18, alignItems: 'center', gap: 8 }}
       >
         {design ? <BrandMark design={design} size={40} pad={3} fallback={poolName} league={league} /> : null}
-        <Text variant="sectionHeader" align="center" style={{ color: '#FFFFFF' }}>
+        <Text variant="sectionHeader" align="center" style={{ color: words }}>
           {design?.name ?? poolName}
         </Text>
         {design ? (
-          <Text variant="cardTitle" align="center" numberOfLines={1} style={{ color: accent }}>
+          <Text variant="cardTitle" align="center" numberOfLines={1} style={{ color: light && look ? look.mark : accent }}>
             {poolName}
           </Text>
         ) : null}
         {description ? (
-          <Text variant="detail" align="center" numberOfLines={2} style={{ color: 'rgba(255,255,255,0.80)' }}>
+          <Text variant="detail" align="center" numberOfLines={2} style={{ color: light && look ? designText(look, 0.8) : 'rgba(255,255,255,0.80)' }}>
             {description}
           </Text>
         ) : null}
-        <View style={{ paddingHorizontal: 14, paddingVertical: 7, borderRadius: 10, backgroundColor: accent }}>
-          <Text variant="detail" style={{ color: wordsOnAccent(accent, design?.color ?? null), fontWeight: '800' }}>
+        <View style={{ paddingHorizontal: 14, paddingVertical: 7, borderRadius: 10, backgroundColor: button.fill }}>
+          <Text variant="detail" style={{ color: button.ink, fontWeight: '800' }}>
             Join the pool
           </Text>
         </View>
-        <Text variant="detail" style={{ color: 'rgba(255,255,255,0.60)' }}>
+        <Text variant="detail" style={{ color: light && look ? designText(look, 0.6) : 'rgba(255,255,255,0.60)' }}>
           {memberCount} {memberCount === 1 ? 'player' : 'players'}
         </Text>
       </LinearGradient>

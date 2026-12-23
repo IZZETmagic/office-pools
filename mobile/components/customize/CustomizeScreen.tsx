@@ -38,6 +38,7 @@ import { useHomeData } from '@/lib/HomeDataProvider';
 import { PHOTOS_AVAILABLE, pickPhoto, prepareLogo } from '@/lib/photos';
 import {
   ACCENT_SWATCHES,
+  LIGHT_DESIGNS_OPEN,
   MAIN_SWATCHES,
   MIN_TEXT_CONTRAST,
   NAME_MAX,
@@ -136,7 +137,7 @@ export function CustomizeScreen({ part }: { part: CustomizePart | null }) {
   const colourError =
     draft.colorText.trim() && !color
       ? 'A colour like #0F2A44.'
-      : color && !whiteIsReadableOn(color)
+      : color && !LIGHT_DESIGNS_OPEN && !whiteIsReadableOn(color)
         ? `White writing is hard to read on this colour (${whiteContrast(color).toFixed(1)} : 1, it needs ${MIN_TEXT_CONTRAST}). Pick a darker one.`
         : null;
   const accentError = draft.accentText.trim() && !accent ? 'A colour like #E3A12B.' : null;
@@ -452,7 +453,8 @@ export function CustomizeScreen({ part }: { part: CustomizePart | null }) {
                     {color && !colourError ? <Chip label="✓ READABLE" /> : null}
                   </View>
                   <FieldError text={colourError ?? errors.color} />
-                  {closestReadable(color) ? (
+                  {/* A light colour now gets dark words (light designs, step 5): no darker shade while it's open. */}
+                  {!LIGHT_DESIGNS_OPEN && closestReadable(color) ? (
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                       <Text color="slate">Closest that works:</Text>
                       <Pressable

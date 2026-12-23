@@ -21,15 +21,21 @@ import { savedFromRow } from '@/components/pools/customize/types'
 const read = (p: string) => readFileSync(path.join(process.cwd(), p), 'utf8')
 
 describe('the swatches', () => {
-  it('every main colour carries white text', () => {
-    for (const s of MAIN_SWATCHES) expect(whiteIsReadableOn(s.hex), s.name).toBe(true)
+  it('the first eight main colours carry white text; the five light ones after them get dark words (step 5)', () => {
+    expect(MAIN_SWATCHES.slice(0, 8).every((s) => whiteIsReadableOn(s.hex))).toBe(true)
+    expect(MAIN_SWATCHES.slice(8).map((s) => [s.name, whiteIsReadableOn(s.hex)])).toEqual([
+      ['Yellow', false], ['Sky', false], ['White', false], ['Lime', false], ['Pink', false],
+    ])
   })
   it('names a swatch, and shows any other colour as itself', () => {
     expect(colourName('#0f2a44')).toBe('Navy')
     expect(colourName('#E3A12B')).toBe('Gold')
     expect(colourName('#123456')).toBe('#123456')
     expect(colourName(null)).toBeNull()
-    expect(new Set([...MAIN_SWATCHES, ...ACCENT_SWATCHES].map((s) => s.hex)).size).toBe(MAIN_SWATCHES.length + ACCENT_SWATCHES.length)
+    // A colour offered in both lists (Navy, Black, Claret, White) has the same name in both.
+    const all = [...MAIN_SWATCHES, ...ACCENT_SWATCHES]
+    for (const s of all) expect(all.filter((t) => t.hex === s.hex).map((t) => t.name), s.hex).toEqual(all.filter((t) => t.hex === s.hex).map(() => s.name))
+    for (const list of [MAIN_SWATCHES, ACCENT_SWATCHES]) expect(new Set(list.map((s) => s.hex)).size).toBe(list.length)
   })
 })
 

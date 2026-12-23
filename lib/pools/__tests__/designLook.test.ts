@@ -38,8 +38,10 @@ const SWEEP = STEPS.flatMap((r) => STEPS.flatMap((g) => STEPS.map((b) => `#${[r,
 const ACCENTS = [null, '#0F2A44', '#111827', '#7A1020', '#FFFFFF', '#E3A12B', '#7FA4FF', '#B91C1C']
 
 describe('a design with white words looks exactly as today', () => {
-  const darks = [...MAIN_SWATCHES.map((s) => s.hex), '#0F2A44', '#896E1B', '#E42535', '#3D195B', INK]
-  it('every main swatch, the league colours used as mains, and the default carry white words', () => {
+  // The swatches that carry white (the eight from before step 5), the league colours used as mains, the default.
+  const darks = [...MAIN_SWATCHES.filter((s) => whiteIsReadableOn(s.hex)).map((s) => s.hex), '#0F2A44', '#896E1B', '#E42535', '#3D195B', INK]
+  it('the eight dark main swatches, the league colours used as mains, and the default carry white words', () => {
+    expect(darks.length).toBeGreaterThanOrEqual(8 + 5)
     for (const h of darks) expect(whiteIsReadableOn(h), h).toBe(true)
   })
 
@@ -226,11 +228,28 @@ describe('inside the pool (step 3): the header, its tabs and the status bar', ()
   })
 })
 
-describe('saving a light colour waits for step 5', () => {
-  it('is still refused while LIGHT_DESIGNS_OPEN is off', () => {
-    expect(LIGHT_DESIGNS_OPEN).toBe(false)
-    const r = validateDesignPatch({ color: '#FFD100' }, { poolId: 'p', logoBase: 'https://x.test/pool-logos', currentLogoUrl: null })
+describe('saving a light colour (step 5, 2026-12-23)', () => {
+  const ctx = { poolId: 'p', logoBase: 'https://x.test/pool-logos', currentLogoUrl: null }
+  it('is open: a light main colour saves, and its words turn dark', () => {
+    expect(LIGHT_DESIGNS_OPEN).toBe(true)
+    const r = validateDesignPatch({ color: '#FFD100', accent: '#0F2A44' }, ctx)
+    expect(r.ok).toBe(true)
+    if (r.ok) expect(r.update).toMatchObject({ brand_color: '#FFD100', brand_accent: '#0F2A44' })
+  })
+  it('still refuses what is not a colour', () => {
+    const r = validateDesignPatch({ color: 'yellow' }, ctx)
     expect(r.ok).toBe(false)
-    if (!r.ok) expect(r.errors.color).toMatch(/^Too light for white text/)
+  })
+  it('offers the light mains and dark second colours, every one drawn readably', () => {
+    const lights = MAIN_SWATCHES.filter((s) => !whiteIsReadableOn(s.hex)).map((s) => s.name)
+    expect(lights).toEqual(['Yellow', 'Sky', 'White', 'Lime', 'Pink'])
+    for (const m of MAIN_SWATCHES) {
+      for (const a of [null, ...ACCENT_SWATCHES.map((s) => s.hex)]) {
+        const look = designLook(m.hex, a)
+        expect(contrastRatio(look.words, m.hex), `${m.name} + ${a}`).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST)
+      }
+    }
+    // Each dark second colour becomes a light main's words where it reads: Yellow + Navy is navy.
+    for (const a of ['#0F2A44', '#111827', '#7A1020', '#14532D']) expect(designLook('#FFD100', a).words).toBe(a)
   })
 })

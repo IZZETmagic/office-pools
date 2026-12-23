@@ -5,11 +5,12 @@
 // of the pool and of the landing page. Tabs pick one (mockups: "Pool card · Home card · Pool page ·
 // Landing page"); a screen shows only the tabs its settings change.
 
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { AppPoolCard } from '@/components/pools/AppPoolCard'
 import { BrandMark } from '@/components/pools/cardParts'
 import { HomePoolCard } from '@/components/pools/HomePoolCard'
-import { designHeaderGradient, designShade, selectedTabColours, wordsOnAccent } from '@/lib/pools/design'
+import { designHeaderGradient, designHeaderVars, designLook, designShade, designText, selectedTabColours, wordsOnAccent } from '@/lib/pools/design'
+import { landingLook } from '@/lib/pools/landingView'
 import type { WebPoolCard } from '@/lib/pools/webCard'
 
 export type PreviewTab = 'Pool card' | 'Home card' | 'Pool page' | 'Landing page'
@@ -70,9 +71,11 @@ export function PreviewPanel({
 /** The top of the pool as members see it (Customize Design step 3), small. */
 function PoolPagePreview({ poolName, brand, league }: { poolName: string; brand: Brand | null; league: number | null }) {
   const tab = brand ? selectedTabColours(brand.color, brand.accent) : null
+  // The header's own colours (light designs, step 5): white words, or dark ones on a light design.
+  const vars = brand ? (designHeaderVars(designLook(brand.color, brand.accent)) as CSSProperties) : undefined
   return (
     <div className="rounded-[18px] overflow-hidden border border-border-subtle">
-      <div className={brand ? 'p-3.5' : 'p-3.5 bg-surface'} style={brand ? { background: designHeaderGradient(brand.color) } : undefined}>
+      <div className={brand ? 'p-3.5' : 'p-3.5 bg-surface'} style={brand ? { ...vars, background: designHeaderGradient(brand.color, brand.accent) } : undefined}>
         <div className="flex items-center gap-2.5">
           {brand ? (
             <BrandMark brand={brand} size={30} pad={3} fallback={poolName} league={league} />
@@ -81,8 +84,8 @@ function PoolPagePreview({ poolName, brand, league }: { poolName: string; brand:
           )}
           {brand && (
             <div className="min-w-0">
-              {brand.name && <p className="truncate t-detail font-extrabold uppercase tracking-[1px] text-white/80">{brand.name}</p>}
-              <p className="truncate text-base font-black text-white">{poolName}</p>
+              {brand.name && <p className="truncate t-detail font-extrabold uppercase tracking-[1px] text-[color:var(--dh-80)]">{brand.name}</p>}
+              <p className="truncate text-base font-black text-[color:var(--dh-text)]">{poolName}</p>
             </div>
           )}
         </div>
@@ -93,7 +96,7 @@ function PoolPagePreview({ poolName, brand, league }: { poolName: string; brand:
               <span
                 key={t}
                 className={`rounded-pill px-2.5 py-[5px] text-xs font-bold ${
-                  brand ? (on ? '' : 'bg-white/10 text-white/70') : on ? 'bg-primary-600/12 text-primary-700' : 'bg-mist text-muted'
+                  brand ? (on ? '' : 'bg-[color:var(--dh-tab)] text-[color:var(--dh-70)]') : on ? 'bg-primary-600/12 text-primary-700' : 'bg-mist text-muted'
                 }`}
                 style={brand && on && tab ? { backgroundColor: tab.fill, color: tab.ink } : undefined}
               >
@@ -132,10 +135,16 @@ function LandingPreview({
   const main = brand?.color ?? '#1B2340'
   const accent = brand?.accent ?? '#FFFFFF'
   const set = prizes.map((p, i) => ({ p, label: ['1ST', '2ND', '3RD'][i] })).filter((x) => x.p)
+  // A light design draws as its landing page does (`landingLook`); every other keeps this preview's own sweep.
+  const L = landingLook(main, accent)
+  const look = designLook(main, accent)
+  const hero = L.light
+    ? { background: L.gradient, color: L.text }
+    : { background: `linear-gradient(135deg, ${main} 0%, ${designShade(main, 0.3)} 45%, #000008 100%)`, color: '#FFFFFF' }
   return (
     <div className="rounded-[18px] overflow-hidden border border-border-subtle bg-[#F7F8FC]">
       <div className="bg-[#1C2030] px-3 py-2 text-xs font-semibold text-[#8B97B8] truncate">sportpool.io/play/{slug ?? 'your-address'}</div>
-      <div className="px-3.5 py-[18px] text-center text-white" style={{ background: `linear-gradient(135deg, ${main} 0%, ${designShade(main, 0.3)} 45%, #000008 100%)` }}>
+      <div className="px-3.5 py-[18px] text-center" style={hero}>
         {brand && (
           <div className="mb-2 flex justify-center">
             <BrandMark brand={brand} size={40} pad={3} fallback={poolName} league={league} />
@@ -143,16 +152,16 @@ function LandingPreview({
         )}
         <p className="text-xl leading-[22px] font-black">
           {brand?.name || poolName}
-          {brand?.name && <span className="block truncate" style={{ color: accent }}>{poolName}</span>}
+          {brand?.name && <span className="block truncate" style={{ color: L.highlight }}>{poolName}</span>}
         </p>
-        {description && <p className="mx-auto mt-2 max-w-[300px] line-clamp-2 t-detail text-white/80">{description}</p>}
+        {description && <p className="mx-auto mt-2 max-w-[300px] line-clamp-2 t-detail" style={{ color: designText(look, 0.8) }}>{description}</p>}
         <span
           className="mt-2.5 inline-block rounded-[10px] px-3.5 py-[7px] text-xs font-extrabold"
-          style={{ backgroundColor: accent, color: wordsOnAccent(accent, brand?.color ?? null) }}
+          style={L.light ? { backgroundColor: L.heroButton, color: L.onHeroButton } : { backgroundColor: accent, color: wordsOnAccent(accent, brand?.color ?? null) }}
         >
           Join the pool
         </span>
-        <p className="mt-2 t-detail text-white/60">{memberCount} {memberCount === 1 ? 'player' : 'players'}</p>
+        <p className="mt-2 t-detail" style={{ color: L.t60 }}>{memberCount} {memberCount === 1 ? 'player' : 'players'}</p>
       </div>
       {set.length > 0 && (
         <div className="flex gap-1.5 p-2.5">

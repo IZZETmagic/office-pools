@@ -24,6 +24,7 @@ import { Modal } from '@/components/ui/Modal'
 import { useToast } from '@/components/ui/Toast'
 import {
   ACCENT_SWATCHES,
+  LIGHT_DESIGNS_OPEN,
   LOGO_MAX_BYTES,
   LOGO_TYPES,
   MAIN_SWATCHES,
@@ -178,7 +179,7 @@ export function CustomizeDesign({ poolId, poolName, poolDescription, memberCount
   const colourError =
     draft.colorText.trim() && !color
       ? 'A colour like #0F2A44.'
-      : color && !whiteIsReadableOn(color)
+      : color && !LIGHT_DESIGNS_OPEN && !whiteIsReadableOn(color)
         ? `White writing is hard to read on this colour (${whiteContrast(color).toFixed(1)} : 1, it needs ${MIN_TEXT_CONTRAST}). Pick a darker one.`
         : null
   const accentError = draft.accentText.trim() && !accent ? 'A colour like #E3A12B.' : null
@@ -436,7 +437,8 @@ export function CustomizeDesign({ poolId, poolName, poolDescription, memberCount
     }
 
     if (p === 'colours') {
-      const closest = closestReadable(color)
+      // A light colour now gets dark words (light designs, step 5): no darker shade to offer while it's open.
+      const closest = LIGHT_DESIGNS_OPEN ? null : closestReadable(color)
       return (
         <>
           <Section label="Main">
