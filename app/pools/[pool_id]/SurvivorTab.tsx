@@ -61,6 +61,10 @@ import {
   type LmsRound, type LmsSurvivor, type LmsPick, type LmsPickFixture, type LmsRosterEntry,
 } from '@/lib/league/lms'
 import type { SeasonClub } from '@/lib/league/table'
+import {
+  decodeLmsHistory,
+  type LmsHistoryRound, type LmsHistorySlim, type LmsPastRound,
+} from '@/lib/league/lmsHistory'
 import type { NextFixture } from '@/lib/league/read'
 
 type Props = {
@@ -98,6 +102,8 @@ type Props = {
   lockedMatchweeks: number[]
   /** Rounds won this season, per entry. */
   roundsWon: Map<string, number>
+  /** The finished rounds, oldest first: the season wall's headings. Their picks load on scroll back. */
+  pastRounds: LmsPastRound[]
   /**
    * Who each club plays in the OPEN matchweek. A club missing from the map has
    * no fixture this week — a real state under these rules, not a gap.
@@ -115,7 +121,7 @@ type Props = {
 export default function SurvivorTab({
   poolId, round, survivors, myPicks, allPicks, roster, clubs, entryId,
   currentMatchweek, inPlayMatchweek, matchweeks, lockedMatchweeks,
-  roundsWon, fixtures, pickFixtures,
+  roundsWon, fixtures, pickFixtures, pastRounds,
 }: Props) {
   // Sticky, not plain useState: this tab unmounts when the member switches tabs
   // and its initialiser would otherwise re-run against the page-load snapshot,
@@ -543,6 +549,8 @@ export default function SurvivorTab({
           "Still standing" over a name the wall already marks with a green dot.
           The ranked view of the same people is the Leaderboard tab's job. */}
       <PicksWall
+        poolId={poolId}
+        pastRounds={pastRounds}
         roster={roster}
         picks={allPicks}
         matchweeks={matchweeks}
@@ -578,35 +586,49 @@ const CELL_W = 56
  */
 const NAME_COL = 'w-[124px] sm:w-[176px]'
 
-/** A member's cell in one matchweek, resolved to one of four states. */
+/** A member's cell in one matchweek, resolved to one of five states. */
 type CellState =
-  | { kind: 'pick'; pick: LmsPick }
+  /** A club, with its result once settled. `ring`: they took this round, and this was their last week in it. */
+  | { kind: 'pick'; name: string; crest: string | null; result: 'survived' | 'eliminated' | null; ring?: boolean }
   /** Their club is hidden from you — the week has not locked. */
   | { kind: 'sealed' }
   /** They were already out, or never in the round. Nothing was owed. */
   | { kind: 'gone' }
   /** Nothing picked, and nothing hiding it. */
-  | { kind: 'none' }
+  | { kind: 'none'; ring?: boolean }
+  /** An earlier round whose picks have not arrived yet; `active` while they are on their way. */
+  | { kind: 'loading'; active: boolean }
+
+/** The round headings above the matchweeks, once there are earlier rounds to head. */
+const BAND_H = 24
+/** The headings' and matchweek labels' type: tiny, bold, spaced. */
+const MICRO = 'text-[9px] font-bold tracking-wider'
+
+/** Finished rounds' picks, per pool and newest finished round. A finished round never changes. */
+const historyCache = new Map<string, LmsHistoryRound[]>()
 
 /**
- * EVERYONE'S PICKS, as a grid.
+ * EVERYONE'S PICKS, as a grid — the whole season (Ryan, 2026-12-23, option B).
  *
- * ⚠ WHAT IS MISSING FROM `picks` IS NOT NOTHING. The rows arrive already gated
- * by migration 086's policies — your own always, everyone else's only once that
- * matchweek has LOCKED — so an absent cell is ambiguous by construction, and
- * `lockedMatchweeks` is the only thing that resolves it. Rendering sealed and
- * never-picked the same way would accuse half the pool of not turning up, and
- * the difference between those two is the difference between the rule working
- * and a member losing.
+ * A column per matchweek, grouped under its round, oldest left; it opens on the current round. The
+ * earlier rounds' headings and empty columns come with the page (`pastRounds`), so nothing jumps; their
+ * picks are fetched once any of those columns comes into view (`/lms/history`) and kept.
  *
- * Ported from `LmsEntriesTab` on mobile, down to the four cell states and the
- * ordering, because two screens disagreeing about who is doing well is worse
- * than either answer on its own.
+ * ⚠ WHAT IS MISSING FROM `picks` IS NOT NOTHING. The current round's rows arrive already gated by
+ * migration 086's policies — your own always, everyone else's only once that matchweek has LOCKED — so
+ * an absent cell is ambiguous by construction, and `lockedMatchweeks` is the only thing that resolves
+ * it. Rendering sealed and never-picked the same way would accuse half the pool of not turning up.
+ * Every week of an earlier round has locked, so there an absent pick is a missing pick.
+ *
+ * Ported from `LmsEntriesTab` on mobile, down to the cell states and the ordering, because two screens
+ * disagreeing about who is doing well is worse than either answer on its own.
  */
 function PicksWall({
-  roster, picks, matchweeks, lockedMatchweeks, roundNumber, inPlayMatchweek, entryId,
+  poolId, pastRounds, roster, picks, matchweeks, lockedMatchweeks, roundNumber, inPlayMatchweek, entryId,
   roundsWon, clubName, clubCrest,
 }: {
+  poolId: string
+  pastRounds: LmsPastRound[]
   roster: LmsRosterEntry[]
   picks: LmsPick[]
   matchweeks: number[]
@@ -645,33 +667,96 @@ function PicksWall({
     [roster],
   )
 
+  /** The scrolling weeks — read to open on the newest one and to see when earlier rounds come into view. */
+  const scrollRef = useRef<HTMLDivElement>(null)
+
+  // ── the earlier rounds ──────────────────────────────────────────────────────────────────────
+  const through = pastRounds.length > 0 ? pastRounds[pastRounds.length - 1].round_number : 0
+  const cacheKey = `${poolId}:${through}`
+  const [history, setHistory] = useState<LmsHistoryRound[] | null>(() => historyCache.get(cacheKey) ?? null)
+  const [historyFailed, setHistoryFailed] = useState(false)
+  const [historyLoading, setHistoryLoading] = useState(false)
+  const asked = useRef(false)
+  const pastWidth = pastRounds.reduce((w, r) => w + (r.last_matchweek - r.first_matchweek + 1) * CELL_W, 0)
+
+  const loadHistory = useCallback(() => {
+    if (asked.current || history || through === 0) return
+    asked.current = true
+    setHistoryFailed(false)
+    setHistoryLoading(true)
+    fetch(`/api/pools/${poolId}/lms/history?through=${through}`)
+      .then((r) => (r.ok ? (r.json() as Promise<LmsHistorySlim>) : Promise.reject(new Error(`${r.status}`))))
+      .then((slim) => {
+        const rounds = decodeLmsHistory(slim)
+        historyCache.set(cacheKey, rounds)
+        setHistory(rounds)
+      })
+      .catch((e) => {
+        console.error('[lms wall] earlier rounds failed:', e)
+        asked.current = false
+        setHistoryFailed(true)
+      })
+      .finally(() => setHistoryLoading(false))
+  }, [history, through, poolId, cacheKey])
+
+  /**
+   * Earlier rounds load once a whole earlier matchweek is in view: at once on a wide screen, on a
+   * phone when the member swipes back. ⚠ A WHOLE COLUMN, not any of one: a three-week round leaves the
+   * edge of the last earlier week peeking in on a phone, and that alone should not cost a download.
+   */
+  const loadIfInView = useCallback(() => {
+    const el = scrollRef.current
+    if (el && pastWidth - el.scrollLeft >= CELL_W) loadHistory()
+  }, [pastWidth, loadHistory])
+  const loadIfInViewRef = useRef(loadIfInView)
+  useEffect(() => {
+    loadIfInViewRef.current = loadIfInView
+  }, [loadIfInView])
+
   /**
    * THE NEWEST MATCHWEEK IS THE ONE YOU CAME TO READ, so the wall opens showing
    * it.
    *
    * Columns run oldest-left, which is the only order a season reads in — but it
-   * means the week that just happened is the one that scrolls off. By December a
-   * member opening this tab would land on August and have to drag fifteen weeks
-   * right to find out whether they survived Saturday.
+   * means the week that just happened is the one that scrolls off.
    *
    * ⚠ Set on the ELEMENT, not via `scrollIntoView`. Scrolling a child into view
    * walks up the ancestor chain and moves the PAGE too, which would jump the
    * member past the status card and their own picker to get here.
    *
-   * Re-runs when a matchweek is added — a new column arriving should bring the
-   * view with it — and `behavior: 'auto'` because this is the starting position,
-   * not a movement anybody asked to watch.
+   * Re-runs when a column is added — a new column arriving should bring the
+   * view with it. Then, on a screen wide enough to show earlier rounds already,
+   * their picks are asked for.
    */
-  const scrollRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const el = scrollRef.current
     if (el) el.scrollLeft = el.scrollWidth
-  }, [matchweeks.length])
+    loadIfInViewRef.current()
+  }, [matchweeks.length, pastRounds.length])
+
+  const pastByNumber = useMemo(() => new Map((history ?? []).map((r) => [r.roundNumber, r])), [history])
+
+  /** Every column, oldest first: each earlier round's matchweeks, then this round's. */
+  const cols = useMemo(
+    () => [
+      ...pastRounds.flatMap((r) =>
+        Array.from({ length: r.last_matchweek - r.first_matchweek + 1 }, (_, i) => ({
+          key: `p${r.round_number}:${r.first_matchweek + i}`,
+          mw: r.first_matchweek + i,
+          round: r.round_number,
+          past: true,
+          divider: i === 0 && r.round_number !== pastRounds[0].round_number,
+        })),
+      ),
+      ...matchweeks.map((mw, i) => ({ key: `c:${mw}`, mw, round: roundNumber, past: false, divider: i === 0 && pastRounds.length > 0 })),
+    ],
+    [pastRounds, matchweeks, roundNumber],
+  )
 
   const cellFor = useCallback(
     (member: LmsRosterEntry, mw: number): CellState => {
       const pick = byCell.get(`${member.entry_id}:${mw}`)
-      if (pick) return { kind: 'pick', pick }
+      if (pick) return { kind: 'pick', name: clubName(pick.club_id), crest: clubCrest(pick.club_id), result: pick.result }
       if (!member.inRound) return { kind: 'gone' }
       // Out already: no pick was owed for a week they never played.
       if (member.eliminatedMatchweek !== null && mw > member.eliminatedMatchweek) {
@@ -680,10 +765,27 @@ function PicksWall({
       if (!locked.has(mw)) return { kind: 'sealed' }
       return { kind: 'none' }
     },
-    [byCell, locked],
+    [byCell, locked, clubName, clubCrest],
   )
 
-  if (matchweeks.length === 0) {
+  /** An earlier round's cell. Every week of it locked, so an absent pick is a missing pick. */
+  const pastCellFor = useCallback(
+    (member: LmsRosterEntry, roundN: number, mw: number): CellState => {
+      const r = pastByNumber.get(roundN)
+      if (!r) return { kind: 'loading', active: historyLoading }
+      const s = r.survivors.get(member.entry_id)
+      const pick = r.picks.get(`${member.entry_id}:${mw}`)
+      // The gold ring: they took the round, on the last week they played in it.
+      const ring = !!s?.won && mw === (s.out ?? r.lastMatchweek)
+      if (pick) return { kind: 'pick', name: pick.name, crest: pick.crest, result: pick.result, ring }
+      if (!s) return { kind: 'gone' }
+      if (s.out !== null && mw > s.out) return { kind: 'gone' }
+      return { kind: 'none', ring }
+    },
+    [pastByNumber, historyLoading],
+  )
+
+  if (matchweeks.length === 0 && pastRounds.length === 0) {
     return (
       <div>
         <p className="text-[10px] uppercase tracking-wider text-neutral-500 font-bold mb-2">
@@ -696,18 +798,20 @@ function PicksWall({
     )
   }
 
+  const hasPast = pastRounds.length > 0
+
   return (
     <div>
       <p className="text-[10px] uppercase tracking-wider text-neutral-500 font-bold mb-2">
-        Everyone&apos;s picks — round {roundNumber}
+        {hasPast ? <>Everyone&apos;s picks — the season</> : <>Everyone&apos;s picks — round {roundNumber}</>}
       </p>
 
       <Card padding="none" className="overflow-hidden">
         <div className="flex">
           {/* Names stay put; only the weeks scroll. A member's row has to stay
-              findable when a round is six weeks long. */}
+              findable across a whole season. */}
           <div className={`shrink-0 border-r border-border-default ${NAME_COL}`}>
-            <div style={{ height: HEAD_H }} />
+            <div style={{ height: HEAD_H + (hasPast ? BAND_H : 0) }} />
             {members.map((m) => (
               <div
                 key={m.entry_id}
@@ -724,10 +828,7 @@ function PicksWall({
                 >
                   {m.name}
                 </span>
-                {/* The trophy is the ENTIRE memory of a round. Closing one opens
-                    the next in the same transaction, so survival resets to
-                    "everybody back in" and nothing else here records that the
-                    round ever happened. */}
+                {/* The trophy is the season's score: rounds won. */}
                 {(roundsWon.get(m.entry_id) ?? m.roundsWon) > 0 && (
                   <span
                     className="shrink-0 flex items-center gap-0.5 text-gold-text"
@@ -751,24 +852,48 @@ function PicksWall({
               refuses to shrink below its content and scrolls the PAGE
               sideways instead of scrolling itself.
 
-              ⚠ AND THE CELLS DO NOT GROW. They did briefly, to fill that same
-              dead space, and three matchweeks then sat a third of a screen
-              apart — a wall you had to scan rather than read. The fix for the
-              stripe is `min-w-full` HERE, on the thing the rows live in: the
-              columns stay packed at CELL_W and the row's background covers
-              the rest. */}
-          <div ref={scrollRef} className="overflow-x-auto flex-1 min-w-0">
+              ⚠ AND THE CELLS DO NOT GROW: `min-w-full` on the thing the rows
+              live in, so the columns stay packed at CELL_W and the row's
+              background covers the rest. */}
+          <div ref={scrollRef} onScroll={hasPast ? loadIfInView : undefined} className="overflow-x-auto flex-1 min-w-0">
             <div className="min-w-full w-max">
+              {hasPast && (
+                <div className="flex items-end" style={{ height: BAND_H }}>
+                  {pastRounds.map((r) => {
+                    const span = r.last_matchweek - r.first_matchweek + 1
+                    return (
+                      <div
+                        key={r.round_number}
+                        className={`mx-px flex items-center justify-center gap-0.5 h-[20px] rounded-inset bg-neutral-100 text-neutral-500 whitespace-nowrap overflow-hidden ${MICRO}`}
+                        style={{ width: span * CELL_W - 2 }}
+                        title={`Round ${r.round_number}: ${r.winners} won`}
+                      >
+                        {span > 1 ? `Round ${r.round_number}` : `R${r.round_number}`}
+                        <Icon name="trophy.fill" size={8} className="text-gold-text" />
+                        {r.winners}
+                      </div>
+                    )
+                  })}
+                  {matchweeks.length > 0 && (
+                    <div
+                      className={`mx-px flex items-center justify-center h-[20px] rounded-inset bg-primary-600/10 text-primary-text whitespace-nowrap ${MICRO}`}
+                      style={{ width: matchweeks.length * CELL_W - 2 }}
+                    >
+                      Round {roundNumber}
+                    </div>
+                  )}
+                </div>
+              )}
               <div className="flex" style={{ height: HEAD_H }}>
-                {matchweeks.map((mw) => (
+                {cols.map((c) => (
                   <div
-                    key={mw}
-                    className={`flex items-center justify-center text-[9px] font-bold tracking-wider ${
-                      mw === inPlayMatchweek ? 'text-primary-text' : 'text-neutral-500'
-                    }`}
+                    key={c.key}
+                    className={`flex items-center justify-center ${MICRO} ${
+                      !c.past && c.mw === inPlayMatchweek ? 'text-primary-text' : 'text-neutral-500'
+                    } ${c.divider ? 'border-l-2 border-border-default' : ''}`}
                     style={{ width: CELL_W }}
                   >
-                    MW{mw}
+                    MW{c.mw}
                   </div>
                 ))}
               </div>
@@ -779,12 +904,11 @@ function PicksWall({
                   className={`flex ${m.entry_id === entryId ? 'bg-primary-600/6' : ''}`}
                   style={{ height: ROW_H }}
                 >
-                  {matchweeks.map((mw) => (
+                  {cols.map((c) => (
                     <WallCell
-                      key={mw}
-                      cell={cellFor(m, mw)}
-                      clubName={clubName}
-                      clubCrest={clubCrest}
+                      key={c.key}
+                      cell={c.past ? pastCellFor(m, c.round, c.mw) : cellFor(m, c.mw)}
+                      divider={c.divider}
                     />
                   ))}
                 </div>
@@ -794,6 +918,11 @@ function PicksWall({
         </div>
       </Card>
 
+      {historyFailed && (
+        <button type="button" onClick={loadHistory} className="mt-2 text-xs font-semibold text-primary-text">
+          Earlier rounds didn&apos;t load. Try again
+        </button>
+      )}
       <p className="text-xs text-neutral-400 mt-2">
         Clubs stay hidden until their matchweek locks — otherwise the pool could copy the best
         player.
@@ -815,14 +944,19 @@ function StateDot({ member }: { member: LmsRosterEntry }) {
   return <span className={`shrink-0 w-[7px] h-[7px] rounded-pill ${tone}`} />
 }
 
-function WallCell({
-  cell, clubName, clubCrest,
-}: {
-  cell: CellState
-  clubName: (clubId: string) => string
-  clubCrest: (clubId: string) => string | null
-}) {
-  const base = 'flex items-center justify-center'
+function WallCell({ cell, divider = false }: { cell: CellState; divider?: boolean }) {
+  // A thin rule before the first matchweek of each round.
+  const base = `flex items-center justify-center ${divider ? 'border-l-2 border-border-default' : ''}`
+  /** A round's winner, on the last week they played in it: a gold ring (Ryan, 2026-12-23). */
+  const ringStyle = (ring?: boolean) => (ring ? { boxShadow: '0 0 0 2px rgba(183,121,31,0.6)' } : undefined)
+
+  if (cell.kind === 'loading') {
+    return (
+      <div className={base} style={{ width: CELL_W, height: ROW_H }}>
+        <span className={`w-6 h-6 rounded-pill bg-neutral-100 ${cell.active ? 'animate-pulse motion-reduce:animate-none' : ''}`} />
+      </div>
+    )
+  }
 
   if (cell.kind === 'sealed') {
     return (
@@ -845,18 +979,17 @@ function WallCell({
   if (cell.kind === 'none') {
     return (
       <div className={base} style={{ width: CELL_W, height: ROW_H }} title="No pick that matchweek">
-        <Icon name="xmark" size={10} className="text-neutral-400" />
+        <span className="w-[34px] h-[34px] rounded-pill flex items-center justify-center" style={ringStyle(cell.ring)}>
+          <Icon name="xmark" size={10} className="text-neutral-400" />
+        </span>
       </div>
     )
   }
 
-  const { pick } = cell
-  const name = clubName(pick.club_id)
-  const crest = clubCrest(pick.club_id)
   const tint =
-    pick.result === 'survived'
+    cell.result === 'survived'
       ? 'bg-success-600/14'
-      : pick.result === 'eliminated'
+      : cell.result === 'eliminated'
         ? 'bg-danger-600/14'
         : ''
 
@@ -864,15 +997,16 @@ function WallCell({
     <div className={base} style={{ width: CELL_W, height: ROW_H }}>
       <span
         className={`w-[34px] h-[34px] rounded-pill flex items-center justify-center ${tint}`}
-        title={name}
+        style={ringStyle(cell.ring)}
+        title={cell.ring ? `${cell.name} — won the round` : cell.name}
       >
-        {crest ? (
-          <img src={crest} alt={name} className="w-6 h-6 object-contain" />
+        {cell.crest ? (
+          <img src={cell.crest} alt={cell.name} className="w-6 h-6 object-contain" />
         ) : (
           // ⚠ `crest_url` is nullable. An abbreviation beats a blank, which would
           // read as a cell where nobody picked.
           <span className="text-[9px] font-bold text-neutral-900">
-            {name.slice(0, 3).toUpperCase()}
+            {cell.name.slice(0, 3).toUpperCase()}
           </span>
         )}
       </span>

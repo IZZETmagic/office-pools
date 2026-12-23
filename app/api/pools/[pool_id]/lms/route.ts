@@ -110,14 +110,18 @@ export async function GET(
   // ⚠ `supabase`, not `admin`. See the header: this is the read the seal exists
   // for, and the database is what enforces it.
   const { readLmsState } = await import('@/lib/league/lms')
+  const { readLmsPastRounds } = await import('@/lib/league/lmsHistory')
   const { readSeasonClubs } = await import('@/lib/league/table')
   const { readEntryTotals } = await import('@/lib/league/duels')
 
-  const [state, clubsRes, totalsRes] = await Promise.all([
+  const [state, clubsRes, totalsRes, pastRes] = await Promise.all([
     readLmsState(supabase, pool_id, myEntryIds),
     readSeasonClubs(supabase, seasonId),
     readEntryTotals(admin, pool_id),
+    readLmsPastRounds(supabase, pool_id),
   ])
+  // The season wall's headings degrade to today's one-round wall, so a failure here is logged, not fatal.
+  if (pastRes.error) console.error('[lms route] past rounds failed:', pastRes.error)
   if (state.error) return NextResponse.json({ error: state.error }, { status: 502 })
   if (clubsRes.error) return NextResponse.json({ error: `clubs: ${clubsRes.error}` }, { status: 502 })
   // Not fatal: a missing trophy count is a quieter wrong answer than no screen.
@@ -267,5 +271,10 @@ export async function GET(
       used_in_matchweek: usedIn.get(c.club_id) ?? null,
     })),
     fixtures,
+    /**
+     * The finished rounds, oldest first — numbers, spans, winner counts (Ryan, 2026-12-23: the season
+     * wall). Their picks come from `/lms/history`, fetched only when the member scrolls back.
+     */
+    past_rounds: pastRes.rounds,
   })
 }

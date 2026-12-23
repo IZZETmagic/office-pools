@@ -106,6 +106,8 @@ export type LmsData = {
   allPicks: LmsPick[]
   /** Every live entry in the pool — the wall's name column, in any order. */
   roster: import('@/lib/league/lms').LmsRosterEntry[]
+  /** The finished rounds, oldest first: the season wall's headings (their picks load on scroll back). */
+  pastRounds: import('@/lib/league/lmsHistory').LmsPastRound[]
   clubs: SeasonClub[]
   entryId: string | null
   /**
@@ -2782,6 +2784,7 @@ export function PoolDetail({
                 roundsWon={lmsData.roundsWon}
                 fixtures={lmsData.fixtures}
                 pickFixtures={lmsData.pickFixtures}
+                pastRounds={lmsData.pastRounds}
               />
             )}
 

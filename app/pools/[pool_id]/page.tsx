@@ -377,11 +377,15 @@ export default async function PoolPage({
       // pool's own Survivor tab says nothing.
       const { readEntryTotals: readLmsTotals } = await import('@/lib/league/duels')
       const { createAdminClient: adminForLmsTotals } = await import('@/lib/supabase/server')
-      const [state, { clubs, error: clubErr }, totalsRes] = await Promise.all([
+      const { readLmsPastRounds } = await import('@/lib/league/lmsHistory')
+      const [state, { clubs, error: clubErr }, totalsRes, pastRes] = await Promise.all([
         readLmsState(supabase, pool_id, userEntryIds),
         readSeasonClubs(supabase, pool.league_season_id),
         readLmsTotals(adminForLmsTotals(), pool_id),
+        readLmsPastRounds(supabase, pool_id),
       ])
+      // The season wall's headings; without them the wall is today's one round, so log and carry on.
+      if (pastRes.error) console.error('[pool page] lms past rounds failed:', pastRes.error)
       if (state.error) console.error('[pool page] lms state failed:', state.error)
       if (totalsRes.error) console.error('[pool page] lms totals failed:', totalsRes.error)
       if (clubErr) console.error('[pool page] season clubs failed:', clubErr)
@@ -431,6 +435,7 @@ export default async function PoolPage({
         roundsWon: new Map(
           [...totalsRes.totals].map(([entryId, t]) => [entryId, t.roundsWon]),
         ),
+        pastRounds: pastRes.rounds,
       }
 
       /**

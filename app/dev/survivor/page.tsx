@@ -170,6 +170,8 @@ function Harness() {
           roundsWon={new Map(ROSTER.map((r) => [r.entry_id, r.roundsWon]))}
           fixtures={FIXTURES}
           pickFixtures={PICK_FIXTURES}
+          // Sample data has no earlier rounds to fetch; the season wall is checked on a real pool.
+          pastRounds={[]}
         />
       </div>
     </div>
