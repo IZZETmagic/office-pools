@@ -144,6 +144,8 @@ export const MIN_MARK_CONTRAST = 3;
 const BLACK = '#000000';
 /** A light design's number strip: white over the colour, so it is lighter than the card, not darker. */
 const LIGHT_STRIP = 'rgba(255,255,255,0.50)';
+/** The readable amber (warning-700) for "predictions needed" on a light design. */
+const DUE_AMBER = '#B45309';
 
 export type WordsFrom = 'white' | 'accent' | 'ink' | 'black';
 
@@ -192,6 +194,13 @@ export type DesignLook = {
   strip: string;
   /** A round button on the pool header. */
   button: string;
+  /** The ring round a member's face on a Home card: the card's colour low on its gradient, where the faces sit. */
+  faceRing: string;
+  /**
+   * The "predictions needed" dot: null on a design with white words (each platform's own bright amber,
+   * as today); on a light one the readable amber where it shows at 3 : 1, else the words.
+   */
+  due: string | null;
   /** The picks ring, the tick and the status dot; and the check drawn inside the tick. */
   mark: string;
   markInk: string;
@@ -234,6 +243,8 @@ function darkLook(main: string, accent: string | null): DesignLook {
     ringTrack: 'rgba(255,255,255,0.18)',
     strip: 'rgba(0,0,0,0.28)',
     button: 'rgba(255,255,255,0.18)',
+    faceRing: designShade(main, 0.62),
+    due: null,
     mark: accent ?? WHITE,
     markInk: main,
   };
@@ -296,6 +307,8 @@ export function designLook(main: string, accent: string | null | undefined): Des
     ringTrack: rgbaOf(words, 0.16),
     strip: LIGHT_STRIP,
     button: rgbaOf(words, 0.1),
+    faceRing: mix(deep, 0.76, m),
+    due: readsOnAll(DUE_AMBER, 1, MIN_MARK_CONTRAST) ? DUE_AMBER : words,
     mark,
     markInk: m,
   };
@@ -313,6 +326,9 @@ export function designText(look: DesignLook, alpha: number): string {
  * A light card close to the page behind it (a white design on the light theme) gets a hairline edge,
  * so it doesn't merge into the page. Cards with white words never do: they look as they do today.
  */
+/** That hairline: SportPool's ink at 12 %. */
+export const DESIGN_EDGE = 'rgba(27,35,64,0.12)';
+
 export function designNeedsEdge(look: DesignLook, page: string): boolean {
   const p = normalizeHex(page);
   return look.light && p !== null && contrastRatio(look.cardStops[0], p) < 1.25;
@@ -356,6 +372,8 @@ export type CardDesign = {
   /** The gradient's two stops: main colour to half its brightness, or on a light design only as far as
    * its words read (`designLook`). */
   stops: [string, string];
+  /** Every colour the card draws: white words as always, or dark words on a light design (`designLook`). */
+  look: DesignLook;
 };
 
 /**
@@ -376,13 +394,15 @@ export function leagueMain(leagueColor: string | null | undefined): string | nul
 export function cardDesign(pool: DesignInput, leagueColor?: string | null): CardDesign | null {
   if (!hasCustomDesign(pool)) return null;
   const color = normalizeHex(pool.brandColor) ?? leagueMain(leagueColor) ?? DEFAULT_MAIN;
+  const look = designLook(color, pool.brandAccent);
   return {
     name: pool.brandName?.trim() ?? '',
     color,
     accent: normalizeHex(pool.brandAccent) ?? '#FFFFFF',
     logoUrl: pool.brandLogoUrl?.trim() || null,
     emoji: pool.brandEmoji?.trim() || null,
-    stops: designLook(color, pool.brandAccent).cardStops,
+    stops: look.cardStops,
+    look,
   };
 }
 

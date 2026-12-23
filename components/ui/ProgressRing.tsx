@@ -20,6 +20,8 @@ export function ProgressRing({
   size = 22,
   stroke = 2.5,
   onBrand = false,
+  track,
+  labelColour,
 }: {
   completed: number
   total: number
@@ -34,6 +36,9 @@ export function ProgressRing({
    * track is a faint white.
    */
   onBrand?: boolean
+  /** On a full-colour card: the faint track, and the count's colour (the design's words). Today's white when unset. */
+  track?: string
+  labelColour?: string
 }) {
   const radius = (size - stroke) / 2
   const circumference = 2 * Math.PI * radius
@@ -58,7 +63,7 @@ export function ProgressRing({
           cy={size / 2}
           r={radius}
           className={onBrand ? undefined : 'stroke-mist'}
-          stroke={onBrand ? 'rgba(255,255,255,0.18)' : undefined}
+          stroke={onBrand ? (track ?? 'rgba(255,255,255,0.18)') : undefined}
           strokeWidth={stroke}
           fill="none"
         />
@@ -82,7 +87,7 @@ export function ProgressRing({
           <Icon name="checkmark" size={Math.round(size * 0.5)} weight="bold" />
         </span>
       ) : label ? (
-        <span className="relative font-bold text-ink leading-none" style={{ fontSize: Math.max(8, Math.round(size * 0.34)) }}>
+        <span className="relative font-bold text-ink leading-none" style={{ fontSize: Math.max(8, Math.round(size * 0.34)), ...(labelColour ? { color: labelColour } : {}) }}>
           {label}
         </span>
       ) : null}

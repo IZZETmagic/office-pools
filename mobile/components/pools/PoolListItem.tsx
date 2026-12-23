@@ -7,14 +7,15 @@ import {
   BrandMark,
   DesignBackground,
   DesignChip,
-  ON_DESIGN_PALETTE,
+  designPalette,
+  lookPalette,
 } from '@/components/pools/FullColour';
 import { Icon, ProgressRing, Text, Pressable } from '@/components/ui';
 import { getCompetitionColor, leagueColorFor } from '@/lib/design/competition';
 import { getModeChip, getModeName } from '@/lib/design/poolMode';
 import { isAskingForPicks, isWaitingForPicks } from '@/lib/needsPredictions';
 import { poolCardBlocks, type PoolCardBlock } from '@/lib/poolCardBlocks';
-import { cardDesign, ON_DESIGN, type CardDesign } from '@/lib/poolDesign';
+import { cardDesign, designNeedsEdge, designText, DESIGN_EDGE, type CardDesign, type DesignLook } from '@/lib/poolDesign';
 import { isPoolFinished, poolStatusDisplay } from '@/lib/poolStatus';
 import { usePendingActionsOptional } from '@/lib/usePendingActions';
 import { PinnedName, usePoolMenu, type CardPin } from './PoolMenu';
@@ -118,7 +119,7 @@ export function PoolListItem({ pool, onPress, pin }: PoolListItemProps) {
   // The ring's colour: a design's accent, else the COMPETITION's, so the ring and the rail agree.
   // It used to take the mode gradient's second stop, which is why a Premier League ring was World
   // Cup blue.
-  const accentColor = design ? design.accent : getCompetitionColor(pool.externalLeagueId);
+  const accentColor = design ? design.look.mark : getCompetitionColor(pool.externalLeagueId);
   const blocks = poolCardBlocks(pool);
 
   // The long-press menu, shared with the Home card (components/pools/PoolMenu.tsx).
@@ -134,6 +135,8 @@ export function PoolListItem({ pool, onPress, pin }: PoolListItemProps) {
       style={({ pressed }) => ({
         backgroundColor: design ? undefined : theme.colors.surface,
         borderRadius: theme.radii.lg,
+        // A light card close to the page (a white design on the light theme) gets a hairline.
+        ...(design && designNeedsEdge(design.look, theme.colors.snow) ? { borderWidth: 1, borderColor: DESIGN_EDGE } : null),
         overflow: 'hidden',
         flexDirection: 'row',
         opacity: pressed ? 0.85 : 1,
@@ -353,13 +356,13 @@ function FullColourBody({
               <PinnedName
                 name={pool.poolName}
                 numberOfLines={1}
-                color={ON_DESIGN.text}
-                onDesign
+                color={design.look.text}
+                look={design.look}
                 trailing={countLabel ? <CountPill label={countLabel} /> : null}
               />
             </View>
           ) : (
-            <Text variant="cardTitle" numberOfLines={1} style={{ color: ON_DESIGN.text }}>
+            <Text variant="cardTitle" numberOfLines={1} style={{ color: design.look.text }}>
               {pool.poolName}
             </Text>
           )}
@@ -391,12 +394,12 @@ function FullColourBody({
       </View>
 
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm, flexWrap: 'wrap' }}>
-        {isAdmin ? <DesignChip label="ADMIN" /> : null}
-        {finishedLabel ? <DesignChip label={finishedLabel.toUpperCase()} /> : null}
-        <DesignChip label={modeLabel} />
+        {isAdmin ? <DesignChip label="ADMIN" design={design} /> : null}
+        {finishedLabel ? <DesignChip label={finishedLabel.toUpperCase()} design={design} /> : null}
+        <DesignChip label={modeLabel} design={design} />
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-          <Icon name="person.2.fill" size={11} tint="rgba(255,255,255,0.75)" />
-          <Text variant="detail" style={{ color: 'rgba(255,255,255,0.75)' }}>
+          <Icon name="person.2.fill" size={11} tint={designText(design.look, 0.75)} />
+          <Text variant="detail" style={{ color: designText(design.look, 0.75) }}>
             {pool.memberCount}
           </Text>
         </View>
@@ -406,7 +409,7 @@ function FullColourBody({
         style={{
           flexDirection: 'row',
           alignItems: 'center',
-          backgroundColor: ON_DESIGN.strip,
+          backgroundColor: design.look.strip,
           borderRadius: theme.radii.md,
           paddingVertical: theme.spacing.md,
           paddingHorizontal: theme.spacing.sm,
@@ -415,8 +418,8 @@ function FullColourBody({
       >
         {blocks.map((b, i) => (
           <Fragment key={`${b.kind}-${i}`}>
-            {i > 0 ? <Divider color={ON_DESIGN.divider} /> : null}
-            <Block block={b} pool={pool} accent={design.accent} onDesign />
+            {i > 0 ? <Divider color={design.look.divider} /> : null}
+            <Block block={b} pool={pool} accent={design.look.mark} look={design.look} />
           </Fragment>
         ))}
       </View>
@@ -424,29 +427,29 @@ function FullColourBody({
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs }}>
         {finishedLabel ? (
           <>
-            <Icon name="trophy.fill" size={14} tint={ON_DESIGN.quiet} />
-            <Text variant="caption" style={{ color: ON_DESIGN.quiet }}>
+            <Icon name="trophy.fill" size={14} tint={design.look.quiet} />
+            <Text variant="caption" style={{ color: design.look.quiet }}>
               {finishedLabel} &middot; final standings
             </Text>
           </>
         ) : status === 'needed' ? (
           <>
-            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: ON_DESIGN_PALETTE.amber }} />
-            <Text variant="caption" style={{ color: ON_DESIGN.text }}>
+            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: design.look.due ?? designPalette(design).amber }} />
+            <Text variant="caption" style={{ color: design.look.text }}>
               Predictions needed
             </Text>
           </>
         ) : status === 'open' ? (
           <>
-            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: design.accent }} />
-            <Text variant="caption" style={{ color: ON_DESIGN.quiet }}>
+            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: design.look.mark }} />
+            <Text variant="caption" style={{ color: design.look.quiet }}>
               Picks open
             </Text>
           </>
         ) : (
           <>
-            <Icon name="checkmark.circle.fill" size={14} tint={design.accent} />
-            <Text variant="caption" style={{ color: ON_DESIGN.quiet }}>
+            <Icon name="checkmark.circle.fill" size={14} tint={design.look.mark} />
+            <Text variant="caption" style={{ color: design.look.quiet }}>
               Submitted
             </Text>
           </>
@@ -467,18 +470,18 @@ function Block({
   block,
   pool,
   accent,
-  onDesign = false,
+  look = null,
 }: {
   block: PoolCardBlock;
   pool: PoolSummary;
   accent: string;
-  /** On a full-colour card: white values and captions, the dark theme's dots. */
-  onDesign?: boolean;
+  /** On a full-colour card: values and captions in the design's words, its theme's dots. */
+  look?: DesignLook | null;
 }) {
   const theme = useTheme();
-  const strong = onDesign ? ON_DESIGN.text : theme.colors.ink;
-  const weak = onDesign ? ON_DESIGN.muted : theme.colors.slate;
-  const labelColor = onDesign ? ON_DESIGN.caption : undefined;
+  const strong = look ? look.text : theme.colors.ink;
+  const weak = look ? look.muted : theme.colors.slate;
+  const labelColor = look ? look.caption : undefined;
 
   if (block.kind === 'rank') {
     return (
@@ -494,7 +497,7 @@ function Block({
   if (block.kind === 'dots') {
     return (
       <View style={{ flex: 1, alignItems: 'center', gap: theme.spacing.xs }}>
-        <FormSparkline results={block.dots} palette={block.palette} onDesign={onDesign} />
+        <FormSparkline results={block.dots} palette={block.palette} look={look} />
         <Text variant="detail" color="slate" numberOfLines={1} style={labelColor ? { color: labelColor } : undefined}>
           {block.label}
         </Text>
@@ -519,7 +522,9 @@ function Block({
           accent={accent}
           size={22}
           stroke={2.5}
-          onDesign={onDesign}
+          onDesign={!!look}
+          track={look?.ringTrack}
+          labelColor={look?.text}
         />
         <Text variant="detail" color="slate" numberOfLines={1} style={labelColor ? { color: labelColor } : undefined}>
           {block.label}
@@ -600,17 +605,18 @@ export function Divider({ color }: { color?: string } = {}) {
 function FormSparkline({
   results,
   palette,
-  onDesign = false,
+  look = null,
 }: {
   results: string[];
   palette: 'form' | 'duel';
-  onDesign?: boolean;
+  look?: DesignLook | null;
 }) {
   const theme = useTheme();
-  // On a full-colour card the dots take the DARK theme's shades whatever the app's theme.
-  const colors = onDesign ? ON_DESIGN_PALETTE : theme.colors;
+  // On a full-colour card the dots take the DARK theme's shades whatever the app's theme — or the
+  // light theme's darker ones on a light design (dark words).
+  const colors = look ? lookPalette(look) : theme.colors;
   const paint = palette === 'duel' ? DUEL_COLOR(colors) : FORM_COLOR(colors);
-  const empty = onDesign ? ON_DESIGN.emptyDot : theme.colors.mist;
+  const empty = look ? look.emptyDot : theme.colors.mist;
   return (
     <View style={{ flexDirection: 'row', gap: 3, alignItems: 'center', height: 18 }}>
       {Array.from({ length: 5 }).map((_, i) => {

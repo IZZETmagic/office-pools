@@ -7,7 +7,7 @@ import { PinnedName, usePoolMenu, type CardPin } from '@/components/pools/PoolMe
 import { ProgressRing, Text, Pressable } from '@/components/ui';
 import { avatarBackgroundFor, avatarIndexFor, groundInkFor } from '@/lib/avatarGradient';
 import { getCompetitionColor, leagueColorFor } from '@/lib/design/competition';
-import { cardDesign, designShade, ON_DESIGN, type CardDesign } from '@/lib/poolDesign';
+import { cardDesign, DESIGN_EDGE, designNeedsEdge, designText, type CardDesign } from '@/lib/poolDesign';
 import type { PoolCardMember, PoolSummary } from '@/lib/useHomeData';
 import { fontFamilies, useTheme } from '@/theme';
 
@@ -187,6 +187,8 @@ function FullColourPoolCard({
         width: 244,
         height: 180,
         borderRadius: theme.radii.lg,
+        // A light card close to the page (a white design on the light theme) gets a hairline.
+        ...(designNeedsEdge(design.look, theme.colors.snow) ? { borderWidth: 1, borderColor: DESIGN_EDGE } : null),
         overflow: 'hidden',
         padding: 12,
         gap: 8,
@@ -202,13 +204,13 @@ function FullColourPoolCard({
           <PinnedName
             name={pool.poolName}
             numberOfLines={2}
-            color={ON_DESIGN.text}
-            onDesign
+            color={design.look.text}
+            look={design.look}
             trailing={pool.unreadBanterCount > 0 ? <UnreadPill count={pool.unreadBanterCount} /> : null}
           />
         ) : (
           <>
-            <Text variant="cardTitle" numberOfLines={2} style={{ flex: 1, color: ON_DESIGN.text }}>
+            <Text variant="cardTitle" numberOfLines={2} style={{ flex: 1, color: design.look.text }}>
               {pool.poolName}
             </Text>
             {pool.unreadBanterCount > 0 ? <UnreadPill count={pool.unreadBanterCount} /> : null}
@@ -222,13 +224,13 @@ function FullColourPoolCard({
             fontFamily: fontFamilies.num,
             fontSize: 32,
             lineHeight: 36,
-            color: ranked ? ON_DESIGN.text : ON_DESIGN.muted,
+            color: ranked ? design.look.text : design.look.muted,
           }}
         >
           {ranked ? `#${pool.currentRank}` : '—'}
         </RNText>
         {ranked ? (
-          <Text variant="body" style={{ color: ON_DESIGN.soft }}>
+          <Text variant="body" style={{ color: design.look.soft }}>
             of {pool.totalEntries.toLocaleString()}
           </Text>
         ) : null}
@@ -241,18 +243,20 @@ function FullColourPoolCard({
         <MemberAvatars
           members={pool.members}
           totalMembers={pool.memberCount}
-          ringColor={designShade(design.color, 0.62)}
-          moreColor={ON_DESIGN.soft}
+          ringColor={design.look.faceRing}
+          moreColor={design.look.soft}
         />
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <ProgressRing
             completed={pool.predictionsCompleted}
             total={pool.predictionsTotal}
             singleDecision={pool.isSingleDecision}
-            accent={design.accent}
+            accent={design.look.mark}
             onDesign
+            track={design.look.ringTrack}
+            labelColor={design.look.text}
           />
-          <Text variant="caption" style={{ color: 'rgba(255,255,255,0.80)' }}>
+          <Text variant="caption" style={{ color: designText(design.look, 0.8) }}>
             {pool.totalPoints.toLocaleString()} pts
           </Text>
         </View>

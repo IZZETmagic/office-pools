@@ -50,7 +50,9 @@ describe("the app's design rules mirror the website's", () => {
             expect(a, label).toBeNull()
           } else {
             // The app marks with white when there's no accent; the website draws white the same way.
-            expect({ ...a!, stops: undefined, accent: a!.accent }, label).toEqual({ ...w, stops: undefined, accent: w.accent ?? '#FFFFFF' })
+            expect({ ...a!, stops: undefined, look: undefined, accent: a!.accent }, label).toEqual({ ...w, stops: undefined, look: undefined, accent: w.accent ?? '#FFFFFF' })
+            // The card's colours are the website's look for the same design.
+            expect(a!.look, label).toEqual(web.designLook(w.color, w.accent))
           }
         }
       }
@@ -121,7 +123,7 @@ describe("the app's design rules mirror the website's", () => {
     }
     // The app's card gradient is the look's, light designs included.
     expect(app.cardDesign({ brandColor: '#FFD100', brandAccent: '#0F2A44' })!.stops).toEqual(web.designLook('#FFD100', '#0F2A44').cardStops)
-    expect([app.LIGHT_DESIGNS_OPEN, app.MIN_MARK_CONTRAST]).toEqual([web.LIGHT_DESIGNS_OPEN, web.MIN_MARK_CONTRAST])
+    expect([app.LIGHT_DESIGNS_OPEN, app.MIN_MARK_CONTRAST, app.DESIGN_EDGE]).toEqual([web.LIGHT_DESIGNS_OPEN, web.MIN_MARK_CONTRAST, web.DESIGN_EDGE])
   })
 
   it('reads a saved design the same way on both Customize Design screens', () => {
@@ -152,6 +154,7 @@ describe("the app's design rules mirror the website's", () => {
       logoUrl: 'https://example.test/logo.png',
       emoji: null,
       stops: ['#0F2A44', web.designShade('#0F2A44')],
+      look: web.designLook('#0F2A44', '#E3A12B'),
     })
     // No accent chosen (or a card cached before the accent existed): white marks.
     expect(app.cardDesign({ brandName: 'Red Lion', brandColor: '#7A1020', brandEmoji: '🦁' })!.accent).toBe('#FFFFFF')

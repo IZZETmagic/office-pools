@@ -17,15 +17,15 @@
 // It reads nothing the other cards don't: every value comes from `WebPoolCard`.
 //
 // A pool with its own design gets card "A · Full colour" (Ryan, 2026-12-20), built from the same
-// pieces with `brand` passed, so each draws itself in white on the pool's main colour.
+// pieces with `brand` passed, so each draws itself in the design's words (white, or dark on a light design).
 // =============================================================
 
 import Link from 'next/link'
 import { CompetitionRail } from '@/components/competitions/CompetitionRail'
 import { getCompetitionColor } from '@/lib/design/competitionColor'
-import { designGradient } from '@/lib/pools/design'
+import { designGradient, designLook } from '@/lib/pools/design'
 import type { WebPoolCard } from '@/lib/pools/webCard'
-import { CardChips, CardStatusLine } from './cardParts'
+import { CardChips, CardStatusLine, lookScope } from './cardParts'
 import { HomeCardFooter, HomeCardRank, HomeCardTitle } from './HomePoolCard'
 
 export function DesktopHomeCard({
@@ -52,14 +52,14 @@ export function DesktopHomeCard({
     return (
       <Link
         href={`/pools/${card.poolId}`}
-        className={`dark-scope ${frame} flex-col gap-2 p-3`}
-        style={{ animationDelay: `${index * 0.06}s`, background: designGradient(brand.color) }}
+        className={`${lookScope(designLook(brand.color, brand.accent))} ${frame} flex-col gap-2 p-3`}
+        style={{ animationDelay: `${index * 0.06}s`, background: designGradient(brand.color, brand.accent) }}
       >
         <HomeCardTitle name={card.poolName} unreadCount={unreadCount} brand={brand} league={card.externalLeagueId} pinned={pinned} menuSpace={menuSpace} />
         <CardChips card={card} onBrand />
         <HomeCardRank home={card.home} brand={brand} />
         <div className="flex-1" />
-        <HomeCardFooter card={card} accent={brand.accent ?? '#FFFFFF'} brand={brand} />
+        <HomeCardFooter card={card} accent={designLook(brand.color, brand.accent).mark} brand={brand} />
         <div className="flex items-center gap-1">
           <CardStatusLine card={card} onBrand />
         </div>

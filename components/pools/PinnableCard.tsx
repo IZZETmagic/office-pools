@@ -16,6 +16,7 @@
 // =============================================================
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import type { DesignLook } from '@/lib/pools/design'
 import { createPortal } from 'react-dom'
 import { Icon } from '@/components/ui/Icon'
 
@@ -29,7 +30,7 @@ export function PinnableCard({
   canPin,
   pinned,
   onPinChange,
-  onBrand = false,
+  look = null,
   buttonAt = 'top-2 right-[5px]',
   className = '',
   children,
@@ -38,8 +39,8 @@ export function PinnableCard({
   canPin: boolean
   pinned: boolean
   onPinChange: (pin: boolean) => void
-  /** The ⋯ sits on a design's colour. */
-  onBrand?: boolean
+  /** The ⋯ sits on a design's colour, written in its words (null on a plain card). */
+  look?: DesignLook | null
   /** Where the ⋯ sits on this card: centred on the pin's corner (12px padding, 20px name line). */
   buttonAt?: string
   className?: string
@@ -182,7 +183,8 @@ export function PinnableCard({
         // `[a:hover~&]`: the card (the link just before this) lifts 2px on hover; the ⋯ rides with it.
         className={`absolute ${buttonAt} z-10 hidden md:pointer-fine:flex h-7 w-7 items-center justify-center rounded-pill transition-[opacity,translate] duration-200 [a:hover~&]:-translate-y-0.5 ${
           open ? 'opacity-100' : 'opacity-0 group-hover/pin:opacity-100 focus-visible:opacity-100'
-        } ${onBrand ? 'text-white hover:bg-white/15' : 'text-muted hover:bg-mist hover:text-ink'}`}
+        } ${look ? 'hover:bg-[var(--pin-hover)]' : 'text-muted hover:bg-mist hover:text-ink'}`}
+        style={look ? ({ color: look.text, '--pin-hover': look.button } as React.CSSProperties) : undefined}
       >
         <Icon name="ellipsis" size={18} weight="semibold" />
       </button>

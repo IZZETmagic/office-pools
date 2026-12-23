@@ -122,6 +122,25 @@ const CARDS: PoolSummary[] = [
   base({ poolId: 'p-noname', poolName: 'Test La Liga', externalLeagueId: 140, brandEmoji: '🍺', brandColor: '#C2410C', brandAccent: '#7FA4FF' }),
   // A banner name only: SportPool's navy, white marks, the letter.
   base({ poolId: 'p-nameonly', poolName: 'Friday Five-a-Side', brandName: 'Five-a-Side Club' }),
+  // Light designs (option A, 2026-12-22): dark words, a lighter strip, the light theme's dots.
+  base({ poolId: 'p-yellow', poolName: 'Football Daddies (Prem)', brandName: 'Football Daddies', brandEmoji: '⚽', brandColor: '#FFD100', brandAccent: '#0F2A44', memberCount: 3, totalEntries: 3 }),
+  base({
+    poolId: 'p-sky',
+    poolName: 'Prem 2026/27 Showdown',
+    predictionMode: 'league_pickem',
+    leagueMode: 'showdown',
+    league: SHOWDOWN,
+    brandName: 'Prem Showdown',
+    brandEmoji: '🥊',
+    brandColor: '#8FC9F0',
+    brandAccent: '#13294B',
+    hasSubmittedPredictions: false,
+    predictionsCompleted: 0,
+  }),
+  // White + Claret, the logo: its tile gets a hairline on the white card.
+  base({ poolId: 'p-white', poolName: 'The Office Pick’em', brandName: 'The Office', brandLogoUrl: RTG_LOGO, brandColor: '#FFFFFF', brandAccent: '#7A1020' }),
+  // Orange with a white second colour: white doesn't read, so the words fall back to ink; the league logo in ink.
+  base({ poolId: 'p-orange', poolName: 'Sunday League', brandColor: '#F97316', brandAccent: '#FFFFFF', needsPredictions: true, hasSubmittedPredictions: false, predictionsCompleted: 4 }),
   base({ poolId: 'p-plain', poolName: 'Prem 2026/27 Pick’em', role: 'admin' }),
 ];
 

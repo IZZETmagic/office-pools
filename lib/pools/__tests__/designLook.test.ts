@@ -9,10 +9,12 @@
 //    colour is deepest and where it is lightest.
 // =============================================================
 
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { contrastRatio } from '@/lib/design/colourOnSurface'
 import {
-  ACCENT_SWATCHES, INK, LIGHT_DESIGNS_OPEN, MAIN_SWATCHES, MIN_MARK_CONTRAST, MIN_TEXT_CONTRAST, designGradient,
+  ACCENT_SWATCHES, DESIGN_EDGE, INK, LIGHT_DESIGNS_OPEN, MAIN_SWATCHES, MIN_MARK_CONTRAST, MIN_TEXT_CONTRAST, designGradient,
   designHeaderGradient, designLook, designNeedsEdge, designShade, designText, designWords, selectedTabColours,
   validateDesignPatch, whiteIsReadableOn,
 } from '../design'
@@ -55,6 +57,8 @@ describe('a design with white words looks exactly as today', () => {
         }).toEqual(ON_DESIGN)
         expect(look.logoEdge).toBeNull()
         expect(look.button).toBe('rgba(255,255,255,0.18)')
+        expect(look.faceRing).toBe(designShade(h, 0.62))
+        expect(look.due).toBeNull()
         expect(look.mark).toBe(a ?? '#FFFFFF')
         expect(look.cardStops).toEqual([h, designShade(h)])
         expect(look.headerStops).toEqual([h, designShade(h, 0.72), designShade(h, 0.35)])
@@ -121,6 +125,7 @@ describe('every light colour stays readable', () => {
           }
           expect(contrastRatio(look.words, over(look.chip, bg)), `${label} chip on ${bg}`).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST)
           expect(contrastRatio(look.mark, bg), `${label} mark on ${bg}`).toBeGreaterThanOrEqual(MIN_MARK_CONTRAST)
+          expect(contrastRatio(look.due!, bg), `${label} due dot on ${bg}`).toBeGreaterThanOrEqual(MIN_MARK_CONTRAST)
         }
         // The gradient deepens a little, never past 84 % of the colour.
         expect(contrastRatio(look.words, deep)).toBeGreaterThanOrEqual(contrastRatio(look.words, top) * 0.85 - 1e-9)
@@ -135,6 +140,9 @@ describe('every light colour stays readable', () => {
     expect(designNeedsEdge(designLook('#FFFFFF', '#7A1020'), '#F7F8FC')).toBe(true)
     expect(designNeedsEdge(designLook('#FFD100', '#0F2A44'), '#F7F8FC')).toBe(false)
     expect(designNeedsEdge(designLook('#FFFFFF', '#7A1020'), '#121520')).toBe(false)
+    // The website writes the hairline as a Tailwind literal: it must be DESIGN_EDGE.
+    const parts = readFileSync(join(process.cwd(), 'components/pools/cardParts.tsx'), 'utf8')
+    expect(parts).toContain(`ring-[${DESIGN_EDGE}]`)
   })
 })
 

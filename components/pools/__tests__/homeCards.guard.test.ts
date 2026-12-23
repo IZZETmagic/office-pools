@@ -124,8 +124,13 @@ describe('a pool with its own design: card "A · Full colour" on all three cards
     }
   })
 
-  it('each sits in the dark scope, so the dots and amber take their dark shades on the colour', () => {
-    for (const f of files) expect(code(read(f)), f).toMatch(/dark-scope/)
+  it('each sits in the scope its design picks: dark (bright dots on a deep colour) or light (darker dots on a light design)', () => {
+    // Light designs, option A (2026-12-22): one function chooses, so the three cards cannot disagree.
+    for (const f of files) expect(code(read(f)), f).toMatch(/lookScope\(/)
+    const parts = code(read('components/pools/cardParts.tsx'))
+    expect(parts).toMatch(/export function lookScope\b/)
+    expect(parts).toMatch(/'light-scope'/)
+    expect(parts).toMatch(/'dark-scope'/)
   })
 
   it('the logo tile is one piece (cardParts BrandMark), not three', () => {

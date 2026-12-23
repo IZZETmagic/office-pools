@@ -21,7 +21,8 @@
 //
 // A pool with its own design gets card "A · Full colour" (Ryan, 2026-12-20): the same content on
 // its main colour, the logo on a white tile beside the name, the accent on the picks ring. Each
-// piece takes `brand` and draws itself in white; the card sits in `.dark-scope`.
+// piece takes `brand` and draws itself in the design's words (`designLook`: white, or dark on a light
+// design — option A, 2026-12-22); the card sits in `.dark-scope`, or `.light-scope` when light.
 // =============================================================
 
 import Link from 'next/link'
@@ -29,10 +30,10 @@ import { CompetitionRail } from '@/components/competitions/CompetitionRail'
 import { PersonFace } from '@/components/avatar/PersonFace'
 import { ProgressRing } from '@/components/ui/ProgressRing'
 import { getCompetitionColor } from '@/lib/design/competitionColor'
-import { designGradient, designShade } from '@/lib/pools/design'
+import { designGradient, designLook, designText } from '@/lib/pools/design'
 import type { HomeCardFace, HomeCardView } from '@/lib/pools/homeCard'
 import type { WebPoolCard } from '@/lib/pools/webCard'
-import { BrandMark, CardName } from './cardParts'
+import { BrandMark, CardName, lookScope } from './cardParts'
 
 type Brand = NonNullable<WebPoolCard['brand']>
 
@@ -55,13 +56,13 @@ export function HomePoolCard({
     return (
       <Link
         href={`/pools/${card.poolId}`}
-        className={`dark-scope ${frame} flex-col gap-2 p-3`}
-        style={{ background: designGradient(brand.color) }}
+        className={`${lookScope(designLook(brand.color, brand.accent))} ${frame} flex-col gap-2 p-3`}
+        style={{ background: designGradient(brand.color, brand.accent) }}
       >
         <HomeCardTitle name={card.poolName} unreadCount={unreadCount} brand={brand} league={card.externalLeagueId} pinned={pinned} />
         <HomeCardRank home={card.home} brand={brand} />
         <div className="flex-1" />
-        <HomeCardFooter card={card} accent={brand.accent ?? '#FFFFFF'} brand={brand} />
+        <HomeCardFooter card={card} accent={designLook(brand.color, brand.accent).mark} brand={brand} />
       </Link>
     )
   }
@@ -104,6 +105,7 @@ export function HomeCardTitle({
   /** Leave room at the right for the desktop card's ⋯ (PinnableCard). */
   menuSpace?: boolean
 }) {
+  const look = brand ? designLook(brand.color, brand.accent) : null
   const unread = unreadCount > 0 && (
     <span className="mt-0.5 min-w-[20px] h-[18px] px-[5px] rounded-[9px] bg-danger-fill text-on-danger text-[10px] font-bold flex items-center justify-center shrink-0">
       {unreadCount > 99 ? '99+' : unreadCount}
@@ -114,9 +116,10 @@ export function HomeCardTitle({
       {brand && <BrandMark brand={brand} size={22} pad={2} fallback={name} league={league} />}
       <CardName
         name={name}
-        className={`line-clamp-2 text-base leading-5 font-bold ${brand ? 'text-white' : 'text-ink'}`}
+        className={`line-clamp-2 text-base leading-5 font-bold ${look ? '' : 'text-ink'}`}
+        style={look ? { color: look.text } : undefined}
         pinned={pinned}
-        onBrand={!!brand}
+        look={look}
         trailing={unread || null}
         reserve={menuSpace}
       />
@@ -126,39 +129,49 @@ export function HomeCardTitle({
 
 /** The rank, large, with "of N" beside it. */
 export function HomeCardRank({ home, brand }: { home: HomeCardView; brand?: Brand }) {
-  const rankTone = brand ? (home.rankMuted ? 'text-white/60' : 'text-white') : home.rankMuted ? 'text-muted' : 'text-ink'
+  const look = brand ? designLook(brand.color, brand.accent) : null
+  const rankTone = look ? '' : home.rankMuted ? 'text-muted' : 'text-ink'
   return (
     <div className="flex items-baseline gap-1">
-      <span className={`font-mono font-bold text-[32px] leading-9 ${rankTone}`}>
+      <span className={`font-mono font-bold text-[32px] leading-9 ${rankTone}`} style={look ? { color: home.rankMuted ? look.muted : look.text } : undefined}>
         {home.rank}
       </span>
-      {home.of && <span className={`text-sm font-medium ${brand ? 'text-white/70' : 'text-muted'}`}>{home.of}</span>}
+      {home.of && (
+        <span className={`text-sm font-medium ${look ? '' : 'text-muted'}`} style={look ? { color: look.soft } : undefined}>
+          {home.of}
+        </span>
+      )}
     </div>
   )
 }
 
 /** The faces and "+N", against the picks ring and the points. */
 export function HomeCardFooter({ card, accent, brand }: { card: WebPoolCard; accent: string; brand?: Brand }) {
+  const look = brand ? designLook(brand.color, brand.accent) : null
   return (
     <div className="flex items-center justify-between">
       {/* On the colour, each face's ring is the colour where the faces sit (low on the gradient). */}
-      <Faces faces={card.home.faces} more={card.home.more} ring={brand ? designShade(brand.color, 0.62) : undefined} />
+      <Faces faces={card.home.faces} more={card.home.more} ring={look?.faceRing} moreColour={look ? designText(look, 0.7) : undefined} />
       <div className="flex items-center gap-1.5">
         <ProgressRing
           completed={card.ring.completed}
           total={card.ring.total}
           singleDecision={card.ring.singleDecision}
           accent={accent}
-          onBrand={!!brand}
+          onBrand={!!look}
+          track={look?.ringTrack}
+          labelColour={look?.text}
         />
-        <span className={`text-[11px] leading-[14px] font-bold ${brand ? 'text-white/80' : 'text-muted'}`}>{card.home.points}</span>
+        <span className={`text-[11px] leading-[14px] font-bold ${look ? '' : 'text-muted'}`} style={look ? { color: designText(look, 0.8) } : undefined}>
+          {card.home.points}
+        </span>
       </div>
     </div>
   )
 }
 
 /** 24px faces, overlapping by 6, each in a 1.5px ring of the card's own surface — the app's stack. */
-function Faces({ faces, more, ring }: { faces: HomeCardFace[]; more: number; ring?: string }) {
+function Faces({ faces, more, ring, moreColour }: { faces: HomeCardFace[]; more: number; ring?: string; moreColour?: string }) {
   return (
     <span className="flex items-center">
       {faces.map((f, i) => (
@@ -178,7 +191,11 @@ function Faces({ faces, more, ring }: { faces: HomeCardFace[]; more: number; rin
           />
         </span>
       ))}
-      {more > 0 && <span className={`ml-1 text-[10px] font-bold ${ring ? 'text-white/70' : 'text-muted'}`}>+{more}</span>}
+      {more > 0 && (
+        <span className={`ml-1 text-[10px] font-bold ${moreColour ? '' : 'text-muted'}`} style={moreColour ? { color: moreColour } : undefined}>
+          +{more}
+        </span>
+      )}
     </span>
   )
 }

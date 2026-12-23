@@ -37,6 +37,8 @@ export function ProgressRing({
   size = 24,
   stroke = 2.5,
   onDesign = false,
+  track,
+  labelColor,
 }: {
   completed: number;
   total: number;
@@ -50,6 +52,9 @@ export function ProgressRing({
    * the track is a faint white and the count is white. The website's ring takes the same option.
    */
   onDesign?: boolean;
+  /** On a full-colour card: the faint track and the count's colour (the design's words; white when unset). */
+  track?: string;
+  labelColor?: string;
 }) {
   const theme = useTheme();
 
@@ -79,7 +84,7 @@ export function ProgressRing({
           cx={size / 2}
           cy={size / 2}
           r={radius}
-          stroke={onDesign ? 'rgba(255,255,255,0.18)' : theme.colors.mist}
+          stroke={onDesign ? (track ?? 'rgba(255,255,255,0.18)') : theme.colors.mist}
           strokeWidth={stroke}
           fill="none"
         />
@@ -116,7 +121,7 @@ export function ProgressRing({
           style={{
             fontFamily: 'Nunito_700Bold',
             fontSize: Math.max(8, Math.round(size * 0.34)),
-            color: onDesign ? '#FFFFFF' : theme.colors.ink,
+            color: onDesign ? (labelColor ?? '#FFFFFF') : theme.colors.ink,
           }}
         >
           {label}

@@ -17,7 +17,7 @@ import { Share, View } from 'react-native';
 
 import { Icon, Text } from '@/components/ui';
 import { ActionSheet, type ActionSheetOption } from '@/components/ui/ActionSheet';
-import { ON_DESIGN } from '@/lib/poolDesign';
+import type { DesignLook } from '@/lib/poolDesign';
 import { isPoolFinished } from '@/lib/poolStatus';
 import type { PoolSummary } from '@/lib/useHomeData';
 import { useTheme } from '@/theme';
@@ -128,12 +128,12 @@ export function usePoolMenu(pool: PoolSummary, pin?: CardPin): { open: () => voi
   };
 }
 
-/** The small pin a pinned card carries. Quiet on a plain card, white on a design's colour. */
-export function PinMark({ onDesign = false }: { onDesign?: boolean }) {
+/** The small pin a pinned card carries. Quiet on a plain card, in the design's words on its colour. */
+export function PinMark({ look = null }: { look?: DesignLook | null }) {
   const theme = useTheme();
   return (
     <View accessible accessibilityLabel="Pinned">
-      <Icon name="pin.fill" solid size={14} tint={onDesign ? ON_DESIGN.quiet : theme.colors.slate} />
+      <Icon name="pin.fill" solid size={14} tint={look ? look.quiet : theme.colors.slate} />
     </View>
   );
 }
@@ -147,13 +147,14 @@ export function PinnedName({
   name,
   numberOfLines,
   color,
-  onDesign = false,
+  look = null,
   trailing = null,
 }: {
   name: string;
   numberOfLines: number;
   color?: string;
-  onDesign?: boolean;
+  /** A full-colour card's design: the pin takes its words. */
+  look?: DesignLook | null;
   trailing?: ReactNode;
 }) {
   return (
@@ -163,7 +164,7 @@ export function PinnedName({
       </Text>
       <View style={{ height: 20, flexShrink: 0, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
         {trailing}
-        <PinMark onDesign={onDesign} />
+        <PinMark look={look} />
       </View>
     </View>
   );

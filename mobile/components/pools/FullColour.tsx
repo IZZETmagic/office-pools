@@ -18,8 +18,8 @@ import { CompetitionMark, hasCompetitionMark } from '@/components/CompetitionRai
 import {
   DESIGN_GRADIENT_END,
   DESIGN_GRADIENT_START,
-  ON_DESIGN,
   type CardDesign,
+  type DesignLook,
 } from '@/lib/poolDesign';
 import { fontFamilies, resolveColors } from '@/theme';
 
@@ -29,6 +29,21 @@ import { fontFamilies, resolveColors } from '@/theme';
  * are too dim on a deep colour — the website does the same with `.dark-scope`.
  */
 export const ON_DESIGN_PALETTE = resolveColors('dark');
+const ON_LIGHT_DESIGN_PALETTE = resolveColors('light');
+
+/**
+ * The theme a design's dots and amber are drawn from: the dark theme's bright shades on a deep colour,
+ * the light theme's darker ones on a light design (dark words, option A, 2026-12-22) — as the website
+ * switches between `.dark-scope` and `.light-scope`.
+ */
+export function designPalette(design: CardDesign) {
+  return lookPalette(design.look);
+}
+
+/** `designPalette`, from a design's look alone. */
+export function lookPalette(look: DesignLook) {
+  return look.light ? ON_LIGHT_DESIGN_PALETTE : ON_DESIGN_PALETTE;
+}
 
 /** The gradient, filling its parent. Put it first inside a card with `overflow: 'hidden'`. */
 export function DesignBackground({ design }: { design: CardDesign }) {
@@ -44,8 +59,9 @@ export function DesignBackground({ design }: { design: CardDesign }) {
 }
 
 /**
- * The design's mark: the logo on a near-white tile, else the emoji on a light tile, else the
- * banner name's first letter. `size` is the picture; the tile adds `pad` around it.
+ * The design's mark: the logo on a near-white tile, else the emoji on a faint tile, else the league
+ * logo or the banner name's first letter in the design's words. `size` is the picture; the tile adds
+ * `pad` around it. On a light design the logo's tile gets a hairline, so it doesn't melt into the card.
  */
 export function BrandMark({
   design,
@@ -74,7 +90,8 @@ export function BrandMark({
           width: box,
           height: box,
           borderRadius: radius + pad,
-          backgroundColor: ON_DESIGN.logoTile,
+          backgroundColor: design.look.logoTile,
+          ...(design.look.logoEdge ? { borderWidth: 1, borderColor: design.look.logoEdge } : null),
           alignItems: 'center',
           justifyContent: 'center',
         }}
@@ -96,12 +113,12 @@ export function BrandMark({
           width: box,
           height: box,
           borderRadius: radius + pad,
-          backgroundColor: ON_DESIGN.tile,
+          backgroundColor: design.look.tile,
           alignItems: 'center',
           justifyContent: 'center',
         }}
       >
-        <CompetitionMark externalLeagueId={league} width={mark} height={mark} />
+        <CompetitionMark externalLeagueId={league} width={mark} height={mark} ink={design.look.light ? design.look.text : undefined} />
       </View>
     );
   }
@@ -111,7 +128,7 @@ export function BrandMark({
         width: box,
         height: box,
         borderRadius: radius + pad,
-        backgroundColor: ON_DESIGN.tile,
+        backgroundColor: design.look.tile,
         alignItems: 'center',
         justifyContent: 'center',
       }}
@@ -120,7 +137,7 @@ export function BrandMark({
         style={{
           fontFamily: design.emoji ? undefined : fontFamilies.black,
           fontSize: Math.round(size * 0.6),
-          color: ON_DESIGN.text,
+          color: design.look.text,
         }}
       >
         {design.emoji ?? (design.name || fallback.trim()).charAt(0).toUpperCase()}
@@ -142,7 +159,7 @@ export function BannerName({ design }: { design: CardDesign }) {
         lineHeight: 13,
         letterSpacing: 1,
         textTransform: 'uppercase',
-        color: ON_DESIGN.soft,
+        color: design.look.soft,
       }}
     >
       {design.name}
@@ -150,18 +167,18 @@ export function BannerName({ design }: { design: CardDesign }) {
   );
 }
 
-/** A white chip on the colour: ADMIN, the finished label, the game. */
-export function DesignChip({ label }: { label: string }) {
+/** A chip on the colour, in the design's words: ADMIN, the finished label, the game. */
+export function DesignChip({ label, design }: { label: string; design: CardDesign }) {
   return (
     <View
       style={{
         paddingHorizontal: 8,
         paddingVertical: 2,
         borderRadius: 999,
-        backgroundColor: ON_DESIGN.chip,
+        backgroundColor: design.look.chip,
       }}
     >
-      <RNText style={{ fontFamily: fontFamilies.bold, fontSize: 10, color: ON_DESIGN.text, letterSpacing: 0.5 }}>
+      <RNText style={{ fontFamily: fontFamilies.bold, fontSize: 10, color: design.look.text, letterSpacing: 0.5 }}>
         {label}
       </RNText>
     </View>

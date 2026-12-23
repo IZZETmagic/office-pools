@@ -1,6 +1,7 @@
 'use client'
 
 import { comparePools, type PoolSort } from '@/lib/pools/poolOrder'
+import { cardLook } from '@/components/pools/cardParts'
 import { useState, useMemo, useEffect, useCallback } from 'react'
 import type { CSSProperties } from 'react'
 import { useUnreadBanter } from '@/hooks/useUnreadBanter'
@@ -455,7 +456,7 @@ export function PoolsClient({ user, pools, stats }: PoolsClientProps) {
                         canPin={pin.canPin}
                         pinned={pin.pinned}
                         onPinChange={(on) => setPinned(pool, on)}
-                        onBrand={!!pool.appCard.brand}
+                        look={cardLook(pool.appCard)}
                         // The full-colour card: 14px padding, the name line beside a 34px logo, below the banner name if any.
                         buttonAt={
                           pool.appCard.brand

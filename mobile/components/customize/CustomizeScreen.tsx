@@ -49,6 +49,7 @@ import {
   normalizeHex,
   whiteContrast,
   whiteIsReadableOn,
+  designLook,
 } from '@/lib/poolDesign';
 import { usePoolDetail } from '@/lib/usePoolDetail';
 import { useCustomizeDesign } from '@/lib/useCustomizeDesign';
@@ -361,6 +362,8 @@ export function CustomizeScreen({ part }: { part: CustomizePart | null }) {
                           logoUrl: draft.logoUrl,
                           emoji: draft.emoji,
                           stops: [color ?? '#1B2340', color ?? '#1B2340'],
+                          // Drawn on the fixed navy backdrop above, so always the white look.
+                          look: designLook('#1B2340', null),
                         }}
                         size={52}
                         pad={4}

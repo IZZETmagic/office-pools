@@ -110,6 +110,46 @@ const CARDS: WebPoolCard[] = [
   }),
   // A banner name only: the league's colour (Premier League purple), white marks, the league logo.
   base({ poolId: 'p-nameonly', poolName: 'Friday Five-a-Side', brand: resolveDesign({ brand_name: 'Five-a-Side Club' }, 39) }),
+  // Light designs (option A, 2026-12-22): dark words, a lighter strip, light-theme dots.
+  // Yellow + Navy, an emoji, a Table pool that is done.
+  base({
+    poolId: 'p-yellow',
+    poolName: 'Football Daddies (Prem)',
+    leagueMode: 'table',
+    memberCount: 3,
+    brand: { name: 'Football Daddies', color: '#FFD100', accent: '#0F2A44', logoUrl: null, emoji: '⚽' },
+    cells: [
+      { kind: 'value', value: '#2', caption: 'of 3', muted: false },
+      { kind: 'value', value: '1,690', caption: 'provisional', muted: false },
+      { kind: 'value', value: '3', caption: 'of 20', muted: false },
+      { kind: 'value', value: '3.8', caption: 'places', muted: false },
+      { kind: 'ring', caption: 'Picks' },
+    ],
+    status: { kind: 'submitted' },
+    ring: { completed: 1, total: 1, singleDecision: true },
+    home: { rank: '#2', of: 'of 3', rankMuted: false, faces: FACES.slice(0, 3), more: 0, points: '1,690 pts' },
+  }),
+  // Sky + Navy, a Showdown with picks open and duel dots.
+  base({
+    poolId: 'p-sky',
+    poolName: 'Prem 2026/27 Showdown',
+    leagueMode: 'showdown',
+    brand: { name: 'Prem Showdown', color: '#8FC9F0', accent: '#13294B', logoUrl: null, emoji: '🥊' },
+    cells: [
+      { kind: 'value', value: '#2', caption: 'of 12', muted: false },
+      { kind: 'value', value: '7,600', caption: 'Points', muted: false },
+      { kind: 'value', value: '5-2-3', caption: 'W-T-L', muted: false },
+      { kind: 'dots', caption: 'Form', palette: 'duel', dots: ['tied', 'won', 'won', 'lost', 'lost'] },
+      { kind: 'ring', caption: 'Picks' },
+    ],
+    status: { kind: 'open' },
+    ring: { completed: 0, total: 10, singleDecision: false },
+    home: { rank: '#2', of: 'of 12', rankMuted: false, faces: FACES, more: 9, points: '7,600 pts' },
+  }),
+  // White + Claret: the hairline on the logo tile; the edge on the light theme comes in later.
+  base({ poolId: 'p-white', poolName: 'Office Pick’em', brand: { name: 'The Office', color: '#FFFFFF', accent: '#7A1020', logoUrl: null, emoji: null } }),
+  // Orange with a white second colour: white doesn't read, so the words fall back to ink; the league logo in ink.
+  base({ poolId: 'p-orange', poolName: 'Sunday League', status: { kind: 'needed' }, brand: { name: '', color: '#F97316', accent: '#FFFFFF', logoUrl: null, emoji: null } }),
   // A plain card beside them.
   base({ poolId: 'p-plain', poolName: 'Prem 2026/27 Showdown', leagueMode: 'showdown', isAdmin: true, status: { kind: 'open' } }),
 ]

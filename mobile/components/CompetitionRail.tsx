@@ -160,21 +160,28 @@ export function CompetitionRail({ externalLeagueId, size = 'compact' }: Props) {
 /**
  * A competition's mark alone, white, in a `width` × `height` box — the picture the rail draws, for a
  * pool's design tile when no logo or emoji is set (Customize Design: the league logo stands in).
+ * `ink` recolours it: a light design's tile draws it in the design's dark words (2026-12-22). The PNGs
+ * are one colour on transparent, so a tint repaints every pixel; the World Cup's SVG swaps its fill.
  * Null for a competition with no mark built.
  */
 export function CompetitionMark({
   externalLeagueId,
   width,
   height,
+  ink,
 }: {
   externalLeagueId?: number | null;
   width: number;
   height: number;
+  ink?: string;
 }) {
   const png = getCompetitionMarkPng(externalLeagueId);
-  if (isWorldCupMark(externalLeagueId)) return <SvgXml xml={WORLD_CUP_MARK} width={width} height={height} />;
+  if (isWorldCupMark(externalLeagueId)) {
+    const xml = ink ? WORLD_CUP_MARK.replace('fill="#fff" mask=', `fill="${ink}" mask=`) : WORLD_CUP_MARK;
+    return <SvgXml xml={xml} width={width} height={height} />;
+  }
   if (!png) return null;
-  return <Image source={png} style={{ width, height }} resizeMode="contain" fadeDuration={0} />;
+  return <Image source={png} style={{ width, height, ...(ink ? { tintColor: ink } : null) }} resizeMode="contain" fadeDuration={0} />;
 }
 
 /** Whether this competition has a mark to draw. */

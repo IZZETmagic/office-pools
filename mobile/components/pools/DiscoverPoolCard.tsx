@@ -13,7 +13,7 @@ import {
 } from '@/lib/discoverCard';
 import { withLightness } from '@/lib/design/oklch';
 import { getModeChip, getModeName } from '@/lib/design/poolMode';
-import { cardDesign, ON_DESIGN } from '@/lib/poolDesign';
+import { cardDesign, DESIGN_EDGE, designNeedsEdge } from '@/lib/poolDesign';
 import { leagueColorFor } from '@/lib/design/competition';
 import type { DiscoverPool } from '@/lib/useDiscoverPools';
 import { fontFamilies, useTheme, withOpacity } from '@/theme';
@@ -62,13 +62,17 @@ export function DiscoverPoolCard({ pool, onPress, variant = 'list' }: DiscoverPo
   const countdown = formatCountdown(facts.lockAt, now);
   // Under a day, the countdown takes the amber the app uses for "picks needed",
   // lifted or deepened so it reads on the strip in either theme.
-  // On a design's colour the dark theme's amber reads, whatever the app's theme.
-  const soonColor = design
-    ? withLightness(ON_DESIGN_PALETTE.amber, 0.82)
+  // On a design's colour the dark theme's amber reads, whatever the app's theme; on a light design
+  // (dark words) the countdown is written in the design's words, which always read there.
+  const look = design?.look ?? null;
+  const soonColor = look
+    ? look.light
+      ? look.text
+      : withLightness(ON_DESIGN_PALETTE.amber, 0.82)
     : withLightness(theme.colors.amber, isDark ? 0.82 : 0.52);
-  const ink = design ? ON_DESIGN.text : theme.colors.ink;
-  const labelColor = design ? ON_DESIGN.caption : undefined;
-  const dividerColor = design ? ON_DESIGN.divider : undefined;
+  const ink = look ? look.text : theme.colors.ink;
+  const labelColor = look ? look.caption : undefined;
+  const dividerColor = look ? look.divider : undefined;
 
   const since = formatSince(pool.createdAt);
   const footer = pool.adminName ? `Run by ${pool.adminName} · since ${since}` : `Since ${since}`;
@@ -76,6 +80,8 @@ export function DiscoverPoolCard({ pool, onPress, variant = 'list' }: DiscoverPo
   const cardStyle = {
     backgroundColor: design ? undefined : theme.colors.surface,
     borderRadius: theme.radii.lg,
+    // A light card close to the page (a white design on the light theme) gets a hairline.
+    ...(design && designNeedsEdge(design.look, theme.colors.snow) ? { borderWidth: 1, borderColor: DESIGN_EDGE } : null),
     borderCurve: 'continuous' as const,
     overflow: 'hidden' as const,
     flexDirection: 'row' as const,
@@ -115,7 +121,7 @@ export function DiscoverPoolCard({ pool, onPress, variant = 'list' }: DiscoverPo
               <Icon
                 name="chevron.right"
                 color="slate"
-                tint={design ? ON_DESIGN.soft : undefined}
+                tint={look ? look.soft : undefined}
                 size={14}
                 weight="semibold"
               />
@@ -125,8 +131,8 @@ export function DiscoverPoolCard({ pool, onPress, variant = 'list' }: DiscoverPo
           <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: theme.spacing.xs }}>
             {design ? (
               <>
-                <Pill label={modeLabel} background={ON_DESIGN.chip} color={ON_DESIGN.text} />
-                {depth ? <Pill label={depth} background={ON_DESIGN.chip} color={ON_DESIGN.text} /> : null}
+                <Pill label={modeLabel} background={look!.chip} color={look!.text} />
+                {depth ? <Pill label={depth} background={look!.chip} color={look!.text} /> : null}
               </>
             ) : (
               <>
@@ -137,7 +143,7 @@ export function DiscoverPoolCard({ pool, onPress, variant = 'list' }: DiscoverPo
           </View>
 
           {pool.description ? (
-            <Text variant="body" color="slate" numberOfLines={2} style={design ? { color: ON_DESIGN.quiet } : undefined}>
+            <Text variant="body" color="slate" numberOfLines={2} style={look ? { color: look.quiet } : undefined}>
               {pool.description}
             </Text>
           ) : null}
@@ -147,7 +153,7 @@ export function DiscoverPoolCard({ pool, onPress, variant = 'list' }: DiscoverPo
             style={{
               flexDirection: 'row',
               alignItems: 'center',
-              backgroundColor: design ? ON_DESIGN.strip : theme.colors.snow,
+              backgroundColor: look ? look.strip : theme.colors.snow,
               borderRadius: theme.radii.md,
               borderCurve: 'continuous',
               paddingVertical: theme.spacing.md,
@@ -187,7 +193,7 @@ export function DiscoverPoolCard({ pool, onPress, variant = 'list' }: DiscoverPo
             ) : null}
           </View>
 
-          <Text variant="caption" color="slate" numberOfLines={1} style={design ? { color: ON_DESIGN.soft } : undefined}>
+          <Text variant="caption" color="slate" numberOfLines={1} style={look ? { color: look.soft } : undefined}>
             {footer}
           </Text>
         </View>

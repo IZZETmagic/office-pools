@@ -17,6 +17,8 @@
 // whole card in its main colour, the logo on a white tile, the banner name over the pool name, the
 // SAME chips, numbers and status line in white, the accent on the picks ring and the status mark.
 // It sits in `.dark-scope` so the result dots and the amber take their dark shades on the colour.
+// A LIGHT design (option A, 2026-12-22) writes all of it in dark words instead, on a lighter strip, in
+// `.light-scope` — every colour comes from `designLook` (cardLook), so nothing here is fixed white.
 // =============================================================
 
 import Link from 'next/link'
@@ -24,9 +26,9 @@ import { Fragment } from 'react'
 import { ProgressRing } from '@/components/ui/ProgressRing'
 import { CompetitionRail } from '@/components/competitions/CompetitionRail'
 import { getCompetitionColor } from '@/lib/design/competitionColor'
-import { designGradient } from '@/lib/pools/design'
+import { designGradient, type DesignLook } from '@/lib/pools/design'
 import type { WebCardCell, WebPoolCard } from '@/lib/pools/webCard'
-import { BrandMark, CardChips, CardName, CardStatusLine } from './cardParts'
+import { BrandMark, CardChips, CardName, CardStatusLine, cardLook, lookScope } from './cardParts'
 
 /** The app's result-dot colours (PoolListItem's FORM_COLOR), so a dot means the same on both. */
 const FORM_COLOR: Record<string, string> = {
@@ -134,7 +136,7 @@ function FullColourPoolCard({
   pinned: boolean
   menuSpace: boolean
 }) {
-  const accent = brand.accent ?? '#FFFFFF'
+  const look = cardLook(card)!
   const unread =
     unreadCount > 0 ? (
       <span className="min-w-[22px] h-5 px-1.5 rounded-pill bg-danger-fill text-on-danger text-[11px] font-bold flex items-center justify-center shrink-0">
@@ -144,15 +146,15 @@ function FullColourPoolCard({
   return (
     <Link
       href={`/pools/${card.poolId}`}
-      className="dark-scope flex h-full flex-col gap-3 overflow-hidden rounded-card p-3.5 shadow-card hover:-translate-y-0.5 hover:shadow-md active:scale-[0.98] transition-all duration-200 animate-fade-up"
-      style={{ animationDelay: `${index * 0.06}s`, background: designGradient(brand.color) }}
+      className={`${lookScope(look)} flex h-full flex-col gap-3 overflow-hidden rounded-card p-3.5 shadow-card hover:-translate-y-0.5 hover:shadow-md active:scale-[0.98] transition-all duration-200 animate-fade-up`}
+      style={{ animationDelay: `${index * 0.06}s`, background: designGradient(brand.color, brand.accent) }}
     >
       {/* The logo, the banner name over the pool name, the unread count */}
       <div className="flex items-center gap-3">
         <BrandMark brand={brand} size={34} pad={3} fallback={card.poolName} league={card.externalLeagueId} />
         <div className="flex-1 min-w-0">
           {brand.name && (
-            <p className="truncate text-[10px] leading-[13px] font-extrabold uppercase tracking-[1px] text-white/70">
+            <p className="truncate text-[10px] leading-[13px] font-extrabold uppercase tracking-[1px]" style={{ color: look.soft }}>
               {brand.name}
             </p>
           )}
@@ -162,15 +164,16 @@ function FullColourPoolCard({
             <div className="flex gap-1.5">
               <CardName
                 name={card.poolName}
-                className="truncate text-base leading-5 font-bold text-white"
+                className="truncate text-base leading-5 font-bold"
+                style={{ color: look.text }}
                 pinned={pinned}
-                onBrand
+                look={look}
                 reserve={menuSpace}
                 trailing={unread}
               />
             </div>
           ) : (
-            <h4 className="truncate text-base leading-5 font-bold text-white">{card.poolName}</h4>
+            <h4 className="truncate text-base leading-5 font-bold" style={{ color: look.text }}>{card.poolName}</h4>
           )}
         </div>
         {!(pinned || menuSpace) && unread}
@@ -178,12 +181,12 @@ function FullColourPoolCard({
 
       <CardChips card={card} onBrand />
 
-      {/* The same stat strip, white on a darker band */}
-      <div className="flex items-center gap-1 rounded-control bg-black/[0.28] py-3 px-2">
+      {/* The same stat strip: white on a darker band, or dark words on a lighter one */}
+      <div className="flex items-center gap-1 rounded-control py-3 px-2" style={{ backgroundColor: look.strip }}>
         {card.cells.map((cell, i) => (
           <Fragment key={`${cell.kind}-${i}`}>
-            {i > 0 && <span aria-hidden="true" className="w-px self-stretch bg-white/[0.12]" />}
-            <Cell cell={cell} card={card} accent={accent} onBrand />
+            {i > 0 && <span aria-hidden="true" className="w-px self-stretch" style={{ backgroundColor: look.divider }} />}
+            <Cell cell={cell} card={card} accent={look.mark} look={look} />
           </Fragment>
         ))}
       </div>
@@ -195,15 +198,18 @@ function FullColourPoolCard({
   )
 }
 
-function Cell({ cell, card, accent, onBrand = false }: { cell: WebCardCell; card: WebPoolCard; accent: string; onBrand?: boolean }) {
+function Cell({ cell, card, accent, look = null }: { cell: WebCardCell; card: WebPoolCard; accent: string; look?: DesignLook | null }) {
   if (cell.kind === 'value') {
-    const tone = onBrand ? (cell.muted ? 'text-white/60' : 'text-white') : cell.muted ? 'text-muted' : 'text-ink'
+    const tone = look ? '' : cell.muted ? 'text-muted' : 'text-ink'
     return (
       <span className="flex flex-1 min-w-0 flex-col items-center gap-1">
-        <span className={`font-mono text-[13px] font-bold leading-4 truncate max-w-full ${tone}`}>
+        <span
+          className={`font-mono text-[13px] font-bold leading-4 truncate max-w-full ${tone}`}
+          style={look ? { color: cell.muted ? look.muted : look.text } : undefined}
+        >
           {cell.value}
         </span>
-        <Caption onBrand={onBrand}>{cell.caption}</Caption>
+        <Caption look={look}>{cell.caption}</Caption>
       </span>
     )
   }
@@ -219,13 +225,13 @@ function Cell({ cell, card, accent, onBrand = false }: { cell: WebCardCell; card
               <span
                 key={i}
                 aria-hidden="true"
-                className={`block w-[7px] h-[7px] rounded-pill ${colour ? '' : onBrand ? 'bg-white/20' : 'bg-mist'}`}
-                style={colour ? { backgroundColor: colour } : undefined}
+                className={`block w-[7px] h-[7px] rounded-pill ${colour || look ? '' : 'bg-mist'}`}
+                style={colour ? { backgroundColor: colour } : look ? { backgroundColor: look.emptyDot } : undefined}
               />
             )
           })}
         </span>
-        <Caption onBrand={onBrand}>{cell.caption}</Caption>
+        <Caption look={look}>{cell.caption}</Caption>
       </span>
     )
   }
@@ -236,16 +242,18 @@ function Cell({ cell, card, accent, onBrand = false }: { cell: WebCardCell; card
         total={card.ring.total}
         singleDecision={card.ring.singleDecision}
         accent={accent}
-        onBrand={onBrand}
+        onBrand={!!look}
+        track={look?.ringTrack}
+        labelColour={look?.text}
       />
-      <Caption onBrand={onBrand}>{cell.caption}</Caption>
+      <Caption look={look}>{cell.caption}</Caption>
     </span>
   )
 }
 
-function Caption({ children, onBrand = false }: { children: React.ReactNode; onBrand?: boolean }) {
+function Caption({ children, look = null }: { children: React.ReactNode; look?: DesignLook | null }) {
   return (
-    <span className={`text-[10px] leading-[13px] font-medium truncate max-w-full ${onBrand ? 'text-white/[0.68]' : 'text-muted'}`}>
+    <span className={`text-[10px] leading-[13px] font-medium truncate max-w-full ${look ? '' : 'text-muted'}`} style={look ? { color: look.caption } : undefined}>
       {children}
     </span>
   )

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useCallback, useMemo } from 'react'
+import { cardLook } from '@/components/pools/cardParts'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Card } from '@/components/ui/Card'
@@ -439,7 +440,7 @@ export function DashboardClient({
                       canPin={pin.canPin}
                       pinned={pin.pinned}
                       onPinChange={(on) => setPinned(pool, on)}
-                      onBrand={!!pool.appCard.brand}
+                      look={cardLook(pool.appCard)}
                     >
                       <HomePoolCard
                         card={pool.appCard}
@@ -466,7 +467,7 @@ export function DashboardClient({
                       canPin={pin.canPin}
                       pinned={pin.pinned}
                       onPinChange={(on) => setPinned(pool, on)}
-                      onBrand={!!pool.appCard.brand}
+                      look={cardLook(pool.appCard)}
                     >
                       <DesktopHomeCard
                         card={pool.appCard}

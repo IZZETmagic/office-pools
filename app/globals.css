@@ -864,9 +864,14 @@ html.dark {
 
    Generated from the :root light block above, restricted to the 98 variables
    html.dark overrides. Regenerate rather than hand-edit if either block changes.
+
+   Also inside a .dark-scope (light pool designs, 2026-12-22): a light design's
+   card sits in .light-scope so its result dots take their darker light-theme
+   shades, and it must do so in any dark container, not only under html.dark.
    --------------------------------------------------------------------------- */
 
-html.dark .light-scope {
+html.dark .light-scope,
+.dark-scope .light-scope {
   --background: #F7F8FC;
   --foreground: #1B2340;
   --primary-50: #F7F9FF;
