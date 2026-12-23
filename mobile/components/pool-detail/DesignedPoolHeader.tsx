@@ -233,7 +233,11 @@ export function DesignedPoolHeader({
             >
               {pool.isAdmin ? <Chip label="ADMIN" look={look} small /> : null}
               <Chip label={modeLabel} look={look} />
+              {/* The number alone beside the people icon (Ryan, 2026-12-23: "members" isn't needed and
+                  takes room on small screens); a screen reader still hears "3 members". */}
               <View
+                accessible
+                accessibilityLabel={`${pool.memberCount} ${pool.memberCount === 1 ? "member" : "members"}`}
                 style={{ flexDirection: "row", alignItems: "center", gap: 4 }}
               >
                 <Icon
@@ -248,8 +252,7 @@ export function DesignedPoolHeader({
                     color: designText(look, 0.85),
                   }}
                 >
-                  {pool.memberCount}{" "}
-                  {pool.memberCount === 1 ? "member" : "members"}
+                  {pool.memberCount}
                 </RNText>
               </View>
               <RNText

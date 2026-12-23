@@ -195,9 +195,14 @@ function Chips({
         <span className="t-detail px-2 py-[3px] rounded-pill bg-[color:var(--dh-chip)] font-bold uppercase tracking-[0.4px] text-[color:var(--dh-text)]">Admin</span>
       )}
       <span className="text-xs px-2.5 py-[3px] rounded-pill bg-[color:var(--dh-chip)] font-bold text-[color:var(--dh-text)]">{modeLabel}</span>
-      <span className="inline-flex items-center gap-1 text-xs font-semibold text-[color:var(--dh-85)]">
+      {/* The number alone beside the people icon (Ryan, 2026-12-23): "members" stays for screen readers. */}
+      <span
+        className="inline-flex items-center gap-1 text-xs font-semibold text-[color:var(--dh-85)]"
+        title={`${memberCount} ${memberCount === 1 ? 'member' : 'members'}`}
+      >
         <Icon name="person.2.fill" size={12} weight="semibold" />
-        {memberCount} {memberCount === 1 ? 'member' : 'members'}
+        {memberCount}
+        <span className="sr-only"> {memberCount === 1 ? 'member' : 'members'}</span>
       </span>
       {children}
     </div>
