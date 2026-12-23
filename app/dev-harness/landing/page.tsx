@@ -6,11 +6,12 @@ import { LandingPage } from '@/app/play/[slug]/landing/LandingPage'
 
 // Dev harness (not served on the public site — see ../layout.tsx): any pool's landing page from
 // its real data, whether or not its page is on. Read-only. /dev-harness/landing?pool=<pool_id>, and
-// &tv=1 for its TV board.
+// &tv=1 for its TV board. &color=FFD100&accent=0F2A44 draws it in another design (in memory only,
+// nothing saved), and &plain=1 drops its logo and emoji to show the league mark.
 export const dynamic = 'force-dynamic'
 
-export default async function Page({ searchParams }: { searchParams: Promise<{ pool?: string; tv?: string }> }) {
-  const { pool: poolId, tv } = await searchParams
+export default async function Page({ searchParams }: { searchParams: Promise<{ pool?: string; tv?: string; color?: string; accent?: string; plain?: string }> }) {
+  const { pool: poolId, tv, color, accent, plain } = await searchParams
   const admin = createAdminClient()
 
   if (!poolId) {
@@ -39,7 +40,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
 
   const { data: pool } = await admin.from('pools').select(LANDING_POOL_SELECT).eq('pool_id', poolId).maybeSingle()
   if (!pool) return <main className="p-6">No such pool.</main>
-  const row = { ...pool, brand_slug: pool.brand_slug ?? 'preview' } as Parameters<typeof readLandingView>[1]
+  const row = {
+    ...pool,
+    brand_slug: pool.brand_slug ?? 'preview',
+    ...(color ? { brand_color: `#${color}` } : {}),
+    ...(accent ? { brand_accent: `#${accent}` } : {}),
+    ...(plain ? { brand_logo_url: null, brand_emoji: null } : {}),
+  } as Parameters<typeof readLandingView>[1]
   if (tv) {
     const board = await readTvBoard(admin, row)
     if (!board) return <main className="p-6">No TV board for Last Man Standing.</main>

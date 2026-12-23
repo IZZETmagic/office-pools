@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react'
 import type { TvPlayer } from '@/lib/pools/landingView'
+import { designLook } from '@/lib/pools/design'
 
 const ROWS_PER_PAGE = 8
 const FIRST_PAGE_MS = 12000
@@ -110,7 +111,11 @@ export function TVLeaderboardClient({
                   style={{ backgroundColor: poolConfig.primaryColor }}
                 />
               ) : (
-                <div className="w-14 h-14 rounded-chip flex items-center justify-center text-2xl font-black" style={{ backgroundColor: poolConfig.primaryColor }}>
+                // The letter in the design's words: white, or dark on a light design (light designs, step 4).
+                <div
+                  className="w-14 h-14 rounded-chip flex items-center justify-center text-2xl font-black"
+                  style={{ backgroundColor: poolConfig.primaryColor, color: designLook(poolConfig.primaryColor, poolConfig.accentColor).text }}
+                >
                   {poolConfig.brandName.charAt(0)}
                 </div>
               )}

@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'fs'
 import { resolve } from 'path'
 import { contrastRatio } from '@/lib/design/colourOnSurface'
-import { entryLabel, gameCopy, lightSurfaceButton, plural, prizeList, shareCopy, wordsOn } from '../landingView'
+import { entryLabel, gameCopy, landingLook, lightSurfaceButton, plural, prizeList, shareCopy, wordsOn } from '../landingView'
+import { designLook } from '../design'
 
 // The landing page's words and colour rules (Customize Design step 7).
 
@@ -125,5 +126,116 @@ describe('an off or finished page shares nothing of its pool (source guards)', (
   it('the page sets no images, so the picture files decide them, and Twitter gets the same picture', () => {
     expect(page).not.toMatch(/\bimages\s*:\s*[[{]/)
     expect(tw).toMatch(/import Image from '\.\/opengraph-image'/)
+  })
+})
+
+// =============================================================
+// Light designs outside the pool (step 4): the hero, fight card, join card, share picture and the
+// pool's colour on the white page. A design with white words is drawn exactly as before; on any
+// light colour every word reads at 4.5 : 1 (large heading words and marks at 3 : 1).
+// =============================================================
+
+/** An `rgba(r,g,b,a)` or `#RRGGBB` colour laid over `bg`, as the solid colour the eye sees. */
+function over(colour: string, bg: string): string {
+  if (colour.startsWith('#')) return colour
+  const b = parseInt(bg.slice(1), 16)
+  const bc = [(b >> 16) & 255, (b >> 8) & 255, b & 255]
+  const m = colour.match(/^rgba\((\d+),(\d+),(\d+),([\d.]+)\)$/)
+  if (!m) throw new Error(`not a colour: ${colour}`)
+  const a = Number(m[4])
+  return `#${[1, 2, 3].map((i, j) => Math.round(Number(m[i]) * a + bc[j] * (1 - a)).toString(16).padStart(2, '0')).join('').toUpperCase()}`
+}
+const STEPS = Array.from({ length: 16 }, (_, i) => i * 17)
+const SWEEP = STEPS.flatMap((r) => STEPS.flatMap((g) => STEPS.map((b) => `#${[r, g, b].map((c) => c.toString(16).padStart(2, '0')).join('').toUpperCase()}`)))
+const ACCENTS = ['#FFFFFF', '#0F2A44', '#111827', '#7A1020', '#E3A12B', '#7FA4FF', '#B91C1C']
+
+describe('the public pages draw a design by its look (light designs, step 4)', () => {
+  it('draws a design with white words exactly as before', () => {
+    const L = landingLook('#0F2A44', '#E3A12B')
+    expect(L).toEqual({
+      light: false,
+      gradient: 'linear-gradient(135deg, #0F2A44 0%, #0F2A44 30%, color-mix(in srgb, #0F2A44 72%, black) 100%)',
+      text: '#FFFFFF',
+      t90: 'rgba(255,255,255,0.90)',
+      t85: 'rgba(255,255,255,0.85)',
+      t75: 'rgba(255,255,255,0.75)',
+      t70: 'rgba(255,255,255,0.70)',
+      t65: 'rgba(255,255,255,0.65)',
+      t60: 'rgba(255,255,255,0.60)',
+      pill: 'rgba(255,255,255,0.10)',
+      pillText: 'rgba(255,255,255,0.90)',
+      outline: 'rgba(255,255,255,0.25)',
+      highlight: '#E3A12B',
+      caption: '#E3A12B',
+      heroButton: '#E3A12B',
+      onHeroButton: wordsOn('#E3A12B', '#0F2A44'),
+      panel: 'rgba(255,255,255,0.08)',
+      panelEdge: 'rgba(255,255,255,0.10)',
+      panelSoft: 'rgba(255,255,255,0.65)',
+      onPage: '#0F2A44',
+      onPageFill: '#FFFFFF',
+    })
+    // The light-surface button is unchanged for a design with white words.
+    expect(lightSurfaceButton('#FFFFFF', '#3D195B')).toBe('#3D195B')
+  })
+
+  it('writes Yellow + Navy in navy, with a navy button and navy on the white page', () => {
+    const L = landingLook('#FFD100', '#0F2A44')
+    expect(L.light).toBe(true)
+    expect(L.text).toBe('#0F2A44')
+    expect([L.heroButton, L.onHeroButton]).toEqual(['#0F2A44', '#FFFFFF'])
+    expect(L.onPage).toBe('#0F2A44')
+    // No second colour: a button on the white page takes the dark words, not the pale yellow.
+    expect(lightSurfaceButton('#FFFFFF', '#FFD100')).toBe('#1B2340')
+  })
+
+  it('keeps every word readable on any light colour, on its gradient and on the white page', () => {
+    let light = 0
+    for (const main of SWEEP) {
+      for (const accent of ACCENTS) {
+        const look = designLook(main, accent)
+        if (!look.light) continue
+        light++
+        const L = landingLook(main, accent)
+        const label = `${main} + ${accent}`
+        const deep = look.cardStops[1]
+        for (const bg of [main, deep, over(`rgba(${[1, 3, 5].map((i) => parseInt(deep.slice(i, i + 2), 16)).join(',')},0.50)`, main)]) {
+          for (const w of [L.text, L.t90, L.t85, L.t75, L.t70, L.t65, L.t60]) {
+            expect(contrastRatio(over(w, bg), bg), `${label} ${w} on ${bg}`).toBeGreaterThanOrEqual(4.5)
+          }
+          expect(contrastRatio(L.pillText, over(L.pill, bg)), `${label} pill`).toBeGreaterThanOrEqual(4.5)
+          expect(contrastRatio(L.caption, bg), `${label} caption`).toBeGreaterThanOrEqual(4.5)
+          expect(contrastRatio(L.highlight, bg), `${label} highlight`).toBeGreaterThanOrEqual(3)
+          expect(contrastRatio(L.heroButton, bg), `${label} button on ${bg}`).toBeGreaterThanOrEqual(3)
+          // A duel on the fight card: full words and its records on the lighter panel.
+          const panel = over(L.panel, bg)
+          expect(contrastRatio(L.text, panel), `${label} panel`).toBeGreaterThanOrEqual(4.5)
+          expect(contrastRatio(over(L.panelSoft, panel), panel), `${label} panel record`).toBeGreaterThanOrEqual(4.5)
+        }
+        expect(contrastRatio(L.onHeroButton, L.heroButton), `${label} button words`).toBeGreaterThanOrEqual(4.5)
+        // On the white page: the pool's words read, and white reads on a fill of them.
+        expect(contrastRatio(L.onPage, '#FFFFFF'), `${label} on the page`).toBeGreaterThanOrEqual(4.5)
+        expect(contrastRatio(L.onPageFill, L.onPage), `${label} on a page fill`).toBeGreaterThanOrEqual(4.5)
+        const button = lightSurfaceButton(accent, main)
+        expect(contrastRatio(wordsOn(button, main), button), `${label} page button words`).toBeGreaterThanOrEqual(4.5)
+      }
+    }
+    expect(light).toBeGreaterThan(8000)
+  })
+
+  it('leaves no fixed white words or main-colour words on the public pages (source guards)', () => {
+    const read = (f: string) => readFileSync(resolve(process.cwd(), f), 'utf8')
+    for (const f of ['app/play/[slug]/landing/LandingPage.tsx', 'app/play/[slug]/landing/sections.tsx']) {
+      const src = read(f)
+      expect(src, f).not.toMatch(/text-white|bg-white\/(10|\[0\.08\])|border-white/)
+      // As a style's colour (the design object passed to BrandMark has its own `color:` field).
+      expect(src, f).not.toMatch(/style=\{\{[^}]*\bcolor: shell\.(main|accent)\b/)
+    }
+    const share = read('lib/pools/shareImage.tsx')
+    // The league's white mark on a tile of the design's dark words (next/og can't tint it).
+    expect(share).toContain('mark && !emoji ? look.words : look.tile')
+    expect(share).toContain('landingLook(look.main, look.accent)')
+    expect(read('app/tv/[slug]/TVLeaderboardClient.tsx')).toContain('designLook(poolConfig.primaryColor, poolConfig.accentColor).text')
+    expect(read('app/join/[pool_code]/JoinPoolClient.tsx')).toContain('designLook(design.color, design.accent)')
   })
 })

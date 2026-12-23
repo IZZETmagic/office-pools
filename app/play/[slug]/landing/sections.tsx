@@ -1,5 +1,5 @@
 import type { LandingShell, LandingView } from '@/lib/pools/landingView'
-import { Band, Board, Card, SectionHead, gradient } from './LandingPage'
+import { Band, Board, Card, SectionHead, look } from './LandingPage'
 
 // =============================================================
 // One section per game — each leads with that game's own story
@@ -123,7 +123,7 @@ export function GameSection({ view }: { view: LandingView }) {
               <Card className="mx-auto mt-7 max-w-[720px]">
                 {section.honours.groups.map((g, i) => (
                   <div key={g.label} className={`flex flex-col gap-1.5 px-4 py-3.5 sm:flex-row sm:gap-4 ${i ? 'border-t border-border-subtle' : ''}`}>
-                    <span className="w-[140px] shrink-0 text-sm font-black" style={{ color: shell.main }}>
+                    <span className="w-[140px] shrink-0 text-sm font-black" style={{ color: look(shell).onPage }}>
                       {g.label}
                     </span>
                     <span className="text-sm text-ink">{g.names.join(', ')}</span>
@@ -202,7 +202,7 @@ function Calls({ shell, calls }: { shell: LandingShell; calls: NonNullable<Extra
       <SectionHead title="Call of the week" lead={calls.lead} />
       <div className="mx-auto mt-7 max-w-[720px]">
         <div className="rounded-card border bg-surface p-5 text-center shadow-card sm:p-6" style={{ borderColor: shell.button }}>
-          <p className="t-caption" style={{ color: shell.main }}>
+          <p className="t-caption" style={{ color: look(shell).onPage }}>
             Call of the week · {calls.top.got}
           </p>
           <p className="mb-1 mt-2.5 text-xl font-black text-ink sm:text-2xl">{calls.top.match}</p>
@@ -227,26 +227,27 @@ function Calls({ shell, calls }: { shell: LandingShell; calls: NonNullable<Extra
 }
 
 function FightCard({ shell, card }: { shell: LandingShell; card: NonNullable<Extract<LandingView['section'], { kind: 'showdown' }>['fightCard']> }) {
+  const L = look(shell)
   return (
-    <section id="fight-card" className="scroll-mt-16 px-4 py-9 text-center text-white sm:px-6 sm:py-14" style={{ background: gradient(shell.main) }}>
-      <p className="t-caption" style={{ color: shell.accent }}>
+    <section id="fight-card" className="scroll-mt-16 px-4 py-9 text-center sm:px-6 sm:py-14" style={{ background: L.gradient, color: L.text }}>
+      <p className="t-caption" style={{ color: L.caption }}>
         {card.caption}
       </p>
       <h2 className="mt-2 text-2xl font-black sm:text-4xl">{card.title}</h2>
-      <p className="mx-auto mt-1.5 max-w-[540px] text-sm text-white/70">Each one settles after the matchweek’s last match. Records are wins, ties and losses.</p>
+      <p className="mx-auto mt-1.5 max-w-[540px] text-sm" style={{ color: L.t70 }}>Each one settles after the matchweek’s last match. Records are wins, ties and losses.</p>
       <div className="mx-auto mt-6 grid max-w-[820px] grid-cols-1 gap-3 text-left sm:grid-cols-2">
         {card.duels.map((d) => (
-          <div key={`${d.a.name}-${d.b.name}`} className="flex items-center gap-2.5 rounded-[20px] border border-white/10 bg-white/[0.08] px-4 py-4">
+          <div key={`${d.a.name}-${d.b.name}`} className="flex items-center gap-2.5 rounded-[20px] border px-4 py-4" style={{ borderColor: L.panelEdge, background: L.panel }}>
             <div className="min-w-0 flex-1">
-              <p className="break-words text-base font-black text-white sm:text-lg">{d.a.name}</p>
-              <p className="mt-0.5 t-num text-xs text-white/65">{d.a.record}</p>
+              <p className="break-words text-base font-black sm:text-lg">{d.a.name}</p>
+              <p className="mt-0.5 t-num text-xs" style={{ color: L.panelSoft }}>{d.a.record}</p>
             </div>
-            <span className="shrink-0 rounded-pill px-2.5 py-1 text-xs font-black tracking-wide" style={{ background: shell.accent, color: shell.onAccent }}>
+            <span className="shrink-0 rounded-pill px-2.5 py-1 text-xs font-black tracking-wide" style={{ background: L.heroButton, color: L.onHeroButton }}>
               VS
             </span>
             <div className="min-w-0 flex-1 text-right">
-              <p className="break-words text-base font-black text-white sm:text-lg">{d.b.name}</p>
-              <p className="mt-0.5 t-num text-xs text-white/65">{d.b.record}</p>
+              <p className="break-words text-base font-black sm:text-lg">{d.b.name}</p>
+              <p className="mt-0.5 t-num text-xs" style={{ color: L.panelSoft }}>{d.b.record}</p>
             </div>
           </div>
         ))}
@@ -273,7 +274,7 @@ function Results({ shell, results }: { shell: LandingShell; results: NonNullable
               <span className="t-num text-sm text-ink">{r.winnerPoints}</span>
               <span className="t-num text-sm text-muted">{r.loserPoints}</span>
             </span>
-            <span className="whitespace-nowrap rounded-pill px-2.5 py-0.5 text-xs font-extrabold" style={{ background: `${shell.button}40`, color: shell.main }}>
+            <span className="whitespace-nowrap rounded-pill px-2.5 py-0.5 text-xs font-extrabold" style={{ background: `${shell.button}40`, color: look(shell).onPage }}>
               {r.tie ? '+250 each' : '+500'}
             </span>
           </div>

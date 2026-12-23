@@ -3,7 +3,8 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { ImageResponse } from 'next/og'
 import { getCompetitionMark } from '@/lib/design/competitionMark'
-import type { LandingShare } from '@/lib/pools/landingView'
+import { designLook, designText, type DesignLook } from '@/lib/pools/design'
+import { landingLook, type LandingShare } from '@/lib/pools/landingView'
 import type { ShareLook } from '@/lib/pools/landingData'
 
 // =============================================================
@@ -15,6 +16,10 @@ import type { ShareLook } from '@/lib/pools/landingData'
 // so a switched-off or finished pool's link shows nothing of it.
 //
 // next/og draws with flexbox only; fonts are Nunito 800/900 (OFL, assets/fonts), read once.
+//
+// ⚠ A LIGHT DESIGN (dark words, light designs step 4, 2026-12-23): the words, the tile and the
+// wordmark take the design's look, its gradient its own deep end, and the league's white mark sits
+// on a tile of the design's dark words. A design with white words draws exactly as before.
 // =============================================================
 
 export const SHARE_SIZE = { width: 1200, height: 630 }
@@ -54,34 +59,50 @@ async function dataUri(url: string | null): Promise<string | null> {
   }
 }
 
-function Tile({ logo, mark, emoji, letter }: { logo: string | null; mark: string | null; emoji: string | null; letter: string }) {
+function Tile({ logo, mark, emoji, letter, look }: { logo: string | null; mark: string | null; emoji: string | null; letter: string; look: DesignLook }) {
   if (logo) {
     return (
-      <div style={{ display: 'flex', width: 160, height: 160, borderRadius: 40, background: 'rgba(255,255,255,0.96)', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+      <div
+        style={{
+          display: 'flex', width: 160, height: 160, borderRadius: 40, background: 'rgba(255,255,255,0.96)', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
+          // A light design's logo tile gets the cards' hairline, so a white tile holds its edge on a pale colour.
+          ...(look.logoEdge ? { border: `2px solid ${look.logoEdge}` } : {}),
+        }}
+      >
         {/* eslint-disable-next-line @next/next/no-img-element -- next/og draws <img>, not next/image */}
         <img src={logo} width={128} height={128} style={{ borderRadius: 28, objectFit: 'cover' }} alt="" />
       </div>
     )
   }
   return (
-    <div style={{ display: 'flex', width: 160, height: 160, borderRadius: 44, background: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+    <div
+      style={{
+        display: 'flex', width: 160, height: 160, borderRadius: 44, alignItems: 'center', justifyContent: 'center', flexShrink: 0,
+        // A light design: the league's WHITE mark sits on a tile of the design's dark words (white always
+        // reads on them); an emoji or letter on the faint tile. ⚠ Not a mask tinting the mark: next/og
+        // drew a mask only stretched to a square box (`contain`, a position, a nested SVG: nothing).
+        background: !look.light ? 'rgba(255,255,255,0.14)' : mark && !emoji ? look.words : look.tile,
+      }}
+    >
       {emoji ? (
         <span style={{ fontSize: 88 }}>{emoji}</span>
       ) : mark ? (
         // eslint-disable-next-line @next/next/no-img-element -- next/og draws <img>, not next/image
         <img src={mark} width={112} height={112} style={{ objectFit: 'contain' }} alt="" />
       ) : (
-        <span style={{ fontSize: 88, fontWeight: 900, color: '#fff' }}>{letter}</span>
+        <span style={{ fontSize: 88, fontWeight: 900, color: look.text }}>{letter}</span>
       )}
     </div>
   )
 }
 
-function Wordmark({ size }: { size: number }) {
+/** SportPool's name: white and light blue on a colour, or a light design's words at two strengths. */
+function Wordmark({ size, look }: { size: number; look?: DesignLook }) {
+  const light = look?.light ?? false
   return (
     <div style={{ display: 'flex', fontSize: size, fontWeight: 900 }}>
-      <span style={{ color: 'rgba(255,255,255,0.92)' }}>Sport</span>
-      <span style={{ color: '#A3BCFF' }}>Pool</span>
+      <span style={{ color: light && look ? look.text : 'rgba(255,255,255,0.92)' }}>Sport</span>
+      <span style={{ color: light && look ? designText(look, 0.6) : '#A3BCFF' }}>Pool</span>
     </div>
   )
 }
@@ -92,6 +113,11 @@ export async function landingShareImage(share: LandingShare, look: ShareLook): P
     dataUri(look.logoUrl),
     look.logoUrl || look.emoji ? Promise.resolve(null) : markDataUri(look.league),
   ])
+  const design = designLook(look.main, look.accent)
+  const page = landingLook(look.main, look.accent)
+  const background = design.light
+    ? `linear-gradient(135deg, ${look.main} 0%, ${design.cardStops[1]} 100%)`
+    : `linear-gradient(135deg, ${look.main} 0%, ${deep(look.main)} 100%)`
   return new ImageResponse(
     (
       <div
@@ -102,26 +128,26 @@ export async function landingShareImage(share: LandingShare, look: ShareLook): P
           flexDirection: 'column',
           justifyContent: 'space-between',
           padding: '68px 72px',
-          background: `linear-gradient(135deg, ${look.main} 0%, ${deep(look.main)} 100%)`,
-          color: '#fff',
+          background,
+          color: design.light ? design.text : '#fff',
           fontFamily: 'Nunito',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 44 }}>
-          <Tile logo={logo} mark={mark} emoji={look.emoji} letter={(look.title.trim()[0] ?? 'P').toUpperCase()} />
+          <Tile logo={logo} mark={mark} emoji={look.emoji} letter={(look.title.trim()[0] ?? 'P').toUpperCase()} look={design} />
           <div style={{ display: 'flex', flexDirection: 'column', maxWidth: 840 }}>
-            <div style={{ display: 'flex', fontSize: 24, fontWeight: 800, letterSpacing: 2.8, textTransform: 'uppercase', color: 'rgba(255,255,255,0.75)' }}>
+            <div style={{ display: 'flex', fontSize: 24, fontWeight: 800, letterSpacing: 2.8, textTransform: 'uppercase', color: page.t75 }}>
               {share.kicker}
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', marginTop: 12, fontSize: 68, lineHeight: 1.12, fontWeight: 900 }}>
               <span>{share.heading[0]}</span>
-              <span style={{ color: look.accent }}>{share.heading[1]}</span>
+              <span style={{ color: page.highlight }}>{share.heading[1]}</span>
             </div>
           </div>
         </div>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
-          <div style={{ display: 'flex', fontSize: 32, fontWeight: 800, color: 'rgba(255,255,255,0.85)' }}>{share.meta}</div>
-          <Wordmark size={32} />
+          <div style={{ display: 'flex', fontSize: 32, fontWeight: 800, color: page.t85 }}>{share.meta}</div>
+          <Wordmark size={32} look={design} />
         </div>
       </div>
     ),

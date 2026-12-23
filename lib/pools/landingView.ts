@@ -13,6 +13,7 @@
 // =============================================================
 
 import { contrastRatio } from '@/lib/design/colourOnSurface'
+import { designLook, designText, selectedTabColours } from '@/lib/pools/design'
 
 export type LandingKind = 'world_cup' | 'pickem' | 'showdown' | 'last_man_standing' | 'table'
 
@@ -163,10 +164,109 @@ export function wordsOn(background: string, main: string): string {
 
 /**
  * A button on a light surface: the accent, unless it nearly vanishes against white (an unset accent
- * falls back to white marks), in which case the main colour.
+ * falls back to white marks), in which case the main colour — or, on a light design, whose main
+ * colour is as pale as that accent, its dark words (`designLook`).
  */
 export function lightSurfaceButton(accent: string, main: string): string {
-  return contrastRatio(accent, WHITE) >= 1.6 ? accent : main
+  if (contrastRatio(accent, WHITE) >= 1.6) return accent
+  const look = designLook(main, null)
+  return look.light ? look.words : main
+}
+
+/** `hex` at `alpha`, as CSS. */
+function rgba(hex: string, alpha: number): string {
+  const n = parseInt(hex.slice(1), 16)
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha.toFixed(2)})`
+}
+
+/**
+ * The colours the public pages draw a design in (light designs, step 4): the landing page's hero,
+ * fight card and join card, the share picture, and the pool's colour on the white page.
+ *
+ * A design with white words — every design saved so far — gets exactly today's: its gradient, white
+ * at each strength, the accent on the hero's second line and button, the main colour on the page.
+ * A light one (`designLook`) gets its dark words at those strengths (never fainter than reads), its
+ * gradient's own deep end, the second colour only where it shows (else the words), a lighter panel
+ * under words (the strip's white at 50 %), and on the white page its words where a main colour too
+ * pale for white words would be just as pale on white.
+ */
+export type LandingLook = {
+  light: boolean
+  /** The hero's, fight card's and join card's gradient (135°). */
+  gradient: string
+  /** Words on that gradient, at the page's strengths. */
+  text: string
+  t90: string
+  t85: string
+  t75: string
+  t70: string
+  t65: string
+  t60: string
+  /** The hero's pill and its words; the outline of the hero's second button. */
+  pill: string
+  pillText: string
+  outline: string
+  /** The hero's second heading line and live dot (large: 3 : 1 is enough); the fight card's caption (small: 4.5). */
+  highlight: string
+  caption: string
+  /** The hero's main button and the fight card's VS chip. */
+  heroButton: string
+  onHeroButton: string
+  /** A panel on the gradient (a duel on the fight card), its edge, and its quieter words (the records). */
+  panel: string
+  panelEdge: string
+  panelSoft: string
+  /** The pool's colour as words or a fill on the white page, and the words on that fill. */
+  onPage: string
+  onPageFill: string
+}
+
+export function landingLook(main: string, accent: string): LandingLook {
+  const look = designLook(main, accent)
+  const t = (alpha: number) => designText(look, alpha)
+  const strengths = { t90: t(0.9), t85: t(0.85), t75: t(0.75), t70: t(0.7), t65: t(0.65), t60: t(0.6) }
+  if (!look.light) {
+    return {
+      light: false,
+      gradient: `linear-gradient(135deg, ${main} 0%, ${main} 30%, color-mix(in srgb, ${main} 72%, black) 100%)`,
+      text: WHITE,
+      ...strengths,
+      pill: 'rgba(255,255,255,0.10)',
+      pillText: strengths.t90,
+      outline: 'rgba(255,255,255,0.25)',
+      highlight: accent,
+      caption: accent,
+      heroButton: accent,
+      onHeroButton: wordsOn(accent, main),
+      panel: 'rgba(255,255,255,0.08)',
+      panelEdge: 'rgba(255,255,255,0.10)',
+      panelSoft: strengths.t65,
+      onPage: main,
+      onPageFill: WHITE,
+    }
+  }
+  const button = selectedTabColours(main, accent)
+  return {
+    light: true,
+    gradient: `linear-gradient(135deg, ${main} 0%, ${main} 30%, ${look.cardStops[1]} 100%)`,
+    text: look.text,
+    ...strengths,
+    pill: look.chip,
+    // Faded words on a tinted pill can drop under 4.5 : 1, so the pill's words are full strength.
+    pillText: look.text,
+    outline: rgba(look.words, 0.3),
+    highlight: look.mark,
+    caption: look.words,
+    heroButton: button.fill,
+    onHeroButton: button.ink,
+    panel: look.strip,
+    panelEdge: look.divider,
+    // Faded words on the lighter panel can drop under 4.5 : 1 (green + claret: 4.4), so full strength.
+    panelSoft: look.text,
+    // White reads on any light design's words: they are dark enough to read on a colour white misses.
+    onPage: look.words,
+    onPageFill: WHITE,
+  }
 }
 
 // ── Words ──────────────────────────────────────────────────────────────────────────────────

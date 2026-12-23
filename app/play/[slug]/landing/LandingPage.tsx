@@ -2,7 +2,8 @@ import { Fragment, type ReactNode } from 'react'
 import Link from 'next/link'
 import { Icon } from '@/components/ui/Icon'
 import { BrandMark } from '@/components/pools/cardParts'
-import type { LandingBoard, LandingProgress, LandingShell, LandingView } from '@/lib/pools/landingView'
+import { landingLook, type LandingBoard, type LandingProgress, type LandingShell, type LandingView } from '@/lib/pools/landingView'
+import { DESIGN_EDGE, designLook, designNeedsEdge } from '@/lib/pools/design'
 import { Countdown } from './Countdown'
 import { GameSection } from './sections'
 import { ReportPage } from './ReportPage'
@@ -14,6 +15,10 @@ import { ReportPage } from './ReportPage'
 // works, prizes, the join card — drawn from a `LandingView` (lib/pools/landingView.ts). Mockups: the
 // landing canvas, "First examples" and "By pool type". `light-scope`: this page renders light in
 // either theme; its colours are the pool's own, chosen against white.
+//
+// ⚠ EVERY COLOUR OF THE POOL'S COMES FROM `look(shell)` (light designs, step 4, 2026-12-23): white
+// words and the accent on a design that carries white, exactly as before; dark words on a light one,
+// and its words — not its pale main colour — wherever the colour is drawn on the white page.
 // =============================================================
 
 export function LandingPage({ view }: { view: LandingView }) {
@@ -37,8 +42,9 @@ export function LandingPage({ view }: { view: LandingView }) {
 
 // ── Shared parts ───────────────────────────────────────────────────────────────────────────
 
-export function gradient(main: string): string {
-  return `linear-gradient(135deg, ${main} 0%, ${main} 30%, color-mix(in srgb, ${main} 72%, black) 100%)`
+/** The design's colours on its own colour and on the white page (`landingLook`). */
+export function look(shell: LandingShell) {
+  return landingLook(shell.main, shell.accent)
 }
 
 function brandOf(shell: LandingShell) {
@@ -52,7 +58,17 @@ function SmallMark({ shell, size }: { shell: LandingShell; size: number }) {
     return <img src={shell.logoUrl} alt="" className="shrink-0 rounded-chip object-cover" style={{ width: size, height: size }} />
   }
   return (
-    <span aria-hidden="true" className="grid shrink-0 place-items-center rounded-chip" style={{ width: size, height: size, background: shell.main }}>
+    <span
+      aria-hidden="true"
+      className="grid shrink-0 place-items-center rounded-chip"
+      style={{
+        width: size,
+        height: size,
+        background: shell.main,
+        // A white design's tile on the white nav gets the cards' hairline.
+        boxShadow: designNeedsEdge(designLook(shell.main, shell.accent), '#FFFFFF') ? `inset 0 0 0 1px ${DESIGN_EDGE}` : undefined,
+      }}
+    >
       <BrandMark brand={brandOf(shell)} size={Math.round(size * 0.62)} pad={2} fallback={shell.title} league={shell.league} />
     </span>
   )
@@ -134,7 +150,7 @@ export function Board({ shell, board, showTvLink = true }: { shell: LandingShell
       <div className="flex items-center justify-between gap-2 border-t border-border-subtle bg-snow px-4 py-3.5">
         <span className="text-sm text-muted">{board.foot}</span>
         {showTvLink ? (
-          <Link href={`/tv/${shell.slug}`} className="whitespace-nowrap text-sm font-extrabold" style={{ color: shell.main }}>
+          <Link href={`/tv/${shell.slug}`} className="whitespace-nowrap text-sm font-extrabold" style={{ color: look(shell).onPage }}>
             <span className="sm:hidden">TV board →</span>
             <span className="hidden sm:inline">Full TV leaderboard →</span>
           </Link>
@@ -184,13 +200,14 @@ function Nav({ shell }: { shell: LandingShell }) {
 // ── Hero ───────────────────────────────────────────────────────────────────────────────────
 
 function Hero({ shell }: { shell: LandingShell }) {
+  const L = look(shell)
   return (
-    <section className="relative overflow-hidden text-white" style={{ background: gradient(shell.main) }}>
+    <section className="relative overflow-hidden" style={{ background: L.gradient, color: L.text }}>
       <span aria-hidden="true" className="absolute -left-24 -top-24 h-[300px] w-[300px] rounded-pill bg-white/[0.03]" />
       <span aria-hidden="true" className="absolute -right-16 top-[40%] h-[220px] w-[220px] rounded-pill bg-white/[0.03]" />
       <div className="relative mx-auto max-w-6xl px-4 pb-11 pt-10 text-center sm:px-6 sm:pb-[68px] sm:pt-16">
-        <p className="mb-5 inline-flex items-center gap-2 rounded-pill bg-white/10 px-3.5 py-1.5 text-xs font-bold text-white/90 sm:text-sm">
-          {shell.live ? <span className="h-2 w-2 rounded-pill" style={{ background: shell.accent, boxShadow: `0 0 0 3px ${shell.accent}33` }} /> : null}
+        <p className="mb-5 inline-flex items-center gap-2 rounded-pill px-3.5 py-1.5 text-xs font-bold sm:text-sm" style={{ background: L.pill, color: L.pillText }}>
+          {shell.live ? <span className="h-2 w-2 rounded-pill" style={{ background: L.highlight, boxShadow: `0 0 0 3px ${L.highlight}33` }} /> : null}
           {shell.badge}
         </p>
         <div className="mb-5 flex justify-center">
@@ -204,32 +221,33 @@ function Hero({ shell }: { shell: LandingShell }) {
         <h1 className="mb-3.5 text-4xl font-black leading-[1.05] tracking-tight sm:text-6xl">
           {shell.heading[0]}
           <br />
-          <span style={{ color: shell.accent }}>{shell.heading[1]}</span>
+          <span style={{ color: L.highlight }}>{shell.heading[1]}</span>
         </h1>
         {shell.note ? (
-          <p className="mx-auto mb-2.5 max-w-xl text-sm text-white/85 sm:text-base">
+          <p className="mx-auto mb-2.5 max-w-xl text-sm sm:text-base" style={{ color: L.t85 }}>
             <span className="font-extrabold">From the admin:</span> “{shell.note}”
           </p>
         ) : null}
-        <p className="mx-auto mb-6 max-w-xl text-base leading-normal text-white/70">{shell.sub}</p>
+        <p className="mx-auto mb-6 max-w-xl text-base leading-normal" style={{ color: L.t70 }}>{shell.sub}</p>
         <div className="mx-auto flex max-w-xs flex-col justify-center gap-3 sm:max-w-none sm:flex-row">
           <Link
             href={shell.primary.href}
             className="inline-flex h-[54px] items-center justify-center rounded-[18px] px-7 text-lg font-extrabold"
-            style={{ background: shell.accent, color: shell.onAccent }}
+            style={{ background: L.heroButton, color: L.onHeroButton }}
           >
             {shell.primary.label}
           </Link>
           {shell.secondary ? (
             <a
               href={shell.secondary.href}
-              className="inline-flex h-[54px] items-center justify-center rounded-[18px] border border-white/25 px-6 text-base font-bold text-white/85"
+              className="inline-flex h-[54px] items-center justify-center rounded-[18px] border px-6 text-base font-bold"
+              style={{ borderColor: L.outline, color: L.t85 }}
             >
               {shell.secondary.label}
             </a>
           ) : null}
         </div>
-        <p className="mt-4 text-sm text-white/60">{shell.meta.join(' · ')}</p>
+        <p className="mt-4 text-sm" style={{ color: L.t60 }}>{shell.meta.join(' · ')}</p>
       </div>
     </section>
   )
@@ -252,7 +270,7 @@ function NextUp({ shell }: { shell: LandingShell }) {
     <section className="px-4 py-7 sm:px-6 sm:py-10">
       <Card className="mx-auto max-w-[720px]">
         <div className="flex items-center justify-between gap-2 px-4 py-2.5 sm:px-5" style={{ background: `${shell.accent}26` }}>
-          <span className="whitespace-nowrap t-caption" style={{ color: shell.main }}>
+          <span className="whitespace-nowrap t-caption" style={{ color: look(shell).onPage }}>
             {n.live ? 'Live now' : (
               <>
                 <span className="sm:hidden">Next up · {n.stageShort}</span>
@@ -282,7 +300,7 @@ function NextUp({ shell }: { shell: LandingShell }) {
           ) : (
             <>
               <span className="t-caption text-muted">Kicks off in</span>
-              <Countdown kickoff={n.kickoff} accent={shell.accent} main={shell.main} />
+              <Countdown kickoff={n.kickoff} accent={shell.accent} main={look(shell).onPage} />
             </>
           )}
         </div>
@@ -318,7 +336,7 @@ function Progress({ shell, progress }: { shell: LandingShell; progress: LandingP
                   )}
                   <span
                     className="absolute left-1/2 top-[42px] -translate-x-1/2 whitespace-nowrap text-xs font-bold"
-                    style={{ color: done || current ? shell.main : 'var(--color-muted)' }}
+                    style={{ color: done || current ? look(shell).onPage : 'var(--color-muted)' }}
                   >
                     {st.label}
                   </span>
@@ -344,7 +362,7 @@ function Progress({ shell, progress }: { shell: LandingShell; progress: LandingP
               style={{
                 background:
                   w === progress.current
-                    ? shell.main
+                    ? look(shell).onPage
                     : w < progress.current
                       ? w >= progress.startedAt
                         ? shell.button
@@ -356,7 +374,7 @@ function Progress({ shell, progress }: { shell: LandingShell; progress: LandingP
         </div>
         <div className="mt-2 flex justify-between text-xs font-bold text-muted">
           <span>MW 1</span>
-          <span style={{ color: shell.main }}>MW {progress.current} · now</span>
+          <span style={{ color: look(shell).onPage }}>MW {progress.current} · now</span>
           <span>MW {progress.total}</span>
         </div>
         <div className="mt-4 flex flex-wrap justify-center gap-4 text-xs font-semibold text-muted">
@@ -371,7 +389,7 @@ function Progress({ shell, progress }: { shell: LandingShell; progress: LandingP
             </span>
           ) : null}
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: shell.main }} />
+            <span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: look(shell).onPage }} />
             This matchweek
           </span>
         </div>
@@ -386,15 +404,16 @@ const HOW_ICONS = ['person.badge.plus', 'target', 'chart.line.uptrend.xyaxis']
 
 function How({ shell }: { shell: LandingShell }) {
   if (!shell.how.length) return null
+  const L = look(shell)
   return (
     <Band id="how-it-works">
       <SectionHead title="How it works" lead="Three steps to start playing" />
       <div className="mx-auto mt-8 grid max-w-4xl grid-cols-1 gap-7 sm:grid-cols-3 sm:gap-8">
         {shell.how.map((s, i) => (
           <div key={s.title} className="flex flex-col items-center gap-2 text-center">
-            <span className="relative grid h-16 w-16 place-items-center rounded-[20px]" style={{ background: `${shell.button}33`, color: shell.main }}>
+            <span className="relative grid h-16 w-16 place-items-center rounded-[20px]" style={{ background: `${shell.button}33`, color: L.onPage }}>
               <Icon name={HOW_ICONS[i] ?? 'target'} size={28} />
-              <span className="absolute -left-2 -top-2 grid h-[26px] w-[26px] place-items-center rounded-pill text-sm font-extrabold text-white" style={{ background: shell.main }}>
+              <span className="absolute -left-2 -top-2 grid h-[26px] w-[26px] place-items-center rounded-pill text-sm font-extrabold" style={{ background: L.onPage, color: L.onPageFill }}>
                 {i + 1}
               </span>
             </span>
@@ -444,10 +463,11 @@ function Prizes({ shell, prizes }: { shell: LandingShell; prizes: { place: strin
 
 function Join({ shell }: { shell: LandingShell }) {
   const j = shell.join
+  const L = look(shell)
   return (
     <Band tinted id="join">
       <Card className="mx-auto max-w-[480px] shadow-md">
-        <div className="px-5 py-7 text-center text-white" style={{ background: gradient(shell.main) }}>
+        <div className="px-5 py-7 text-center" style={{ background: L.gradient, color: L.text }}>
           <div className="mb-3 flex justify-center">
             {shell.logoUrl ? (
               // eslint-disable-next-line @next/next/no-img-element -- the pool's own uploaded logo
@@ -457,14 +477,14 @@ function Join({ shell }: { shell: LandingShell }) {
             )}
           </div>
           <h3 className="text-xl font-extrabold">{j.title}</h3>
-          <p className="mt-1 text-sm text-white/75">{j.sub}</p>
+          <p className="mt-1 text-sm" style={{ color: L.t75 }}>{j.sub}</p>
         </div>
         <div className="flex flex-col gap-4 px-5 pb-5 pt-5">
           <div className="flex flex-wrap items-center justify-center gap-3 text-sm text-muted">
             <span>{shell.meta[0]}</span>
             <span aria-hidden="true">·</span>
             <span>{j.mode}</span>
-            <span className="rounded-pill px-2.5 py-0.5 text-xs font-extrabold" style={{ background: `${shell.button}33`, color: shell.main }}>
+            <span className="rounded-pill px-2.5 py-0.5 text-xs font-extrabold" style={{ background: `${shell.button}33`, color: L.onPage }}>
               {j.pill}
             </span>
           </div>

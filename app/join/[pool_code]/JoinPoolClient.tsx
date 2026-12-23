@@ -8,7 +8,7 @@ import { Icon } from '@/components/ui/Icon'
 import { useToast } from '@/components/ui/Toast'
 import { poolJoinability } from '@/lib/poolStatus'
 import { getModeLongName } from '@/lib/design/poolMode'
-import { resolveDesign } from '@/lib/pools/design'
+import { designGradient, designLook, designText, resolveDesign } from '@/lib/pools/design'
 
 type PoolInfo = {
   pool_id: string
@@ -75,7 +75,19 @@ export function JoinPoolClient({ pool, memberCount, isAlreadyMember }: JoinPoolC
   }
 
   // The one rule (lib/pools/design.ts): a pool with a design gets its colour here (or the fallback).
-  const brandColor = resolveDesign(pool, pool.external_league_id)?.color ?? null
+  const design = resolveDesign(pool, pool.external_league_id)
+  const brandColor = design?.color ?? null
+  // White words on the colour, as always; dark words on a light design (light designs, step 4),
+  // whose header is its card's solid gradient — a see-through end would let a dark page darken it.
+  const look = design ? designLook(design.color, design.accent) : null
+  const header =
+    design && look?.light
+      ? { background: designGradient(design.color, design.accent), color: look.text }
+      : brandColor
+        ? { background: `linear-gradient(135deg, ${brandColor} 0%, ${brandColor}dd 100%)` }
+        : undefined
+  const words = look?.light ? look.text : undefined
+  const invited = look?.light ? designText(look, 0.6) : undefined
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-surface-secondary px-4">
@@ -83,8 +95,8 @@ export function JoinPoolClient({ pool, memberCount, isAlreadyMember }: JoinPoolC
         <div className="bg-surface rounded-card shadow-card border border-border-subtle overflow-hidden">
           {/* Header */}
           <div
-            className={`px-6 py-8 text-center text-white ${!brandColor ? 'bg-gradient-to-br from-primary-600 to-primary-700' : ''}`}
-            style={brandColor ? { background: `linear-gradient(135deg, ${brandColor} 0%, ${brandColor}dd 100%)` } : undefined}
+            className={`px-6 py-8 text-center ${words ? '' : 'text-white'} ${!brandColor ? 'bg-gradient-to-br from-primary-600 to-primary-700' : ''}`}
+            style={header}
           >
             <div className="mb-3">
               {pool.brand_logo_url ? (
@@ -93,8 +105,8 @@ export function JoinPoolClient({ pool, memberCount, isAlreadyMember }: JoinPoolC
                 <span className="text-4xl">{pool.brand_emoji || '\u26BD'}</span>
               )}
             </div>
-            <p className="t-caption text-white/60 mb-2">You&apos;ve been invited to join</p>
-            <h1 className="t-section-header text-white">{pool.pool_name}</h1>
+            <p className={`t-caption mb-2 ${invited ? '' : 'text-white/60'}`} style={invited ? { color: invited } : undefined}>You&apos;ve been invited to join</p>
+            <h1 className={`t-section-header ${words ? '' : 'text-white'}`} style={words ? { color: words } : undefined}>{pool.pool_name}</h1>
           </div>
 
           {/* Details */}
