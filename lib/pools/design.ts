@@ -117,13 +117,23 @@ export function designHeaderGradient(hex: string, accent: string | null = null):
 
 /**
  * The selected tab on a designed pool: filled with the accent, the words in whatever reads on it
- * (`wordsOnAccent`). With no accent chosen, the main colour in the design's own words (`designWords`):
- * white on every design that carries it, dark on a light one.
+ * (`wordsOnAccent`); with no accent chosen, the main colour in white words.
+ *
+ * A light design (dark words, the plan's step 3): the tab sits in the header's own light colour, so it
+ * is filled with the second colour where that shows at 3 : 1 on the header, else the words' colour
+ * (`designLook().mark`), and its words are the first of white, the main colour, ink and black that
+ * reads on that fill at 4.5 : 1 — one of white and black always does.
  */
 export function selectedTabColours(main: string, accent: string | null): { fill: string; ink: string } {
   const m = normalizeHex(main) ?? INK
   const a = normalizeHex(accent)
-  return a ? { fill: a, ink: wordsOnAccent(a, m) } : { fill: m, ink: designWords(m, null).colour }
+  const look = designLook(m, a)
+  if (look.light) {
+    const fill = look.mark
+    const ink = [WHITE, m, INK, BLACK].find((c) => contrastRatio(c, fill) >= MIN_TEXT_CONTRAST) ?? WHITE
+    return { fill, ink }
+  }
+  return a ? { fill: a, ink: wordsOnAccent(a, m) } : { fill: m, ink: WHITE }
 }
 
 // ── light designs: option A, "dark words" (Ryan, 2026-12-22) ─────────────────────────────────────
@@ -323,6 +333,42 @@ export function designLook(main: string, accent: string | null | undefined): Des
  */
 export function designText(look: DesignLook, alpha: number): string {
   return rgbaOf(look.words, look.light ? Math.max(alpha, look.minAlpha) : alpha)
+}
+
+/**
+ * The website's pool header colours, as CSS variables: DesignedPoolHeader sets them, and the links,
+ * the menu and the tabs PoolDetail puts in the header read them through `var()`.
+ *
+ * A design with white words gets exactly the colours its classes had — white at 85, 80, 70, 65, 60,
+ * 55 and 50 %, fills of white at 20 and 10 %. A light one gets its words at those strengths (never
+ * fainter than reads), its chip fill, and:
+ * - idle tabs with NO fill: faded words drop below 4.5 : 1 on a 10 % tint of the words (as mocked);
+ * - a hover that turns the words full, on the chip fill (which holds them at 4.5 : 1).
+ */
+export function designHeaderVars(look: DesignLook): Record<`--dh-${string}`, string> {
+  const t = (alpha: number) => designText(look, alpha)
+  const lit = look.light
+  return {
+    '--dh-text': look.text,
+    '--dh-85': t(0.85),
+    '--dh-80': t(0.8),
+    '--dh-70': t(0.7),
+    '--dh-65': t(0.65),
+    '--dh-60': t(0.6),
+    '--dh-55': t(0.55),
+    '--dh-50': t(0.5),
+    // Behind a chip: Admin, the mode.
+    '--dh-chip': lit ? look.chip : 'rgba(255,255,255,0.20)',
+    // Behind a tab that isn't selected, and the landing page link.
+    '--dh-tab': lit ? 'rgba(255,255,255,0)' : 'rgba(255,255,255,0.10)',
+    // Behind a menu row or the menu button on hover, under full words.
+    '--dh-hover': lit ? look.chip : 'rgba(255,255,255,0.10)',
+    // The menu's small links on hover: 80 % white, or the full dark words.
+    '--dh-80-hover': lit ? look.text : t(0.8),
+    // The menu's edge and rules (white at 10 %), and the line before the admin tabs (at 20 %).
+    '--dh-line': lit ? look.divider : 'rgba(255,255,255,0.10)',
+    '--dh-rule': lit ? look.divider : 'rgba(255,255,255,0.20)',
+  }
 }
 
 /**

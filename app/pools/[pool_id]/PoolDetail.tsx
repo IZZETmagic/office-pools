@@ -2140,6 +2140,11 @@ export function PoolDetail({
     // A designed pool's selected tab is FILLED with its accent (Customize Design step 3, as the app):
     // the colour comes from `tabPillStyle`, so only the shape and weight are classes here.
     if (selectedTab && isActive) return ''
+    // A designed pool's idle tabs read the header's colours (DesignedPoolHeader sets them: white on a
+    // design that carries it, dark on a light one). The Showdown band below is always dark.
+    if (hasBranding && !isActive) {
+      return 'bg-[color:var(--dh-tab)] text-[color:var(--dh-65)] hover:text-[color:var(--dh-85)]'
+    }
     if (hasBranding || onBand) {
       return isActive
         ? 'bg-white/20 text-white'
@@ -2210,7 +2215,7 @@ export function PoolDetail({
                 {hasBranding && pool.brand_landing_url && (
                   <Link
                     href={pool.brand_landing_url}
-                    className="shrink-0 px-4 py-2.5 rounded-pill text-[13px] font-bold whitespace-nowrap transition-colors bg-white/10 text-white/65 hover:text-white/85"
+                    className="shrink-0 px-4 py-2.5 rounded-pill text-[13px] font-bold whitespace-nowrap transition-colors bg-[color:var(--dh-tab)] text-[color:var(--dh-65)] hover:text-[color:var(--dh-85)]"
                   >
                     <span className="inline-flex items-center gap-1.5">
                       {pool.brand_name}
@@ -2227,7 +2232,7 @@ export function PoolDetail({
                 {canAdmin && (
                   <>
                     <div className="flex items-center px-2">
-                      <div className={`h-5 w-px ${hasBranding ? 'bg-white/20' : 'bg-neutral-300'}`} />
+                      <div className={`h-5 w-px ${hasBranding ? 'bg-[color:var(--dh-rule)]' : 'bg-neutral-300'}`} />
                     </div>
 
                     {adminTabs.map((tab) => (
@@ -2291,14 +2296,14 @@ export function PoolDetail({
       {/* Desktop nav links */}
       <div className="hidden sm:flex items-center gap-[18px] shrink-0">
         {brandedNavLinks.map((link) => (
-          <Link key={link.href} href={link.href} className="text-sm font-medium text-white/70 hover:text-white transition"
+          <Link key={link.href} href={link.href} className="text-sm font-medium text-[color:var(--dh-70)] hover:text-[color:var(--dh-text)] transition"
                 title={link.href === '/activity' ? ACTIVITY_DOT_LABEL : undefined}>
             {link.label}
             {brandedDot(link)}
           </Link>
         ))}
         <form action="/auth/signout" method="post">
-          <button type="submit" className="text-sm text-white/70 hover:text-white font-semibold">Sign Out</button>
+          <button type="submit" className="text-sm text-[color:var(--dh-70)] hover:text-[color:var(--dh-text)] font-semibold">Sign Out</button>
         </form>
       </div>
 
@@ -2306,7 +2311,7 @@ export function PoolDetail({
       <div className="sm:hidden relative">
         <button
           onClick={() => setBrandedNavOpen(prev => !prev)}
-          className="p-2 rounded-lg text-white/60 hover:text-white hover:bg-white/10 transition-colors"
+          className="p-2 rounded-lg text-[color:var(--dh-60)] hover:text-[color:var(--dh-text)] hover:bg-[color:var(--dh-hover)] transition-colors"
           aria-label={!brandedNavOpen && activityDot ? `Navigation menu. ${ACTIVITY_DOT_LABEL}` : 'Navigation menu'}
         >
           <span className="relative inline-flex">
@@ -2323,19 +2328,19 @@ export function PoolDetail({
         </button>
 
         {brandedNavOpen && (
-          <div className="absolute right-0 top-full mt-1 w-48 rounded-chip shadow-lg border border-white/10 py-1 z-50 overflow-hidden" style={{ backgroundColor: design?.color }}>
+          <div className="absolute right-0 top-full mt-1 w-48 rounded-chip shadow-lg border border-[color:var(--dh-line)] py-1 z-50 overflow-hidden" style={{ backgroundColor: design?.color }}>
             {brandedNavLinks.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
-                className="block px-4 py-2.5 text-sm font-medium text-white/70 hover:text-white hover:bg-white/10 transition-colors"
+                className="block px-4 py-2.5 text-sm font-medium text-[color:var(--dh-70)] hover:text-[color:var(--dh-text)] hover:bg-[color:var(--dh-hover)] transition-colors"
                 onClick={() => setBrandedNavOpen(false)}
               >
                 {link.label}
                 {brandedDot(link)}
               </Link>
             ))}
-            <div className="my-1 border-t border-white/10" />
+            <div className="my-1 border-t border-[color:var(--dh-line)]" />
             {/* AppHeader carries these in its menu; the branded copy did not,
                 so a branded pool was the one place with no route to help or
                 the legal pages. */}
@@ -2349,16 +2354,16 @@ export function PoolDetail({
                 key={link.href}
                 href={link.href}
                 onClick={() => setBrandedNavOpen(false)}
-                className="block px-4 py-2 text-xs font-medium text-white/50 hover:text-white/80 hover:bg-white/10 transition-colors"
+                className="block px-4 py-2 text-xs font-medium text-[color:var(--dh-50)] hover:text-[color:var(--dh-80-hover)] hover:bg-[color:var(--dh-hover)] transition-colors"
               >
                 {link.label}
               </Link>
             ))}
-            <div className="my-1 border-t border-white/10" />
+            <div className="my-1 border-t border-[color:var(--dh-line)]" />
             <form action="/auth/signout" method="post">
               <button
                 type="submit"
-                className="w-full text-left px-4 py-2.5 text-sm font-medium text-white/70 hover:text-white hover:bg-white/10 transition-colors"
+                className="w-full text-left px-4 py-2.5 text-sm font-medium text-[color:var(--dh-70)] hover:text-[color:var(--dh-text)] hover:bg-[color:var(--dh-hover)] transition-colors"
               >
                 Sign Out
               </button>
@@ -2409,7 +2414,7 @@ export function PoolDetail({
               place would scroll away underneath the header that holds it. */}
           {showTabStrip && !stripInBand && (design ? <div className="min-w-0 sm:flex-1">{tabStripNode(false)}</div> : tabStripNode(false))}
           {design && (
-            <p className="hidden sm:block shrink-0 ml-auto text-[11px] font-bold text-white/55">Powered by SportPool</p>
+            <p className="hidden sm:block shrink-0 ml-auto text-[11px] font-bold text-[color:var(--dh-55)]">Powered by SportPool</p>
           )}
 
         </div>

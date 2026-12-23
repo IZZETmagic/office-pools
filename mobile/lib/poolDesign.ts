@@ -114,13 +114,23 @@ export function wordsOnAccent(accent: string, main: string | null): string {
 
 /**
  * The selected tab on a designed pool (Customize Design step 3): filled with the accent, the words
- * in whatever reads on it. With no accent chosen, the main colour in the design's own words
- * (`designWords`): white on every design that carries it, dark on a light one.
+ * in whatever reads on it; with no accent chosen, the main colour in white words.
+ *
+ * A light design (dark words, the plan's step 3): filled with the second colour where that shows at
+ * 3 : 1 on the header, else the words' colour (`designLook().mark`), its words the first of white,
+ * the main colour, ink and black that reads on that fill — one of white and black always does. The
+ * app's white stand-in for "no accent" gives the same answer: white never shows on a light design.
  */
 export function selectedTabColours(main: string, accent: string | null): { fill: string; ink: string } {
   const m = normalizeHex(main) ?? INK;
   const a = normalizeHex(accent);
-  return a ? { fill: a, ink: wordsOnAccent(a, m) } : { fill: m, ink: designWords(m, null).colour };
+  const look = designLook(m, a);
+  if (look.light) {
+    const fill = look.mark;
+    const ink = [WHITE, m, INK, BLACK].find((c) => contrastRatio(c, fill) >= MIN_TEXT_CONTRAST) ?? WHITE;
+    return { fill, ink };
+  }
+  return a ? { fill: a, ink: wordsOnAccent(a, m) } : { fill: m, ink: WHITE };
 }
 
 // ── light designs: option A, "dark words" (Ryan, 2026-12-22) ─────────────────────────────────────
@@ -332,6 +342,17 @@ export const DESIGN_EDGE = 'rgba(27,35,64,0.12)';
 export function designNeedsEdge(look: DesignLook, page: string): boolean {
   const p = normalizeHex(page);
   return look.light && p !== null && contrastRatio(look.cardStops[0], p) < 1.25;
+}
+
+/**
+ * The clock and battery over a pool's header (the app only, `pool/[id].tsx`): white over Showdown's
+ * band, which is dark in both themes, and over a design's colour; DARK over a light design, whose
+ * header is light (step 3); the phone's own choice for a pool with no design.
+ */
+export function poolStatusBarStyle(isShowdown: boolean, look: DesignLook | null): 'light' | 'dark' | 'auto' {
+  if (isShowdown) return 'light';
+  if (!look) return 'auto';
+  return look.light ? 'dark' : 'light';
 }
 
 

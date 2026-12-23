@@ -1,7 +1,7 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import { type ReactNode, useEffect, useState } from "react";
-import { Share, Text as RNText, View } from "react-native";
+import { Share, StyleSheet, Text as RNText, View } from "react-native";
 import Animated, {
   Extrapolation,
   interpolate,
@@ -13,7 +13,14 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BrandMark } from "@/components/pools/FullColour";
 import { Icon, Pressable } from "@/components/ui";
 import { getModeLongName } from "@/lib/design/poolMode";
-import { designShade, ON_DESIGN, type CardDesign } from "@/lib/poolDesign";
+import {
+  DESIGN_EDGE,
+  designNeedsEdge,
+  designShade,
+  designText,
+  type CardDesign,
+  type DesignLook,
+} from "@/lib/poolDesign";
 import type { PoolDetailInfo } from "@/lib/usePoolDetail";
 import { fontFamilies, useTheme } from "@/theme";
 
@@ -32,6 +39,10 @@ import { fontFamilies, useTheme } from "@/theme";
 // ⚠ THE COLOUR RUNS LEFT TO RIGHT, NOT CORNER TO CORNER. Two layers paint it — the pinned top row
 // and the band sliding under it — and they meet in a straight line. A sideways sweep is the same
 // colour at every height, so the join cannot show; a diagonal one would show it at once.
+//
+// ⚠ ITS WORDS COME FROM THE DESIGN'S LOOK (light designs, step 3, 2026-12-23): white on every
+// design that carries it — exactly the strengths it always had — and dark on a light one, whose
+// colour deepens only as far as those words still read (`designLook`).
 // =============================================================
 
 /** The pinned row: the 36-point back and share buttons plus breathing room. */
@@ -69,10 +80,13 @@ export function DesignedPoolHeader({
   const insets = useSafeAreaInsets();
   const modeLabel = getModeLongName(pool.predictionMode, pool.leagueMode);
   const canShare = pool.status === "open" && (!pool.isPrivate || pool.isAdmin);
-  const colours: [string, string] = [
-    design.color,
-    designShade(design.color, 0.75),
-  ];
+  const look = design.look;
+  // Today's sweep on a design with white words; a light one's own deep end (`headerStops`).
+  const colours: [string, string] = look.light
+    ? [look.headerStops[0], look.headerStops[2]]
+    : [design.color, designShade(design.color, 0.75)];
+  /** A light header close to the page under it (a white design on the light theme) ends on a hairline, as its card does. */
+  const edge = designNeedsEdge(look, theme.colors.snow);
 
   /**
    * The big block's height — mark, names, chips. ⚠ IT IS ALSO THE FOLD: the whole block leaves,
@@ -185,7 +199,7 @@ export function DesignedPoolHeader({
                       fontSize: 11,
                       letterSpacing: 1.2,
                       textTransform: "uppercase",
-                      color: "rgba(255,255,255,0.85)",
+                      color: designText(look, 0.85),
                     }}
                   >
                     {design.name}
@@ -198,7 +212,7 @@ export function DesignedPoolHeader({
                     fontFamily: fontFamilies.black,
                     fontSize: 30,
                     lineHeight: 33,
-                    color: ON_DESIGN.text,
+                    color: look.text,
                   }}
                 >
                   {pool.poolName}
@@ -217,21 +231,21 @@ export function DesignedPoolHeader({
                 flexWrap: "wrap",
               }}
             >
-              {pool.isAdmin ? <Chip label="ADMIN" small /> : null}
-              <Chip label={modeLabel} />
+              {pool.isAdmin ? <Chip label="ADMIN" look={look} small /> : null}
+              <Chip label={modeLabel} look={look} />
               <View
                 style={{ flexDirection: "row", alignItems: "center", gap: 4 }}
               >
                 <Icon
                   name="person.2.fill"
-                  tint="rgba(255,255,255,0.85)"
+                  tint={designText(look, 0.85)}
                   size={11}
                 />
                 <RNText
                   style={{
                     fontFamily: fontFamilies.semibold,
                     fontSize: 12,
-                    color: "rgba(255,255,255,0.85)",
+                    color: designText(look, 0.85),
                   }}
                 >
                   {pool.memberCount}{" "}
@@ -243,7 +257,7 @@ export function DesignedPoolHeader({
                   marginLeft: "auto",
                   fontFamily: fontFamilies.bold,
                   fontSize: 10,
-                  color: "rgba(255,255,255,0.55)",
+                  color: designText(look, 0.55),
                 }}
               >
                 Powered by SportPool
@@ -253,6 +267,19 @@ export function DesignedPoolHeader({
 
           {/* The tab strip. Rides up with the band and ends level with the top row. */}
           {children}
+          {edge ? (
+            <View
+              pointerEvents="none"
+              style={{
+                position: "absolute",
+                left: 0,
+                right: 0,
+                bottom: 0,
+                height: StyleSheet.hairlineWidth,
+                backgroundColor: DESIGN_EDGE,
+              }}
+            />
+          ) : null}
         </View>
       </Animated.View>
 
@@ -278,6 +305,7 @@ export function DesignedPoolHeader({
         >
           <RoundButton
             icon="chevron.left"
+            look={look}
             label="Back"
             onPress={() => router.back()}
           />
@@ -311,7 +339,7 @@ export function DesignedPoolHeader({
                 minWidth: 0,
                 fontFamily: fontFamilies.black,
                 fontSize: 17,
-                color: ON_DESIGN.text,
+                color: look.text,
               }}
             >
               {pool.poolName}
@@ -320,6 +348,7 @@ export function DesignedPoolHeader({
           {canShare ? (
             <RoundButton
               icon="square.and.arrow.up"
+              look={look}
               label="Share pool"
               onPress={handleShare}
             />
@@ -345,12 +374,15 @@ function Background({ colours }: { colours: [string, string] }) {
   );
 }
 
+/** The back and share buttons: white on the design's colour (`look.button` is white at 18 %), or dark words on a light one. */
 function RoundButton({
   icon,
+  look,
   label,
   onPress,
 }: {
   icon: "chevron.left" | "square.and.arrow.up";
+  look: DesignLook;
   label: string;
   onPress: () => void;
 }) {
@@ -365,18 +397,26 @@ function RoundButton({
         width: 36,
         height: 36,
         borderRadius: theme.radii.pill,
-        backgroundColor: "rgba(255,255,255,0.18)",
+        backgroundColor: look.button,
         alignItems: "center",
         justifyContent: "center",
         opacity: pressed ? 0.7 : 1,
       })}
     >
-      <Icon name={icon} tint="#FFFFFF" size={16} weight="semibold" />
+      <Icon name={icon} tint={look.text} size={16} weight="semibold" />
     </Pressable>
   );
 }
 
-function Chip({ label, small = false }: { label: string; small?: boolean }) {
+function Chip({
+  label,
+  look,
+  small = false,
+}: {
+  label: string;
+  look: DesignLook;
+  small?: boolean;
+}) {
   const theme = useTheme();
   return (
     <View
@@ -384,7 +424,8 @@ function Chip({ label, small = false }: { label: string; small?: boolean }) {
         paddingHorizontal: theme.spacing.sm,
         paddingVertical: 3,
         borderRadius: theme.radii.pill,
-        backgroundColor: "rgba(255,255,255,0.2)",
+        // White at 20 % as always, or the light design's chip fill (which holds its words at 4.5 : 1).
+        backgroundColor: look.light ? look.chip : "rgba(255,255,255,0.2)",
       }}
     >
       <RNText
@@ -392,7 +433,7 @@ function Chip({ label, small = false }: { label: string; small?: boolean }) {
           fontFamily: fontFamilies.bold,
           fontSize: small ? 10 : 11,
           letterSpacing: small ? 0.4 : 0,
-          color: ON_DESIGN.text,
+          color: look.text,
         }}
       >
         {label}

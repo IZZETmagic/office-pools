@@ -61,7 +61,7 @@ import { useLeaguePool } from '@/lib/useLeaguePool';
 import { useReportActivePool } from '@/lib/PresenceProvider';
 import { useManualRefresh } from '@/lib/useManualRefresh';
 import { usePendingActions } from '@/lib/usePendingActions';
-import { cardDesign, selectedTabColours } from '@/lib/poolDesign';
+import { cardDesign, poolStatusBarStyle, selectedTabColours } from '@/lib/poolDesign';
 import { leagueColorFor } from '@/lib/design/competition';
 import { usePoolDetail } from '@/lib/usePoolDetail';
 import { useScreenStatusBar } from '@/lib/useScreenStatusBar';
@@ -673,6 +673,14 @@ export default function PoolDetailScreen() {
     () => (accentColor ? selectedTabColours(accentColor, bandAccent) : null),
     [accentColor, bandAccent],
   );
+  /**
+   * A LIGHT design (dark words, light designs step 3): the header is light, so the clock and battery
+   * over it turn dark, and the idle tabs take its dark words. Every other design keeps white.
+   */
+  const lightDesign = design?.look.light ?? false;
+  const bandInk = design ? design.look.quiet : null;
+  /** The clock and battery: white over Showdown's band and a design's colour, dark over a light design. */
+  const barStyle = poolStatusBarStyle(isShowdownPool, design?.look ?? null);
   // ⚠ Same FIVE arguments as the tab bar's own call, and they have to stay that
   // way: this list orders the PAGER PAGES and that one orders the PILLS. If they
   // disagree, tapping a pill scrolls to somebody else's tab.
@@ -757,7 +765,7 @@ export default function PoolDetailScreen() {
    * either of these from further up the component is a temporal-dead-zone
    * ReferenceError rather than a stale value.
    */
-  useScreenStatusBar(accentColor || isShowdownPool ? 'light' : 'auto');
+  useScreenStatusBar(barStyle);
 
   /**
    * ⚠ STABLE, BECAUSE IT IS A PROP OF THE MEMOISED TAB STRIP — which is itself a
@@ -779,10 +787,12 @@ export default function PoolDetailScreen() {
       <RefreshControl
         refreshing={refreshing}
         onRefresh={onRefresh}
-        tintColor={accentColor ?? theme.colors.primary}
+        // The spinner sits on the page, not the header: a light design's colour (white, yellow…)
+        // would vanish there, so it takes SportPool's blue.
+        tintColor={accentColor && !lightDesign ? accentColor : theme.colors.primary}
       />
     ),
-    [refreshing, onRefresh, accentColor, theme.colors.primary],
+    [refreshing, onRefresh, accentColor, lightDesign, theme.colors.primary],
   );
 
   /**
@@ -824,6 +834,7 @@ export default function PoolDetailScreen() {
         onDarkBand={isShowdownPool}
         // A designed pool's strip sits inside its colour band (option A).
         onColourBand={accentColor !== null}
+        colourBandInk={bandInk}
       />
     );
   }, [
@@ -836,6 +847,7 @@ export default function PoolDetailScreen() {
     pageOffset,
     accentColor,
     selectedTab,
+    bandInk,
     poolIdForTabs,
     leagueMode,
     isShowdownPool,
@@ -1200,7 +1212,7 @@ export default function PoolDetailScreen() {
         dark in BOTH app themes, so in light mode the OS would still be drawing
         a dark clock and battery over it.
       */}
-      {accentColor || isShowdownPool ? <StatusBar style="light" animated /> : null}
+      {barStyle !== 'auto' ? <StatusBar style={barStyle} animated /> : null}
       {/*
         ⚠ SHOWDOWN GETS A DIFFERENT HEADER, and the tab strip moves INSIDE it.
         Every other mode renders exactly what it did before — same header, same

@@ -102,6 +102,11 @@ type PoolTabBarProps = {
    * The selected tab keeps `selectedFill`.
    */
   onColourBand?: boolean;
+  /**
+   * The idle tabs' words on that colour band: the design's `look.quiet` — white at 78 % on a design
+   * that carries white, the dark words on a light one (light designs, step 3). Omitted: white at 78 %.
+   */
+  colourBandInk?: string | null;
 };
 
 
@@ -219,6 +224,7 @@ export function PoolTabBar({
   leagueMode = null,
   onDarkBand = false,
   onColourBand = false,
+  colourBandInk = null,
 }: PoolTabBarProps) {
   const appTheme = useTheme();
   // ⚠ Colours only. Spacing, radii and typography are theme-independent, so the
@@ -272,8 +278,8 @@ export function PoolTabBar({
     : onDarkBand
       ? withOpacity(theme.colors.mist, 0.45)
       : theme.colors.mist;
-  /** White words on a designed pool's colour — the words on its card (`ON_DESIGN.quiet`). */
-  const inactiveColor = onColourBand ? 'rgba(255,255,255,0.78)' : null;
+  /** The design's words on its colour — the words on its card (`look.quiet`): white, or dark on a light design. */
+  const inactiveColor = onColourBand ? (colourBandInk ?? 'rgba(255,255,255,0.78)') : null;
   const activeIndex = tabs.findIndex((t) => t.key === active);
 
   const scrollRef = useAnimatedRef<Animated.ScrollView>();

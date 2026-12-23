@@ -5,7 +5,7 @@ import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 
 import { BrandMark } from '@/components/pools/cardParts'
 import { Icon } from '@/components/ui/Icon'
 import { getModeLongName } from '@/lib/design/poolMode'
-import { designHeaderGradient, type ResolvedDesign } from '@/lib/pools/design'
+import { designHeaderGradient, designHeaderVars, designLook, type ResolvedDesign } from '@/lib/pools/design'
 
 // =============================================================
 // A DESIGNED POOL'S HEADER — big at the top, folds as you scroll
@@ -23,6 +23,10 @@ import { designHeaderGradient, type ResolvedDesign } from '@/lib/pools/design'
 //
 // ⚠ THE COLOUR RUNS LEFT TO RIGHT. The two layers meet in a straight line; a sideways sweep is the
 // same colour at every height, so the join cannot show.
+//
+// ⚠ ITS WORDS COME FROM THE DESIGN'S LOOK (light designs, step 3, 2026-12-23). White on every
+// design that carries it, dark on a light one — set here as CSS variables (`designHeaderVars`) so the
+// links, menu and tabs PoolDetail hands in (`nav`, `below`) read the same colours.
 //
 // ⚠ ON BANTER IT STAYS FOLDED (`folded`). The chat pins the page to fill the screen, which stops
 // the scroll that folds this — so there it is simply the small header, as before.
@@ -99,12 +103,13 @@ export function DesignedPoolHeader({
     }
   }, [travel])
 
-  const background = designHeaderGradient(design.color)
+  const look = designLook(design.color, design.accent)
+  const background = designHeaderGradient(design.color, design.accent)
   const modeLabel = getModeLongName(predictionMode, leagueMode)
   const SmallName = folded ? 'h1' : 'p'
 
   return (
-    <div ref={rootRef} className="contents" style={{ '--p': folded ? 1 : 0 } as CSSProperties}>
+    <div ref={rootRef} className="contents" style={{ '--p': folded ? 1 : 0, ...designHeaderVars(look) } as CSSProperties}>
       {/* THE TOP ROW — pinned, and over the layer below so the big block goes behind it. */}
       <div
         ref={topRef}
@@ -126,10 +131,10 @@ export function DesignedPoolHeader({
             <span className="hidden sm:inline-flex"><BrandMark brand={design} size={44} pad={4} fallback={poolName} league={league} /></span>
             <div className="min-w-0">
               {design.name && (
-                <p className="truncate text-[10px] sm:text-[11px] leading-[14px] font-extrabold uppercase tracking-[1px] sm:tracking-[1.2px] text-white/80">{design.name}</p>
+                <p className="truncate text-[10px] sm:text-[11px] leading-[14px] font-extrabold uppercase tracking-[1px] sm:tracking-[1.2px] text-[color:var(--dh-80)]">{design.name}</p>
               )}
               {/* The page's heading only while folded; open, the big name below is. */}
-              <SmallName className="truncate mt-0.5 text-lg sm:text-[22px] leading-6 sm:leading-7 font-black text-white">{poolName}</SmallName>
+              <SmallName className="truncate mt-0.5 text-lg sm:text-[22px] leading-6 sm:leading-7 font-black text-[color:var(--dh-text)]">{poolName}</SmallName>
             </div>
           </div>
           {nav}
@@ -151,8 +156,8 @@ export function DesignedPoolHeader({
               <span className="sm:hidden"><BrandMark brand={design} size={64} pad={6} fallback={poolName} league={league} /></span>
               <span className="hidden sm:inline-flex"><BrandMark brand={design} size={84} pad={6} fallback={poolName} league={league} /></span>
               <div className="min-w-0 flex flex-col gap-1 sm:gap-1.5">
-                {design.name && <p className="t-caption truncate text-white/85">{design.name}</p>}
-                <h1 className="text-3xl leading-[33px] sm:text-5xl sm:leading-[52px] font-black text-white line-clamp-2 break-words">{poolName}</h1>
+                {design.name && <p className="t-caption truncate text-[color:var(--dh-85)]">{design.name}</p>}
+                <h1 className="text-3xl leading-[33px] sm:text-5xl sm:leading-[52px] font-black text-[color:var(--dh-text)] line-clamp-2 break-words">{poolName}</h1>
                 <div className="hidden sm:flex mt-0.5">
                   <Chips modeLabel={modeLabel} memberCount={memberCount} isAdmin={isAdmin} />
                 </div>
@@ -162,7 +167,7 @@ export function DesignedPoolHeader({
                 there is no room (desktop has it at the end of the tab row). */}
             <div className="sm:hidden">
               <Chips modeLabel={modeLabel} memberCount={memberCount} isAdmin={isAdmin}>
-                <p className="t-detail ml-auto font-bold text-white/55">Powered by SportPool</p>
+                <p className="t-detail ml-auto font-bold text-[color:var(--dh-55)]">Powered by SportPool</p>
               </Chips>
             </div>
           </div>
@@ -187,10 +192,10 @@ function Chips({
   return (
     <div className="flex items-center gap-x-2 gap-y-1.5 flex-wrap">
       {isAdmin && (
-        <span className="t-detail px-2 py-[3px] rounded-pill bg-white/20 font-bold uppercase tracking-[0.4px] text-white">Admin</span>
+        <span className="t-detail px-2 py-[3px] rounded-pill bg-[color:var(--dh-chip)] font-bold uppercase tracking-[0.4px] text-[color:var(--dh-text)]">Admin</span>
       )}
-      <span className="text-xs px-2.5 py-[3px] rounded-pill bg-white/20 font-bold text-white">{modeLabel}</span>
-      <span className="inline-flex items-center gap-1 text-xs font-semibold text-white/85">
+      <span className="text-xs px-2.5 py-[3px] rounded-pill bg-[color:var(--dh-chip)] font-bold text-[color:var(--dh-text)]">{modeLabel}</span>
+      <span className="inline-flex items-center gap-1 text-xs font-semibold text-[color:var(--dh-85)]">
         <Icon name="person.2.fill" size={12} weight="semibold" />
         {memberCount} {memberCount === 1 ? 'member' : 'members'}
       </span>

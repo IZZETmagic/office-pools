@@ -15,10 +15,10 @@ import { describe, expect, it } from 'vitest'
 import { contrastRatio } from '@/lib/design/colourOnSurface'
 import {
   ACCENT_SWATCHES, DESIGN_EDGE, INK, LIGHT_DESIGNS_OPEN, MAIN_SWATCHES, MIN_MARK_CONTRAST, MIN_TEXT_CONTRAST, designGradient,
-  designHeaderGradient, designLook, designNeedsEdge, designShade, designText, designWords, selectedTabColours,
-  validateDesignPatch, whiteIsReadableOn,
+  designHeaderGradient, designHeaderVars, designLook, designNeedsEdge, designShade, designText, designWords,
+  selectedTabColours, validateDesignPatch, whiteIsReadableOn,
 } from '../design'
-import { ON_DESIGN } from '../../../mobile/lib/poolDesign'
+import { ON_DESIGN, poolStatusBarStyle } from '../../../mobile/lib/poolDesign'
 
 /** An `rgba(r,g,b,a)` or `#RRGGBB` colour laid over `bg`, as the solid colour the eye sees. */
 function over(colour: string, bg: string): string {
@@ -102,8 +102,15 @@ describe('the words take white, else the second colour, else ink, else black', (
     expect(contrastRatio('#000000', mid)).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST)
   })
 
-  it('writes the selected tab of a light design with no accent in its dark words', () => {
-    expect(selectedTabColours('#FFD100', null)).toEqual({ fill: '#FFD100', ink: INK })
+  it('fills the selected tab of a light design with its second colour, else its words', () => {
+    // Yellow + Navy: the navy pill with white words, as mocked.
+    expect(selectedTabColours('#FFD100', '#0F2A44')).toEqual({ fill: '#0F2A44', ink: '#FFFFFF' })
+    // No second colour: the words' colour, written in white.
+    expect(selectedTabColours('#FFD100', null)).toEqual({ fill: INK, ink: '#FFFFFF' })
+    // The app's white stand-in for "no accent" lands the same, since white never shows on a light design.
+    expect(selectedTabColours('#FFD100', '#FFFFFF')).toEqual(selectedTabColours('#FFD100', null))
+    // Silver + Red: red misses the words' 4.5 but shows at 3 : 1, so it fills the tab.
+    expect(selectedTabColours('#D1D5DB', '#B91C1C')).toEqual({ fill: '#B91C1C', ink: '#FFFFFF' })
   })
 })
 
@@ -127,6 +134,14 @@ describe('every light colour stays readable', () => {
           expect(contrastRatio(look.mark, bg), `${label} mark on ${bg}`).toBeGreaterThanOrEqual(MIN_MARK_CONTRAST)
           expect(contrastRatio(look.due!, bg), `${label} due dot on ${bg}`).toBeGreaterThanOrEqual(MIN_MARK_CONTRAST)
         }
+        // Inside the pool (step 3): the selected tab shows on the header and its words read on it; the
+        // round buttons' icons show on their fill.
+        const tab = selectedTabColours(main, accent)
+        expect(contrastRatio(tab.ink, tab.fill), `${label} selected tab words`).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST)
+        for (const bg of look.headerStops) {
+          expect(contrastRatio(tab.fill, bg), `${label} selected tab on ${bg}`).toBeGreaterThanOrEqual(MIN_MARK_CONTRAST)
+          expect(contrastRatio(look.words, over(look.button, bg)), `${label} round button on ${bg}`).toBeGreaterThanOrEqual(MIN_MARK_CONTRAST)
+        }
         // The gradient deepens a little, never past 84 % of the colour.
         expect(contrastRatio(look.words, deep)).toBeGreaterThanOrEqual(contrastRatio(look.words, top) * 0.85 - 1e-9)
         // The check inside the tick is the card's own colour, on the mark.
@@ -143,6 +158,71 @@ describe('every light colour stays readable', () => {
     // The website writes the hairline as a Tailwind literal: it must be DESIGN_EDGE.
     const parts = readFileSync(join(process.cwd(), 'components/pools/cardParts.tsx'), 'utf8')
     expect(parts).toContain(`ring-[${DESIGN_EDGE}]`)
+  })
+})
+
+describe('inside the pool (step 3): the header, its tabs and the status bar', () => {
+  const read = (path: string) => readFileSync(join(process.cwd(), path), 'utf8')
+
+  it('gives a design with white words exactly the colours its header classes had', () => {
+    const v = designHeaderVars(designLook('#0F2A44', '#E3A12B'))
+    expect(v).toEqual({
+      '--dh-text': '#FFFFFF',
+      '--dh-85': 'rgba(255,255,255,0.85)',
+      '--dh-80': 'rgba(255,255,255,0.80)',
+      '--dh-70': 'rgba(255,255,255,0.70)',
+      '--dh-65': 'rgba(255,255,255,0.65)',
+      '--dh-60': 'rgba(255,255,255,0.60)',
+      '--dh-55': 'rgba(255,255,255,0.55)',
+      '--dh-50': 'rgba(255,255,255,0.50)',
+      '--dh-chip': 'rgba(255,255,255,0.20)',
+      '--dh-tab': 'rgba(255,255,255,0.10)',
+      '--dh-hover': 'rgba(255,255,255,0.10)',
+      '--dh-80-hover': 'rgba(255,255,255,0.80)',
+      '--dh-line': 'rgba(255,255,255,0.10)',
+      '--dh-rule': 'rgba(255,255,255,0.20)',
+    })
+  })
+
+  it('writes a light header in its words, with idle tabs on no fill and hovers on the chip fill', () => {
+    for (const main of SWEEP) {
+      for (const accent of ACCENTS) {
+        const look = designLook(main, accent)
+        if (!look.light) continue
+        const v = designHeaderVars(look)
+        expect(v['--dh-tab']).toBe('rgba(255,255,255,0)')
+        for (const bg of look.headerStops) {
+          for (const k of ['--dh-text', '--dh-85', '--dh-80', '--dh-70', '--dh-65', '--dh-60', '--dh-55', '--dh-50'] as const) {
+            expect(contrastRatio(over(v[k], bg), bg), `${main} + ${accent} ${k} on ${bg}`).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST)
+          }
+          // A hover turns the words full on the chip fill.
+          const hover = over(v['--dh-hover'], bg)
+          expect(contrastRatio(over(v['--dh-80-hover'], hover), hover)).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST)
+          expect(contrastRatio(v['--dh-text'], hover)).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST)
+        }
+      }
+    }
+  })
+
+  it('turns the app\'s clock and battery dark over a light design only', () => {
+    expect(poolStatusBarStyle(true, null)).toBe('light')
+    expect(poolStatusBarStyle(false, null)).toBe('auto')
+    expect(poolStatusBarStyle(false, designLook('#0F2A44', null))).toBe('light')
+    expect(poolStatusBarStyle(false, designLook('#FFD100', '#0F2A44'))).toBe('dark')
+  })
+
+  it('leaves no fixed white in either header: every colour comes from the look', () => {
+    const web = read('app/pools/[pool_id]/DesignedPoolHeader.tsx')
+    expect(web).not.toMatch(/(text|bg|border)-white/)
+    expect(web).toContain('designHeaderVars(look)')
+    const page = read('app/pools/[pool_id]/PoolDetail.tsx')
+    const nav = page.slice(page.indexOf('const designedNav'), page.indexOf('const headerBelow'))
+    expect(nav).not.toMatch(/(text|bg|border)-white/)
+    const app = read('mobile/components/pool-detail/DesignedPoolHeader.tsx')
+    expect(app).not.toMatch(/ON_DESIGN|#FFFFFF|"rgba\(255,255,255,0\.(85|55|18)\)"/)
+    const screen = read('mobile/app/pool/[id].tsx')
+    expect(screen).toContain('poolStatusBarStyle(isShowdownPool')
+    expect(screen).toContain('colourBandInk={bandInk}')
   })
 })
 
