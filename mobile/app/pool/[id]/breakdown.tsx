@@ -17,6 +17,7 @@ import { Icon, Pressable } from '@/components/ui';
 import { useBreakdown } from '@/lib/useBreakdown';
 import { useEntryAdjustments, type EntryAdjustment } from '@/lib/useEntryAdjustments';
 import { fontFamilies, typography, useTheme, withOpacity } from '@/theme';
+import { useScreenStatusBar } from '@/lib/useScreenStatusBar';
 
 const STAGE_ORDER = [
   'group',
@@ -100,6 +101,9 @@ const MONO_BOLD = fontFamilies.num;
 const MONO = fontFamilies.numRegular;
 
 export default function BreakdownScreen() {
+  // ⚠ This screen's own status bar: the pool screen under it sets WHITE glyphs for a designed or
+  // Showdown pool, and that leaks onto every light screen pushed on top (lib/useScreenStatusBar.ts).
+  useScreenStatusBar('auto');
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { id, entryId } = useLocalSearchParams<{ id: string; entryId: string }>();

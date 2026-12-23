@@ -7,6 +7,7 @@ import { TableBreakdownList, TablePicker } from '@/components/pool-detail';
 import { Icon, Text, Pressable } from '@/components/ui';
 import { fetchTablePrediction } from '@/lib/api';
 import { fontFamilies, useTheme, withOpacity } from '@/theme';
+import { useScreenStatusBar } from '@/lib/useScreenStatusBar';
 
 // =============================================================
 // ONE TABLE, FULL SCREEN — the wizard for Predict the Table
@@ -39,6 +40,9 @@ import { fontFamilies, useTheme, withOpacity } from '@/theme';
 // =============================================================
 
 export default function TableEntryScreen() {
+  // ⚠ This screen's own status bar: the pool screen under it sets WHITE glyphs for a designed or
+  // Showdown pool, and that leaks onto every light screen pushed on top (lib/useScreenStatusBar.ts).
+  useScreenStatusBar('auto');
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { id, entryId, viewAs, owner } = useLocalSearchParams<{

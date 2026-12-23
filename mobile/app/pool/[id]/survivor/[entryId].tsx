@@ -10,6 +10,7 @@ import { useHomeData } from '@/lib/HomeDataProvider';
 import { hapticFailure, hapticSuccess } from '@/lib/haptics';
 import { fontFamilies, useTheme, withOpacity } from '@/theme';
 import { useSharedActivity } from '@/lib/ActivityProvider';
+import { useScreenStatusBar } from '@/lib/useScreenStatusBar';
 
 // =============================================================
 // PICK ONE CLUB TO WIN — the Last Man Standing wizard
@@ -39,6 +40,9 @@ import { useSharedActivity } from '@/lib/ActivityProvider';
 // =============================================================
 
 export default function SurvivorPickScreen() {
+  // ⚠ This screen's own status bar: the pool screen under it sets WHITE glyphs for a designed or
+  // Showdown pool, and that leaks onto every light screen pushed on top (lib/useScreenStatusBar.ts).
+  useScreenStatusBar('auto');
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { id, entryId } = useLocalSearchParams<{ id: string; entryId: string }>();

@@ -14,6 +14,7 @@ import { levelTextColor } from '@/lib/design/levelText';
 import { useEntryAnalytics } from '@/lib/useEntryAnalytics';
 import { useEntryBracketAnalytics } from '@/lib/useEntryBracketAnalytics';
 import { fontFamilies, useTheme, withOpacity } from '@/theme';
+import { useScreenStatusBar } from '@/lib/useScreenStatusBar';
 
 // A normalized shape both score-prediction (XPData) and bracket-picker
 // (BPXPData) collapse into so the runway / summary can render uniformly.
@@ -28,6 +29,9 @@ type NormalizedXP = {
 };
 
 export default function LevelsScreen() {
+  // ⚠ This screen's own status bar: the pool screen under it sets WHITE glyphs for a designed or
+  // Showdown pool, and that leaks onto every light screen pushed on top (lib/useScreenStatusBar.ts).
+  useScreenStatusBar('auto');
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { id, entryId, mode } = useLocalSearchParams<{

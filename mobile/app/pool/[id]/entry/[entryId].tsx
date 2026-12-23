@@ -26,6 +26,7 @@ import {
 import { usePoolSettings } from '@/lib/usePoolSettings';
 import { usePredictions } from '@/lib/usePredictions';
 import { fontFamilies, useTheme, withOpacity } from '@/theme';
+import { useScreenStatusBar } from '@/lib/useScreenStatusBar';
 
 const STAGE_TO_MATCH_STAGES: Record<
   'r32' | 'r16' | 'qf' | 'sf' | 'third_final',
@@ -59,6 +60,9 @@ const STAGE_SUBTITLE: Record<WizardStage, string> = {
 };
 
 export default function PredictionWizard() {
+  // ⚠ This screen's own status bar: the pool screen under it sets WHITE glyphs for a designed or
+  // Showdown pool, and that leaks onto every light screen pushed on top (lib/useScreenStatusBar.ts).
+  useScreenStatusBar('auto');
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { id, entryId, viewAs, owner } = useLocalSearchParams<{

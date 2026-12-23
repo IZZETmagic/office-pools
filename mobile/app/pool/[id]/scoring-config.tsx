@@ -14,6 +14,7 @@ import { recalculatePool } from '@/lib/api';
 import { supabase } from '@/lib/supabase';
 import { usePoolSettings, type PoolSettings } from '@/lib/usePoolSettings';
 import { fontFamilies, useTheme, withOpacity } from '@/theme';
+import { useScreenStatusBar } from '@/lib/useScreenStatusBar';
 
 type EditState = {
   groupExact: number;
@@ -220,6 +221,9 @@ function editToDbUpdates(e: EditState): Record<string, unknown> {
 }
 
 export default function ScoringConfigScreen() {
+  // ⚠ This screen's own status bar: the pool screen under it sets WHITE glyphs for a designed or
+  // Showdown pool, and that leaks onto every light screen pushed on top (lib/useScreenStatusBar.ts).
+  useScreenStatusBar('auto');
   const { id, mode } = useLocalSearchParams<{ id: string; mode?: string }>();
   const isBP = mode === 'bracket_picker';
   if (isBP) return <BPScoringConfigBody poolId={id} />;
