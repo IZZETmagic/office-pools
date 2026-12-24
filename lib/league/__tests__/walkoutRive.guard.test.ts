@@ -36,4 +36,12 @@ describe('the walk-out’s Rive runtime', () => {
     expect(existsSync(served), `${served} is missing`).toBe(true)
     expect(sha(served)).toBe(sha(join(ROOT, 'node_modules/@rive-app/webgl2/rive.wasm')))
   })
+
+  it('ships the published walk-out it asks for', () => {
+    // Missing, the member gets the old corridor instead, with nothing in the logs.
+    const riv = /WALKOUT_RIV_URL = '([^']+)'/.exec(src)?.[1]
+    const served = join(ROOT, 'public', riv!)
+    expect(existsSync(served), `${served} is missing: rive . --publish, then copy the build there`).toBe(true)
+    expect(readFileSync(served).subarray(0, 4).toString('latin1')).toBe('RIVE')
+  })
 })

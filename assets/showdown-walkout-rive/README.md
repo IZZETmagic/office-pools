@@ -83,7 +83,9 @@ ffmpeg -framerate 30 -i out/f%04d.png -c:v libx264 -crf 18 -pix_fmt yuv420p walk
 
 `data skip=1` in a command stream fires the skip mid-run.
 
-**Shipping it** needs Ryan's one-time `rive login` (the Free plan adds a Rive splash and counts publishes):
+**Shipping it** needs a signed-in `rive login` (Ryan approves it) on the paid SportPool workspace. On the
+Free plan the file opens with ~11 s of Rive splash, and the publish prints a `watermarked:` line: never ship
+a build that printed one. The first announcer line should come about 4 s after pressing Reveal.
 
 ```bash
 rive . --publish                             # writes build/showdown-walkout.riv
