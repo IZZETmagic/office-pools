@@ -117,6 +117,11 @@ export default function PoolsScreen() {
   const headerTitlePrefix = isMyPools ? 'Your' : 'Discover';
   const headerSubtitle = isMyPools ? 'Where the banter begins' : 'Find a pool to join';
 
+  // What sits right above the list: Discover's search box has its own space below it; the switch and
+  // the "Showing 2 of 12" line do not.
+  const underSearchBox = !isMyPools && !(hasDiscoverPools && discoverFilterCount > 0);
+  const listGap = underSearchBox ? 0 : theme.spacing.md;
+
   return (
     <SafeAreaView
       edges={['top', 'left', 'right']}
@@ -199,10 +204,14 @@ export default function PoolsScreen() {
           onClear={() => setDiscoverFilters(clearDiscoverFilters(discoverFilters))}
         />
       ) : null}
+      {/* ⚠ THE GAP ABOVE THE LIST IS OUTSIDE IT (Ryan, 2026-12-24: the switch and filter were "right
+          up against the bottom"). As padding inside, it scrolled away and the cards were cut right at
+          the switch's edge. The search box on Discover brings its own space below it. */}
       <ScrollView
+        style={{ marginTop: listGap }}
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.xl,
-          paddingTop: theme.spacing.md,
+          paddingTop: theme.spacing.md - listGap,
           // Tab bar isn't position:'absolute' so content already sits
           // above it — no useBottomTabBarHeight() (would jump from 0 to
           // ~83 once the custom tab bar measures).
