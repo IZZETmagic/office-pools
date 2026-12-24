@@ -799,6 +799,11 @@ function PicksWall({
   }
 
   const hasPast = pastRounds.length > 0
+  const wonBy = (m: (typeof members)[number]) => roundsWon.get(m.entry_id) ?? m.roundsWon
+  // ⚠ THE TROPHIES STAND IN ONE COLUMN (Ryan, 2026-12-23), at the names column's right edge: the
+  // name takes the room and truncates, and the trophy keeps a fixed slot that fits "×12" (28px),
+  // icon on the left. Held only when somebody has won a round.
+  const trophySlot = members.some((m) => wonBy(m) > 0)
 
   return (
     <div>
@@ -822,22 +827,22 @@ function PicksWall({
               >
                 <StateDot member={m} />
                 <span
-                  className={`text-xs font-semibold truncate ${
+                  className={`min-w-0 flex-1 text-xs font-semibold truncate ${
                     m.eliminatedMatchweek === null ? 'text-neutral-900' : 'text-neutral-500'
                   }`}
                 >
                   {m.name}
                 </span>
                 {/* The trophy is the season's score: rounds won. */}
-                {(roundsWon.get(m.entry_id) ?? m.roundsWon) > 0 && (
-                  <span
-                    className="shrink-0 flex items-center gap-0.5 text-gold-text"
-                    title={`${roundsWon.get(m.entry_id) ?? m.roundsWon} round(s) won`}
-                  >
-                    <Icon name="trophy.fill" size={10} />
-                    {(roundsWon.get(m.entry_id) ?? m.roundsWon) > 1 && (
-                      <span className="text-[9px] font-bold">
-                        ×{roundsWon.get(m.entry_id) ?? m.roundsWon}
+                {trophySlot && (
+                  <span className="shrink-0 w-[28px] flex">
+                    {wonBy(m) > 0 && (
+                      <span
+                        className="flex items-center gap-0.5 text-gold-text"
+                        title={`${wonBy(m)} round(s) won`}
+                      >
+                        <Icon name="trophy.fill" size={10} />
+                        {wonBy(m) > 1 && <span className="text-[9px] font-bold">×{wonBy(m)}</span>}
                       </span>
                     )}
                   </span>

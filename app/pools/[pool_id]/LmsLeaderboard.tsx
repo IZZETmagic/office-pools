@@ -70,8 +70,26 @@ type Props = {
   faces?: ReadonlyMap<string, FacePerson>
 }
 
+/**
+ * ⚠ THE TROPHIES STAND IN ONE COLUMN, LAST IN THE ROW (Ryan, 2026-12-23: "can we have the trophies
+ * always aligned", then "go with C"). The trophy has a fixed slot at the row's right edge, icon on
+ * the left, so every trophy starts at the same place and every pick ends just before it.
+ *
+ * ⚠ NOT A FIXED PICK SLOT. That was the first build (trophy, then a slot as wide as "NEXT ROUND"):
+ * it lined up too, but every row paid for the widest chip and names were cut on a phone. The pick
+ * keeps its own width here.
+ *
+ * The slot fits "×9" (30px) or, once anyone has ten, "×12" (36px; measured 34.8). Held only when
+ * someone on the board has won a round. The app's `LmsLeaderboard` does the same.
+ */
+function trophySlotClass(rows: LeagueLeaderboardRow[]): string | null {
+  const most = Math.max(0, ...rows.map((r) => r.lms?.rounds_won ?? 0))
+  return most < 1 ? null : most < 10 ? 'w-[30px]' : 'w-[36px]'
+}
+
 export default function LmsLeaderboard({ board, myEntryIds, faces }: Props) {
   const rows = board.rows
+  const trophySlot = trophySlotClass(rows)
 
   if (rows.length === 0) {
     return (
@@ -90,7 +108,13 @@ export default function LmsLeaderboard({ board, myEntryIds, faces }: Props) {
     <div className="space-y-2">
       <RoundStrip round={board.lms} />
       {rows.map((row) => (
-        <SurvivorRow key={row.entry_id} row={row} isMe={myEntryIds.has(row.entry_id)} face={faces?.get(row.user_id)} />
+        <SurvivorRow
+          key={row.entry_id}
+          row={row}
+          isMe={myEntryIds.has(row.entry_id)}
+          face={faces?.get(row.user_id)}
+          trophySlot={trophySlot}
+        />
       ))}
     </div>
   )
@@ -150,7 +174,17 @@ function PickWeekNote({ round }: { round: NonNullable<LeagueLeaderboard['lms']> 
   )
 }
 
-function SurvivorRow({ row, isMe, face }: { row: LeagueLeaderboardRow; isMe: boolean; face?: FacePerson }) {
+function SurvivorRow({
+  row,
+  isMe,
+  face,
+  trophySlot,
+}: {
+  row: LeagueLeaderboardRow
+  isMe: boolean
+  face?: FacePerson
+  trophySlot: string | null
+}) {
   const name = row.entry_name?.trim() ? row.entry_name : row.full_name
   const lms = row.lms
   const isStanding = !!lms?.in_round && lms.eliminated_matchweek === null
@@ -189,8 +223,12 @@ function SurvivorRow({ row, isMe, face }: { row: LeagueLeaderboardRow; isMe: boo
         <p className="text-[11px] text-neutral-500 truncate">@{row.username}</p>
       </div>
 
-      <RoundsWon count={lms?.rounds_won ?? 0} />
       <StateChip lms={lms} isMe={isMe} />
+      {trophySlot && (
+        <div className={`shrink-0 ${trophySlot}`}>
+          <RoundsWon count={lms?.rounds_won ?? 0} />
+        </div>
+      )}
     </div>
   )
 }

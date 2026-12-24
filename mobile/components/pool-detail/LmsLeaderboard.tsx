@@ -56,9 +56,28 @@ type Props = {
   currentUserId: string | null;
 };
 
+/**
+ * ⚠ THE TROPHIES STAND IN ONE COLUMN, LAST IN THE ROW (Ryan, 2026-12-23: "can we have the trophies
+ * always aligned", then "go with C"). The trophy has a fixed slot at the row's right edge, icon on
+ * the left, so every trophy starts at the same place and every pick ends just before it.
+ *
+ * ⚠ NOT A FIXED PICK SLOT. That was the first build (trophy, then a slot as wide as "NEXT ROUND"):
+ * it lined up too, but every row paid for the widest chip and "IZZETmagic" was cut again, right
+ * after the club name had gone to make room for it. The pick keeps its own width here.
+ *
+ * The slot fits "×9" (30pt) or, once anyone has ten, "×12" (36pt); measured at 13pt icon + 11pt bold.
+ * Held only when someone on the board has won a round — in round one it would be empty room.
+ * The website's `LmsLeaderboard` does the same.
+ */
+function trophySlotWidth(entries: LeagueLeaderboardEntry[]): number {
+  const most = Math.max(0, ...entries.map((e) => e.lms?.rounds_won ?? 0));
+  return most < 1 ? 0 : most < 10 ? 30 : 36;
+}
+
 export function LmsLeaderboard({ entries, league, currentUserId }: Props) {
   const theme = useTheme();
   const round = league.lms;
+  const trophySlot = trophySlotWidth(entries);
 
   if (entries.length === 0) {
     return (
@@ -88,6 +107,7 @@ export function LmsLeaderboard({ entries, league, currentUserId }: Props) {
           key={entry.entry_id}
           entry={entry}
           isCurrentUser={entry.user_id === currentUserId}
+          trophySlot={trophySlot}
         />
       ))}
     </View>
@@ -164,9 +184,11 @@ function PickWeekNote({ round }: { round: NonNullable<LeagueLeaderboardMeta['lms
 function SurvivorRow({
   entry,
   isCurrentUser,
+  trophySlot,
 }: {
   entry: LeagueLeaderboardEntry;
   isCurrentUser: boolean;
+  trophySlot: number;
 }) {
   const theme = useTheme();
   const name = entry.entry_name?.trim() ? entry.entry_name : entry.full_name;
@@ -240,8 +262,12 @@ function SurvivorRow({
         </Text>
       </View>
 
-      <RoundsWon count={lms?.rounds_won ?? 0} />
       <StateChip lms={lms} isCurrentUser={isCurrentUser} />
+      {trophySlot > 0 ? (
+        <View style={{ width: trophySlot }}>
+          <RoundsWon count={lms?.rounds_won ?? 0} />
+        </View>
+      ) : null}
     </View>
   );
 }
