@@ -46,7 +46,9 @@ import { fontFamilies, useTheme, withOpacity } from '@/theme';
 // than they did this morning; the wall already scrolls and the alternative is
 // a code nobody can read.
 const ROW_H = 52;
-const NAME_W = 112;
+// ⚠ FACES, NOT NAMES (Ryan, 2026-12-23: "remove the user names from this table"). A phone cut every
+// name to "Aish…" anyway; the column is now dot, face and trophy, and gives the weeks the room back.
+const NAME_W = 76;
 // ⚠ WIDE ENOUGH FOR THE SHIRT AND ITS PIP. The pip hangs 1pt past the right
 // edge of the 46pt shirt, so 56 leaves 4pt a side rather than 3 and 2.
 const CELL_W = 56;
@@ -471,7 +473,7 @@ function PicksWall({ poolId, state, currentUserId }: { poolId: string; state: Lm
           ...theme.shadows.card,
         }}
       >
-        {/* Names stay put; only the weeks scroll. A member's row has to stay
+        {/* Faces stay put; only the weeks scroll. A member's row has to stay
             findable across a whole season. */}
         <View style={{ width: NAME_W, borderRightWidth: 1, borderRightColor: line }}>
           <View style={{ height: ROW_H * 0.7 + (hasPast ? BAND_H : 0) }} />
@@ -487,7 +489,11 @@ function PicksWall({ poolId, state, currentUserId }: { poolId: string; state: Lm
                   m.user_id === currentUserId ? withOpacity(theme.colors.primary, 0.06) : 'transparent',
               }}
             >
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <View
+                accessible
+                accessibilityLabel={m.display_name}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}
+              >
                 {/*
                   ⚠ THE DOT STAYS AND THE FACE JOINS IT. The dot is not decoration — it is
                   still-in / eliminated / joined-late, three states the face cannot say. This
@@ -513,17 +519,6 @@ function PicksWall({ poolId, state, currentUserId }: { poolId: string; state: Lm
                   size={24}
                   rank={1}
                 />
-                <RNText
-                  numberOfLines={1}
-                  style={{
-                    fontFamily: fontFamilies.bold,
-                    fontSize: 11,
-                    color: m.eliminated_matchweek === null ? theme.colors.ink : theme.colors.slate,
-                    flexShrink: 1,
-                  }}
-                >
-                  {m.display_name}
-                </RNText>
                 {m.rounds_won > 0 ? <Icon name="trophy.fill" color="accent" size={9} /> : null}
               </View>
             </View>

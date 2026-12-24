@@ -3,6 +3,7 @@ import { Platform, Text as RNText, View } from 'react-native';
 import { ClubMark, Icon, Text } from '@/components/ui';
 import { LeaderboardAvatar } from './LeaderboardAvatar';
 import { currentUserRowColours } from './currentUserRow';
+import { CLUB_MARK_STYLE } from '@/lib/design/clubMark';
 import type { LeagueLeaderboardEntry, LeagueLeaderboardMeta } from '@/lib/api';
 import { fontFamilies, useTheme, withOpacity } from '@/theme';
 
@@ -357,7 +358,16 @@ function StateChip({ lms, isCurrentUser }: { lms: LeagueLeaderboardEntry['lms'];
 type LmsPick = { club_name: string; short_name?: string | null; crest_url: string | null };
 
 /**
- * The club carrying them this matchweek — the bar, and its name.
+ * The club carrying them this matchweek — its crest alone (Ryan, 2026-12-23:
+ * "Yes, remove them"), the same as the website's leaderboard.
+ *
+ * ⚠⚠ THE NAME FOLLOWS THE MARK. A crest names its club by itself, so the name
+ * went (again) once the crests came back (`CLUB_MARK_STYLE`, Decision 18); it
+ * frees the room a member's own name was losing ("IZZETma…"). It returns
+ * whenever the mark cannot say the club: a colour bar, or no crest at all. The
+ * screen reader always hears the club's name.
+ *
+ * History — 2026-09-20, when the mark was a colour bar:
  *
  * ⚠⚠ THE NAME IS BACK, AND THE REASON IT LEFT NO LONGER HOLDS (Ryan,
  * 2026-09-20). On 3 Sep this was a crest alone: "a badge carries its own club
@@ -381,6 +391,14 @@ type LmsPick = { club_name: string; short_name?: string | null; crest_url: strin
 function ClubChip({ club }: { club: LmsPick }) {
   const theme = useTheme();
   const label = club.short_name?.trim() || club.club_name;
+
+  if (club.crest_url && CLUB_MARK_STYLE === 'crest') {
+    return (
+      <View accessible accessibilityLabel={club.club_name}>
+        <ClubMark url={club.crest_url} size={28} />
+      </View>
+    );
+  }
 
   return (
     // ⚠ 28, UNDER THE 36 CEILING: the name and handle on
