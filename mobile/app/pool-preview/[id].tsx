@@ -7,7 +7,7 @@ import { DiscoverPoolCard } from '@/components/pools';
 import { Icon, Pressable, Text } from '@/components/ui';
 import { joinPool } from '@/lib/api';
 import { useHomeData } from '@/lib/HomeDataProvider';
-import { howItWorks, leaguePointsCards, shareMessage, type PointsCard } from '@/lib/poolPreview';
+import { leaguePointsCards, previewLines, shareMessage, type PointsCard } from '@/lib/poolPreview';
 import { supabase } from '@/lib/supabase';
 import {
   DISCOVER_POOL_COLUMNS,
@@ -228,11 +228,7 @@ export default function PoolPreviewSheet() {
     );
   }
 
-  const steps = howItWorks(pool, new Date());
-  if (meta.maxEntriesPerUser > 1) steps.push(`You can have up to ${meta.maxEntriesPerUser} entries in this pool.`);
-  if (meta.maxParticipants && meta.maxParticipants > 0) {
-    steps.push(`Open to ${meta.maxParticipants} players — ${pool.memberCount} so far.`);
-  }
+  const steps = previewLines(pool, { ...meta, memberCount: pool.memberCount }, new Date());
   const leagueCards = leaguePointsCards(pool, settings);
   const isWorldCup = pool.predictionMode !== null && WORLD_CUP_MODES.has(pool.predictionMode);
 
@@ -445,9 +441,11 @@ function PointsSection({ card }: { card: PointsCard }) {
         ))}
       </WhiteCard>
       {card.footnote ? (
-        <Text variant="caption" color="slate" style={{ paddingHorizontal: theme.spacing.xs }}>
+        <RNText
+          style={{ fontFamily: fontFamilies.medium, fontSize: 12, color: theme.colors.slate, paddingHorizontal: theme.spacing.xs }}
+        >
           {card.footnote}
-        </Text>
+        </RNText>
       ) : null}
     </Section>
   );

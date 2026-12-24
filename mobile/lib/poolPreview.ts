@@ -16,6 +16,9 @@
 // matchweek. The in-pool rules screen (`LeaguePickemScoring`) cannot be reused
 // here: its endpoint answers members only.
 //
+// ⚠ THE WEBSITE HAS A COPY (lib/pools/poolPreview.ts, 2026-12-24) and
+// lib/pools/__tests__/discoverMirror.guard.test.ts holds the two together.
+//
 // ⚠ NO REACT NATIVE IMPORTS — the root vitest reaches this file.
 // =============================================================
 
@@ -133,6 +136,22 @@ export function howItWorks(pool: PreviewPool, now: Date): string[] {
   }
 }
 
+/** Every line under "How it works": the game's own, then this pool's entry and size limits. */
+export function previewLines(
+  pool: PreviewPool,
+  limits: { maxEntriesPerUser: number | null; maxParticipants: number | null; memberCount: number },
+  now: Date,
+): string[] {
+  const lines = howItWorks(pool, now);
+  if (limits.maxEntriesPerUser && limits.maxEntriesPerUser > 1) {
+    lines.push(`You can have up to ${limits.maxEntriesPerUser} entries in this pool.`);
+  }
+  if (limits.maxParticipants && limits.maxParticipants > 0) {
+    lines.push(`Open to ${limits.maxParticipants} players — ${limits.memberCount} so far.`);
+  }
+  return lines;
+}
+
 export type PointsCard = {
   title: string;
   rows: Array<{ label: string; points: number }>;
@@ -173,7 +192,7 @@ export function leaguePointsCards(pool: PreviewPool, prices: LeaguePrices | null
               { label: 'Right winner, right margin', points: prices.group_correct_difference },
               { label: 'Right winner', points: prices.group_correct_result },
             ],
-            footnote: 'Only the best one you reach counts — they do not stack.',
+            footnote: 'Only the best one counts.',
           },
         ];
 

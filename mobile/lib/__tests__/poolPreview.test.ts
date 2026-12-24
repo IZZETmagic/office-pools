@@ -97,7 +97,7 @@ describe('leaguePointsCards', () => {
           { label: 'Right winner, right margin', points: 75 },
           { label: 'Right winner', points: 50 },
         ],
-        footnote: 'Only the best one you reach counts — they do not stack.',
+        footnote: 'Only the best one counts.',
       },
     ]);
   });

@@ -3,7 +3,6 @@
 import { comparePools, type PoolSort } from '@/lib/pools/poolOrder'
 import { cardLook } from '@/components/pools/cardParts'
 import { useState, useMemo, useEffect, useCallback } from 'react'
-import type { CSSProperties } from 'react'
 import { useUnreadBanter } from '@/hooks/useUnreadBanter'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Card } from '@/components/ui/Card'
@@ -14,18 +13,18 @@ import { Icon } from '@/components/ui/Icon'
 import { AppHeader } from '@/components/ui/AppHeader'
 import { JoinPoolModal } from '@/components/pools/JoinPoolModal'
 import { CreatePoolModal } from '@/components/pools/CreatePoolModal'
-import { formatNumber, formatTimeAgo } from '@/lib/format'
+import { formatNumber } from '@/lib/format'
 import { useSlideIndicator } from '@/hooks/useSlideIndicator'
-import { poolStatusDisplay, toneToTagClass } from '@/lib/poolStatus'
-import { getModeName, getModeChip } from '@/lib/design/poolMode'
+import { poolStatusDisplay } from '@/lib/poolStatus'
 import type { PredictionMode } from '@/lib/predictionMode'
 import type { ShowdownCardFacts, LmsCardFacts, TableCardFacts } from '@/lib/league/poolCards'
-import { LocalTime } from '@/components/LocalTime'
 import { AppPoolCard } from '@/components/pools/AppPoolCard'
 import { PinnableCard } from '@/components/pools/PinnableCard'
+import { DiscoverPoolCard } from '@/components/pools/DiscoverPoolCard'
+import { PoolPreviewModal } from '@/components/pools/PoolPreviewModal'
 import { usePoolPins } from '@/lib/pools/usePoolPins'
 import type { WebPoolCard } from '@/lib/pools/webCard'
-import { deadlineChip } from '@/lib/pools/card'
+import { sortDiscoverPools, type DiscoverPool, type DiscoverSort } from '@/lib/pools/discoverPool'
 import type { PoolCardMember } from '@/lib/pools/card'
 
 // =====================
@@ -101,19 +100,6 @@ type PoolData = {
   brand_logo_url?: string | null
 }
 
-type PublicPool = {
-  pool_id: string
-  pool_name: string
-  pool_code: string
-  description: string | null
-  status: string
-  prediction_deadline: string | null
-  prediction_mode: PredictionMode
-  league_mode: string | null
-  created_at: string
-  memberCount: number
-}
-
 type PoolsClientProps = {
   user: {
     user_id: string
@@ -132,10 +118,6 @@ type PoolsClientProps = {
 // =====================
 // HELPERS
 // =====================
-function getStatusTagClass(status: string): string {
-  return toneToTagClass(poolStatusDisplay({ status }).tone)
-}
-
 function getStatusLabel(status: string): string {
   return poolStatusDisplay({ status }).label
 }
@@ -178,16 +160,16 @@ export function PoolsClient({ user, pools, stats }: PoolsClientProps) {
 
   // Discover state
   const [discoverQuery, setDiscoverQuery] = useState('')
-  const [discoverResults, setDiscoverResults] = useState<PublicPool[]>([])
+  // `at` is when they were read: the cards count down to the next lock from it.
+  const [discoverResults, setDiscoverResults] = useState<{ pools: DiscoverPool[]; at: Date }>(() => ({ pools: [], at: new Date() }))
   const [discoverLoading, setDiscoverLoading] = useState(false)
   const [discoverSearched, setDiscoverSearched] = useState(false)
-  const [discoverSort, setDiscoverSort] = useState<'newest' | 'members' | 'deadline'>('newest')
+  const [discoverSort, setDiscoverSort] = useState<DiscoverSort>('newest')
+  const [previewPool, setPreviewPool] = useState<DiscoverPool | null>(null)
 
   // Modal state. ?join=1 opens the join box (a switched-off landing page's "Join with a code").
   const [showJoinModal, setShowJoinModal] = useState(() => searchParams.get('join') === '1')
   const [showCreateModal, setShowCreateModal] = useState(false)
-  const [joinInitialCode, setJoinInitialCode] = useState('')
-  const [joinPoolName, setJoinPoolName] = useState('')
 
   // Client-side filtering for My Pools
   const filteredPools = useMemo(() => {
@@ -215,23 +197,10 @@ export function PoolsClient({ user, pools, stats }: PoolsClientProps) {
     return result
   }, [pools, searchQuery, statusFilter, sortBy, orderOf])
 
-  // Sort discover results client-side
-  const sortedDiscoverResults = useMemo(() => {
-    const results = [...discoverResults]
-    switch (discoverSort) {
-      case 'members':
-        return results.sort((a, b) => b.memberCount - a.memberCount)
-      case 'deadline':
-        return results.sort((a, b) => {
-          const aTime = a.prediction_deadline ? new Date(a.prediction_deadline).getTime() : Infinity
-          const bTime = b.prediction_deadline ? new Date(b.prediction_deadline).getTime() : Infinity
-          return aTime - bTime
-        })
-      case 'newest':
-      default:
-        return results.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
-    }
-  }, [discoverResults, discoverSort])
+  const sortedDiscoverResults = useMemo(
+    () => sortDiscoverPools(discoverResults.pools, discoverSort, discoverResults.at),
+    [discoverResults, discoverSort],
+  )
 
   // Discover search (debounced)
   const searchPublicPools = useCallback(async (query: string) => {
@@ -241,9 +210,9 @@ export function PoolsClient({ user, pools, stats }: PoolsClientProps) {
       const params = new URLSearchParams({ q: query, status: 'open' })
       const res = await fetch(`/api/pools/search?${params}`)
       const data = await res.json()
-      setDiscoverResults(data.pools ?? [])
+      setDiscoverResults({ pools: data.pools ?? [], at: new Date() })
     } catch {
-      setDiscoverResults([])
+      setDiscoverResults({ pools: [], at: new Date() })
     }
     setDiscoverLoading(false)
   }, [])
@@ -256,16 +225,9 @@ export function PoolsClient({ user, pools, stats }: PoolsClientProps) {
     return () => clearTimeout(timeout)
   }, [discoverQuery, activeTab, searchPublicPools])
 
-  const handleJoinFromDiscover = (code: string, name: string) => {
-    setJoinInitialCode(code)
-    setJoinPoolName(name)
-    setShowJoinModal(true)
-  }
-
   const handleModalSuccess = () => {
     setShowJoinModal(false)
     setShowCreateModal(false)
-    setJoinInitialCode('')
     router.refresh()
     // Re-search discover results to update available pools
     if (activeTab === 'discover') {
@@ -329,10 +291,7 @@ export function PoolsClient({ user, pools, stats }: PoolsClientProps) {
 
           <div className="flex items-center gap-2">
             <button
-              onClick={() => {
-                setJoinInitialCode('')
-                setShowJoinModal(true)
-              }}
+              onClick={() => setShowJoinModal(true)}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-muted bg-mist/50 border border-border-default rounded-control hover:bg-silver transition-colors"
             >
               <Icon name="person.badge.plus" size={16} weight="semibold" />
@@ -486,24 +445,24 @@ export function PoolsClient({ user, pools, stats }: PoolsClientProps) {
         {activeTab === 'discover' && (
           <>
             {/* Search + Sort controls */}
-            <div className="flex flex-col sm:flex-row gap-3 mb-6">
-              <div className="flex-1">
+            <div className="flex gap-3 mb-6">
+              <div className="flex-1 min-w-0">
                 <Input
                   type="text"
                   value={discoverQuery}
                   onChange={(e) => setDiscoverQuery(e.target.value)}
-                  placeholder="Search public pools by name, code, or description..."
+                  placeholder="Search pools"
                   aria-label="Search public pools"
                 />
               </div>
               <Select
                 value={discoverSort}
-                onChange={(e) => setDiscoverSort(e.target.value as 'newest' | 'members' | 'deadline')}
+                onChange={(e) => setDiscoverSort(e.target.value as DiscoverSort)}
                 aria-label="Sort by"
                               >
                 <option value="newest">Newest</option>
                 <option value="members">Most Players</option>
-                <option value="deadline">Ending Soon</option>
+                <option value="locks">Ending Soon</option>
               </Select>
             </div>
 
@@ -513,144 +472,11 @@ export function PoolsClient({ user, pools, stats }: PoolsClientProps) {
                 <p className="text-muted text-sm mt-2">Searching pools...</p>
               </div>
             ) : sortedDiscoverResults.length > 0 ? (
-              <>
-                <p className="text-sm text-muted mb-3">
-                  {sortedDiscoverResults.length} public pool{sortedDiscoverResults.length !== 1 ? 's' : ''} found
-                </p>
-                <div className={CARD_GRID(sortedDiscoverResults.length)}>
-                  {sortedDiscoverResults.map((pool, i) => {
-                    const deadline = deadlineChip(pool.prediction_deadline)
-
-                    return (
-                      <button
-                        key={pool.pool_id}
-                        onClick={() => handleJoinFromDiscover(pool.pool_code, pool.pool_name)}
-                        className="w-full h-full flex flex-col text-left rounded-card border border-border-subtle bg-surface hover:shadow-md hover:-translate-y-0.5 active:scale-[0.98] transition-all duration-200 overflow-hidden animate-fade-up cursor-pointer"
-                        style={{ animationDelay: `${i * 0.06}s` }}
-                      >
-                        {/* ========== DISCOVER MOBILE CARD ========== */}
-                        <div className="md:hidden flex">
-                          <div className="flex-1 px-4 py-3.5">
-                            {/* Header: name + tags */}
-                            <div className="mb-2">
-                              <h4 className="text-lg font-bold text-ink leading-snug min-w-0 truncate">
-                                {pool.pool_name}
-                              </h4>
-                              <div className="flex flex-wrap items-center gap-1.5 mt-1">
-                                <span
-                                  className="text-[10px] px-1.5 py-0.5 rounded font-bold mode-pill"
-                                  style={getModeChip(pool.prediction_mode, pool.league_mode) as CSSProperties}
-                                >{getModeName(pool.prediction_mode, pool.league_mode)}</span>
-                                <span className={`text-[10px] px-1.5 py-0.5 rounded font-bold capitalize ${getStatusTagClass(pool.status)}`}>{getStatusLabel(pool.status)}</span>
-                                <span className="text-xs text-muted ml-0.5">
-                                  {pool.memberCount} player{pool.memberCount !== 1 ? 's' : ''}
-                                </span>
-                              </div>
-                            </div>
-
-                            {/* Stats section */}
-                            <div className="flex items-stretch rounded-control bg-snow/75 mb-3 overflow-hidden">
-                              {/* Members */}
-                              <div className="shrink-0 py-3 px-3">
-                                <p className="text-[10px] font-medium text-muted mb-1 tracking-wide">Members</p>
-                                <p className="text-xl font-bold text-ink leading-none">
-                                  {pool.memberCount}
-                                </p>
-                              </div>
-                              {pool.description && (
-                                <>
-                                  <div className="w-px my-5 bg-silver" />
-                                  <div className="flex-1 py-3 px-3 min-w-0">
-                                    <p className="text-[10px] font-medium text-muted mb-1 tracking-wide">About</p>
-                                    <p className="text-xs text-muted dark:text-muted leading-relaxed line-clamp-2">
-                                      {pool.description}
-                                    </p>
-                                  </div>
-                                </>
-                              )}
-                            </div>
-
-                            {/* Bottom row */}
-                            <div className="flex items-center justify-between">
-                              <span className="text-xs text-muted">
-                                Created {formatTimeAgo(pool.created_at)}
-                              </span>
-                              {deadline.show && (
-                                <span className={`inline-flex items-center gap-1 text-xs font-semibold ${deadline.className}`}>
-                                  <Icon name="clock" size={14} weight="semibold" />
-                                  <LocalTime iso={pool.prediction_deadline!} format={deadline.format} fallback={deadline.fallback} />
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* ========== DISCOVER DESKTOP CARD ========== */}
-                        <div className="hidden md:flex">
-                          {/* Column, so the status row below can be pushed to the
-                              bottom when the grid stretches this card to match a
-                              taller sibling. */}
-                          <div className="flex-1 min-w-0 p-4 flex flex-col">
-                            {/* Header row */}
-                            <div className="mb-2">
-                              <h4 className="text-lg font-bold text-ink truncate">
-                                {pool.pool_name}
-                              </h4>
-                              <div className="flex flex-wrap items-center gap-1.5 mt-1">
-                                <span
-                                  className="text-[10px] px-1.5 py-0.5 rounded font-bold mode-pill"
-                                  style={getModeChip(pool.prediction_mode, pool.league_mode) as CSSProperties}
-                                >{getModeName(pool.prediction_mode, pool.league_mode)}</span>
-                                <span className={`text-[10px] px-1.5 py-0.5 rounded font-bold capitalize ${getStatusTagClass(pool.status)}`}>{getStatusLabel(pool.status)}</span>
-                                <span className="text-[11px] text-muted">
-                                  {pool.memberCount} player{pool.memberCount !== 1 ? 's' : ''}
-                                </span>
-                              </div>
-                            </div>
-
-                            {/* Stats row */}
-                            <div className="flex items-stretch rounded-control bg-snow/75 mt-1 overflow-hidden">
-                              {/* Members */}
-                              <div className="shrink-0 py-3 px-3">
-                                <p className="text-[10px] font-medium text-muted mb-1 tracking-wide">Members</p>
-                                <p className="text-xl font-bold text-ink leading-none">
-                                  {pool.memberCount}
-                                </p>
-                              </div>
-                              {pool.description && (
-                                <>
-                                  <div className="w-px my-5 bg-silver" />
-                                  <div className="flex-1 py-3 px-3 min-w-0">
-                                    <p className="text-[10px] font-medium text-muted mb-1 tracking-wide">About</p>
-                                    <p className="text-xs text-muted dark:text-muted leading-relaxed line-clamp-2">
-                                      {pool.description}
-                                    </p>
-                                  </div>
-                                </>
-                              )}
-                            </div>
-
-                            {/* Bottom row — mt-auto pins it to the card's foot so a
-                                stretched card puts its whitespace in the middle
-                                rather than dangling below the status line. */}
-                            <div className="flex items-center justify-between mt-auto pt-3 border-t border-border-subtle">
-                              <span className="text-[11px] text-muted">
-                                Created {formatTimeAgo(pool.created_at)}
-                              </span>
-                              {deadline.show && (
-                                <span className={`inline-flex items-center gap-1 text-[11px] font-semibold ${deadline.className}`}>
-                                  <Icon name="clock" size={14} weight="semibold" />
-                                  <LocalTime iso={pool.prediction_deadline!} format={deadline.format} fallback={deadline.fallback} />
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                      </button>
-                    )
-                  })}
-                </div>
-              </>
+              <div className={CARD_GRID(sortedDiscoverResults.length)}>
+                {sortedDiscoverResults.map((pool, i) => (
+                  <DiscoverPoolCard key={pool.poolId} pool={pool} now={discoverResults.at} index={i} onOpen={() => setPreviewPool(pool)} />
+                ))}
+              </div>
             ) : discoverSearched ? (
               <Card padding="lg" className="text-center max-w-md mx-auto">
                 {discoverQuery ? (
@@ -687,14 +513,10 @@ export function PoolsClient({ user, pools, stats }: PoolsClientProps) {
       </main>
 
       {/* Modals */}
-      {showJoinModal && (
-        <JoinPoolModal
-          onClose={() => { setShowJoinModal(false); setJoinInitialCode(''); setJoinPoolName('') }}
-          onSuccess={handleModalSuccess}
-          initialCode={joinInitialCode}
-          initialPoolName={joinPoolName}
-        />
+      {previewPool && (
+        <PoolPreviewModal pool={previewPool} now={discoverResults.at} onClose={() => setPreviewPool(null)} />
       )}
+      {showJoinModal && <JoinPoolModal onClose={() => setShowJoinModal(false)} onSuccess={handleModalSuccess} />}
       {showCreateModal && (
         <CreatePoolModal
           onClose={() => setShowCreateModal(false)}

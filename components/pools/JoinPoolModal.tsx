@@ -12,13 +12,10 @@ import { FormField } from '@/components/ui/FormField'
 type JoinPoolModalProps = {
   onClose: () => void
   onSuccess?: () => void
-  /** Optional pre-filled pool code (e.g. from Discover tab) */
-  initialCode?: string
-  /** Optional pool name for confirmation mode (from Discover tab) */
-  initialPoolName?: string
 }
 
-export function JoinPoolModal({ onClose, onSuccess, initialCode = '', initialPoolName = '' }: JoinPoolModalProps) {
+/** Joining with a code someone gave you. A pool found on Discover opens PoolPreviewModal instead. */
+export function JoinPoolModal({ onClose, onSuccess }: JoinPoolModalProps) {
   const router = useRouter()
   const { showToast } = useToast()
 
@@ -29,7 +26,7 @@ export function JoinPoolModal({ onClose, onSuccess, initialCode = '', initialPoo
     return s
   }, [])
 
-  const [joinCode, setJoinCode] = useState(initialCode)
+  const [joinCode, setJoinCode] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -80,7 +77,7 @@ export function JoinPoolModal({ onClose, onSuccess, initialCode = '', initialPoo
         {/* Header */}
         <div className="flex items-center justify-between px-4 sm:px-6 pt-4 sm:pt-5 pb-3 border-b border-border-subtle">
           <h2 id="join-pool-title" className="t-card-title text-ink">
-            {initialPoolName ? 'Join Pool' : 'Join a Pool'}
+            Join a Pool
           </h2>
           <button
             onClick={() => !loading && onClose()}
@@ -93,25 +90,16 @@ export function JoinPoolModal({ onClose, onSuccess, initialCode = '', initialPoo
 
         {/* Content */}
         <div className="px-4 sm:px-6 py-4 sm:py-5">
-          {initialPoolName ? (
-            <>
-              <p className="t-body text-muted mb-1">Would you like to join</p>
-              <p className="t-card-title text-ink">{initialPoolName}?</p>
-            </>
-          ) : (
-            <>
-              <p className="t-body text-muted mb-4">Enter the pool code shared with you to join.</p>
+          <p className="t-body text-muted mb-4">Enter the pool code shared with you to join.</p>
 
-              <FormField label="Pool Code">
-                <Input
-                  type="text"
-                  value={joinCode}
-                  onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
-                  placeholder={`e.g. ${placeholderCode}`}
-                />
-              </FormField>
-            </>
-          )}
+          <FormField label="Pool Code">
+            <Input
+              type="text"
+              value={joinCode}
+              onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
+              placeholder={`e.g. ${placeholderCode}`}
+            />
+          </FormField>
 
           {error && <Alert variant="error" className="mt-3">{error}</Alert>}
         </div>

@@ -11,7 +11,7 @@
 // So the card is now one component (components/pools/PoolCard.tsx) and every
 // sentence on it is decided here, where it can be tested without a DOM.
 //
-// ## Three things worth knowing before editing
+// ## Two things worth knowing before editing
 //
 // 1. ⚠ THE UNIT IS THE CURRENT DECISION, NOT THE SEASON. `totalMatches` /
 //    `predictedMatches` mean the open matchweek for a league pool and the whole
@@ -24,15 +24,6 @@
 //    report — see drafts/2026-08-29_autosave_no_submit.md. The pill describes
 //    the STATE OF THE PICKS instead, which is true whether or not a member ever
 //    pressed anything, and stays true when the flows drop their buttons.
-//
-// 3. ⚠ WALL-CLOCK TEXT IS CLIENT-ONLY. Anything reading local date fields
-//    (`getHours`, `toLocaleDateString`) formats in the RUNTIME's timezone, and
-//    on the server that is UTC. Both old copies did exactly this, which is the
-//    bug components/LocalTime.tsx exists to fix — and it bites hardest now,
-//    because a league card's clock is a Friday 19:00 kickoff rather than a date
-//    nine months out. `deadlineChip` therefore returns a duration-only
-//    `fallback` for the server and first client render, and the wall-clock
-//    `format` for after mount.
 // =============================================================
 
 import type { PredictionMode } from '@/lib/predictionMode'
@@ -272,89 +263,6 @@ function settledLabel(pool: PoolCardPool): string {
 //
 // The member-count chip went with it for the same reason: the stack's "+N"
 // already counts the pool.
-
-// -------------------------------------------------------------
-// THE CLOCK
-// -------------------------------------------------------------
-
-export type DeadlineChip = {
-  /** False when there is no deadline at all — the chip is not rendered. */
-  show: boolean
-  /** Tailwind classes. Derived from the DURATION, so it is safe to render on the server. */
-  className: string
-  /** Duration-only text for the server and the first client render. */
-  fallback: string
-  /** Wall-clock text, run in the viewer's own timezone after mount. */
-  format: (d: Date) => string
-}
-
-const MINUTE = 60_000
-const HOUR = 60 * MINUTE
-const DAY = 24 * HOUR
-
-/**
- * When the next decision is due.
- *
- * ⚠ SPLIT IN TWO ON PURPOSE, and the split is the timezone fix. `className` and
- * `fallback` are functions of the DURATION between two instants, which every
- * runtime agrees on; `format` reads local calendar fields, which only the
- * viewer's browser can get right. See note 3 in the header.
- *
- * ⚠ The hour is not decoration. A league deadline is a Friday 19:00 kickoff, and
- * the dashboard's old formatter printed dates only — "Aug 30, 2026 (1 day)" for
- * a lock that evening.
- */
-export function deadlineChip(deadline: string | null, now: number = Date.now()): DeadlineChip {
-  if (!deadline) {
-    return { show: false, className: '', fallback: '', format: () => '' }
-  }
-
-  const at = new Date(deadline).getTime()
-  const left = at - now
-
-  if (left <= 0) {
-    return { show: true, className: 'text-red-text', fallback: 'Closed', format: () => 'Closed' }
-  }
-
-  const className =
-    left < DAY ? 'text-red-text' : left < 7 * DAY ? 'text-amber-text' : 'text-muted'
-
-  if (left < HOUR) {
-    const mins = Math.max(1, Math.round(left / MINUTE))
-    const text = `Locks in ${mins} min`
-    return { show: true, className, fallback: text, format: () => text }
-  }
-
-  const days = Math.ceil(left / DAY)
-
-  return {
-    show: true,
-    className,
-    // Duration only: true in every timezone, so the server and the client's
-    // first paint agree and React has nothing to reconcile.
-    fallback: left < DAY ? `Locks in ${Math.round(left / HOUR)}h` : `${days}d left`,
-    format: (d) => {
-      const time = clockTime(d)
-      // Inside a day the hour is the whole answer; a weekday name would be
-      // ambiguous for a lock that is 20 hours away and tomorrow.
-      if (left < DAY) return `Locks ${time}`
-      // Within the week, the weekday is how people actually hold a fixture —
-      // "Locks Fri 7:00 PM", not "in 3 days".
-      if (left < 7 * DAY) {
-        return `Locks ${d.toLocaleDateString('en-US', { weekday: 'short' })} ${time}`
-      }
-      const month = d.toLocaleDateString('en-US', { month: 'short' })
-      return `${month} ${d.getDate()}, ${time}`
-    },
-  }
-}
-
-function clockTime(d: Date): string {
-  const hour = d.getHours()
-  const minute = d.getMinutes().toString().padStart(2, '0')
-  const period = hour >= 12 ? 'PM' : 'AM'
-  return `${hour % 12 || 12}:${minute} ${period}`
-}
 
 // -------------------------------------------------------------
 // THE ORDER THE CARDS COME IN — moved to lib/pools/poolOrder.ts (2026-12-20), one rule for every

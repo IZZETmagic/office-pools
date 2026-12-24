@@ -17,7 +17,6 @@
 import { describe, it, expect } from 'vitest'
 import {
   poolCardAction,
-  deadlineChip,
   kpiTiles,
   duelDotClass,
   type PoolCardPool,
@@ -154,48 +153,6 @@ describe('poolCardAction — what is left to do', () => {
       const a = poolCardAction(pool({ prediction_deadline: inHours(-1), predictedMatches: 10 }), NOW)
       expect(a.label).toBe('All picked')
     })
-  })
-})
-
-describe('deadlineChip — the clock', () => {
-  it('is duration-only in the fallback, so the server and client agree', () => {
-    // ⚠ The whole timezone fix. `fallback` must not contain a wall-clock hour:
-    // the server formats in UTC and would hand React text to reconcile.
-    const c = deadlineChip(inHours(48), NOW)
-    expect(c.fallback).toBe('2d left')
-    expect(c.fallback).not.toMatch(/AM|PM/)
-  })
-
-  it('keeps the hour in the local-time format', () => {
-    // The dashboard's old formatter printed dates only — "Aug 30, 2026 (1 day)"
-    // for a lock at 19:00 that evening.
-    const c = deadlineChip(inHours(48), NOW)
-    expect(c.format(new Date('2026-08-31T19:00:00'))).toMatch(/7:00 PM/)
-  })
-
-  it('names the weekday inside a week and a date beyond one', () => {
-    expect(deadlineChip(inHours(72), NOW).format(new Date('2026-09-01T19:00:00'))).toMatch(/^Locks \w{3} 7:00 PM$/)
-    expect(deadlineChip(inHours(24 * 30), NOW).format(new Date('2026-09-28T19:00:00'))).toBe('Sep 28, 7:00 PM')
-  })
-
-  it('counts down inside the last hour', () => {
-    expect(deadlineChip(new Date(NOW + 42 * 60_000).toISOString(), NOW).fallback).toBe('Locks in 42 min')
-  })
-
-  it('closes on the deadline, not after a grace period', () => {
-    expect(deadlineChip(inHours(-0.001), NOW).fallback).toBe('Closed')
-    expect(deadlineChip(new Date(NOW).toISOString(), NOW).fallback).toBe('Closed')
-  })
-
-  it('hides itself when there is no deadline', () => {
-    expect(deadlineChip(null, NOW).show).toBe(false)
-  })
-
-  it('reddens inside a day and greys beyond a week', () => {
-    // The word shades (design system v2 step 2b): red-text and amber-text, which pass 4.5:1 as text.
-    expect(deadlineChip(inHours(12), NOW).className).toContain('red-text')
-    expect(deadlineChip(inHours(72), NOW).className).toContain('amber-text')
-    expect(deadlineChip(inHours(24 * 30), NOW).className).toContain('muted')
   })
 })
 

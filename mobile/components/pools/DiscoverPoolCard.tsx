@@ -1,4 +1,4 @@
-import { Text as RNText, View } from 'react-native';
+import { View } from 'react-native';
 
 import { BannerName, BrandMark, DesignBackground, ON_DESIGN_PALETTE } from './FullColour';
 import { BlockShell, Divider } from './PoolListItem';
@@ -40,6 +40,8 @@ type DiscoverPoolCardProps = {
 // 2026-09-05: a three-entry MODE_LABEL read with `?? 'Pool'`, so both public
 // pools that day (Premier League Pick'em) wore the word "Pool" on a World Cup
 // blue strip, beside a "232d" deadline that was the end of the season.
+//
+// ⚠ THE WEBSITE DRAWS THE SAME CARD (components/pools/DiscoverPoolCard.tsx, 2026-12-24).
 //
 // ⚠ AND ITS PLAYER COUNT WAS ALWAYS 0 to anyone outside the pool — see
 // migration 184 and `useDiscoverPools`.
@@ -105,14 +107,11 @@ export function DiscoverPoolCard({ pool, onPress, variant = 'list' }: DiscoverPo
             {design ? <BrandMark design={design} size={34} pad={3} fallback={pool.poolName} league={pool.externalLeagueId} /> : null}
             <View style={{ flex: 1, minWidth: 0 }}>
               {design ? <BannerName design={design} /> : null}
+              {/* The My Pools card's name style; the preview's is bigger. */}
               <Text
+                variant="cardTitle"
                 numberOfLines={isHero ? 2 : 1}
-                style={{
-                  fontFamily: isHero ? fontFamilies.black : fontFamilies.bold,
-                  fontSize: isHero ? 22 : 18,
-                  lineHeight: isHero ? 28 : 24,
-                  color: ink,
-                }}
+                style={isHero ? { fontFamily: fontFamilies.black, fontSize: 22, lineHeight: 28, color: ink } : { color: ink }}
               >
                 {pool.poolName}
               </Text>
@@ -128,7 +127,7 @@ export function DiscoverPoolCard({ pool, onPress, variant = 'list' }: DiscoverPo
             )}
           </View>
 
-          <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: theme.spacing.xs }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: theme.spacing.sm }}>
             {design ? (
               <>
                 <Pill label={modeLabel} background={look!.chip} color={look!.text} />
@@ -220,10 +219,11 @@ export function DiscoverPoolCard({ pool, onPress, variant = 'list' }: DiscoverPo
   );
 }
 
+/** The My Pools card's chip size (PoolListItem's ModePill), so the two tabs' cards match. */
 function Pill({ label, background, color }: { label: string; background: string; color: string }) {
   return (
-    <View style={{ paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, backgroundColor: background }}>
-      <RNText style={{ fontFamily: fontFamilies.bold, fontSize: 11, color }}>{label}</RNText>
+    <View style={{ paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, backgroundColor: background }}>
+      <Text variant="detail" style={{ fontFamily: fontFamilies.bold, letterSpacing: 0.5, color }}>{label}</Text>
     </View>
   );
 }

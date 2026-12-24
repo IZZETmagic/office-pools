@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAuth } from '@/lib/auth'
 import { withPerfLogging } from '@/lib/api-perf'
+import type { MatchweekRow } from '@/lib/pools/discoverCard'
+import { DISCOVER_POOL_COLUMNS, toDiscoverPools, type DiscoverPoolRow } from '@/lib/pools/discoverPool'
 
 async function handleGET(request: NextRequest) {
   const auth = await requireAuth()
@@ -11,19 +13,26 @@ async function handleGET(request: NextRequest) {
   const q = url.searchParams.get('q') ?? ''
   const status = url.searchParams.get('status') ?? 'open'
 
-  // Fetch pools the user is already in
-  const { data: userPools } = await supabase
+  // Pools the user is already in. ⚠ The error is read: dropped, a failed read would be an empty set and
+  // every pool they are in would come back as one they could join.
+  const { data: userPools, error: memberError } = await supabase
     .from('pool_members')
     .select('pool_id')
     .eq('user_id', userData.user_id)
+  if (memberError) {
+    return NextResponse.json({ error: memberError.message }, { status: 500 })
+  }
 
-  const userPoolIds = new Set((userPools ?? []).map((p: any) => p.pool_id))
+  const userPoolIds = new Set((userPools ?? []).map((p) => p.pool_id as string))
 
   // Build query for public pools
   let query = supabase
     .from('pools')
-    .select('pool_id, pool_name, pool_code, description, status, prediction_deadline, prediction_mode, league_mode, created_at')
+    .select(DISCOVER_POOL_COLUMNS)
     .eq('is_private', false)
+    // ⚠ Archiving leaves `status` alone, so `status = 'open'` does not exclude an archived pool — this
+    // does, as on the app's Discover (useDiscoverPools).
+    .is('archived_at', null)
 
   if (q.trim()) {
     query = query.or(`pool_name.ilike.%${q}%,pool_code.ilike.%${q}%,description.ilike.%${q}%`)
@@ -41,36 +50,35 @@ async function handleGET(request: NextRequest) {
     return NextResponse.json({ error: error.message }, { status: 500 })
   }
 
-  // Filter out pools the user is already in
-  const availablePools = (pools ?? []).filter((p: any) => !userPoolIds.has(p.pool_id))
-
-  if (availablePools.length === 0) {
+  const rows = ((pools ?? []) as unknown as DiscoverPoolRow[]).filter((p) => !userPoolIds.has(p.pool_id))
+  if (rows.length === 0) {
     return NextResponse.json({ pools: [] })
   }
 
-  // ⚠ NOT FROM `pool_members`. That table is readable only by a pool's own
-  // members, and every pool here is one the caller is NOT in — so counting it
-  // returned 0 for every result. Migration 184's function returns the number,
-  // and only the number, for public pools.
-  const poolIds = availablePools.map((p: any) => p.pool_id)
-  const { data: memberCounts, error: countError } = await supabase.rpc('public_pool_member_counts', {
-    p_pool_ids: poolIds,
+  const seasonIds = [...new Set(rows.map((r) => r.league_season_id).filter((s): s is string => !!s))]
+  const [countsRes, matchweeksRes] = await Promise.all([
+    // ⚠ NOT FROM `pool_members`. That table is readable only by a pool's own members, and every pool
+    // here is one the caller is NOT in — so counting it returned 0 for every result. Migration 184's
+    // function returns the number, and only the number, for public pools.
+    supabase.rpc('public_pool_member_counts', { p_pool_ids: rows.map((r) => r.pool_id) }),
+    seasonIds.length
+      ? supabase
+          .from('league_matchweeks')
+          .select('season_id, matchweek_number, lock_at, first_kickoff_at, fixture_count')
+          .in('season_id', seasonIds)
+      : Promise.resolve({ data: [], error: null }),
+  ])
+  const readError = countsRes.error ?? matchweeksRes.error
+  if (readError) {
+    return NextResponse.json({ error: readError.message }, { status: 500 })
+  }
+
+  const counts = new Map(
+    ((countsRes.data ?? []) as Array<{ pool_id: string; member_count: number }>).map((c) => [c.pool_id, c.member_count]),
+  )
+  return NextResponse.json({
+    pools: toDiscoverPools(rows, counts, (matchweeksRes.data ?? []) as MatchweekRow[], new Date()),
   })
-  if (countError) {
-    return NextResponse.json({ error: countError.message }, { status: 500 })
-  }
-
-  const countMap = new Map<string, number>()
-  for (const row of (memberCounts ?? []) as Array<{ pool_id: string; member_count: number }>) {
-    countMap.set(row.pool_id, row.member_count)
-  }
-
-  const poolsWithCounts = availablePools.map((pool: any) => ({
-    ...pool,
-    memberCount: countMap.get(pool.pool_id) ?? 0,
-  }))
-
-  return NextResponse.json({ pools: poolsWithCounts })
 }
 
 export const GET = withPerfLogging('/api/pools/search', handleGET)

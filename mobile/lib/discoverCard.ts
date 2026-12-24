@@ -11,6 +11,9 @@
 // card's "Matchweek 6/38" is the week you would play next, and "Picks lock"
 // counts down to THAT week's lock.
 //
+// ⚠ THE WEBSITE HAS A COPY (lib/pools/discoverCard.ts, 2026-12-24) and
+// lib/pools/__tests__/discoverMirror.guard.test.ts holds the two together.
+//
 // ⚠ NO REACT NATIVE IMPORTS — the root vitest reaches this file.
 // =============================================================
 
