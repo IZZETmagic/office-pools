@@ -1,20 +1,16 @@
+import { Fragment } from 'react';
 import { View } from 'react-native';
 
 import { BannerName, BrandMark, DesignBackground, ON_DESIGN_PALETTE } from './FullColour';
 import { BlockShell, Divider } from './PoolListItem';
-import { CompetitionRail } from '@/components/CompetitionRail';
+import { CompetitionMark, CompetitionRail, hasCompetitionMark } from '@/components/CompetitionRail';
 import { Icon, Text, Pressable } from '@/components/ui';
-import {
-  discoverCardFacts,
-  formatCountdown,
-  formatSince,
-  predictionStyleOf,
-  PREDICTION_STYLE_LABEL,
-} from '@/lib/discoverCard';
+import { discoverCells, formatSince, predictionStyleOf, PREDICTION_STYLE_LABEL } from '@/lib/discoverCard';
 import { withLightness } from '@/lib/design/oklch';
 import { getModeChip, getModeName } from '@/lib/design/poolMode';
 import { cardDesign, DESIGN_EDGE, designNeedsEdge } from '@/lib/poolDesign';
 import { leagueColorFor } from '@/lib/design/competition';
+import { competitionNameOf } from '@/lib/poolPreview';
 import type { DiscoverPool } from '@/lib/useDiscoverPools';
 import { fontFamilies, useTheme, withOpacity } from '@/theme';
 
@@ -33,8 +29,12 @@ type DiscoverPoolCardProps = {
 // =============================================================
 // Card A (Ryan, 2026-10-09): the My Pools card's family — the competition down
 // the side, the game as a pill, a stats strip, a footer — answering what a
-// joiner needs: how many are in it, where the season is, and how long until
-// picks lock.
+// joiner needs: how many are in it, where its game has got to, and how long
+// until picks lock. The numbers are per game — `discoverCells`.
+//
+// The league's logo leads the strip on a pool with its own design, which has no
+// league rail (Ryan, 2026-12-24: "just the league or tournament logo in the kpi
+// strip").
 //
 // ⚠ IT WAS WORLD-CUP-ONLY UNTIL 2026-10-09, the bug the My Pools card had until
 // 2026-09-05: a three-entry MODE_LABEL read with `?? 'Pool'`, so both public
@@ -59,9 +59,11 @@ export function DiscoverPoolCard({ pool, onPress, variant = 'list' }: DiscoverPo
   const style = predictionStyleOf(pool);
   const depth = style ? PREDICTION_STYLE_LABEL[style] : null;
 
-  const now = new Date();
-  const facts = discoverCardFacts(pool, pool.seasonClock, now);
-  const countdown = formatCountdown(facts.lockAt, now);
+  const cells = discoverCells(pool, new Date());
+  const league = competitionNameOf(pool);
+  // The rail shows the logo on a plain card, and the tile does on a design with no picture of its own.
+  const logoOnCard = hasCompetitionMark(pool.externalLeagueId) && !(design?.logoUrl || design?.emoji);
+  const showLeague = league !== null && !logoOnCard;
   // Under a day, the countdown takes the amber the app uses for "picks needed",
   // lifted or deepened so it reads on the strip in either theme.
   // On a design's colour the dark theme's amber reads, whatever the app's theme; on a light design
@@ -89,7 +91,7 @@ export function DiscoverPoolCard({ pool, onPress, variant = 'list' }: DiscoverPo
     flexDirection: 'row' as const,
     ...theme.shadows.card,
   };
-  const a11yLabel = `${pool.poolName}, ${modeLabel}, ${pool.memberCount} ${pool.memberCount === 1 ? 'player' : 'players'}`;
+  const a11yLabel = `${pool.poolName}, ${league ? `${league}, ` : ''}${modeLabel}, ${pool.memberCount} ${pool.memberCount === 1 ? 'player' : 'players'}`;
 
   const body = (
     <>
@@ -160,36 +162,18 @@ export function DiscoverPoolCard({ pool, onPress, variant = 'list' }: DiscoverPo
               gap: theme.spacing.xs,
             }}
           >
-            <BlockShell
-              value={String(pool.memberCount)}
-              valueColor={ink}
-              label={pool.memberCount === 1 ? 'Player' : 'Players'}
-              labelColor={labelColor}
-            />
-            {facts.matchweek ? (
-              <>
-                <Divider color={dividerColor} />
-                {/* A pool that starts later than the open week says so, rather
-                    than implying you would be picking this weekend. */}
+            {showLeague ? <LeagueCell name={league} externalLeagueId={pool.externalLeagueId} ink={ink} /> : null}
+            {cells.map((cell, i) => (
+              <Fragment key={cell.label}>
+                {i > 0 || showLeague ? <Divider color={dividerColor} /> : null}
                 <BlockShell
-                  value={`${facts.matchweek.startsAt ?? facts.matchweek.current}/${facts.matchweek.total}`}
-                  valueColor={ink}
-                  label={facts.matchweek.startsAt != null ? 'Starts' : 'Matchweek'}
+                  value={cell.value}
+                  valueColor={cell.soon ? soonColor : ink}
+                  label={cell.label}
                   labelColor={labelColor}
                 />
-              </>
-            ) : null}
-            {countdown ? (
-              <>
-                <Divider color={dividerColor} />
-                <BlockShell
-                  value={countdown.text}
-                  valueColor={countdown.soon ? soonColor : ink}
-                  label={pool.leagueMode === 'table' ? 'Table locks' : 'Picks lock'}
-                  labelColor={labelColor}
-                />
-              </>
-            ) : null}
+              </Fragment>
+            ))}
           </View>
 
           <Text variant="caption" color="slate" numberOfLines={1} style={look ? { color: look.soft } : undefined}>
@@ -216,6 +200,24 @@ export function DiscoverPoolCard({ pool, onPress, variant = 'list' }: DiscoverPo
     >
       {body}
     </Pressable>
+  );
+}
+
+/**
+ * Which league or cup it is: its logo in the card's words, or its name until it has one. 33pt tall, the
+ * height of a number and its label, so the strip does not grow.
+ */
+function LeagueCell({ name, externalLeagueId, ink }: { name: string; externalLeagueId: number | null; ink: string }) {
+  return (
+    <View style={{ width: 48, alignItems: 'center', justifyContent: 'center' }}>
+      {hasCompetitionMark(externalLeagueId) ? (
+        <CompetitionMark externalLeagueId={externalLeagueId} width={40} height={33} ink={ink} />
+      ) : (
+        <Text variant={name.length <= 4 ? 'cardTitle' : 'detail'} align="center" numberOfLines={2} style={{ color: ink, alignSelf: 'stretch' }}>
+          {name}
+        </Text>
+      )}
+    </View>
   );
 }
 

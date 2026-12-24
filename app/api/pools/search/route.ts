@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAuth } from '@/lib/auth'
 import { withPerfLogging } from '@/lib/api-perf'
-import type { MatchweekRow } from '@/lib/pools/discoverCard'
+import { hasGameFacts, type GameFacts, type MatchweekRow } from '@/lib/pools/discoverCard'
 import { DISCOVER_POOL_COLUMNS, toDiscoverPools, type DiscoverPoolRow } from '@/lib/pools/discoverPool'
 
 async function handleGET(request: NextRequest) {
@@ -56,7 +56,8 @@ async function handleGET(request: NextRequest) {
   }
 
   const seasonIds = [...new Set(rows.map((r) => r.league_season_id).filter((s): s is string => !!s))]
-  const [countsRes, matchweeksRes] = await Promise.all([
+  const withFacts = rows.filter((r) => hasGameFacts(r.prediction_mode, r.league_mode)).map((r) => r.pool_id)
+  const [countsRes, matchweeksRes, factsRes] = await Promise.all([
     // ⚠ NOT FROM `pool_members`. That table is readable only by a pool's own members, and every pool
     // here is one the caller is NOT in — so counting it returned 0 for every result. Migration 184's
     // function returns the number, and only the number, for public pools.
@@ -67,17 +68,27 @@ async function handleGET(request: NextRequest) {
           .select('season_id, matchweek_number, lock_at, first_kickoff_at, fixture_count')
           .in('season_id', seasonIds)
       : Promise.resolve({ data: [], error: null }),
+    // Migration 222: the round, the first duel, the table prices, the cup stage. Members-only tables again.
+    withFacts.length
+      ? supabase.rpc('public_pool_game_facts', { p_pool_ids: withFacts })
+      : Promise.resolve({ data: [], error: null }),
   ])
   const readError = countsRes.error ?? matchweeksRes.error
   if (readError) {
     return NextResponse.json({ error: readError.message }, { status: 500 })
   }
 
+  // Not worth losing the list for: without them those cards show players, matchweek and picks lock.
+  if (factsRes.error) console.error('[pools/search] game facts:', factsRes.error.message)
+
   const counts = new Map(
     ((countsRes.data ?? []) as Array<{ pool_id: string; member_count: number }>).map((c) => [c.pool_id, c.member_count]),
   )
+  const gameFacts = new Map(
+    ((factsRes.data ?? []) as Array<{ pool_id: string; facts: GameFacts | null }>).map((f) => [f.pool_id, f.facts]),
+  )
   return NextResponse.json({
-    pools: toDiscoverPools(rows, counts, (matchweeksRes.data ?? []) as MatchweekRow[], new Date()),
+    pools: toDiscoverPools(rows, counts, (matchweeksRes.data ?? []) as MatchweekRow[], new Date(), gameFacts),
   })
 }
 

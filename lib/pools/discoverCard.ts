@@ -71,6 +71,56 @@ export function seasonClocks(rows: MatchweekRow[], now: Date): Map<string, Seaso
   return out
 }
 
+/** Predict the Table's prices and bands, with the engine's own defaults already applied. */
+export type TableFacts = {
+  clubs: number | null
+  /** 'headline_only' pools pay for the bands alone. */
+  bandsOnly: boolean
+  exact: number
+  step: number
+  champion: number
+  top: number
+  topSet: number
+  /** Null where the competition has no such places. */
+  europa: number | null
+  conference: number | null
+  relegation: number
+  topN: number
+  relegationN: number
+}
+
+/**
+ * Where a public pool's game has got to, for someone who is not in it — migration 222's
+ * `public_pool_game_facts`. A pool has the part its game has; a private pool has none, and so does every
+ * pool until 222 is applied. The card and the preview say less without it, never something wrong.
+ */
+export type GameFacts = {
+  /** Last Man Standing's open round. `lockAt` is its first lock: after that, joining means the next round. */
+  round?: { number: number; startsAt: number; lockAt: string | null; entries: number; standing: number }
+  /** Showdown: the first matchweek whose pairs are not drawn yet. */
+  firstDuel?: number
+  /** A round-by-round cup: the stage taking picks now. */
+  stage?: { key: string; lockAt: string | null }
+  table?: TableFacts
+}
+
+/** The games with facts only the server can read. The others never ask for them. */
+export function hasGameFacts(predictionMode: string | null, leagueMode: string | null): boolean {
+  if (predictionMode === 'progressive') return true
+  return isLeague(predictionMode) && (leagueMode === 'last_man_standing' || leagueMode === 'showdown' || leagueMode === 'table')
+}
+
+/** A cup's stages: the card's word, the sentence's, and the points card's. */
+export const STAGES = [
+  { key: 'group', short: 'Groups', phrase: 'the group stage', label: 'Group stage' },
+  { key: 'round_32', short: 'Last 32', phrase: 'the last 32', label: 'Last 32' },
+  { key: 'round_16', short: 'Last 16', phrase: 'the last 16', label: 'Last 16' },
+  { key: 'quarter_final', short: 'Quarters', phrase: 'the quarter-finals', label: 'Quarter-finals' },
+  { key: 'semi_final', short: 'Semis', phrase: 'the semi-finals', label: 'Semi-finals' },
+  { key: 'third_place', short: '3rd place', phrase: 'the third place match', label: 'Third place' },
+  { key: 'final', short: 'Final', phrase: 'the final', label: 'Final' },
+] as const
+
 export type CardPool = {
   predictionMode: string | null
   leagueMode: string | null
@@ -80,6 +130,8 @@ export type CardPool = {
   leagueTableLockAt: string | null
   /** A World Cup pool's deadline. ⚠ On a league pool this is the season's LAST kickoff — never shown. */
   predictionDeadline: string | null
+  /** Migration 222's facts about this pool's game. */
+  gameFacts?: GameFacts | null
 }
 
 export type DiscoverCardFacts = {
@@ -89,13 +141,47 @@ export type DiscoverCardFacts = {
   lockAt: string | null
 }
 
+/**
+ * Last Man Standing: the open round, and the one a joiner would play.
+ *
+ * ⚠ THE SAME TEST THE DATABASE MAKES (`lms_entry_joins_open_round`, 212): once the round's first
+ * matchweek has locked, a new entry waits for the next round.
+ */
+export function openRound(
+  pool: CardPool,
+  now: Date,
+): { number: number; joins: number; startsAt: number; underWay: boolean; entries: number; standing: number } | null {
+  const round = pool.leagueMode === 'last_man_standing' ? pool.gameFacts?.round : null
+  if (!round) return null
+  const underWay = round.lockAt != null && new Date(round.lockAt).getTime() <= now.getTime()
+  return {
+    number: round.number,
+    joins: underWay ? round.number + 1 : round.number,
+    startsAt: round.startsAt,
+    underWay,
+    entries: round.entries,
+    standing: round.standing,
+  }
+}
+
+/** The stage a round-by-round cup is taking picks for, or null when it does not say. */
+export function stageOf(pool: CardPool) {
+  const key = pool.predictionMode === 'progressive' ? pool.gameFacts?.stage?.key : null
+  return STAGES.find((s) => s.key === key) ?? null
+}
+
 export function discoverCardFacts(pool: CardPool, clock: SeasonClock | null, now: Date): DiscoverCardFacts {
   const future = (iso: string | null) => (iso && new Date(iso).getTime() > now.getTime() ? iso : null)
 
   if (!isLeague(pool.predictionMode)) {
-    return { matchweek: null, lockAt: future(pool.predictionDeadline) }
+    // A round-by-round cup locks one stage at a time.
+    const stage = stageOf(pool) ? pool.gameFacts?.stage : null
+    return { matchweek: null, lockAt: future(stage ? stage.lockAt : pool.predictionDeadline) }
   }
-  if (!clock || clock.openMatchweek == null) return { matchweek: null, lockAt: null }
+  if (!clock || clock.openMatchweek == null) {
+    // The table's deadline is the pool's own, whatever the season's dates say.
+    return { matchweek: null, lockAt: pool.leagueMode === 'table' ? future(pool.leagueTableLockAt) : null }
+  }
 
   const startsAt =
     pool.leagueStartMatchweek != null && pool.leagueStartMatchweek > clock.openMatchweek
@@ -106,6 +192,10 @@ export function discoverCardFacts(pool: CardPool, clock: SeasonClock | null, now
 
   // Predict the Table is one decision with its own deadline, not a weekly lock.
   if (pool.leagueMode === 'table') return { matchweek, lockAt: future(pool.leagueTableLockAt) }
+
+  // A running round takes no new picks from a joiner; one that has not started locks at its first week.
+  const round = openRound(pool, now)
+  if (round) return { matchweek, lockAt: round.underWay ? null : future(pool.gameFacts?.round?.lockAt ?? null) }
 
   const lockAt = startsAt != null ? future(clock.lockAt[startsAt] ?? null) : clock.openLockAt
   return { matchweek, lockAt }
@@ -127,6 +217,58 @@ export function formatCountdown(lockAt: string | null, now: Date): { text: strin
   if (hours < 1) return { text: `${Math.max(1, minutes)}m`, soon }
   if (hours < 48) return { text: `${hours}h`, soon }
   return { text: `${Math.floor(hours / 24)}d`, soon }
+}
+
+/** One number on the card's strip. */
+export type DiscoverCell = { value: string; label: string; soon?: boolean }
+
+/** "7 of 12", or "104/192" once the words would not fit a phone's strip. */
+const outOf = (n: number, total: number) => (total > 99 ? `${n}/${total}` : `${n} of ${total}`)
+
+/**
+ * The strip, per game (Ryan, 2026-12-24). Pick'em's three numbers are everyone's start; a game changes
+ * the ones that would mislead a joiner: which duel is their first, which round they would play, which
+ * stage a cup has reached, and Predict the Table's one deadline.
+ */
+export function discoverCells(
+  pool: CardPool & { memberCount: number; seasonClock: SeasonClock | null },
+  now: Date,
+): DiscoverCell[] {
+  const facts = discoverCardFacts(pool, pool.seasonClock, now)
+  const countdown = formatCountdown(facts.lockAt, now)
+  const players = { value: String(pool.memberCount), label: pool.memberCount === 1 ? 'Player' : 'Players' }
+  const lock = (label: string): DiscoverCell[] =>
+    countdown ? [{ value: countdown.text, label, soon: countdown.soon }] : []
+
+  if (isLeague(pool.predictionMode) && pool.leagueMode === 'table') {
+    const closed = pool.leagueTableLockAt != null && new Date(pool.leagueTableLockAt).getTime() <= now.getTime()
+    return [players, ...(closed ? [{ value: 'Closed', label: 'Table' }] : lock('Table locks'))]
+  }
+
+  const round = openRound(pool, now)
+  if (round) {
+    const number = { value: String(round.number), label: 'Round' }
+    if (!round.underWay) return [players, number, ...lock('Picks lock')]
+    // No "You join" once the season has no matchweek left for another round to start in.
+    const joins = facts.matchweek ? [{ value: `Round ${round.joins}`, label: 'You join' }] : []
+    return [round.entries > 0 ? { value: outOf(round.standing, round.entries), label: 'Still in' } : players, number, ...joins]
+  }
+
+  const stage = stageOf(pool)
+  if (stage) return [players, { value: stage.short, label: 'Stage' }, ...lock('Picks lock')]
+
+  if (pool.leagueMode === 'showdown' && pool.gameFacts?.firstDuel != null && facts.matchweek) {
+    return [players, { value: `MW${pool.gameFacts.firstDuel}`, label: 'First duel' }, ...lock('Picks lock')]
+  }
+
+  if (!facts.matchweek) return [players, ...lock('Picks lock')]
+  // A pool that starts later than the open week says so, rather than implying you would be picking now.
+  const { current, startsAt, total } = facts.matchweek
+  return [
+    players,
+    { value: `${startsAt ?? current}/${total}`, label: startsAt != null ? 'Starts' : 'Matchweek' },
+    ...lock('Picks lock'),
+  ]
 }
 
 /**

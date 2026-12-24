@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useAuth } from './auth';
-import { seasonClocks, type MatchweekRow, type SeasonClock } from './discoverCard';
+import { hasGameFacts, seasonClocks, type GameFacts, type MatchweekRow, type SeasonClock } from './discoverCard';
 import { supabase } from './supabase';
 
 export type DiscoverPool = {
@@ -35,6 +35,8 @@ export type DiscoverPool = {
   adminName: string | null;
   /** Where the pool's league season is. Null for a tournament pool. */
   seasonClock: SeasonClock | null;
+  /** The round, first duel, table prices or cup stage (migration 222). Null for the games without any. */
+  gameFacts: GameFacts | null;
 };
 
 type TournamentEmbed = { external_league_id: number | null };
@@ -99,12 +101,13 @@ function adminNameOf(admin: AdminEmbed | null): string | null {
 }
 
 /**
- * Rows → cards: one call for every player count and one for every season's
- * matchweeks, never one query per pool. Exported for the pool preview.
+ * Rows → cards: one call for every player count, one for every season's
+ * matchweeks and one for the games' facts, never one query per pool. Exported for the pool preview.
  */
 export async function toDiscoverPools(rows: DiscoverPoolRow[]): Promise<DiscoverPool[]> {
   const seasonIds = [...new Set(rows.map((r) => r.league_season_id).filter((s): s is string => !!s))];
-  const [countsRes, matchweeksRes] = await Promise.all([
+  const withFacts = rows.filter((r) => hasGameFacts(r.prediction_mode, r.league_mode)).map((r) => r.pool_id);
+  const [countsRes, matchweeksRes, factsRes] = await Promise.all([
     rows.length
       ? supabase.rpc('public_pool_member_counts', { p_pool_ids: rows.map((r) => r.pool_id) })
       : Promise.resolve({ data: [], error: null }),
@@ -114,9 +117,17 @@ export async function toDiscoverPools(rows: DiscoverPoolRow[]): Promise<Discover
           .select('season_id, matchweek_number, lock_at, first_kickoff_at, fixture_count')
           .in('season_id', seasonIds)
       : Promise.resolve({ data: [], error: null }),
+    withFacts.length
+      ? supabase.rpc('public_pool_game_facts', { p_pool_ids: withFacts })
+      : Promise.resolve({ data: [], error: null }),
   ]);
   if (countsRes.error) throw countsRes.error;
   if (matchweeksRes.error) throw matchweeksRes.error;
+  // Not worth losing the list for: without them those cards show players, matchweek and picks lock.
+  if (factsRes.error) console.warn('[useDiscoverPools] game facts:', factsRes.error.message);
+  const gameFacts = new Map(
+    ((factsRes.data ?? []) as Array<{ pool_id: string; facts: GameFacts | null }>).map((f) => [f.pool_id, f.facts]),
+  );
 
   const counts = new Map(
     ((countsRes.data ?? []) as Array<{ pool_id: string; member_count: number }>).map((c) => [
@@ -150,6 +161,7 @@ export async function toDiscoverPools(rows: DiscoverPoolRow[]): Promise<Discover
     memberCount: counts.get(row.pool_id) ?? 0,
     adminName: adminNameOf(one(row.admin)),
     seasonClock: row.league_season_id ? (clocks.get(row.league_season_id) ?? null) : null,
+    gameFacts: gameFacts.get(row.pool_id) ?? null,
   }));
 }
 

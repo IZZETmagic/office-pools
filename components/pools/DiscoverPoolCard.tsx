@@ -4,8 +4,12 @@
 // The app's Discover card (mobile/components/pools/DiscoverPoolCard.tsx, "card A") on the website, at
 // every width (Ryan, 2026-12-24: "the app and web views need to align"). It is the Pools-tab card's
 // family — the competition down the side or the pool's own colour, the game as a pill, a stats strip, a
-// footer — answering what a joiner needs: how many are in it, where the season is, and how long until
-// picks lock. The rules are lib/pools/discoverCard.ts, held to the app's by a test.
+// footer — answering what a joiner needs: how many are in it, where its game has got to, and how long
+// until picks lock. The numbers are per game (`discoverCells`, lib/pools/discoverCard.ts), held to the
+// app's by a test.
+//
+// The league's logo leads the strip on a pool with its own design, which has no league rail (Ryan,
+// 2026-12-24: "just the league or tournament logo in the kpi strip").
 //
 // `hero` is the same card at the top of the pool preview: not a button, no chevron, a bigger name.
 //
@@ -13,18 +17,14 @@
 // =============================================================
 
 import { Fragment, type CSSProperties } from 'react'
-import { CompetitionRail } from '@/components/competitions/CompetitionRail'
+import { CompetitionMark, CompetitionRail } from '@/components/competitions/CompetitionRail'
 import { Icon } from '@/components/ui/Icon'
+import { hasCompetitionMark } from '@/lib/design/competitionMark'
 import { getModeChip, getModeName } from '@/lib/design/poolMode'
 import { designGradient, designLook, type DesignLook } from '@/lib/pools/design'
-import {
-  discoverCardFacts,
-  formatCountdown,
-  formatSince,
-  predictionStyleOf,
-  PREDICTION_STYLE_LABEL,
-} from '@/lib/pools/discoverCard'
+import { discoverCells, formatSince, predictionStyleOf, PREDICTION_STYLE_LABEL } from '@/lib/pools/discoverCard'
 import type { DiscoverPool } from '@/lib/pools/discoverPool'
+import { competitionNameOf } from '@/lib/pools/poolPreview'
 import { BrandMark, lookScope } from './cardParts'
 
 type Props = {
@@ -67,26 +67,16 @@ function CardBody({ pool, now, look, titleId }: { pool: DiscoverPool; now: Date;
   const isHero = titleId !== null
   const mode = pool.predictionMode ?? ''
   const style = predictionStyleOf(pool)
-  const facts = discoverCardFacts(pool, pool.seasonClock, now)
-  const countdown = formatCountdown(facts.lockAt, now)
+  const cells = discoverCells(pool, now)
+  const league = competitionNameOf(pool)
+  // The rail shows the logo on a plain card, and the tile does on a design with no picture of its own.
+  const logoOnCard = hasCompetitionMark(pool.externalLeagueId) && !(pool.brand?.logoUrl || pool.brand?.emoji)
   const since = formatSince(pool.createdAt)
   const name = {
     className: isHero
       ? `line-clamp-2 text-[22px] leading-7 font-black ${look ? '' : 'text-ink'}`
       : `block truncate t-card-title ${look ? '' : 'text-ink'}`,
     style: look ? { color: look.text } : undefined,
-  }
-
-  const cells: { value: string; label: string; soon?: boolean }[] = [
-    { value: String(pool.memberCount), label: pool.memberCount === 1 ? 'Player' : 'Players' },
-  ]
-  if (facts.matchweek) {
-    // A pool that starts later than the open week says so, rather than implying you would be picking now.
-    const { current, startsAt, total } = facts.matchweek
-    cells.push({ value: `${startsAt ?? current}/${total}`, label: startsAt != null ? 'Starts' : 'Matchweek' })
-  }
-  if (countdown) {
-    cells.push({ value: countdown.text, label: pool.leagueMode === 'table' ? 'Table locks' : 'Picks lock', soon: countdown.soon })
   }
 
   return (
@@ -123,9 +113,10 @@ function CardBody({ pool, now, look, titleId }: { pool: DiscoverPool; now: Date;
 
       {/* The Pools-tab card's strip */}
       <span className={`flex items-center gap-1 rounded-control px-2 py-3 ${look ? '' : 'bg-snow'}`} style={look ? { backgroundColor: look.strip } : undefined}>
+        {league && !logoOnCard && <LeagueCell name={league} externalLeagueId={pool.externalLeagueId} look={look} />}
         {cells.map((cell, i) => (
           <Fragment key={cell.label}>
-            {i > 0 && (
+            {(i > 0 || (league && !logoOnCard)) && (
               <span aria-hidden="true" className={`w-px self-stretch ${look ? '' : 'bg-silver/25'}`} style={look ? { backgroundColor: look.divider } : undefined} />
             )}
             <span className="flex min-w-0 flex-1 flex-col items-center gap-1">
@@ -150,6 +141,25 @@ function CardBody({ pool, now, look, titleId }: { pool: DiscoverPool; now: Date;
       <span className={`mt-auto block truncate t-caption ${look ? '' : 'text-muted'}`} style={look ? { color: look.soft } : undefined}>
         {pool.adminName ? `Run by ${pool.adminName} · since ${since}` : `Since ${since}`}
       </span>
+    </span>
+  )
+}
+
+/**
+ * Which league or cup it is: its logo in the design's words, or its name until it has one. 33px tall, the
+ * height of a number and its label, so the strip does not grow.
+ */
+function LeagueCell({ name, externalLeagueId, look }: { name: string; externalLeagueId: number | null; look: DesignLook | null }) {
+  return (
+    <span className={`flex w-12 shrink-0 items-center justify-center ${look ? '' : 'text-ink'}`} style={look ? { color: look.text } : undefined}>
+      {hasCompetitionMark(externalLeagueId) ? (
+        <>
+          <CompetitionMark externalLeagueId={externalLeagueId} width={40} height={33} ink="currentColor" />
+          <span className="sr-only">{name}</span>
+        </>
+      ) : (
+        <span className={name.length <= 4 ? 't-card-title' : 'line-clamp-2 text-center text-10 leading-[13px] font-bold'}>{name}</span>
+      )}
     </span>
   )
 }

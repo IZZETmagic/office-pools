@@ -28,7 +28,8 @@ describe('toDiscoverPools', () => {
   it('carries what the card and the preview need', () => {
     const [pool] = build(row())
     expect(pool).toMatchObject({ poolId: 'a', memberCount: 4, externalLeagueId: 39, adminName: 'casey', brand: null })
-    expect(pool.prices?.group_exact_score).toBe(100)
+    expect(pool.points[0].rows[0]).toEqual({ label: 'Exact score', points: 100 })
+    expect(pool.gameFacts).toBeNull()
     expect(pool.seasonClock).toMatchObject({ openMatchweek: 17, total: 18, openFixtureCount: 10, openLockLeadMinutes: 60 })
   })
 
@@ -41,6 +42,16 @@ describe('toDiscoverPools', () => {
   it('sends only the one lock a later-starting pool needs, not the whole season', () => {
     expect(build(row())[0].seasonClock?.lockAt).toEqual({})
     expect(build(row({ league_start_matchweek: 18 }))[0].seasonClock?.lockAt).toEqual({ 18: at(110) })
+  })
+
+  it('gives each pool its own game facts, and prices the Table from them', () => {
+    const table = { clubs: 20, bandsOnly: false, exact: 80, step: 10, champion: 500, top: 100, topSet: 250, europa: 50, conference: null, relegation: 100, topN: 4, relegationN: 3 }
+    const [pool, other] = toDiscoverPools(
+      [row({ league_mode: 'table' }), row({ pool_id: 'b', league_mode: 'showdown' })],
+      new Map(), WEEKS, NOW, new Map([['a', { table }]]),
+    )
+    expect(pool.points[0].rows[0].points).toBe(80)
+    expect(other.gameFacts).toBeNull()
   })
 
   it('a pool with any design saved is drawn in it', () => {
@@ -69,9 +80,33 @@ describe('sortDiscoverPools', () => {
   })
 })
 
+describe('a Last Man Standing round under way', () => {
+  it('has nothing for a joiner to lock, so Ending Soon puts it last', () => {
+    const facts = new Map([['a', { round: { number: 3, startsAt: 16, lockAt: at(-90), entries: 9, standing: 4 } }]])
+    const pools = toDiscoverPools([row({ league_mode: 'last_man_standing' }), row({ pool_id: 'b' })], new Map(), WEEKS, NOW, facts)
+    expect(sortDiscoverPools(pools, 'locks', NOW).map((p) => p.poolId)).toEqual(['b', 'a'])
+  })
+})
+
 describe('the search route', () => {
   it('leaves archived pools out — archiving does not change `status`', () => {
     const code = readFileSync(new URL('../../../app/api/pools/search/route.ts', import.meta.url), 'utf8').replace(/^\s*\/\/.*$/gm, '')
     expect(code).toMatch(/\.is\('archived_at', null\)/)
+  })
+  it('⚠ a failed read of the game facts never costs the list', () => {
+    const code = readFileSync(new URL('../../../app/api/pools/search/route.ts', import.meta.url), 'utf8').replace(/^\s*\/\/.*$/gm, '')
+    expect(code).toMatch(/rpc\('public_pool_game_facts'/)
+    expect(code.match(/const readError = .*/)![0]).not.toContain('factsRes')
+  })
+})
+
+describe('migration 222', () => {
+  const sql = readFileSync(new URL('../../migrations/222_a_public_pool_says_where_its_game_is.sql', import.meta.url), 'utf8').replace(/--.*$/gm, '')
+  it('answers for public pools only, to signed-in members only, and never says who', () => {
+    expect(sql).toMatch(/and p\.is_private = false/)
+    expect(sql).toMatch(/revoke all on function public\.public_pool_game_facts\(uuid\[\]\) from public, anon/)
+    const built = [...sql.matchAll(/'(\w+)',/g)].map((m) => m[1])
+    expect(built).toContain('standing')
+    expect(built.filter((key) => /id$|name|entry|user/i.test(key))).toEqual([])
   })
 })

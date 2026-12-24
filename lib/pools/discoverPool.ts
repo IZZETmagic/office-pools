@@ -8,9 +8,9 @@
 // PURE — tested in __tests__/discoverPool.test.ts. The route does the reading.
 // =============================================================
 
-import { discoverCardFacts, seasonClocks, type CardPool, type MatchweekRow, type SeasonClock } from './discoverCard'
+import { discoverCardFacts, seasonClocks, type CardPool, type GameFacts, type MatchweekRow, type SeasonClock } from './discoverCard'
 import { resolveDesign, type ResolvedDesign } from './design'
-import type { LeaguePrices } from './poolPreview'
+import { pointsCards, POINTS_COLUMNS, type PointsCard, type PointsSettings } from './poolPreview'
 
 export const DISCOVER_POOL_COLUMNS = `
   pool_id, pool_name, pool_code, description, created_at,
@@ -20,7 +20,7 @@ export const DISCOVER_POOL_COLUMNS = `
   brand_name, brand_emoji, brand_color, brand_accent, brand_logo_url,
   tournaments(external_league_id),
   admin:users!pools_admin_user_id_fkey(username, full_name),
-  pool_settings(group_exact_score, group_correct_difference, group_correct_result)
+  pool_settings(${POINTS_COLUMNS})
 `
 
 /** A to-one embed arrives as an object; the untyped client can also hand back an array. */
@@ -48,7 +48,7 @@ export type DiscoverPoolRow = {
   brand_logo_url: string | null
   tournaments: Embed<{ external_league_id: number | null }>
   admin: Embed<{ username: string | null; full_name: string | null }>
-  pool_settings: Embed<LeaguePrices>
+  pool_settings: Embed<PointsSettings>
 }
 
 export type DiscoverPool = CardPool & {
@@ -68,8 +68,8 @@ export type DiscoverPool = CardPool & {
   brand: ResolvedDesign | null
   /** Where the pool's league season is. Null for a tournament pool. */
   seasonClock: SeasonClock | null
-  /** `pool_settings.group_*`, for the preview's points. */
-  prices: LeaguePrices | null
+  /** What the pool pays for, worked out here so the page is not sent every price column to do it. */
+  points: PointsCard[]
 }
 
 function one<T>(embed: Embed<T>): T | null {
@@ -86,18 +86,19 @@ function clockFor(row: DiscoverPoolRow, clock: SeasonClock | undefined): SeasonC
   return { ...clock, lockAt: start != null ? { [start]: clock.lockAt[start] ?? null } : {} }
 }
 
-/** Rows → what the page draws. `counts` is migration 184's, by pool id. */
+/** Rows → what the page draws. `counts` is migration 184's and `gameFacts` migration 222's, by pool id. */
 export function toDiscoverPools(
   rows: DiscoverPoolRow[],
   counts: Map<string, number>,
   matchweeks: MatchweekRow[],
   now: Date,
+  gameFacts: Map<string, GameFacts | null> = new Map(),
 ): DiscoverPool[] {
   const clocks = seasonClocks(matchweeks, now)
   return rows.map((row) => {
     const league = one(row.tournaments)?.external_league_id ?? null
     const admin = one(row.admin)
-    return {
+    const pool = {
       poolId: row.pool_id,
       poolName: row.pool_name,
       poolCode: row.pool_code,
@@ -116,8 +117,9 @@ export function toDiscoverPools(
       adminName: admin?.username?.trim() || admin?.full_name?.trim() || null,
       brand: resolveDesign(row, league),
       seasonClock: row.league_season_id ? clockFor(row, clocks.get(row.league_season_id)) : null,
-      prices: one(row.pool_settings),
+      gameFacts: gameFacts.get(row.pool_id) ?? null,
     }
+    return { ...pool, points: pointsCards(pool, one(row.pool_settings)) }
   })
 }
 

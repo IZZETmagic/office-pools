@@ -3,11 +3,20 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Platform, ScrollView, Share, Text as RNText, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { CompetitionBadge } from '@/components/CompetitionChip';
 import { DiscoverPoolCard } from '@/components/pools';
 import { Icon, Pressable, Text } from '@/components/ui';
 import { joinPool } from '@/lib/api';
 import { useHomeData } from '@/lib/HomeDataProvider';
-import { leaguePointsCards, previewLines, shareMessage, type PointsCard } from '@/lib/poolPreview';
+import {
+  competitionNameOf,
+  pointsCards,
+  POINTS_COLUMNS,
+  previewLines,
+  shareMessage,
+  type PointsCard,
+  type PointsSettings,
+} from '@/lib/poolPreview';
 import { supabase } from '@/lib/supabase';
 import {
   DISCOVER_POOL_COLUMNS,
@@ -38,47 +47,13 @@ type PoolMeta = {
   isPrivate: boolean;
 };
 
-type PoolSettingsRow = {
-  // The per-match prices — World Cup pools AND league Pick'em / Showdown, whose
-  // engine prices against these same columns.
-  group_exact_score: number;
-  group_correct_difference: number;
-  group_correct_result: number;
-  pso_enabled: boolean;
-  pso_exact_score: number | null;
-  pso_correct_difference: number | null;
-  pso_correct_result: number | null;
-  // Bracket Picker mode — no per-match scores; everything is bonus points
-  // for correct group positions, third-place qualifiers, knockout winners,
-  // and penalty calls. Columns are nullable in the DB because non-bracket
-  // pools don't fill them in. Match the field names in
-  // lib/bracketPickerScoring.ts DEFAULTS.
-  bp_group_correct_1st: number | null;
-  bp_group_correct_2nd: number | null;
-  bp_group_correct_3rd: number | null;
-  bp_group_correct_4th: number | null;
-  bp_third_correct_qualifier: number | null;
-  bp_third_correct_eliminated: number | null;
-  bp_third_all_correct_bonus: number | null;
-  bp_r32_correct: number | null;
-  bp_r16_correct: number | null;
-  bp_qf_correct: number | null;
-  bp_sf_correct: number | null;
-  bp_third_place_match_correct: number | null;
-  bp_final_correct: number | null;
-  bp_champion_bonus: number | null;
-  bp_penalty_correct: number | null;
-};
-
-const WORLD_CUP_MODES = new Set(['full_tournament', 'progressive', 'bracket_picker']);
-
 export default function PoolPreviewSheet() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [pool, setPool] = useState<DiscoverPool | null>(null);
   const [meta, setMeta] = useState<PoolMeta | null>(null);
-  const [settings, setSettings] = useState<PoolSettingsRow | null>(null);
+  const [settings, setSettings] = useState<PointsSettings | null>(null);
   const [alreadyJoined, setAlreadyJoined] = useState(false);
   const [loading, setLoading] = useState(true);
   const [joining, setJoining] = useState(false);
@@ -105,13 +80,7 @@ export default function PoolPreviewSheet() {
             .maybeSingle(),
           supabase
             .from('pool_settings')
-            // Select all bracket-picker scoring fields too so bracket pools
-            // can render the right rules in the preview. Non-bracket pools
-            // ignore the bp_* columns; bracket pools ignore the per-match
-            // columns. Cheaper to over-select than to branch the query.
-            .select(
-              'group_exact_score, group_correct_difference, group_correct_result, pso_enabled, pso_exact_score, pso_correct_difference, pso_correct_result, bp_group_correct_1st, bp_group_correct_2nd, bp_group_correct_3rd, bp_group_correct_4th, bp_third_correct_qualifier, bp_third_correct_eliminated, bp_third_all_correct_bonus, bp_r32_correct, bp_r16_correct, bp_qf_correct, bp_sf_correct, bp_third_place_match_correct, bp_final_correct, bp_champion_bonus, bp_penalty_correct',
-            )
+            .select(POINTS_COLUMNS)
             .eq('pool_id', id)
             .maybeSingle(),
         ]);
@@ -152,7 +121,7 @@ export default function PoolPreviewSheet() {
           isPrivate: row.is_private,
         });
         setAlreadyJoined((joinedRes.count ?? 0) > 0);
-        setSettings((settingsRes.data as PoolSettingsRow | null) ?? null);
+        setSettings((settingsRes.data as unknown as PointsSettings | null) ?? null);
       } catch (err) {
         if (!cancelled) {
           setError(err instanceof Error ? err.message : 'Failed to load pool.');
@@ -229,8 +198,7 @@ export default function PoolPreviewSheet() {
   }
 
   const steps = previewLines(pool, { ...meta, memberCount: pool.memberCount }, new Date());
-  const leagueCards = leaguePointsCards(pool, settings);
-  const isWorldCup = pool.predictionMode !== null && WORLD_CUP_MODES.has(pool.predictionMode);
+  const league = competitionNameOf(pool);
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.snow }}>
@@ -247,9 +215,18 @@ export default function PoolPreviewSheet() {
           paddingBottom: theme.spacing.xs,
         }}
       >
-        <RNText style={{ fontFamily: fontFamilies.bold, fontSize: 12, letterSpacing: 1.4, color: theme.colors.slate }}>
-          {meta.isPrivate ? 'POOL' : 'PUBLIC POOL'}
-        </RNText>
+        {league ? (
+          <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>
+            <CompetitionBadge competitionId={pool.externalLeagueId} size={36} radius={18} />
+            <Text variant="cardTitle" numberOfLines={1} style={{ flex: 1 }}>
+              {league}
+            </Text>
+          </View>
+        ) : (
+          <RNText style={{ fontFamily: fontFamilies.bold, fontSize: 12, letterSpacing: 1.4, color: theme.colors.slate }}>
+            {meta.isPrivate ? 'POOL' : 'PUBLIC POOL'}
+          </RNText>
+        )}
         <Pressable
           onPress={() => router.back()}
           accessibilityRole="button"
@@ -309,11 +286,9 @@ export default function PoolPreviewSheet() {
           </Section>
         ) : null}
 
-        {leagueCards
-          ? leagueCards.map((card) => <PointsSection key={card.title} card={card} />)
-          : null}
-
-        {isWorldCup && settings ? <WorldCupScoring mode={pool.predictionMode!} settings={settings} /> : null}
+        {pointsCards(pool, settings).map((card) => (
+          <PointsSection key={card.title} card={card} />
+        ))}
       </ScrollView>
 
       <View
@@ -451,7 +426,7 @@ function PointsSection({ card }: { card: PointsCard }) {
   );
 }
 
-function PointsRow({ label, points }: { label: string; points: number }) {
+function PointsRow({ label, points }: { label: string; points: number | string }) {
   const theme = useTheme();
   return (
     <View
@@ -474,94 +449,6 @@ function PointsRow({ label, points }: { label: string; points: number }) {
       >
         {points}
       </RNText>
-    </View>
-  );
-}
-
-/**
- * The World Cup modes' scoring, as this screen always drew it — kept for a
- * tournament pool, which is the only kind it was ever right for.
- */
-function WorldCupScoring({ mode, settings }: { mode: string; settings: PoolSettingsRow }) {
-  const theme = useTheme();
-  const cards: PointsCard[] =
-    mode === 'bracket_picker'
-      ? // Bracket Picker mode has no per-match scoring — points come from
-        // correct group positions, third-place predictions, knockout winners,
-        // the champion pick, and (optionally) penalty calls. Mirrors the
-        // DEFAULTS in lib/bracketPickerScoring.ts, which apply when the admin
-        // hasn't overridden them in pool_settings.
-        [
-          {
-            title: 'Group positions',
-            rows: [
-              { label: 'Correct 1st place', points: settings.bp_group_correct_1st ?? 4 },
-              { label: 'Correct 2nd place', points: settings.bp_group_correct_2nd ?? 3 },
-              { label: 'Correct 3rd place', points: settings.bp_group_correct_3rd ?? 2 },
-              { label: 'Correct 4th place', points: settings.bp_group_correct_4th ?? 1 },
-            ],
-          },
-          {
-            title: 'Third-place qualifiers',
-            rows: [
-              { label: 'Correct qualifier', points: settings.bp_third_correct_qualifier ?? 2 },
-              { label: 'Correct elimination', points: settings.bp_third_correct_eliminated ?? 1 },
-              { label: 'All correct bonus', points: settings.bp_third_all_correct_bonus ?? 10 },
-            ],
-          },
-          {
-            title: 'Knockout winners',
-            rows: [
-              { label: 'Round of 32', points: settings.bp_r32_correct ?? 1 },
-              { label: 'Round of 16', points: settings.bp_r16_correct ?? 2 },
-              { label: 'Quarter-final', points: settings.bp_qf_correct ?? 4 },
-              { label: 'Semi-final', points: settings.bp_sf_correct ?? 8 },
-              { label: 'Third-place match', points: settings.bp_third_place_match_correct ?? 10 },
-              { label: 'Final', points: settings.bp_final_correct ?? 20 },
-            ],
-          },
-          {
-            title: 'Bonus picks',
-            rows: [
-              { label: 'Champion bonus', points: settings.bp_champion_bonus ?? 50 },
-              { label: 'Correct penalty call', points: settings.bp_penalty_correct ?? 1 },
-            ],
-          },
-        ]
-      : [
-          // A "Knockout Stage" card once sat here reading knockout_*, which
-          // migration 042 retired. Knockout matches score off these same group
-          // values, scaled by the round multiplier.
-          {
-            title: 'Points per match',
-            rows: [
-              { label: 'Exact score', points: settings.group_exact_score },
-              { label: 'Correct difference', points: settings.group_correct_difference },
-              { label: 'Correct result', points: settings.group_correct_result },
-            ],
-          },
-          ...(settings.pso_enabled
-            ? [
-                {
-                  title: 'Penalty shootout',
-                  rows: [
-                    ...(settings.pso_exact_score !== null ? [{ label: 'Exact score', points: settings.pso_exact_score }] : []),
-                    ...(settings.pso_correct_difference !== null
-                      ? [{ label: 'Correct difference', points: settings.pso_correct_difference }]
-                      : []),
-                    ...(settings.pso_correct_result !== null
-                      ? [{ label: 'Correct result', points: settings.pso_correct_result }]
-                      : []),
-                  ],
-                },
-              ]
-            : []),
-        ];
-  return (
-    <View style={{ gap: theme.spacing.lg }}>
-      {cards.map((card) => (
-        <PointsSection key={card.title} card={card} />
-      ))}
     </View>
   );
 }

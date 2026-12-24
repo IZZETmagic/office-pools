@@ -118,6 +118,23 @@ export function CompetitionMark({
 }
 
 /**
+ * The rail in a circle: the mark on the competition's colour, beside its name — the app's
+ * `CompetitionBadge` (mobile/components/CompetitionChip.tsx). A competition with no mark is its colour.
+ */
+export function CompetitionBadge({ externalLeagueId, size = 36 }: Competition & { size?: number }) {
+  const mark = Math.round(size * 0.6)
+  return (
+    <span
+      aria-hidden="true"
+      className="competition-rail shrink-0 rounded-pill"
+      style={{ ...stripeVars(externalLeagueId), width: size, height: size }}
+    >
+      <CompetitionMark externalLeagueId={externalLeagueId} width={mark} height={mark} />
+    </span>
+  )
+}
+
+/**
  * The bar down the left edge of a pool card: the competition's colour, with its
  * mark knocked out of it.
  *

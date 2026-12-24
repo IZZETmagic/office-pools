@@ -32,8 +32,30 @@ import { getCompetitionColor, getCompetitionMonogram, getPoolStripe } from '@/li
 import { withLightness } from '@/lib/design/oklch';
 import { fontFamilies, useTheme, withOpacity } from '@/theme';
 
-/** The mark's box inside the badge: the rail's white mark, sized so the lion and the lockups both read. */
-const MARK_SIZE = 20;
+/** The mark's share of the badge: the rail's white mark, sized so the lion and the lockups both read. */
+const MARK_SHARE = 0.6;
+
+/** The rail in a circle: a competition's mark, or its monogram, on its colour. Also beside its name on the pool preview. */
+export function CompetitionBadge({ competitionId, size, radius }: { competitionId: number | null; size: number; radius: number }) {
+  const mark = Math.round(size * MARK_SHARE);
+  const monogram = getCompetitionMonogram(competitionId);
+  return (
+    <LinearGradient
+      colors={getPoolStripe(competitionId)}
+      start={{ x: 0, y: 0 }}
+      end={{ x: 0, y: 1 }}
+      style={{ width: size, height: size, borderRadius: radius, alignItems: 'center', justifyContent: 'center' }}
+    >
+      {hasCompetitionMark(competitionId) ? (
+        <CompetitionMark externalLeagueId={competitionId} width={mark} height={mark} />
+      ) : monogram ? (
+        <Text style={{ fontFamily: fontFamilies.black, fontSize: 11, lineHeight: 14, color: '#FFFFFF' }}>
+          {monogram}
+        </Text>
+      ) : null}
+    </LinearGradient>
+  );
+}
 
 export function CompetitionChip({
   competitionId,
@@ -52,7 +74,6 @@ export function CompetitionChip({
   // The Premier League's purple disappears on a dark sheet; the ring is lifted
   // to a lightness that reads there, the badge keeps the true colour.
   const ring = theme.mode === 'dark' ? withLightness(color, 0.72) : color;
-  const monogram = getCompetitionMonogram(competitionId);
   return (
     <Pressable
       haptic="selection"
@@ -74,26 +95,7 @@ export function CompetitionChip({
         opacity: pressed ? 0.7 : 1,
       })}
     >
-      <LinearGradient
-        colors={getPoolStripe(competitionId)}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 0, y: 1 }}
-        style={{
-          width: BADGE_SIZE,
-          height: BADGE_SIZE,
-          borderRadius: BADGE_RADIUS,
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        {hasCompetitionMark(competitionId) ? (
-          <CompetitionMark externalLeagueId={competitionId} width={MARK_SIZE} height={MARK_SIZE} />
-        ) : monogram ? (
-          <Text style={{ fontFamily: fontFamilies.black, fontSize: 11, lineHeight: 14, color: '#FFFFFF' }}>
-            {monogram}
-          </Text>
-        ) : null}
-      </LinearGradient>
+      <CompetitionBadge competitionId={competitionId} size={BADGE_SIZE} radius={BADGE_RADIUS} />
       <Text
         style={{
           fontFamily: selected ? fontFamilies.black : fontFamilies.bold,

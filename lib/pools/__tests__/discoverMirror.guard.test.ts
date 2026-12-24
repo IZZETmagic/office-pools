@@ -53,6 +53,25 @@ for (const predictionMode of ['full_tournament', 'progressive', 'bracket_picker'
   })
 }
 
+// The same pools again with the server's facts (migration 222), each game's own and in each state.
+const TABLE = {
+  clubs: 18, bandsOnly: false, exact: 100, step: 20, champion: 500, top: 100, topSet: 250,
+  europa: 50, conference: 25, relegation: 100, topN: 4, relegationN: 3,
+}
+const FACTS: webCard.GameFacts[] = [
+  { round: { number: 3, startsAt: 16, lockAt: at(-90), entries: 12, standing: 7 } },
+  { round: { number: 4, startsAt: 17, lockAt: at(43), entries: 192, standing: 192 } },
+  { firstDuel: 17 }, { firstDuel: 18 },
+  { table: TABLE }, { table: { ...TABLE, bandsOnly: true, europa: null, conference: null } }, { table: { ...TABLE, step: 0 } },
+  { stage: { key: 'round_16', lockAt: at(30) } }, { stage: { key: 'final', lockAt: null } }, { stage: { key: 'not_a_stage', lockAt: at(5) } },
+]
+POOLS.push(...POOLS.flatMap((pool) => FACTS.map((gameFacts) => ({ ...pool, gameFacts }))))
+
+const CUP_PRICES = {
+  round_32_multiplier: 2, round_16_multiplier: 4, quarter_final_multiplier: 6, semi_final_multiplier: 8, third_place_multiplier: 1.5,
+  final_multiplier: 16, pso_enabled: true, pso_exact_score: 100, pso_correct_difference: 75, pso_correct_result: 50, bp_champion_bonus: 40,
+}
+
 describe('the website and the app agree about every public pool', () => {
   it('read the season the same way', () => {
     expect([...webClocks]).toEqual([...appClocks])
@@ -63,6 +82,9 @@ describe('the website and the app agree about every public pool', () => {
       const label = `${pool.predictionMode}/${pool.leagueMode}/${pool.leagueDepth}/${pool.leagueStartMatchweek}`
       const web = webCard.discoverCardFacts(pool, pool.seasonClock, NOW)
       expect(web, label).toEqual(appCard.discoverCardFacts(pool, pool.seasonClock, NOW))
+      const strip = { ...pool, memberCount: 4 }
+      expect(webCard.discoverCells(strip, NOW), label).toEqual(appCard.discoverCells(strip, NOW))
+      expect(webCard.hasGameFacts(pool.predictionMode, pool.leagueMode), label).toBe(appCard.hasGameFacts(pool.predictionMode, pool.leagueMode))
       expect(webCard.predictionStyleOf(pool), label).toBe(appCard.predictionStyleOf(pool))
       expect(webCard.poolTypeOf(pool), label).toBe(appPoolTypeOf(pool))
     }
@@ -84,13 +106,16 @@ describe('the website and the app agree about every public pool', () => {
       for (const limit of limits) {
         expect(webPreview.previewLines(pool, limit, NOW), label).toEqual(appPreview.previewLines(pool, limit, NOW))
       }
-      expect(webPreview.leaguePointsCards(pool, prices), label).toEqual(appPreview.leaguePointsCards(pool, prices))
-      expect(webPreview.leaguePointsCards(pool, null), label).toBeNull()
+      for (const settings of [prices, { ...prices, ...CUP_PRICES }, null]) {
+        expect(webPreview.pointsCards(pool, settings), label).toEqual(appPreview.pointsCards(pool, settings))
+      }
+      expect(webPreview.competitionNameOf(pool), label).toBe(appPreview.competitionNameOf(pool))
       expect(webPreview.shareMessage(pool), label).toEqual(appPreview.shareMessage(pool))
     }
   })
 
   it('compares real answers, not two blanks', () => {
+    expect(webPreview.POINTS_COLUMNS).toBe(appPreview.POINTS_COLUMNS)
     const [galacticoco] = POOLS
     expect(webPreview.howItWorks(galacticoco, NOW)[0]).toMatch(/all 10 Premier League matches/)
     expect(webCard.formatCountdown(webCard.discoverCardFacts(galacticoco, galacticoco.seasonClock, NOW).lockAt, NOW)).toEqual({ text: '43h', soon: false })

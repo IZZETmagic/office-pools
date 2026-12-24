@@ -14,6 +14,7 @@ import { DiscoverPoolCard } from '@/components/pools/DiscoverPoolCard';
 import { PoolListItem } from '@/components/pools/PoolListItem';
 import { Text } from '@/components/ui';
 import type { HomeLeagueFacts } from '@/lib/api';
+import type { SeasonClock, TableFacts } from '@/lib/discoverCard';
 import type { DiscoverPool } from '@/lib/useDiscoverPools';
 import type { PoolSummary } from '@/lib/useHomeData';
 import { useTheme } from '@/theme';
@@ -144,6 +145,21 @@ const CARDS: PoolSummary[] = [
   base({ poolId: 'p-plain', poolName: 'Prem 2026/27 Pick’em', role: 'admin' }),
 ];
 
+const fromNow = (hours: number) => new Date(Date.now() + hours * 3_600_000).toISOString();
+const DISCOVER_CLOCK: SeasonClock = {
+  openMatchweek: 17,
+  openLockAt: fromNow(41),
+  openFixtureCount: 10,
+  openLockLeadMinutes: 60,
+  total: 38,
+  lockAt: { 17: fromNow(41), 18: fromNow(120) },
+};
+const DISCOVER_LMS = { leagueMode: 'last_man_standing', seasonClock: DISCOVER_CLOCK };
+const DISCOVER_TABLE: TableFacts = {
+  clubs: 20, bandsOnly: false, exact: 100, step: 20, champion: 500, top: 100, topSet: 250,
+  europa: 50, conference: null, relegation: 100, topN: 4, relegationN: 3,
+};
+
 const discover = (o: Partial<DiscoverPool> & Pick<DiscoverPool, 'poolId' | 'poolName'>): DiscoverPool => ({
   poolCode: 'SAMPLE02',
   description: 'Fridays at the Red Lion. One duel a week, bragging rights all season.',
@@ -164,6 +180,7 @@ const discover = (o: Partial<DiscoverPool> & Pick<DiscoverPool, 'poolId' | 'pool
   memberCount: 18,
   adminName: 'redlion',
   seasonClock: null,
+  gameFacts: null,
   ...o,
 });
 
@@ -179,6 +196,20 @@ const DISCOVER: DiscoverPool[] = [
     description: null,
   }),
   discover({ poolId: 'd-plain', poolName: 'Prem Showdown League', description: null }),
+  // Every game's own numbers (2026-12-24), plain and in a design with the league's logo in the strip.
+  // Countdowns are worked out from now, so these are dated from now too.
+  discover({ poolId: 'g-pickem', poolName: 'The Friday Five', leagueMode: 'pickem', seasonClock: DISCOVER_CLOCK }),
+  discover({ poolId: 'g-showdown', poolName: 'Oak Street Showdown', seasonClock: DISCOVER_CLOCK, gameFacts: { firstDuel: 18 } }),
+  discover({ poolId: 'g-lms', poolName: 'Survivors', ...DISCOVER_LMS, gameFacts: { round: { number: 3, startsAt: 14, lockAt: fromNow(-400), entries: 12, standing: 7 } } }),
+  discover({ poolId: 'g-lms-open', poolName: 'Last One In', ...DISCOVER_LMS, externalLeagueId: 140, gameFacts: { round: { number: 4, startsAt: 17, lockAt: fromNow(41), entries: 12, standing: 12 } } }),
+  discover({ poolId: 'g-table', poolName: 'Final Table', leagueMode: 'table', leagueTableLockAt: fromNow(150), gameFacts: { table: DISCOVER_TABLE } }),
+  discover({ poolId: 'g-table-closed', poolName: 'Table Talk', leagueMode: 'table', externalLeagueId: 135, leagueTableLockAt: fromNow(-900), gameFacts: { table: DISCOVER_TABLE } }),
+  discover({ poolId: 'g-cup', poolName: 'Office World Cup', predictionMode: 'progressive', leagueMode: null, externalLeagueId: 1, gameFacts: { stage: { key: 'round_16', lockAt: fromNow(54) } } }),
+  discover({ poolId: 'g-bracket', poolName: 'Bracket Busters', predictionMode: 'bracket_picker', leagueMode: null, externalLeagueId: 1, predictionDeadline: fromNow(150) }),
+  discover({ poolId: 'gd-lms', poolName: 'Survivors', ...DISCOVER_LMS, externalLeagueId: 135, brandName: 'Calcio Club', brandEmoji: '🔥', brandColor: '#111827', brandAccent: '#F2A93B', gameFacts: { round: { number: 3, startsAt: 14, lockAt: fromNow(-400), entries: 192, standing: 104 } } }),
+  discover({ poolId: 'gd-table', poolName: 'Final Table', leagueMode: 'table', externalLeagueId: 78, brandName: 'Die Runde', brandEmoji: '📋', brandColor: '#FFD100', brandAccent: '#111827', leagueTableLockAt: fromNow(150), gameFacts: { table: DISCOVER_TABLE } }),
+  discover({ poolId: 'gd-cup', poolName: 'Office World Cup', predictionMode: 'progressive', leagueMode: null, externalLeagueId: 1, brandName: 'Road To Glory', brandColor: '#7A1F2B', brandAccent: '#C9A227', brandLogoUrl: RTG_LOGO, gameFacts: { stage: { key: 'round_16', lockAt: fromNow(54) } } }),
+  discover({ poolId: 'gd-liga', poolName: 'Oak Street Showdown', externalLeagueId: 140, brandName: 'Oak Street', brandEmoji: '🌳', brandColor: '#F4E7B8', brandAccent: '#2E7D4F', seasonClock: DISCOVER_CLOCK, gameFacts: { firstDuel: 18 } }),
 ];
 
 // Pool order step 5: the same cards pinned, and a plain one with a long name — the pin sits in the

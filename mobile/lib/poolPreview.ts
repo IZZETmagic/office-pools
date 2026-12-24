@@ -23,7 +23,16 @@
 // =============================================================
 
 import { LEAGUE_MODES as LEAGUE_MODE_OPTIONS, WC_MODES } from './createPool';
-import { discoverCardFacts, predictionStyleOf, type SeasonClock } from './discoverCard';
+import {
+  discoverCardFacts,
+  openRound,
+  predictionStyleOf,
+  stageOf,
+  STAGES,
+  type GameFacts,
+  type SeasonClock,
+  type TableFacts,
+} from './discoverCard';
 import { getCompetitionName } from './design/competition';
 import { DUEL_LOSS, DUEL_TIE, DUEL_WIN } from './duelPoints';
 import { poolTypeOf, type PoolType } from './poolsFilter';
@@ -39,6 +48,8 @@ export type PreviewPool = {
   predictionDeadline: string | null;
   externalLeagueId: number | null;
   seasonClock: SeasonClock | null;
+  /** Migration 222's facts about this pool's game. */
+  gameFacts?: GameFacts | null;
 };
 
 /** The game's full name — "Matchweek Pick’em", not the card pill's "Pick’em". */
@@ -55,9 +66,12 @@ function titleCase(name: string): string {
     .join(' ');
 }
 
-function competitionNameOf(pool: PreviewPool): string | null {
+/** The league or cup in ordinary letters: "Premier League". Null for one nobody has named. */
+export function competitionNameOf(pool: { externalLeagueId: number | null }): string | null {
   const name = getCompetitionName(pool.externalLeagueId);
-  return name ? titleCase(name) : null;
+  if (!name) return null;
+  // One short word is initials (NHL, MLS), and stays as it is.
+  return /^\S{1,4}$/.test(name) ? name : titleCase(name);
 }
 
 function lockLine(clock: SeasonClock | null): string {
@@ -81,6 +95,16 @@ function firstPicksLine(pool: PreviewPool, now: Date): string | null {
   if (current <= 1) return 'Your first picks would be for matchweek 1.';
   const closed = current === 2 ? 'Picks for matchweek 1 have closed.' : `Picks for matchweeks 1–${current - 1} have closed.`;
   return `${closed} Your first picks would be for matchweek ${current}.`;
+}
+
+/** Showdown: the week you first have an opponent, when that is later than the week you first pick. */
+function firstDuelLine(pool: PreviewPool, now: Date): string | null {
+  const facts = discoverCardFacts(pool, pool.seasonClock, now);
+  const duel = pool.gameFacts?.firstDuel;
+  if (duel == null || !facts.matchweek) return null;
+  const picks = facts.matchweek.startsAt ?? facts.matchweek.current;
+  if (duel <= picks) return null;
+  return `Matchweek ${picks}’s pairs are already drawn. Your first duel would be in matchweek ${duel}.`;
 }
 
 /** "How it works", one sentence a line. */
@@ -108,29 +132,55 @@ export function howItWorks(pool: PreviewPool, now: Date): string[] {
       lines.push(lockLine(clock));
       const first = firstPicksLine(pool, now);
       if (first) lines.push(first);
+      const duel = type === 'showdown' ? firstDuelLine(pool, now) : null;
+      if (duel) lines.push(duel);
       return lines;
     }
-    case 'last_man_standing':
+    case 'last_man_standing': {
       // ⚠ A late joiner enters the NEXT round, by design — never one already
       // under way (see the league start-matchweek notes).
+      const round = openRound(pool, now);
+      // With no matchweek left to pick there is no next round to promise.
+      const seasonDone = round != null && !discoverCardFacts(pool, pool.seasonClock, now).matchweek;
       return [
-        'Each matchweek, pick one club to win. Get it wrong and you are out.',
+        'Each matchweek, pick one club to win. If they draw or lose, you are out.',
         'You cannot pick the same club twice in a round.',
+        'Last one standing wins the round, then everyone goes back in. Most rounds won leads the pool.',
         lockLine(clock),
-        'If a round is already under way, you join the next one.',
+        ...(seasonDone
+          ? []
+          : [
+              !round
+                ? 'If a round is already under way, you join the next one.'
+                : round.underWay
+                  ? `Round ${round.number} is under way, so you join at round ${round.joins}.`
+                  : `You join at round ${round.number}, which starts in matchweek ${round.startsAt}.`,
+            ]),
       ];
+    }
     case 'table': {
       const lock = discoverCardFacts(pool, clock, now).lockAt;
       return [
-        'One decision: put every club in the order you think they will finish.',
+        `One decision: put ${pool.gameFacts?.table?.clubs ? `all ${pool.gameFacts.table.clubs} clubs` : 'every club'} in the order you think they will finish.`,
         'It is scored against the real table all season.',
-        lock ? 'Your table locks at the deadline shown above.' : 'The deadline for this table has passed.',
+        lock ? 'Your table locks at the deadline shown above.' : 'The deadline has passed, so you could not enter a table.',
       ];
     }
     case 'full_tournament':
-    case 'progressive':
+      return [
+        'Predict the score of every match before the tournament starts.',
+        'Your group results decide which teams you have in the knockout rounds.',
+      ];
+    case 'progressive': {
+      const stage = stageOf(pool);
+      return [
+        'Predict the score of every match, one stage at a time.',
+        'When a stage ends, the next one opens with the teams that went through.',
+        ...(stage ? [`Your first picks would be for ${stage.phrase}.`] : []),
+      ];
+    }
     case 'bracket_picker':
-      return [WC_MODES.find((m) => m.value === type)!.desc(null)];
+      return ['Put every group in order, then pick the winner of each knockout match.', 'There are no scores to predict.'];
     default:
       return [];
   }
@@ -154,60 +204,183 @@ export function previewLines(
 
 export type PointsCard = {
   title: string;
-  rows: Array<{ label: string; points: number }>;
+  /** A price, or a rule about one: "−20", "×2". */
+  rows: Array<{ label: string; points: number | string }>;
   footnote?: string;
 };
 
-export type LeaguePrices = {
+/** Every column `pointsCards` prices from. */
+export const POINTS_COLUMNS =
+  'group_exact_score, group_correct_difference, group_correct_result, round_32_multiplier, round_16_multiplier, quarter_final_multiplier, semi_final_multiplier, third_place_multiplier, final_multiplier, pso_enabled, pso_exact_score, pso_correct_difference, pso_correct_result, bp_group_correct_1st, bp_group_correct_2nd, bp_group_correct_3rd, bp_group_correct_4th, bp_third_correct_qualifier, bp_third_correct_eliminated, bp_third_all_correct_bonus, bp_r32_correct, bp_r16_correct, bp_qf_correct, bp_sf_correct, bp_third_place_match_correct, bp_final_correct, bp_champion_bonus, bp_penalty_correct';
+
+/** What a point is worth here — a row of `pool_settings`, which any signed-in member can read. */
+export type PointsSettings = {
   group_exact_score: number;
   group_correct_difference: number;
   group_correct_result: number;
-};
+} & Partial<Record<CupColumn, number | null>> & { pso_enabled?: boolean | null };
+
+type CupColumn =
+  | 'round_32_multiplier' | 'round_16_multiplier' | 'quarter_final_multiplier' | 'semi_final_multiplier'
+  | 'third_place_multiplier' | 'final_multiplier'
+  | 'pso_exact_score' | 'pso_correct_difference' | 'pso_correct_result'
+  | 'bp_group_correct_1st' | 'bp_group_correct_2nd' | 'bp_group_correct_3rd' | 'bp_group_correct_4th'
+  | 'bp_third_correct_qualifier' | 'bp_third_correct_eliminated' | 'bp_third_all_correct_bonus'
+  | 'bp_r32_correct' | 'bp_r16_correct' | 'bp_qf_correct' | 'bp_sf_correct'
+  | 'bp_third_place_match_correct' | 'bp_final_correct' | 'bp_champion_bonus' | 'bp_penalty_correct';
+
+const row = (label: string, points: number | string) => ({ label, points });
+
+/** The three tiers, in the words every points card uses. */
+const tiers = (exact: number, margin: number, winner: number) => [
+  row('Exact score', exact),
+  row('Right winner, right margin', margin),
+  row('Right winner', winner),
+];
 
 /**
- * The points cards for a league pool, or null where there is nothing to price.
+ * What the pool pays for, as cards. Empty for Last Man Standing, which has no points, and wherever the
+ * prices could not be read: the preview explains the rules without numbers rather than guess at them.
  *
- * ⚠⚠ A RESULTS-DEPTH CALL IS WORTH `group_exact_score`, NOT
- * `group_correct_result`. Migration 066: getting the outcome right is the most
- * a results pick can achieve, so it is charged at the top price. The World Cup
- * screen once told members it was worth half that. Same rule as
- * `LeaguePickemScoring`.
- *
- * Last Man Standing has no points. Predict the Table has them, but in
- * `league_pool_settings`, which only members can read — the preview explains
- * its rules without numbers rather than guess at them.
+ * ⚠⚠ A RESULTS-DEPTH CALL IS WORTH `group_exact_score`, NOT `group_correct_result`. Migration 066:
+ * getting the outcome right is the most a results pick can achieve, so it is charged at the top price.
  */
-export function leaguePointsCards(pool: PreviewPool, prices: LeaguePrices | null): PointsCard[] | null {
-  const type = poolTypeOf(pool);
-  if ((type !== 'pickem' && type !== 'showdown') || !prices) return null;
+export function pointsCards(pool: PreviewPool, settings: PointsSettings | null): PointsCard[] {
+  switch (poolTypeOf(pool)) {
+    case 'pickem':
+      return settings ? [matchCard(pool, settings)] : [];
+    case 'showdown':
+      return settings
+        ? [
+            matchCard(pool, settings),
+            {
+              title: 'Points per duel',
+              rows: [row('Win', DUEL_WIN), row('Tie', DUEL_TIE), row('Loss', DUEL_LOSS)],
+              footnote: 'Added to your points from the matches.',
+            },
+          ]
+        : [];
+    case 'table':
+      return pool.gameFacts?.table ? tableCards(pool.gameFacts.table) : [];
+    case 'full_tournament':
+    case 'progressive':
+      return settings ? cupCards(settings) : [];
+    case 'bracket_picker':
+      return settings ? bracketCards(settings) : [];
+    default:
+      return [];
+  }
+}
 
-  const cards: PointsCard[] =
-    predictionStyleOf(pool) === 'results'
-      ? [{ title: 'Points per match', rows: [{ label: 'Right result', points: prices.group_exact_score }] }]
-      : [
-          {
-            title: 'Points per match',
-            rows: [
-              { label: 'Exact score', points: prices.group_exact_score },
-              { label: 'Right winner, right margin', points: prices.group_correct_difference },
-              { label: 'Right winner', points: prices.group_correct_result },
-            ],
-            footnote: 'Only the best one counts.',
-          },
-        ];
+function matchCard(pool: PreviewPool, s: PointsSettings): PointsCard {
+  if (predictionStyleOf(pool) === 'results') {
+    return { title: 'Points per match', rows: [row('Right result', s.group_exact_score)] };
+  }
+  return {
+    title: 'Points per match',
+    rows: tiers(s.group_exact_score, s.group_correct_difference, s.group_correct_result),
+    footnote: 'Only the best one counts.',
+  };
+}
 
-  if (type === 'showdown') {
+/** The per-club price, then the places that pay extra. A band the competition does not have is not listed. */
+function tableCards(t: TableFacts): PointsCard[] {
+  const cards: PointsCard[] = [];
+  if (!t.bandsOnly) {
+    cards.push(
+      t.step > 0
+        ? {
+            title: 'Points per club',
+            rows: [row('Exactly right', t.exact), row('Each place out', `−${t.step}`)],
+            footnote: 'A club never scores below 0.',
+          }
+        : { title: 'Points per club', rows: [row('Wherever it finishes', t.exact)] },
+    );
+  }
+  const bonuses: Array<[string, number | null]> = [
+    ['The champion', t.champion],
+    [`Each of the top ${t.topN}`, t.topN > 0 ? t.top : null],
+    [`All ${t.topN}, as a set`, t.topN > 0 ? t.topSet : null],
+    ['Each Europa place', t.europa],
+    ['Each Conference place', t.conference],
+    [`Each of the bottom ${t.relegationN}`, t.relegationN > 0 ? t.relegation : null],
+  ];
+  const rows = bonuses.filter(([, points]) => points).map(([label, points]) => row(label, points!));
+  if (rows.length) cards.push({ title: t.bandsOnly ? 'Points' : 'Bonus points', rows });
+  return cards;
+}
+
+/**
+ * A cup scored match by match. Every stage pays the same base times its own multiplier — the
+ * `knockout_*` columns were retired by migration 042. The fallbacks are `shadow_score_match`'s.
+ */
+function cupCards(s: PointsSettings): PointsCard[] {
+  const times: Record<string, number> = {
+    round_32: (s.round_32_multiplier ?? 1) || 1,
+    round_16: (s.round_16_multiplier ?? 2) || 1,
+    quarter_final: (s.quarter_final_multiplier ?? 3) || 1,
+    semi_final: (s.semi_final_multiplier ?? 1) || 1,
+    third_place: (s.third_place_multiplier ?? 1) || 1,
+    final: (s.final_multiplier ?? 1) || 1,
+  };
+  const cards: PointsCard[] = [
+    {
+      title: 'Points per match',
+      rows: tiers(s.group_exact_score, s.group_correct_difference, s.group_correct_result),
+      footnote: 'Only the best one counts.',
+    },
+  ];
+  if (Object.values(times).some((n) => n !== 1)) {
     cards.push({
-      title: 'Points per duel',
-      rows: [
-        { label: 'Win', points: DUEL_WIN },
-        { label: 'Tie', points: DUEL_TIE },
-        { label: 'Loss', points: DUEL_LOSS },
-      ],
-      footnote: 'Added to your points from the matches.',
+      title: 'Later stages count for more',
+      rows: STAGES.map((stage) => row(stage.label, `×${times[stage.key] ?? 1}`)),
+    });
+  }
+  if (s.pso_enabled) {
+    cards.push({
+      title: 'Penalty shootout',
+      rows: tiers(s.pso_exact_score ?? 0, s.pso_correct_difference ?? 0, s.pso_correct_result ?? 0),
     });
   }
   return cards;
+}
+
+/** Bracket Picker has no match scores. The fallbacks are lib/bracketPickerScoring.ts's DEFAULTS. */
+function bracketCards(s: PointsSettings): PointsCard[] {
+  return [
+    {
+      title: 'Group positions',
+      rows: [
+        row('Correct 1st place', s.bp_group_correct_1st ?? 4),
+        row('Correct 2nd place', s.bp_group_correct_2nd ?? 3),
+        row('Correct 3rd place', s.bp_group_correct_3rd ?? 2),
+        row('Correct 4th place', s.bp_group_correct_4th ?? 1),
+      ],
+    },
+    {
+      title: 'Third-place qualifiers',
+      rows: [
+        row('Correct qualifier', s.bp_third_correct_qualifier ?? 2),
+        row('Correct elimination', s.bp_third_correct_eliminated ?? 1),
+        row('All correct bonus', s.bp_third_all_correct_bonus ?? 10),
+      ],
+    },
+    {
+      title: 'Knockout winners',
+      rows: [
+        row('Last 32', s.bp_r32_correct ?? 1),
+        row('Last 16', s.bp_r16_correct ?? 2),
+        row('Quarter-finals', s.bp_qf_correct ?? 4),
+        row('Semi-finals', s.bp_sf_correct ?? 8),
+        row('Third place', s.bp_third_place_match_correct ?? 10),
+        row('Final', s.bp_final_correct ?? 20),
+      ],
+    },
+    {
+      title: 'Bonus picks',
+      rows: [row('Champion bonus', s.bp_champion_bonus ?? 50), row('Correct penalty call', s.bp_penalty_correct ?? 1)],
+    },
+  ];
 }
 
 /**

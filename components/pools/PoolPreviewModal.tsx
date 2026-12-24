@@ -13,12 +13,13 @@
 
 import { useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
+import { CompetitionBadge } from '@/components/competitions/CompetitionRail'
 import { Alert } from '@/components/ui/Alert'
 import { Icon } from '@/components/ui/Icon'
 import { Modal } from '@/components/ui/Modal'
 import { useToast } from '@/components/ui/Toast'
 import type { DiscoverPool } from '@/lib/pools/discoverPool'
-import { leaguePointsCards, previewLines, shareMessage } from '@/lib/pools/poolPreview'
+import { competitionNameOf, previewLines, shareMessage } from '@/lib/pools/poolPreview'
 import { DiscoverPoolCard } from './DiscoverPoolCard'
 
 const TITLE_ID = 'pool-preview-title'
@@ -74,12 +75,19 @@ export function PoolPreviewModal({ pool, now, onClose }: { pool: DiscoverPool; n
   }
 
   const steps = previewLines(pool, pool, now)
-  const points = leaguePointsCards(pool, pool.prices)
+  const league = competitionNameOf(pool)
 
   return (
     <Modal isOpen onClose={close} titleId={TITLE_ID} size="sm" className="bg-snow">
       <div className="flex shrink-0 items-center justify-between px-5 pt-2 pb-2 sm:pt-4">
-        <SectionLabel>Public pool</SectionLabel>
+        {league ? (
+          <p className="flex min-w-0 items-center gap-2">
+            <CompetitionBadge externalLeagueId={pool.externalLeagueId} />
+            <span className="t-card-title truncate text-ink">{league}</span>
+          </p>
+        ) : (
+          <SectionLabel>Public pool</SectionLabel>
+        )}
         <button
           type="button"
           onClick={close}
@@ -111,7 +119,7 @@ export function PoolPreviewModal({ pool, now, onClose }: { pool: DiscoverPool; n
           </Section>
         )}
 
-        {points?.map((card) => (
+        {pool.points.map((card) => (
           <Section key={card.title} label={card.title}>
             <dl className="rounded-control bg-surface pl-4">
               {card.rows.map((row, i) => (
