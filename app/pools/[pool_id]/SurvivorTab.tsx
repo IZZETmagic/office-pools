@@ -588,11 +588,20 @@ const CELL_W = 56
  * runs 112px for the same reason, and gets the room back on a desktop browser
  * where there is room to give.
  */
-// ⚠ FACES IN THE NAMES COLUMN (Ryan, 2026-12-23: "add faces to the website's picks grid"). On a
-// phone it is dot, face and trophy, as the app's grid is: 124px could not hold a face AND a name
-// (24px of name left), and the app dropped its names for the same reason. From `sm` the name stays
-// beside the face, and the column is 24px wider so the name keeps the room the face took.
-const NAME_COL = 'w-[96px] sm:w-[200px]'
+// ⚠ FACES IN THE NAMES COLUMN, ON A TINT (Ryan, 2026-12-23: "add faces to the website's picks grid",
+// then option B, "first names on the tinted column"). The column sits on `bg-surface-tertiary` — the
+// palette's mist in BOTH themes, the app's `mist` — so the people read as people and the crests as
+// clubs. ⚠ NOT `bg-neutral-100`: in dark mode that token is the card's own colour and the tint vanishes.
+// On a phone: dot, face with the FIRST name under it, trophy — the app's grid. 124px could not hold
+// a face beside a full name. From `sm`: the full name beside the face, as before.
+const NAME_COL = 'w-[116px] sm:w-[200px]'
+/** The trophy count and the phone's first name: one name for the size, so it is written once. */
+const NAME_TINY = 'text-[9px] font-bold'
+
+/** "Aisha K" → "Aisha". The full name stays in the row for screen readers. */
+function firstName(name: string): string {
+  return name.trim().split(/\s+/)[0] ?? name
+}
 
 /** A member's cell in one matchweek, resolved to one of five states. */
 type CellState =
@@ -824,7 +833,7 @@ function PicksWall({
         <div className="flex">
           {/* Names stay put; only the weeks scroll. A member's row has to stay
               findable across a whole season. */}
-          <div className={`shrink-0 border-r border-border-default ${NAME_COL}`}>
+          <div className={`shrink-0 border-r border-border-default bg-surface-tertiary ${NAME_COL}`}>
             <div style={{ height: HEAD_H + (hasPast ? BAND_H : 0) }} />
             {members.map((m) => (
               <div
@@ -835,12 +844,22 @@ function PicksWall({
                 style={{ height: ROW_H }}
               >
                 <StateDot member={m} />
-                <PersonFace
-                  // Initials from the name the row shows; an entry with no person on the page keys
-                  // its colour on the entry, which only happens before the board loads.
-                  person={{ ...(faces?.get(m.entry_id) ?? { user_id: m.entry_id }), full_name: m.name }}
-                  size={24}
-                />
+                <span className="shrink-0 w-[44px] sm:w-auto flex flex-col items-center gap-0.5">
+                  <PersonFace
+                    // Initials from the name the row shows; an entry with no person on the page keys
+                    // its colour on the entry, which only happens before the board loads.
+                    person={{ ...(faces?.get(m.entry_id) ?? { user_id: m.entry_id }), full_name: m.name }}
+                    size={24}
+                  />
+                  <span
+                    aria-hidden
+                    className={`sm:hidden block max-w-full truncate leading-none ${NAME_TINY} ${
+                      m.eliminatedMatchweek === null ? 'text-neutral-900' : 'text-neutral-500'
+                    }`}
+                  >
+                    {firstName(m.name)}
+                  </span>
+                </span>
                 <span
                   className={`hidden sm:block min-w-0 flex-1 text-xs font-semibold truncate ${
                     m.eliminatedMatchweek === null ? 'text-neutral-900' : 'text-neutral-500'
@@ -858,7 +877,7 @@ function PicksWall({
                         title={`${wonBy(m)} round(s) won`}
                       >
                         <Icon name="trophy.fill" size={10} />
-                        {wonBy(m) > 1 && <span className="text-[9px] font-bold">×{wonBy(m)}</span>}
+                        {wonBy(m) > 1 && <span className={NAME_TINY}>×{wonBy(m)}</span>}
                       </span>
                     )}
                   </span>
@@ -885,7 +904,9 @@ function PicksWall({
                     return (
                       <div
                         key={r.round_number}
-                        className={`mx-px flex items-center justify-center gap-0.5 h-[20px] rounded-inset bg-neutral-100 text-neutral-500 whitespace-nowrap overflow-hidden ${MICRO}`}
+                        // ⚠ `bg-surface-tertiary` (mist in both themes, as the app's bands): `bg-neutral-100`
+                        // is the card's own colour in dark mode, and the past headings had no backing there.
+                        className={`mx-px flex items-center justify-center gap-0.5 h-[20px] rounded-inset bg-surface-tertiary text-neutral-500 whitespace-nowrap overflow-hidden ${MICRO}`}
                         style={{ width: span * CELL_W - 2 }}
                         title={`Round ${r.round_number}: ${r.winners} won`}
                       >

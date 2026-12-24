@@ -46,9 +46,17 @@ import { fontFamilies, useTheme, withOpacity } from '@/theme';
 // than they did this morning; the wall already scrolls and the alternative is
 // a code nobody can read.
 const ROW_H = 52;
-// ⚠ FACES, NOT NAMES (Ryan, 2026-12-23: "remove the user names from this table"). A phone cut every
-// name to "Aish…" anyway; the column is now dot, face and trophy, and gives the weeks the room back.
-const NAME_W = 76;
+// ⚠ FACES WITH FIRST NAMES, ON A TINTED COLUMN (Ryan, 2026-12-23, option B). First the full names went
+// ("remove the user names from this table": a phone cut every one to "Aish…"), then the faces alone were
+// hard to tell from the crests and hard to put a name to. The first name now sits UNDER the face, and the
+// column is `mist`, so the people read as people and the crests as clubs. Dot, face + first name, trophy.
+const NAME_W = 96;
+const FACE_W = 48;
+
+/** "Aisha K" → "Aisha". The row's full name stays its accessibility label. */
+function firstName(name: string): string {
+  return name.trim().split(/\s+/)[0] ?? name;
+}
 // ⚠ WIDE ENOUGH FOR THE SHIRT AND ITS PIP. The pip hangs 1pt past the right
 // edge of the 46pt shirt, so 56 leaves 4pt a side rather than 3 and 2.
 const CELL_W = 56;
@@ -473,9 +481,9 @@ function PicksWall({ poolId, state, currentUserId }: { poolId: string; state: Lm
           ...theme.shadows.card,
         }}
       >
-        {/* Faces stay put; only the weeks scroll. A member's row has to stay
+        {/* Faces and first names stay put; only the weeks scroll. A member's row has to stay
             findable across a whole season. */}
-        <View style={{ width: NAME_W, borderRightWidth: 1, borderRightColor: line }}>
+        <View style={{ width: NAME_W, borderRightWidth: 1, borderRightColor: line, backgroundColor: theme.colors.mist }}>
           <View style={{ height: ROW_H * 0.7 + (hasPast ? BAND_H : 0) }} />
           {members.map((m) => (
             <View
@@ -511,14 +519,28 @@ function PicksWall({ poolId, state, currentUserId }: { poolId: string; state: Lm
                         : theme.colors.redText,
                   }}
                 />
-                <LeaderboardAvatar
-                  userId={m.user_id ?? null}
-                  name={m.display_name}
-                  avatarBuild={m.avatar_build ?? null}
-                  avatarColour={m.avatar_colour ?? null}
-                  size={24}
-                  rank={1}
-                />
+                <View style={{ width: FACE_W, alignItems: 'center' }}>
+                  <LeaderboardAvatar
+                    userId={m.user_id ?? null}
+                    name={m.display_name}
+                    avatarBuild={m.avatar_build ?? null}
+                    avatarColour={m.avatar_colour ?? null}
+                    size={24}
+                    rank={1}
+                  />
+                  <RNText
+                    numberOfLines={1}
+                    style={{
+                      fontFamily: fontFamilies.bold,
+                      fontSize: 9,
+                      marginTop: 2,
+                      maxWidth: FACE_W,
+                      color: m.eliminated_matchweek === null ? theme.colors.ink : theme.colors.slate,
+                    }}
+                  >
+                    {firstName(m.display_name)}
+                  </RNText>
+                </View>
                 {m.rounds_won > 0 ? <Icon name="trophy.fill" color="accent" size={9} /> : null}
               </View>
             </View>
