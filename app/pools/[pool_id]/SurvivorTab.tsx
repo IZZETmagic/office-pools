@@ -56,6 +56,7 @@ import { useState, useMemo, useCallback, useEffect, useRef } from 'react'
 import { useStickyState } from '@/hooks/useStickyState'
 import { Card } from '@/components/ui/Card'
 import { Icon } from '@/components/ui/Icon'
+import { PersonFace, type FacePerson } from '@/components/avatar/PersonFace'
 import {
   lmsPickKey,
   type LmsRound, type LmsSurvivor, type LmsPick, type LmsPickFixture, type LmsRosterEntry,
@@ -116,12 +117,14 @@ type Props = {
    * of being re-narrated by whatever the open matchweek now holds.
    */
   pickFixtures: Map<string, LmsPickFixture>
+  /** entry_id → the person behind it, for the faces in the picks grid. Missing → initials. */
+  faces?: Map<string, FacePerson>
 }
 
 export default function SurvivorTab({
   poolId, round, survivors, myPicks, allPicks, roster, clubs, entryId,
   currentMatchweek, inPlayMatchweek, matchweeks, lockedMatchweeks,
-  roundsWon, fixtures, pickFixtures, pastRounds,
+  roundsWon, fixtures, pickFixtures, pastRounds, faces,
 }: Props) {
   // Sticky, not plain useState: this tab unmounts when the member switches tabs
   // and its initialiser would otherwise re-run against the page-load snapshot,
@@ -561,6 +564,7 @@ export default function SurvivorTab({
         roundsWon={roundsWon}
         clubName={clubName}
         clubCrest={clubCrest}
+        faces={faces}
       />
 
       <p className="text-xs text-neutral-400">
@@ -584,7 +588,11 @@ const CELL_W = 56
  * runs 112px for the same reason, and gets the room back on a desktop browser
  * where there is room to give.
  */
-const NAME_COL = 'w-[124px] sm:w-[176px]'
+// ⚠ FACES IN THE NAMES COLUMN (Ryan, 2026-12-23: "add faces to the website's picks grid"). On a
+// phone it is dot, face and trophy, as the app's grid is: 124px could not hold a face AND a name
+// (24px of name left), and the app dropped its names for the same reason. From `sm` the name stays
+// beside the face, and the column is 24px wider so the name keeps the room the face took.
+const NAME_COL = 'w-[96px] sm:w-[200px]'
 
 /** A member's cell in one matchweek, resolved to one of five states. */
 type CellState =
@@ -625,7 +633,7 @@ const historyCache = new Map<string, LmsHistoryRound[]>()
  */
 function PicksWall({
   poolId, pastRounds, roster, picks, matchweeks, lockedMatchweeks, roundNumber, inPlayMatchweek, entryId,
-  roundsWon, clubName, clubCrest,
+  roundsWon, clubName, clubCrest, faces,
 }: {
   poolId: string
   pastRounds: LmsPastRound[]
@@ -639,6 +647,7 @@ function PicksWall({
   roundsWon: Map<string, number>
   clubName: (clubId: string) => string
   clubCrest: (clubId: string) => string | null
+  faces?: Map<string, FacePerson>
 }) {
   const locked = useMemo(() => new Set(lockedMatchweeks), [lockedMatchweeks])
   const byCell = useMemo(() => {
@@ -826,13 +835,20 @@ function PicksWall({
                 style={{ height: ROW_H }}
               >
                 <StateDot member={m} />
+                <PersonFace
+                  // Initials from the name the row shows; an entry with no person on the page keys
+                  // its colour on the entry, which only happens before the board loads.
+                  person={{ ...(faces?.get(m.entry_id) ?? { user_id: m.entry_id }), full_name: m.name }}
+                  size={24}
+                />
                 <span
-                  className={`min-w-0 flex-1 text-xs font-semibold truncate ${
+                  className={`hidden sm:block min-w-0 flex-1 text-xs font-semibold truncate ${
                     m.eliminatedMatchweek === null ? 'text-neutral-900' : 'text-neutral-500'
                   }`}
                 >
                   {m.name}
                 </span>
+                <span className="sr-only sm:hidden">{m.name}</span>
                 {/* The trophy is the season's score: rounds won. */}
                 {trophySlot && (
                   <span className="shrink-0 w-[28px] flex">

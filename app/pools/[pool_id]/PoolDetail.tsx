@@ -84,6 +84,7 @@ import { poolStatusDisplay, toneToBadgeVariantSolid } from '@/lib/poolStatus'
 import { Badge } from '@/components/ui/Badge'
 import { useActivityDot } from '@/lib/activity/useActivityDot'
 import { ACTIVITY_DOT_LABEL } from '@/lib/activity/dotRule'
+import type { FacePerson } from '@/components/avatar/PersonFace'
 
 // =====================
 // TAB DEFINITIONS
@@ -715,6 +716,24 @@ export function PoolDetail({
 
   const [pool, setPool] = useState(initialPool)
   const [members, setMembers] = useState(initialMembers)
+  /**
+   * entry_id → the face behind it, for the Last Man Standing picks grid (Ryan, 2026-12-23: "add
+   * faces to the website's picks grid"). The LMS board's rows carry each entry's person; a member's
+   * own record (Banter's query reads the stored avatar) wins where there is one, as on the board.
+   */
+  const lmsFaces = useMemo(() => {
+    const byEntry = new Map<string, FacePerson>()
+    for (const row of lmsBoard?.rows ?? []) {
+      byEntry.set(row.entry_id, {
+        user_id: row.user_id,
+        username: row.username,
+        avatar_colour: row.avatar_colour,
+        avatar_build: row.avatar_build,
+      })
+    }
+    for (const m of members) for (const e of m.entries ?? []) byEntry.set(e.entry_id, m.users)
+    return byEntry
+  }, [lmsBoard, members])
   const [matches, setMatches] = useState(initialMatches)
   const [settings, setSettings] = useState(initialSettings)
   // Loaded on demand — see loadBulkData below. Empty until a tab needs them,
@@ -2785,6 +2804,7 @@ export function PoolDetail({
                 fixtures={lmsData.fixtures}
                 pickFixtures={lmsData.pickFixtures}
                 pastRounds={lmsData.pastRounds}
+                faces={lmsFaces}
               />
             )}
 
