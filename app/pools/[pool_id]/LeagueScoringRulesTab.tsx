@@ -57,6 +57,9 @@ export type LeagueTablePrices = {
   topFourBonus: number
   relegationBonus: number
   perfectTopFourBonus: number
+  /** Null where the competition has no such places, so no price is shown for one. */
+  europaBonus: number | null
+  conferenceBonus: number | null
   topN: number
   relegationN: number
   /** 'headline_only' scores the bands alone — no per-position arithmetic. */
@@ -286,6 +289,8 @@ function TableCard({ table }: { table: LeagueTablePrices }) {
           <PointsRow label="The champion" value={table.championBonus} />
           <PointsRow label={`Each of the top ${table.topN}`} value={table.topFourBonus} />
           <PointsRow label={`All ${table.topN}, as a set`} value={table.perfectTopFourBonus} />
+          {table.europaBonus !== null && <PointsRow label="Each Europa place" value={table.europaBonus} />}
+          {table.conferenceBonus !== null && <PointsRow label="Each Conference place" value={table.conferenceBonus} />}
           <PointsRow label={`Each of the bottom ${table.relegationN}`} value={table.relegationBonus} />
         </div>
         <p className="t-body text-muted mt-3">

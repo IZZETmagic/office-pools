@@ -3410,6 +3410,8 @@ export function PoolDetail({
                   tableModeData
                     ? {
                         ...tableModeData.prices,
+                        europaBonus: tableModeData.europaFrom !== null ? tableModeData.prices.europaBonus : null,
+                        conferenceBonus: tableModeData.conferenceFrom !== null ? tableModeData.prices.conferenceBonus : null,
                         topN: tableModeData.topN,
                         relegationN: tableModeData.relegationN,
                         profile: tableModeData.profile,
