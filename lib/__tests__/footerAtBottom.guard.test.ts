@@ -26,6 +26,13 @@ describe('the footer sits at the bottom of a short page', () => {
     expect(layout).not.toMatch(/\[&>\.min-h-screen\]:flex-1/)
   })
 
+  // ⚠ The column made a centred page (`max-w-… mx-auto` at its root) shrink to its content:
+  // the avatar editor collapsed to 300px on desktop (Ryan, 2026-12-23). A direct child with auto
+  // side margins takes the full width again, capped by its own max width, as it was in a block.
+  it('a centred page keeps its full width (auto margins do not stretch in a column)', () => {
+    expect(layout).toMatch(/\[&>\.mx-auto\]:w-full/)
+  })
+
   it.each(['app/tv/demo/page.tsx', 'app/tv/[slug]/TVLeaderboardClient.tsx'])(
     'the TV board %s keeps the whole screen (opts out with min-h-dvh)',
     (rel) => {

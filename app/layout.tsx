@@ -136,9 +136,15 @@ export default function RootLayout({
                   into "fill the space", so a page keeps its own background down to the footer.
                   ⚠ Not `flex-1`: its zero basis lets a column item shrink below its content in some
                   browsers. Grow, never shrink. ⚠ The TV boards opt out (they use `min-h-dvh`): a board
-                  on a television is the whole screen and the footer stays below it, as before. */}
+                  on a television is the whole screen and the footer stays below it, as before.
+                  ⚠⚠ A CENTRED PAGE KEEPS ITS FULL WIDTH: `[&>.mx-auto]:w-full`. In a column, a child
+                  with auto side margins does not stretch — it shrinks to its content. Pages whose own
+                  root is `max-w-… mx-auto` (the avatar editor, a pool's upgrade page) were laid out in
+                  a block before this column, where that meant "full width up to the max". The avatar
+                  editor collapsed to 300px on desktop (Ryan, 2026-12-23: "looks like it has gotten
+                  squished"). Only page roots are touched; nothing that is a page root sets a width. */}
               <div className="flex min-h-dvh flex-col">
-                <div className="flex grow shrink-0 flex-col [&>.min-h-screen]:min-h-0 [&>.min-h-screen]:grow [&>.min-h-screen]:shrink-0">
+                <div className="flex grow shrink-0 flex-col [&>.min-h-screen]:min-h-0 [&>.min-h-screen]:grow [&>.min-h-screen]:shrink-0 [&>.mx-auto]:w-full">
                   {children}
                 </div>
                 <Footer />
