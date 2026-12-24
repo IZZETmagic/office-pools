@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, ScrollView, Text as RNText, View } from 'react-native';
+import { ScrollView as GestureScrollView } from 'react-native-gesture-handler';
 
 import { Jersey } from '@/components/match/Jersey';
 import { ClubMark, Icon, Pressable, Text } from '@/components/ui';
@@ -311,6 +312,12 @@ const BAND_H = 24;
  * their picks are fetched once a whole earlier matchweek is in view (`fetchLmsHistory`) and kept, since a
  * finished round never changes. A three-week round leaves the edge of the last earlier week peeking in
  * on a phone, and that alone does not cost a download.
+ *
+ * ⚠ IT SCROLLS WITH GESTURE-HANDLER'S SCROLLVIEW, NOT REACT NATIVE'S. The wall sits inside the pool
+ * page's sideways tab pager, and on Android the pager takes a sideways drag before a plain inner
+ * ScrollView can — the drag slid the whole tab away and the earlier rounds were out of reach (Ryan,
+ * 2026-12-23; reproduced on the emulator). iOS hands the drag to the innermost scroller either way.
+ * The Form tab learned this first; `poolTabScrollers.guard.test.ts` keeps it learned.
  */
 function PicksWall({ poolId, state, currentUserId }: { poolId: string; state: LmsState; currentUserId: string | null }) {
   const theme = useTheme();
@@ -523,7 +530,7 @@ function PicksWall({ poolId, state, currentUserId }: { poolId: string; state: Lm
           ))}
         </View>
 
-        <ScrollView
+        <GestureScrollView
           ref={scrollRef}
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -628,7 +635,7 @@ function PicksWall({ poolId, state, currentUserId }: { poolId: string; state: Lm
               </View>
             ))}
           </View>
-        </ScrollView>
+        </GestureScrollView>
       </View>
 
       {historyQuery.isError ? (
