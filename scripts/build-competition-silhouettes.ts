@@ -44,6 +44,11 @@
 //      fills 30% of its 267x150 frame, the Champions League's fills 100%. Ligue
 //      1 drew at 36x20 in the rail where everything else got 36x34 or more.
 //
+//   4. NEARLY THE GROUND IS THE GROUND. A flat panel is not one exact colour, so
+//      without a clear band most of Serie A's and the Bundesliga's frame came out
+//      at alpha 1 to 30: a faint box around the mark on a dark design, and a trim
+//      that measured the box. (2026-12-24, when the marks moved off the rail.)
+//
 // ⚠ THE OUTPUT IS COMMITTED, which means these are ours now. If the provider
 // redraws a logo we do not pick it up until this is re-run.
 // =============================================================
@@ -70,6 +75,7 @@ const COMPETITIONS: Record<number, string> = {
 const CLEAR_ALPHA = 16 // below this a pixel counts as transparent
 const OPAQUE_ASSET_MAX = 0.25 // clear-pixel share under which we derive a ground
 const EDGE_BAND = 0.22 // of max ground distance: below it, ground or an edge blend
+const GROUND_BAND = 0.2 // of the edge band: below it, the ground's own noise, and clear. See rule 4
 const TRIM_ALPHA = 8 // alpha above which a pixel counts as ink, for the bounding box
 const TRIM_MARGIN = 0.04 // breathing room re-added around the trimmed mark
 const INK_FLOOR = 0.7 // alpha of the ink tone furthest from the primary
@@ -196,6 +202,7 @@ export function silhouette(srcPath: string, outPath: string, leagueId: number): 
     if (d > groundMax) groundMax = d
   }
   const edge = groundMax * EDGE_BAND
+  const noise = edge * GROUND_BAND
 
   // 2. the primary ink — the dominant colour among pixels clear of the ground
   const primary = dominantColour(data, (p) => fromGround[p] > edge)
@@ -215,7 +222,7 @@ export function silhouette(srcPath: string, outPath: string, leagueId: number): 
     const i = p * 4
     const a =
       fromGround[p] <= edge
-        ? fromGround[p] / edge
+        ? Math.max(0, fromGround[p] - noise) / (edge - noise)
         : 1 - (1 - inkFloor) * (primaryMax ? fromPrimary[p] / primaryMax : 0)
     px[i] = px[i + 1] = px[i + 2] = 255
     px[i + 3] = Math.round(255 * Math.max(0, Math.min(1, a)) * (data[i + 3] / 255))

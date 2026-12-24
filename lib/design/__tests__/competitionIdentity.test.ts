@@ -17,6 +17,7 @@
 import { describe, it, expect } from 'vitest'
 import { existsSync, readdirSync, readFileSync } from 'fs'
 import { join } from 'path'
+import { decodePng } from '../../../scripts/lib/png'
 import {
   MARKED_COMPETITION_IDS,
   getCompetitionMark,
@@ -83,6 +84,18 @@ describe('marks and colours cover the same competitions', () => {
 
   it('the World Cup mark is the SVG we drew, not a derived raster', () => {
     expect(getCompetitionMark(LEAGUE_ID.worldCup)).toBe('/competitions/1.svg')
+  })
+
+  it('⚠ no mark carries a faint box of its own background', () => {
+    // Serie A's and the Bundesliga's files are flat panels: until 2026-12-24 over half of each frame came
+    // out at alpha 1 to 30, which showed as a box on a dark design. A clean mark is edges only, 2 to 3%.
+    for (const id of MARKED_COMPETITION_IDS) {
+      if (id === LEAGUE_ID.worldCup) continue
+      const { w, h, data } = decodePng(join(process.cwd(), `public/competitions/${id}.png`))
+      let faint = 0
+      for (let i = 3; i < data.length; i += 4) if (data[i] > 0 && data[i] <= 30) faint++
+      expect(faint / (w * h), `league ${id}`).toBeLessThan(0.05)
+    }
   })
 
   it('every other mark is a derived PNG', () => {
