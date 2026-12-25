@@ -1,14 +1,17 @@
 // The way into Customize Design in the app: a card in the pool's Settings tab, second under Share &
 // Invite — the website's components/pools/customize/CustomizeDesignCard.tsx. The whole card is the
-// button. It shows the pool's own mark when it has a design, and says what's on.
+// button, and it says what's on.
+//
+// A designed pool's card wears the design at full strength, as the pool's own card and header do
+// (option A, Ryan 2026-12-25: the old faint tint "seems a little washed with colour"). A pool with
+// no design keeps the plain card.
 
-import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
-import { BrandMark } from '@/components/pools/FullColour';
+import { BrandMark, DesignBackground, DesignChip } from '@/components/pools/FullColour';
 import { Icon, Pressable, Text } from '@/components/ui';
-import { LANDING_PAGES_OPEN, cardDesign } from '@/lib/poolDesign';
+import { DESIGN_EDGE, LANDING_PAGES_OPEN, cardDesign, designNeedsEdge } from '@/lib/poolDesign';
 import { leagueColorFor } from '@/lib/design/competition';
 import type { PoolDetailInfo } from '@/lib/usePoolDetail';
 import { tints, useTheme, withOpacity } from '@/theme';
@@ -16,6 +19,7 @@ import { tints, useTheme, withOpacity } from '@/theme';
 export function CustomizeDesignCard({ pool }: { pool: PoolDetailInfo }) {
   const theme = useTheme();
   const design = cardDesign(pool, leagueColorFor(pool.externalLeagueId));
+  const look = design?.look;
   const landingOn = !!pool.brandSlug && pool.brandLandingOn;
   // Until landing pages open to pool admins (build plan steps 7–9), the card doesn't offer one.
   const about = LANDING_PAGES_OPEN
@@ -32,20 +36,14 @@ export function CustomizeDesignCard({ pool }: { pool: PoolDetailInfo }) {
         borderRadius: theme.radii.lg,
         overflow: 'hidden',
         ...theme.shadows.card,
+        // A light card this close to the page gets a hairline, as its pool card does.
+        ...(look && designNeedsEdge(look, theme.colors.snow) ? { borderWidth: 1, borderColor: DESIGN_EDGE } : null),
       }}
     >
-      {design ? (
-        <LinearGradient
-          colors={[withOpacity(design.color, tints.medium), 'transparent']}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 0.7, y: 1 }}
-          style={StyleSheet.absoluteFill}
-          pointerEvents="none"
-        />
-      ) : null}
+      {design ? <DesignBackground design={design} /> : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: theme.spacing.lg }}>
         {design ? (
-          <BrandMark design={design} size={40} pad={4} fallback={pool.poolName} league={pool.externalLeagueId} />
+          <BrandMark design={design} size={52} pad={5} fallback={pool.poolName} league={pool.externalLeagueId} />
         ) : (
           <View
             style={{
@@ -61,29 +59,34 @@ export function CustomizeDesignCard({ pool }: { pool: PoolDetailInfo }) {
           </View>
         )}
         <View style={{ flex: 1, gap: 4 }}>
-          <Text variant="sectionHeader">Customize Design</Text>
-          <Text color="slate">{about}</Text>
+          <Text variant="sectionHeader" style={look ? { color: look.text } : undefined}>
+            Customize Design
+          </Text>
+          <Text color="slate" style={look ? { color: look.quiet } : undefined}>
+            {about}
+          </Text>
           {design || landingOn ? (
             <View style={{ flexDirection: 'row', gap: 6, marginTop: 4 }}>
-              {design ? <Chip label="ON" tone="green" /> : null}
-              {landingOn ? <Chip label="LANDING PAGE ON" tone="primary" /> : null}
+              {design ? <DesignChip label="ON" design={design} /> : null}
+              {landingOn ? (
+                design ? <DesignChip label="LANDING PAGE ON" design={design} /> : <LandingChip />
+              ) : null}
             </View>
           ) : null}
         </View>
-        <Icon name="chevron.right" size={18} color="slate" weight="semibold" />
+        <Icon name="chevron.right" size={18} color="slate" tint={look?.text} weight="semibold" />
       </View>
     </Pressable>
   );
 }
 
-function Chip({ label, tone }: { label: string; tone: 'green' | 'primary' }) {
+/** On the plain card: a landing page can be on before the pool has a design. */
+function LandingChip() {
   const theme = useTheme();
-  const ink = tone === 'green' ? theme.colors.greenText : theme.colors.primaryText;
-  const base = tone === 'green' ? theme.colors.green : theme.colors.primary;
   return (
-    <View style={{ paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, backgroundColor: withOpacity(base, tints.soft) }}>
-      <Text variant="detail" style={{ color: ink, fontWeight: '700', letterSpacing: 0.5 }}>
-        {label}
+    <View style={{ paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, backgroundColor: withOpacity(theme.colors.primary, tints.soft) }}>
+      <Text variant="detail" style={{ color: theme.colors.primaryText, fontWeight: '700', letterSpacing: 0.5 }}>
+        LANDING PAGE ON
       </Text>
     </View>
   );

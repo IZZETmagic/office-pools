@@ -7,6 +7,7 @@
 // Production never serves /dev-harness (see ../layout.tsx). Sample pools and people only.
 
 import { AppPoolCard } from '@/components/pools/AppPoolCard'
+import { CustomizeDesignCard } from '@/components/pools/customize/CustomizeDesignCard'
 import { DesktopHomeCard } from '@/components/pools/DesktopHomeCard'
 import { HomePoolCard } from '@/components/pools/HomePoolCard'
 import { resolveDesign } from '@/lib/pools/design'
@@ -227,11 +228,33 @@ function Cards({ cards }: { cards: WebPoolCard[] }) {
   )
 }
 
+/** Settings → Customize Design, in each sample's design (option A, 2026-12-25). The first has a landing page. */
+function SettingsCards({ cards }: { cards: WebPoolCard[] }) {
+  return (
+    <div className="flex flex-col gap-3">
+      <h3 className="text-xs font-bold text-muted">Settings: Customize Design</h3>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {cards.map((c, i) => (
+          <CustomizeDesignCard
+            key={c.poolId}
+            league={c.externalLeagueId}
+            pool={{
+              pool_id: c.poolId, pool_name: c.poolName, brand_name: c.brand?.name || null, brand_emoji: c.brand?.emoji ?? null,
+              brand_color: c.brand?.color ?? null, brand_accent: c.brand?.accent ?? null, brand_logo_url: c.brand?.logoUrl ?? null,
+              brand_slug: i === 0 ? 'sample' : null, brand_landing_on: i === 0,
+            }}
+          />
+        ))}
+      </div>
+    </div>
+  )
+}
+
 export default function PoolCardsHarness() {
   return (
     <main className="grid grid-cols-1 xl:grid-cols-2">
-      <Panel dark={false}><Cards cards={LMS_CARDS} /><Cards cards={CARDS} /></Panel>
-      <Panel dark><Cards cards={LMS_CARDS} /><Cards cards={CARDS} /></Panel>
+      <Panel dark={false}><SettingsCards cards={CARDS} /><Cards cards={LMS_CARDS} /><Cards cards={CARDS} /></Panel>
+      <Panel dark><SettingsCards cards={CARDS} /><Cards cards={LMS_CARDS} /><Cards cards={CARDS} /></Panel>
     </main>
   )
 }

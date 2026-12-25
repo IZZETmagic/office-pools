@@ -140,4 +140,29 @@ describe('the way in: the Settings card, second under Share & Invite', () => {
     expect(card).toBeGreaterThan(share)
     expect(card).toBeLessThan(mode)
   })
+
+  // Option A (Ryan, 2026-12-25): full strength, from the parts the pool cards use, on both surfaces.
+  it('wears the design at full strength on the website and in the app', () => {
+    const web = read('components/pools/customize/CustomizeDesignCard.tsx')
+    const app = read('mobile/components/customize/CustomizeDesignCard.tsx')
+    expect(web).toContain('designGradient(brand.color, brand.accent)')
+    expect(app).toContain('<DesignBackground design={design} />')
+    // No tint of its own, which is what looked washed out.
+    expect(web).not.toMatch(/linear-gradient|brand\.color\}/)
+    expect(app).not.toContain('LinearGradient')
+    // The same mark, and every word from the design's look, so a light design gets dark words.
+    expect(web).toContain('<BrandMark brand={brand} size={52} pad={5}')
+    expect(app).toContain('<BrandMark design={design} size={52} pad={5}')
+    for (const file of [web, app]) {
+      expect(file).toContain('look.text')
+      expect(file).toContain('look.quiet')
+    }
+  })
+
+  it('says the same thing on both', () => {
+    const lines = (p: string) => [...read(p).matchAll(/'(Your logo or picture[^']+)'/g)].map((m) => m[1])
+    const web = lines('components/pools/customize/CustomizeDesignCard.tsx')
+    expect(web).toHaveLength(2)
+    expect(lines('mobile/components/customize/CustomizeDesignCard.tsx')).toEqual(web)
+  })
 })
