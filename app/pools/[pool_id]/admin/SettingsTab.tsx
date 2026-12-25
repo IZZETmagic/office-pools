@@ -16,6 +16,7 @@ import { POOL_MODE_INFO, type PredictionMode } from '@/lib/poolModeInfo'
 import { leagueModeInfo, type LeagueMode, type LeagueDepth } from '@/lib/leagueModeInfo'
 import { LocalTime } from '@/components/LocalTime'
 import { DatePicker } from '@/components/ui/DatePicker'
+import { useHydrated } from '@/hooks/useHydrated'
 import { CustomizeDesignCard } from '@/components/pools/customize/CustomizeDesignCard'
 import { TimePicker } from '@/components/ui/TimePicker'
 
@@ -490,6 +491,9 @@ export function SettingsTab({ pool, setPool, members, currentUserId, onDirtyChan
     return () => window.removeEventListener('beforeunload', handler)
   }, [hasChanges])
 
+  // The deadline is shown and picked in the ADMIN's own time, which the server (on UTC) can't know.
+  // Until the browser has the page, the card holds the space instead of showing the wrong hour.
+  const hydrated = useHydrated()
   const currentDeadline = deadlineSource ? new Date(deadlineSource) : null
   const timeUntilDeadline = currentDeadline
     ? currentDeadline.getTime() - Date.now()
@@ -1117,24 +1121,27 @@ export function SettingsTab({ pool, setPool, members, currentUserId, onDirtyChan
             <div className="mb-4">
               <p className="t-body text-muted">
                 Current Deadline:{' '}
-                <span className="font-medium">
-                  {currentDeadline.toLocaleDateString('en-US', {
-                    month: 'long',
-                    day: 'numeric',
-                    year: 'numeric',
-                  })}{' '}
-                  {currentDeadline.toLocaleTimeString('en-US', {
-                    hour: 'numeric',
-                    minute: '2-digit',
-                  })}
-                </span>
+                {hydrated && (
+                  <span className="font-medium">
+                    {currentDeadline.toLocaleDateString('en-US', {
+                      month: 'long',
+                      day: 'numeric',
+                      year: 'numeric',
+                    })}{' '}
+                    {currentDeadline.toLocaleTimeString('en-US', {
+                      hour: 'numeric',
+                      minute: '2-digit',
+                    })}
+                  </span>
+                )}
               </p>
-              {daysUntilDeadline !== null && timeUntilDeadline! > 0 && (
+              {!hydrated && <p aria-hidden="true" className="t-body">&nbsp;</p>}
+              {hydrated && daysUntilDeadline !== null && timeUntilDeadline! > 0 && (
                 <p className="t-body text-muted">
                   Time until deadline: {daysUntilDeadline} days {hoursUntilDeadline} hours
                 </p>
               )}
-              {timeUntilDeadline !== null && timeUntilDeadline <= 0 && (
+              {hydrated && timeUntilDeadline !== null && timeUntilDeadline <= 0 && (
                 <p className="text-sm text-red-text font-medium">
                   Deadline has passed
                 </p>
@@ -1145,14 +1152,14 @@ export function SettingsTab({ pool, setPool, members, currentUserId, onDirtyChan
           {/* The same two pickers the create wizard uses. They were native
               `<input type="date">` / `<input type="time">` here too — browser
               chrome, browser type, and a panel that ignores dark mode. */}
-          <div className="flex gap-3 mb-4 flex-wrap">
+          <div className={`flex gap-3 mb-4 flex-wrap ${hydrated ? '' : 'invisible'}`}>
             <div>
               <label className="block t-body text-ink mb-1">Date</label>
               {/* The same floor the wizard uses: a deadline in the past closes
                   nothing, and migration 109's trigger refuses it anyway — better
                   to grey it out than to let the admin pick it and be told no. */}
               <DatePicker
-                value={deadlineDate}
+                value={hydrated ? deadlineDate : ''}
                 onChange={setDeadlineDate}
                 min={todayLocal()}
                 ariaLabel="Deadline date"
@@ -1161,7 +1168,7 @@ export function SettingsTab({ pool, setPool, members, currentUserId, onDirtyChan
             <div>
               <label className="block t-body text-ink mb-1">Time</label>
               <TimePicker
-                value={deadlineTime}
+                value={hydrated ? deadlineTime : '12:00'}
                 onChange={setDeadlineTime}
                 ariaLabel="Deadline time"
               />
