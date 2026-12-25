@@ -67,8 +67,6 @@ function CardBody({ pool, now, look, titleId }: { pool: DiscoverPool; now: Date;
   const isHero = titleId !== null
   const mode = pool.predictionMode ?? ''
   const style = predictionStyleOf(pool)
-  const cells = discoverCells(pool, now)
-  const league = competitionNameOf(pool)
   // The rail shows the logo on a plain card, and the tile does on a design with no picture of its own.
   const logoOnCard = hasCompetitionMark(pool.externalLeagueId) && !(pool.brand?.logoUrl || pool.brand?.emoji)
   const since = formatSince(pool.createdAt)
@@ -111,36 +109,46 @@ function CardBody({ pool, now, look, titleId }: { pool: DiscoverPool; now: Date;
         </span>
       )}
 
-      {/* The Pools-tab card's strip */}
-      <span className={`flex items-center gap-1 rounded-control px-2 py-3 ${look ? '' : 'bg-snow'}`} style={look ? { backgroundColor: look.strip } : undefined}>
-        {league && !logoOnCard && <LeagueCell name={league} externalLeagueId={pool.externalLeagueId} look={look} />}
-        {cells.map((cell, i) => (
-          <Fragment key={cell.label}>
-            {(i > 0 || (league && !logoOnCard)) && (
-              <span aria-hidden="true" className={`w-px self-stretch ${look ? '' : 'bg-silver/25'}`} style={look ? { backgroundColor: look.divider } : undefined} />
-            )}
-            <span className="flex min-w-0 flex-1 flex-col items-center gap-1">
-              <span
-                className={`max-w-full truncate t-num text-13 leading-4 ${
-                  // Under a day: the card's readable amber. A light design keeps its own words, which always read there.
-                  cell.soon && !look?.light ? 'text-warning-700 dark:text-warning-500' : look ? '' : 'text-ink'
-                }`}
-                style={look && !(cell.soon && !look.light) ? { color: look.text } : undefined}
-              >
-                {cell.value}
-              </span>
-              <span className={`max-w-full truncate t-detail ${look ? '' : 'text-muted'}`} style={look ? { color: look.caption } : undefined}>
-                {cell.label}
-              </span>
-            </span>
-          </Fragment>
-        ))}
-      </span>
+      <FactsStrip pool={pool} now={now} look={look} showLeague={!logoOnCard} />
 
       {/* mt-auto: on a card stretched to its row's height, the spare room goes above the footer. */}
       <span className={`mt-auto block truncate t-caption ${look ? '' : 'text-muted'}`} style={look ? { color: look.soft } : undefined}>
         {pool.adminName ? `Run by ${pool.adminName} · since ${since}` : `Since ${since}`}
       </span>
+    </span>
+  )
+}
+
+/**
+ * The Pools-tab card's strip: the league's logo when nothing else on the surface shows it, then the
+ * game's numbers. `large` is the invite page's, where the strip has a whole screen's width.
+ */
+export function FactsStrip({ pool, now, look, showLeague, large = false }: { pool: DiscoverPool; now: Date; look: DesignLook | null; showLeague: boolean; large?: boolean }) {
+  const league = showLeague ? competitionNameOf(pool) : null
+  return (
+    <span className={`flex items-center gap-1 rounded-control px-2 py-3 ${look ? '' : 'bg-snow'}`} style={look ? { backgroundColor: look.strip } : undefined}>
+      {league && <LeagueCell name={league} externalLeagueId={pool.externalLeagueId} look={look} />}
+      {discoverCells(pool, now).map((cell, i) => (
+        <Fragment key={cell.label}>
+          {(i > 0 || league) && (
+            <span aria-hidden="true" className={`w-px self-stretch ${look ? '' : 'bg-silver/25'}`} style={look ? { backgroundColor: look.divider } : undefined} />
+          )}
+          <span className="flex min-w-0 flex-1 flex-col items-center gap-1">
+            <span
+              className={`max-w-full truncate t-num ${large ? 'text-16 leading-5' : 'text-13 leading-4'} ${
+                // Under a day: the card's readable amber. A light design keeps its own words, which always read there.
+                cell.soon && !look?.light ? 'text-warning-700 dark:text-warning-500' : look ? '' : 'text-ink'
+              }`}
+              style={look && !(cell.soon && !look.light) ? { color: look.text } : undefined}
+            >
+              {cell.value}
+            </span>
+            <span className={`max-w-full truncate ${large ? 'text-12 leading-4 font-medium' : 't-detail'} ${look ? '' : 'text-muted'}`} style={look ? { color: look.caption } : undefined}>
+              {cell.label}
+            </span>
+          </span>
+        </Fragment>
+      ))}
     </span>
   )
 }

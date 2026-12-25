@@ -141,7 +141,8 @@ export async function landingShareImage(share: LandingShare, look: ShareLook): P
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', marginTop: 12, fontSize: 68, lineHeight: 1.12, fontWeight: 900 }}>
               <span>{share.heading[0]}</span>
-              <span style={{ color: page.highlight }}>{share.heading[1]}</span>
+              {/* An invite's picture is the pool's name alone (lib/pools/inviteWords.ts). */}
+              {share.heading[1] ? <span style={{ color: page.highlight }}>{share.heading[1]}</span> : null}
             </div>
           </div>
         </div>

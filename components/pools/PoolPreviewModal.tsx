@@ -8,10 +8,10 @@
 // desktop (Ryan, 2026-12-24: popup A). It replaced "Would you like to join galacticoco?", which said
 // nothing about the game. Joining opens the pool, as in the app and on the invite page.
 //
-// The words and prices are lib/pools/poolPreview.ts, held to the app's by a test.
+// The rules and points are PoolRules, shared with the invite page (/join/CODE).
 // =============================================================
 
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { CompetitionBadge } from '@/components/competitions/CompetitionRail'
 import { Alert } from '@/components/ui/Alert'
@@ -19,8 +19,9 @@ import { Icon } from '@/components/ui/Icon'
 import { Modal } from '@/components/ui/Modal'
 import { useToast } from '@/components/ui/Toast'
 import type { DiscoverPool } from '@/lib/pools/discoverPool'
-import { competitionNameOf, previewLines, shareMessage } from '@/lib/pools/poolPreview'
+import { competitionNameOf, shareMessage } from '@/lib/pools/poolPreview'
 import { DiscoverPoolCard } from './DiscoverPoolCard'
+import { PoolRules, SectionLabel } from './PoolRules'
 
 const TITLE_ID = 'pool-preview-title'
 
@@ -74,7 +75,6 @@ export function PoolPreviewModal({ pool, now, onClose }: { pool: DiscoverPool; n
     }
   }
 
-  const steps = previewLines(pool, pool, now)
   const league = competitionNameOf(pool)
 
   return (
@@ -104,34 +104,7 @@ export function PoolPreviewModal({ pool, now, onClose }: { pool: DiscoverPool; n
           <DiscoverPoolCard variant="hero" pool={pool} now={now} titleId={TITLE_ID} />
         </div>
 
-        {steps.length > 0 && (
-          <Section label="How it works">
-            <ol className="flex flex-col gap-3 rounded-control bg-surface px-4 py-3">
-              {steps.map((line, i) => (
-                <li key={line} className="flex gap-3">
-                  <span aria-hidden="true" className="grid h-[22px] w-[22px] shrink-0 place-items-center rounded-pill bg-primary-600/12 text-12 font-black text-primary-text">
-                    {i + 1}
-                  </span>
-                  <span className="t-body min-w-0 flex-1 text-ink">{line}</span>
-                </li>
-              ))}
-            </ol>
-          </Section>
-        )}
-
-        {pool.points.map((card) => (
-          <Section key={card.title} label={card.title}>
-            <dl className="rounded-control bg-surface pl-4">
-              {card.rows.map((row, i) => (
-                <div key={row.label} className={`flex min-h-[46px] items-center justify-between gap-3 pr-4 ${i ? 'border-t border-silver/40' : ''}`}>
-                  <dt className="text-[15px] font-bold text-ink">{row.label}</dt>
-                  <dd className="t-num text-[15px] text-primary-text">{row.points}</dd>
-                </div>
-              ))}
-            </dl>
-            {card.footnote && <p className="px-1 text-12 font-medium text-muted">{card.footnote}</p>}
-          </Section>
-        ))}
+        <PoolRules pool={pool} now={now} />
       </div>
 
       <div className="shrink-0 border-t border-silver/40 px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
@@ -156,18 +129,5 @@ export function PoolPreviewModal({ pool, now, onClose }: { pool: DiscoverPool; n
         </div>
       </div>
     </Modal>
-  )
-}
-
-function SectionLabel({ children }: { children: string }) {
-  return <p className="px-1 text-12 font-bold uppercase tracking-[1.4px] text-muted">{children}</p>
-}
-
-function Section({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <section aria-label={label} className="flex shrink-0 flex-col gap-2">
-      <SectionLabel>{label}</SectionLabel>
-      {children}
-    </section>
   )
 }

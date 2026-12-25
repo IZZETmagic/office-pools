@@ -1,168 +1,183 @@
 'use client'
 
-import { useState } from 'react'
+// =============================================================
+// THE INVITE — what /join/CODE opens, before anyone signs in
+// =============================================================
+// Version B (Ryan, 2026-12-24): the pool's own colour fills the top, or its league's when it has no
+// design; then how the game works and what it pays, the same as Discover's preview; Join stays in reach.
+//
+//   signed out → Join goes to sign-up and comes back here already joining (lib/pools/inviteLink.ts)
+//   signed in  → Join joins and opens the pool, as everywhere else
+//
+// The server draws this first, so its clock words come from the viewer's clock (lib/viewerClock.ts).
+// =============================================================
+
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Button } from '@/components/ui/Button'
+import { useCallback, useEffect, useState } from 'react'
+import { BrandMark, lookScope } from '@/components/pools/cardParts'
+import { FactsStrip } from '@/components/pools/DiscoverPoolCard'
+import { PoolRules } from '@/components/pools/PoolRules'
 import { Alert } from '@/components/ui/Alert'
-import { Icon } from '@/components/ui/Icon'
 import { useToast } from '@/components/ui/Toast'
-import { poolJoinability } from '@/lib/poolStatus'
-import { getModeLongName } from '@/lib/design/poolMode'
-import { designGradient, designLook, designText, resolveDesign } from '@/lib/pools/design'
+import { Wordmark } from '@/components/ui/Wordmark'
+import { useViewerClock } from '@/hooks/useViewerClock'
+import { hasCompetitionMark } from '@/lib/design/competitionMark'
+import { getModeName } from '@/lib/design/poolMode'
+import { DEFAULT_MAIN, designGradient, designLook, leagueMain, type ResolvedDesign } from '@/lib/pools/design'
+import { formatSince, predictionStyleOf, PREDICTION_STYLE_LABEL } from '@/lib/pools/discoverCard'
+import type { DiscoverPool } from '@/lib/pools/discoverPool'
+import { rememberJoinPress, signInHref, signUpHref, takeJoinPress } from '@/lib/pools/inviteLink'
+import { competitionNameOf } from '@/lib/pools/poolPreview'
+import type { ViewerClock } from '@/lib/viewerClock'
 
-type PoolInfo = {
-  pool_id: string
-  pool_name: string
-  pool_code: string
-  description: string | null
-  status: string
-  accepting_members: boolean | null
-  prediction_mode: string
-  league_mode: string | null
-  brand_name: string | null
-  brand_emoji: string | null
-  brand_color: string | null
-  brand_accent: string | null
-  brand_logo_url: string | null
-  external_league_id?: number | null
+type Props = {
+  pool: DiscoverPool
+  signedIn: boolean
+  /** Why nobody can join (lib/poolStatus.ts), or null. The join itself refuses for the same reasons. */
+  closedReason: string | null
+  serverClock: ViewerClock
 }
 
-type JoinPoolClientProps = {
-  pool: PoolInfo
-  memberCount: number
-  isAlreadyMember: boolean
+const COLUMN = 'mx-auto w-full max-w-[520px] px-5'
+const JOIN_BUTTON =
+  'flex h-[52px] w-full items-center justify-center rounded-pill bg-primary-fill text-18 font-black text-on-primary transition-colors hover:bg-primary-fill-pressed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600/40'
+
+export function JoinPoolClient({ pool, signedIn, closedReason, serverClock }: Props) {
+  const clock = useViewerClock(serverClock)
+  const now = new Date(clock.now)
+
+  return (
+    <div className="flex min-h-screen flex-col bg-snow">
+      <InviteTop pool={pool} now={now} timeZone={clock.timeZone} />
+
+      <div className={`${COLUMN} flex grow flex-col gap-4 pt-4 pb-8`}>
+        <PoolRules pool={pool} now={now} />
+      </div>
+
+      <div className="sticky bottom-0 border-t border-silver/40 bg-snow pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+        <div className={COLUMN}>
+          {closedReason ? (
+            <p className="rounded-pill bg-surface-tertiary px-4 py-4 text-center t-card-title text-muted">{closedReason}</p>
+          ) : signedIn ? (
+            <JoinButton pool={pool} />
+          ) : (
+            <Link href={signUpHref(pool.poolCode)} onClick={() => rememberJoinPress(pool.poolCode)} className={JOIN_BUTTON}>
+              Join pool
+            </Link>
+          )}
+          {!signedIn && (
+            <p className="pt-3 text-center t-body text-muted">
+              Have an account?{' '}
+              <Link href={signInHref(pool.poolCode)} className="font-bold text-primary-text hover:underline">
+                Sign in
+              </Link>
+            </p>
+          )}
+        </div>
+      </div>
+    </div>
+  )
 }
 
-export function JoinPoolClient({ pool, memberCount, isAlreadyMember }: JoinPoolClientProps) {
+function JoinButton({ pool }: { pool: DiscoverPool }) {
   const router = useRouter()
   const { showToast } = useToast()
-
-  const [loading, setLoading] = useState(false)
+  const [joining, setJoining] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  // Mirrors the server-side gate in /api/pools/join so the button state and the
-  // API refusal always agree, including which reason is shown.
-  const { canJoin, reason: blockedReason } = poolJoinability(pool)
-
-  const handleJoin = async () => {
-    setLoading(true)
+  const join = useCallback(async () => {
+    setJoining(true)
     setError(null)
-
     try {
       const res = await fetch('/api/pools/join', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ pool_id: pool.pool_id }),
+        body: JSON.stringify({ pool_id: pool.poolId }),
       })
-
       const data = await res.json()
-
       if (!res.ok) {
         setError(data.error || 'Failed to join pool.')
-        setLoading(false)
+        setJoining(false)
         return
       }
-
-      // The join sends its own welcome now (lib/pools/join.ts, N3) — nothing to call here.
-
-      showToast(`Joined "${pool.pool_name}"!`, 'success')
-      router.push(`/pools/${pool.pool_id}`)
+      // Still "joining" until the pool's page replaces this one, so it can't be pressed twice.
+      showToast(`Joined "${pool.poolName}"!`, 'success')
+      router.push(`/pools/${pool.poolId}`)
       router.refresh()
     } catch {
       setError('Something went wrong. Please try again.')
-      setLoading(false)
+      setJoining(false)
     }
-  }
+  }, [pool.poolId, pool.poolName, router, showToast])
 
-  // The one rule (lib/pools/design.ts): a pool with a design gets its colour here (or the fallback).
-  const design = resolveDesign(pool, pool.external_league_id)
-  const brandColor = design?.color ?? null
-  // White words on the colour, as always; dark words on a light design (light designs, step 4),
-  // whose header is its card's solid gradient — a see-through end would let a dark page darken it.
-  const look = design ? designLook(design.color, design.accent) : null
-  const header =
-    design && look?.light
-      ? { background: designGradient(design.color, design.accent), color: look.text }
-      : brandColor
-        ? { background: `linear-gradient(135deg, ${brandColor} 0%, ${brandColor}dd 100%)` }
-        : undefined
-  const words = look?.light ? look.text : undefined
-  const invited = look?.light ? designText(look, 0.6) : undefined
+  // Back from signing up, having pressed Join before it: finish what they asked for. Taking the press
+  // forgets it, so this happens once, and a refresh or a second visit joins nobody.
+  useEffect(() => {
+    if (takeJoinPress(pool.poolCode)) queueMicrotask(join)
+  }, [pool.poolCode, join])
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-surface-secondary px-4">
-      <div className="max-w-md w-full">
-        <div className="bg-surface rounded-card shadow-card border border-border-subtle overflow-hidden">
-          {/* Header */}
-          <div
-            className={`px-6 py-8 text-center ${words ? '' : 'text-white'} ${!brandColor ? 'bg-gradient-to-br from-primary-600 to-primary-700' : ''}`}
-            style={header}
-          >
-            <div className="mb-3">
-              {pool.brand_logo_url ? (
-                <img src={pool.brand_logo_url} alt={pool.brand_name || ''} className="w-16 h-16 rounded-control object-cover mx-auto" />
-              ) : (
-                <span className="text-4xl">{pool.brand_emoji || '\u26BD'}</span>
-              )}
-            </div>
-            <p className={`t-caption mb-2 ${invited ? '' : 'text-white/60'}`} style={invited ? { color: invited } : undefined}>You&apos;ve been invited to join</p>
-            <h1 className={`t-section-header ${words ? '' : 'text-white'}`} style={words ? { color: words } : undefined}>{pool.pool_name}</h1>
-          </div>
+    <>
+      {error && <Alert variant="error" className="mb-3">{error}</Alert>}
+      <button type="button" onClick={join} disabled={joining} className={JOIN_BUTTON}>
+        {joining ? 'Joining…' : 'Join pool'}
+      </button>
+    </>
+  )
+}
 
-          {/* Details */}
-          <div className="px-6 py-5 space-y-4">
-            {pool.description && (
-              <p className="t-body text-muted">{pool.description}</p>
-            )}
+function InviteTop({ pool, now, timeZone }: { pool: DiscoverPool; now: Date; timeZone: string | null }) {
+  // A plain pool is drawn as a design of its league's colour, so there is one way to draw the top.
+  const design: ResolvedDesign = pool.brand ?? {
+    name: '',
+    color: leagueMain(pool.externalLeagueId) ?? DEFAULT_MAIN,
+    accent: null,
+    logoUrl: null,
+    emoji: null,
+  }
+  const look = designLook(design.color, design.accent)
+  const style = predictionStyleOf(pool)
+  // The league shows once: as the tile, or in the strip when the tile is the pool's own picture. A
+  // tile's logo has no name beside it, so then the league's name joins the pills.
+  const ownPicture = !!(design.logoUrl || design.emoji)
+  const league = competitionNameOf(pool)
+  const pills = [
+    getModeName(pool.predictionMode ?? '', pool.leagueMode),
+    style && PREDICTION_STYLE_LABEL[style],
+    ownPicture && hasCompetitionMark(pool.externalLeagueId) ? null : league,
+  ].filter((p): p is string => !!p)
+  const since = formatSince(pool.createdAt, timeZone)
 
-            <div className="flex items-center gap-4 text-sm">
-              <div className="flex items-center gap-1.5 text-muted">
-                <Icon name="person.3.fill" size={16} weight="semibold" />
-                <span>{memberCount} {memberCount === 1 ? 'member' : 'members'}</span>
-              </div>
-              <div className="flex items-center gap-1.5 text-muted">
-                <Icon name="ticket.fill" size={16} weight="semibold" />
-                <span>{getModeLongName(pool.prediction_mode, pool.league_mode)}</span>
-              </div>
-            </div>
-
-            {error && <Alert variant="error">{error}</Alert>}
-
-            {/* Actions */}
-            {isAlreadyMember ? (
-              <div className="space-y-3">
-                <Alert variant="success">You&apos;re already a member of this pool.</Alert>
-                <Button
-                  fullWidth
-                  size="lg"
-                  onClick={() => router.push(`/pools/${pool.pool_id}`)}
-                >
-                  Go to Pool
-                </Button>
-              </div>
-            ) : !canJoin ? (
-              <Alert variant="error">{blockedReason}</Alert>
-            ) : (
-              <Button
-                fullWidth
-                size="lg"
-                onClick={handleJoin}
-                loading={loading}
-                loadingText="Joining..."
-              >
-                Join Pool
-              </Button>
-            )}
-          </div>
+  return (
+    <header className={lookScope(look)} style={{ background: designGradient(design.color, design.accent), color: look.text }}>
+      <div className={`${COLUMN} flex flex-col items-center gap-3 pt-6 pb-6 text-center`}>
+        <Link href="/" className="rounded-chip focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current">
+          <Wordmark size={20} mono />
+        </Link>
+        <p className="mt-2 t-card-title" style={{ color: look.quiet }}>You&rsquo;re invited to</p>
+        <BrandMark brand={design} size={76} pad={7} fallback={pool.poolName} league={pool.externalLeagueId} />
+        <div className="flex max-w-full flex-col gap-1">
+          {design.name && <p className="t-caption" style={{ color: look.soft }}>{design.name}</p>}
+          <h1 className="t-page-title [overflow-wrap:anywhere]">{pool.poolName}</h1>
+          <p className="t-body font-semibold" style={{ color: look.quiet }}>
+            {pool.adminName ? `Run by ${pool.adminName} · since ${since}` : `Since ${since}`}
+          </p>
         </div>
-
-        {/* Footer link */}
-        <p className="text-center mt-4">
-          <a href="/pools" className="text-sm text-muted hover:underline">
-            &larr; Browse all pools
-          </a>
-        </p>
+        {pool.description && (
+          <p className="line-clamp-4 t-body [overflow-wrap:anywhere]" style={{ color: look.quiet }}>{pool.description}</p>
+        )}
+        <div className="flex flex-wrap justify-center gap-2">
+          {pills.map((pill) => (
+            <span key={pill} className="rounded-pill px-2.5 py-1 text-12 font-bold" style={{ backgroundColor: look.chip, color: look.text }}>
+              {pill}
+            </span>
+          ))}
+        </div>
+        <div className="mt-1 w-full">
+          <FactsStrip pool={pool} now={now} look={look} showLeague={ownPicture && hasCompetitionMark(pool.externalLeagueId)} large />
+        </div>
       </div>
-    </div>
+    </header>
   )
 }

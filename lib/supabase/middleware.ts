@@ -1,5 +1,6 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
+import { safeRedirectPath } from '@/lib/safeRedirect'
 import {
   isAllowedTester,
   isTesterGateEnabled,
@@ -7,7 +8,9 @@ import {
 } from '@/lib/testerGate'
 
 // Routes that require authentication
-const protectedRoutes = ['/dashboard', '/pools', '/profile', '/join', '/crews']
+// ⚠ Not `/join`: an invite shows its pool to someone with no account and asks for one only when they
+// press Join (Ryan, 2026-12-24). The page reads who is asking for itself.
+const protectedRoutes = ['/dashboard', '/pools', '/profile', '/crews']
 
 // Routes that authenticated users should be redirected away from
 const authRoutes = ['/', '/login', '/signup', '/forgot-password']
@@ -83,11 +86,10 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(url)
   }
 
-  // If user IS logged in and trying to access login/signup → redirect to dashboard
+  // If user IS logged in and trying to access login/signup → where they were going, else the dashboard.
+  // `redirectTo` is honoured so an invite pressed in an old, signed-out tab still opens the invite.
   if (user && authRoutes.some((route) => pathname === route)) {
-    const url = request.nextUrl.clone()
-    url.pathname = '/dashboard'
-    return NextResponse.redirect(url)
+    return NextResponse.redirect(new URL(safeRedirectPath(request.nextUrl.searchParams.get('redirectTo')), request.url))
   }
 
   return supabaseResponse

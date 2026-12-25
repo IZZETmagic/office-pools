@@ -91,8 +91,8 @@ export type TableFacts = {
 
 /**
  * Where a public pool's game has got to, for someone who is not in it — migration 222's
- * `public_pool_game_facts`. A pool has the part its game has; a private pool has none, and so does every
- * pool until 222 is applied. The card and the preview say less without it, never something wrong.
+ * `public_pool_game_facts` (and, on the invite page, 223's `pool_game_facts`, which answers for private
+ * pools too). A pool has the part its game has. The card and the preview say less without it, never something wrong.
  */
 export type GameFacts = {
   /** Last Man Standing's open round. `lockAt` is its first lock: after that, joining means the next round. */
@@ -296,11 +296,18 @@ export const PREDICTION_STYLE_LABEL: Record<PredictionStyle, string> = {
   scores: 'Predict the score',
 }
 
-/** "26 Aug", in the reader's own calendar. */
-export function formatSince(iso: string): string {
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+/**
+ * "26 Aug", in the reader's own calendar. `timeZone` is for a page the server draws first (the invite):
+ * it names the visitor's zone, so the server and the browser agree on the day (lib/viewerClock.ts).
+ */
+export function formatSince(iso: string, timeZone: string | null = null): string {
   const d = new Date(iso)
-  const month = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getMonth()]
-  return `${d.getDate()} ${month}`
+  if (!timeZone) return `${d.getDate()} ${MONTHS[d.getMonth()]}`
+  const parts = new Intl.DateTimeFormat('en-US', { timeZone, month: 'numeric', day: 'numeric' }).formatToParts(d)
+  const part = (type: 'month' | 'day') => Number(parts.find((p) => p.type === type)?.value)
+  return `${part('day')} ${MONTHS[part('month') - 1]}`
 }
 
 /** The seven games a pool can be. */
