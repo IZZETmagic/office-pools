@@ -90,3 +90,26 @@ export function tally(weeks: FormWeek[], side: SideFilter = 'all'): { made: numb
 export function pct(part: number, whole: number): number | null {
   return whole > 0 ? Math.round((part / whole) * 100) : null
 }
+
+/** Which league games have a Form tab. A league pool with no game stored (`null`) does not. */
+export const hasLeagueForm = (mode: string | null | undefined): boolean => mode === 'pickem' || mode === 'showdown'
+
+/**
+ * A fingerprint of everything on the pool page that can move somebody's form: every total and place, and
+ * every score in play or finished. When it changes, the Form tab reads again.
+ */
+export function formMoved(
+  entries: Iterable<{ scored_total_points?: number | null; current_rank?: number | null }>,
+  matches: Iterable<{ status?: string | null; home_score_ft?: number | null; away_score_ft?: number | null }>,
+): string {
+  const parts: string[] = []
+  for (const e of entries) parts.push(`${e.scored_total_points ?? ''}.${e.current_rank ?? ''}`)
+  parts.push('/')
+  let done = 0
+  for (const m of matches) {
+    if (m.status === 'completed') done += 1
+    else if (m.status === 'live') parts.push(`${m.home_score_ft ?? ''}-${m.away_score_ft ?? ''}`)
+  }
+  parts.push(String(done))
+  return parts.join(',')
+}

@@ -7,6 +7,7 @@ import { Alert } from '@/components/ui/Alert'
 import { useSearchParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
+import { formMoved, hasLeagueForm } from '@/lib/league/formTab'
 import { withShowdownFirst } from '@/lib/league/showdownTabs'
 import { showdownPhase, unwatchedMatchweek } from '@/lib/league/showdownPhase'
 import { seasonFixturesTopic } from '@/lib/league/fixturesTopic'
@@ -37,6 +38,7 @@ import LeagueTableTab, { type LeagueStandingRow } from './LeagueTableTab'
 import type { NextFixture } from '@/lib/league/read'
 import TablePredictionTab from './TablePredictionTab'
 import DuelsTab from './DuelsTab'
+import { LeagueFormPane } from './LeagueFormPane'
 import SurvivorTab from './SurvivorTab'
 import type { LmsRound, LmsSurvivor, LmsPick } from '@/lib/league/lms'
 import type { DuelRow } from '@/lib/league/duels'
@@ -1528,12 +1530,14 @@ export function PoolDetail({
   )
   useEffect(() => {
     const autoRefreshTabs: Tab[] = ['leaderboard', 'results', 'my_bracket', 'standings']
+    // A league's Form tab follows the leaderboard; the World Cup's reads its own numbers.
+    if (pool.league_season_id !== null) autoRefreshTabs.push('analytics')
     if (!autoRefreshTabs.includes(activeTab)) return
 
     const intervalMs = hasLiveMatch ? 30_000 : 300_000
     const interval = setInterval(() => applyLive(), intervalMs)
     return () => clearInterval(interval)
-  }, [activeTab, applyLive, hasLiveMatch])
+  }, [activeTab, applyLive, hasLiveMatch, pool.league_season_id])
 
   const switchTab = useCallback((tab: Tab) => {
     setActiveTab(tab)
@@ -1768,6 +1772,11 @@ export function PoolDetail({
   // replaces the Predictions tab rather than adding to it — there are no fixture
   // picks in this mode at all.
   const isLms = leagueMode === 'last_man_standing'
+  const showsLeagueForm = isLeaguePool && hasLeagueForm(leagueMode) && entries.length > 0
+  const leagueFormMoved = useMemo(
+    () => (showsLeagueForm ? formMoved(members.flatMap((m) => m.entries ?? []), matches) : ''),
+    [showsLeagueForm, members, matches],
+  )
 
   /**
    * How many fixtures each of YOUR entries has picked, for the entries list.
@@ -1845,25 +1854,16 @@ export function PoolDetail({
               })
           : isLeaguePool
             ? withShowdownFirst(isShowdown, USER_TABS_DEFAULT.flatMap((t) => {
-                // No Form tab. Table mode and Last Man Standing already dropped
-                // it; Pick'em and Showdown kept it and should not have, because
-                // it cannot render for ANY league pool — every one of its inputs
-                // is missing, and deliberately so.
-                //
-                // `entryStats` is never written: the league outbox route BLOCKS
-                // XP and badges rather than skipping them, because
-                // `computePoolEntryAnalytics` reads `readMatchScores`, which has
-                // no league arm — running it would compute accuracy and streak
-                // from zero rows and store the zeros, "worse than blank"
-                // (app/api/cron/league-outbox/route.ts). The deferral is already
-                // a recorded decision, plan section 0.5; this finishes it in the
-                // one place it had not been applied.
-                if (t.key === 'analytics') return []
+                // Pick'em and Showdown have their OWN Form tab (LeagueFormPane, 224), not the World
+                // Cup's: that one reads XP and stats no league pool ever has. Table mode and Last Man
+                // Standing drop the tab above, and a league pool with no game stored drops it here. So
+                // does a viewer with no entry (a super admin looking in): it is only ever your own form.
+                if (t.key === 'analytics' && !showsLeagueForm) return []
                 if (t.key === 'results') return [t, { key: 'standings' as Tab, label: 'Table' }]
                 return [t]
               }))
             : USER_TABS_DEFAULT,
-    [isBracketPicker, isLeaguePool, isTableMode, isShowdown, isLms],
+    [isBracketPicker, isLeaguePool, isTableMode, isShowdown, isLms, showsLeagueForm],
   )
   /**
    * An archived pool is readable, not editable. Nothing stopped an admin
@@ -2763,9 +2763,13 @@ export function PoolDetail({
               />
             )}
 
+            {activeTab === 'analytics' && showsLeagueForm && activeEntry && (
+              <LeagueFormPane poolId={pool.pool_id} entryId={activeEntry.entry_id} moved={leagueFormMoved} />
+            )}
+
             {/* Mirrors the strip — ?tab=analytics would otherwise render the
-                panel with empty inputs and show a member 0% accuracy and no
-                streak, which is the wrongness the block above avoids. */}
+                World Cup panel for a league with empty inputs, and show a member
+                0% accuracy and no streak. */}
             {activeTab === 'analytics' && !isLeaguePool && (
               <AnalyticsTab
                 poolId={pool.pool_id}

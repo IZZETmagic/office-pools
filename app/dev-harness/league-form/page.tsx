@@ -1,14 +1,14 @@
 'use client'
 
 // Dev harness: the league Form tab, from sample pools. ?v=showdown | pickem | season, &theme=dark, &open=16
-// opens a week, &phone=1 holds the page at a phone's width. The tab strip above it is a picture of the pool page's, so the cards are seen in place.
+// opens a week, &live=1 leaves the last week in play, &phone=1 holds the page at a phone's width. The tab strip above it is a picture of the pool page's, so the cards are seen in place.
 // Production never serves /dev-harness (see ../layout.tsx). Sample people and results only.
 
 import { useSearchParams } from 'next/navigation'
-import { Suspense } from 'react'
+import { Suspense, useState } from 'react'
 
 import { LeagueFormTab } from '@/components/pools/form/LeagueFormTab'
-import { makeSample } from './sample'
+import { makeSample, midweek } from './sample'
 
 /** The pool page's own order (USER_TABS_DEFAULT, with the league's Table after Results). */
 const TABS = ['Banter', 'Leaderboard', 'Form', 'Predictions', 'Results', 'Table', 'Scoring Rules', 'Pool Info']
@@ -21,8 +21,9 @@ const VIEWS = {
 
 function View() {
   const q = useSearchParams()
-  const view = VIEWS[(q.get('v') as keyof typeof VIEWS) ?? 'showdown'] ?? VIEWS.showdown
-  const open = Number(q.get('open')) || undefined
+  const full = VIEWS[(q.get('v') as keyof typeof VIEWS) ?? 'showdown'] ?? VIEWS.showdown
+  const view = q.get('live') ? { ...full, ...midweek(full) } : full
+  const [open, setOpen] = useState<number | null>(Number(q.get('open')) || null)
   return (
     <div className={q.get('theme') === 'dark' ? 'dark dark-scope' : ''}>
       <main className="min-h-screen bg-snow text-ink" style={q.get('phone') ? { width: 390, margin: '0 auto' } : undefined}>
@@ -39,7 +40,12 @@ function View() {
           </div>
         </div>
         <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
-          <LeagueFormTab form={view.form} fixturesOf={(mw) => view.fixtures.get(mw) ?? []} trophies={view.trophies} topDog={view.topDog} openFirst={open} />
+          <LeagueFormTab
+            form={view.form}
+            open={{ matchweek: open, fixtures: (open && view.fixtures.get(open)) || [], failed: false, onOpen: setOpen, onRetry: () => {} }}
+            trophies={view.trophies}
+            topDog={view.topDog}
+          />
         </div>
       </main>
     </div>

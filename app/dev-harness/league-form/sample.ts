@@ -159,3 +159,25 @@ export function makeSample({ mode, depth, from, to, people = 12, seed = 7 }: Opt
     topDog: { name: who[leader], you: leader === 0, since },
   }
 }
+
+/** The same sample part-way through its last week: four matches in, the rest still to play. */
+export function midweek({ form, fixtures }: Pick<Sample, 'form' | 'fixtures'>): Pick<Sample, 'form' | 'fixtures'> {
+  const week = form.weeks[form.weeks.length - 1]
+  const matches = (fixtures.get(week.matchweek) ?? []).map((f, i) =>
+    i < 4 ? f : { ...f, homeScore: null, awayScore: null, points: 0, result: f.pick ? ('pending' as const) : ('no_pick' as const) },
+  )
+  const points = matches.reduce((sum, f) => sum + f.points, 0)
+  const live: FormWeek = {
+    ...week,
+    live: true,
+    points,
+    poolPoints: 150,
+    rank: null,
+    duel: week.duel && { ...week.duel, result: 'live', yours: points, theirs: 100 },
+    squares: week.squares.map((s, i) => ({ ...s, result: matches[i].result })),
+  }
+  return {
+    form: { ...form, weeks: [...form.weeks.slice(0, -1), live] },
+    fixtures: new Map(fixtures).set(week.matchweek, matches),
+  }
+}

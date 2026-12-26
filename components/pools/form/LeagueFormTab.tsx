@@ -51,6 +51,24 @@ const RECENT_WEEKS = 5
 
 // ---------------------------------------------------------------- pieces
 
+/** "MW 17", with the live dot while that week is still being played. */
+function WeekName({ week }: { week: FormWeek }) {
+  return (
+    <span className="inline-flex items-center gap-1 whitespace-nowrap">
+      MW {week.matchweek}
+      {week.live ? (
+        <>
+          <span className="h-1.5 w-1.5 shrink-0 rounded-pill bg-danger-500 motion-safe:animate-pulse" aria-hidden />
+          <span className="sr-only">, in play</span>
+        </>
+      ) : null}
+    </span>
+  )
+}
+
+/** Nobody to finish ahead of, or to be compared with. */
+const alone = (form: LeagueForm) => form.field < 2
+
 function FormCard({ title, aside, children }: { title: string; aside?: React.ReactNode; children: React.ReactNode }) {
   return (
     <Card padding="none" className="overflow-hidden">
@@ -97,7 +115,7 @@ function LastFiveCard({ form }: { form: LeagueForm }) {
   const weeks = form.weeks.slice(-5)
   const points = weeks.reduce((sum, w) => sum + w.points, 0)
   return (
-    <FormCard title="Last 5" aside={form.rank ? `${ordinal(form.rank)} of ${form.field}` : null}>
+    <FormCard title="Last 5" aside={form.rank && !alone(form) ? `${ordinal(form.rank)} of ${form.field}` : null}>
       <p className="flex items-baseline gap-2">
         <span className="t-num t-num-black text-4xl text-ink">{formatNumber(points)}</span>
         <span className="text-13 font-semibold text-muted">points</span>
@@ -105,7 +123,10 @@ function LastFiveCard({ form }: { form: LeagueForm }) {
       <ol className="mt-4 grid grid-cols-5 gap-1.5 sm:gap-2">
         {weeks.map((w) => {
           const duel = form.mode === 'showdown' ? w.duel : null
-          const top = !duel && w.finish === 1
+          const placed = !duel && !alone(form)
+          // Gold is for a week won, so not while it is still being played.
+          const top = placed && w.finish === 1 && !w.live
+          const one = tally([w])
           return (
             <li
               key={w.matchweek}
@@ -119,14 +140,14 @@ function LastFiveCard({ form }: { form: LeagueForm }) {
               }
             >
               <span className={`t-num t-num-extrabold text-16 ${top ? 'text-gold-text' : 'text-ink'}`}>
-                {duel ? formatNumber(w.points) : w.finish ? ordinal(w.finish) : '–'}
+                {placed ? (w.finish ? ordinal(w.finish) : '–') : formatNumber(w.points)}
               </span>
               {duel ? (
                 <span className={`text-12 font-bold ${DUEL_TEXT[duel.result]}`}>{DUEL_LETTER[duel.result]}</span>
               ) : (
-                <span className="t-num t-num-medium text-12 text-muted">{formatNumber(w.points)}</span>
+                <span className="t-num t-num-medium text-12 text-muted">{placed ? formatNumber(w.points) : one.made ? `${one.right}/${one.made}` : '–'}</span>
               )}
-              <span className="text-11 font-semibold text-muted">MW {w.matchweek}</span>
+              <span className="text-11 font-semibold text-muted"><WeekName week={w} /></span>
             </li>
           )
         })}
@@ -183,14 +204,15 @@ function PointsCard({ form }: { form: LeagueForm }) {
   const top = Math.max(1, ...form.weeks.flatMap((w) => [w.points, w.poolPoints]))
   const roomy = form.weeks.length <= 14
   const showdown = form.mode === 'showdown'
+  const solo = alone(form)
   return (
     <FormCard
       title="Weekly points"
       aside={
         <span className="flex items-baseline gap-2.5">
-          <span className="text-ink">MW {week.matchweek}</span>
+          <span className="text-ink"><WeekName week={week} /></span>
           <span className="text-primary-text">You {formatNumber(week.points)}</span>
-          <span className="text-gold-text">Pool {formatNumber(week.poolPoints)}</span>
+          {solo ? null : <span className="text-gold-text">Pool {formatNumber(week.poolPoints)}</span>}
         </span>
       }
     >
@@ -202,7 +224,7 @@ function PointsCard({ form }: { form: LeagueForm }) {
             onClick={() => setPicked(i)}
             onMouseEnter={() => setPicked(i)}
             aria-pressed={i === at}
-            aria-label={`Matchweek ${w.matchweek}: you ${w.points}, pool ${w.poolPoints}`}
+            aria-label={`Matchweek ${w.matchweek}: you ${w.points}${solo ? '' : `, pool ${w.poolPoints}`}`}
             className="flex min-w-0 max-w-[44px] flex-1 flex-col items-center gap-1.5"
           >
             <span className="relative block h-28 w-full">
@@ -210,10 +232,12 @@ function PointsCard({ form }: { form: LeagueForm }) {
                 className="absolute inset-x-0 bottom-0 rounded-t-tiny bg-primary-fill transition-opacity"
                 style={{ height: `${Math.max(2, (w.points / top) * 100)}%`, opacity: i === at ? 1 : 0.45 }}
               />
-              <span
-                className="absolute -inset-x-px h-[3px] rounded-pill bg-gold"
-                style={{ bottom: `calc(${(w.poolPoints / top) * 100}% - 1.5px)` }}
-              />
+              {solo ? null : (
+                <span
+                  className="absolute -inset-x-px h-[3px] rounded-pill bg-gold"
+                  style={{ bottom: `calc(${(w.poolPoints / top) * 100}% - 1.5px)` }}
+                />
+              )}
             </span>
             {showdown && w.duel ? (
               roomy ? (
@@ -246,8 +270,9 @@ function RankCard({ form }: { form: LeagueForm }) {
   const now = weeks[weeks.length - 1]
   // Somebody can leave, so an old place can be lower than today's last.
   const last = Math.max(form.field, ...weeks.map((w) => w.rank))
+  if (last < 2) return null
   const x = (i: number) => (i / (weeks.length - 1)) * 100
-  const y = (r: number) => (last > 1 ? ((r - 1) / (last - 1)) * 100 : 50)
+  const y = (r: number) => ((r - 1) / (last - 1)) * 100
   return (
     <FormCard
       title="Where you’ve sat"
@@ -312,12 +337,23 @@ const SIDES: { key: SideFilter; label: string }[] = [
   { key: 'away', label: 'Away' },
 ]
 
-function EveryPickCard({ form, fixturesOf, openFirst }: { form: LeagueForm; fixturesOf: (mw: number) => FormFixture[]; openFirst?: number }) {
+/** The week that is open, and its matches once they have loaded. Read only when somebody opens it. */
+export type FormOpenWeek = {
+  matchweek: number | null
+  fixtures: FormFixture[] | null
+  failed: boolean
+  onOpen: (matchweek: number | null) => void
+  onRetry: () => void
+}
+
+function EveryPickCard({ form, open }: { form: LeagueForm; open: FormOpenWeek }) {
   const [side, setSide] = useState<SideFilter>('all')
-  const [open, setOpen] = useState<number | null>(openFirst ?? null)
   const [all, setAll] = useState(false)
   const newest = [...form.weeks].reverse()
   const shown = all ? newest : newest.slice(0, RECENT_WEEKS)
+  // The same squares across on every row, so they line up and shrink to fit. Ten, or a longer week's own
+  // number up to twelve; a week with more than that (18 has happened) runs onto a second line.
+  const across = Math.max(10, ...form.weeks.map((w) => w.squares.length).filter((n) => n <= 12))
   const count = tally(form.weeks, side)
   const rate = pct(count.right, count.made)
   const legend: [PickResult, string][] =
@@ -353,21 +389,21 @@ function EveryPickCard({ form, fixturesOf, openFirst }: { form: LeagueForm; fixt
 
       <ul className="mt-3">
         {shown.map((w) => {
-          const isOpen = open === w.matchweek
+          const isOpen = open.matchweek === w.matchweek
           return (
             <li key={w.matchweek} className="border-t border-border-subtle first:border-t-0">
               <button
                 type="button"
                 aria-expanded={isOpen}
-                onClick={() => setOpen(isOpen ? null : w.matchweek)}
+                onClick={() => open.onOpen(isOpen ? null : w.matchweek)}
                 className="flex w-full items-center gap-2 py-2.5 text-left"
               >
-                <span className="w-12 shrink-0 text-12 font-bold text-muted">MW {w.matchweek}</span>
-                <span className="flex min-w-0 flex-1 flex-wrap gap-1">
+                <span className="w-13 shrink-0 text-12 font-bold text-muted"><WeekName week={w} /></span>
+                <span className="grid min-w-0 flex-1 gap-1" style={{ gridTemplateColumns: `repeat(${across}, minmax(0, 24px))` }}>
                   {w.squares.map((s) => (
                     <span
                       key={s.fixture}
-                      className={`h-4 w-4 rounded-tiny transition-opacity sm:h-5 sm:w-5 lg:h-6 lg:w-6 ${SQUARE[s.result]}`}
+                      className={`aspect-square w-full rounded-tiny transition-opacity ${SQUARE[s.result]}`}
                       style={side !== 'all' && s.side !== side ? { opacity: 0.18 } : undefined}
                     />
                   ))}
@@ -375,7 +411,7 @@ function EveryPickCard({ form, fixturesOf, openFirst }: { form: LeagueForm; fixt
                 <span className="t-num t-num-extrabold w-11 shrink-0 text-right text-14 text-ink">{formatNumber(w.points)}</span>
                 <Icon name={isOpen ? 'chevron.up' : 'chevron.down'} size={12} weight="semibold" className="shrink-0 text-muted" />
               </button>
-              {isOpen ? <WeekPanel week={w} fixtures={fixturesOf(w.matchweek)} /> : null}
+              {isOpen ? <WeekPanel week={w} open={open} solo={alone(form)} /> : null}
             </li>
           )
         })}
@@ -410,8 +446,9 @@ function Crest({ url }: { url: string | null }) {
 }
 
 /** An opened week: the duel, then each match over how the pool split on it (home, draw, away). */
-function WeekPanel({ week, fixtures }: { week: FormWeek; fixtures: FormFixture[] }) {
+function WeekPanel({ week, open, solo }: { week: FormWeek; open: FormOpenWeek; solo: boolean }) {
   const d = week.duel
+  const fixtures = open.fixtures ?? []
   // One width for every row, so the pool's bars line up down the week.
   const chip = fixtures.some((f) => f.pick?.score) ? 'w-18' : 'w-13'
   return (
@@ -429,8 +466,25 @@ function WeekPanel({ week, fixtures }: { week: FormWeek; fixtures: FormFixture[]
         ) : (
           <p className="text-13 font-bold text-ink">{week.finish ? `${ordinal(week.finish)} that week` : ''}</p>
         )}
-        <p className="shrink-0 text-12 font-semibold text-muted">The pool’s picks</p>
+        {solo ? null : <p className="shrink-0 text-12 font-semibold text-muted">The pool’s picks</p>}
       </div>
+      {open.failed ? (
+        <p className="flex items-center justify-between gap-3 py-4 text-13 font-medium text-muted">
+          Couldn’t load these matches.
+          <button type="button" onClick={open.onRetry} className="shrink-0 font-bold text-primary-text">Try again</button>
+        </p>
+      ) : null}
+      {/* Rows of the real height while they load, so the page below does not jump. */}
+      {!open.fixtures && !open.failed ? (
+        <ul className="mt-1" aria-busy="true" aria-label="Loading">
+          {week.squares.map((s) => (
+            <li key={s.fixture} className="border-t border-border-subtle py-2.5 first:border-t-0">
+              <span className="block h-5 rounded-inset bg-muted/10 motion-safe:animate-pulse" />
+              <span className="mt-2 block h-5 rounded-inset bg-muted/10 motion-safe:animate-pulse" />
+            </li>
+          ))}
+        </ul>
+      ) : null}
       <ul className="mt-1">
         {fixtures.map((f) => (
           <li key={f.fixture} className="border-t border-border-subtle py-2.5 first:border-t-0">
@@ -440,7 +494,7 @@ function WeekPanel({ week, fixtures }: { week: FormWeek; fixtures: FormFixture[]
                 <span className="truncate">{shortClubName(f.home.name)}</span>
               </span>
               <span className="t-num t-num-extrabold text-14">
-                {f.homeScore ?? '–'}–{f.awayScore ?? '–'}
+                {f.homeScore == null || f.awayScore == null ? <span className="text-muted">v</span> : `${f.homeScore}–${f.awayScore}`}
               </span>
               <span className="flex min-w-0 items-center justify-end gap-1.5">
                 <span className="truncate">{shortClubName(f.away.name)}</span>
@@ -564,21 +618,19 @@ function TrophiesCard({ trophies, topDog }: { trophies: FormTrophy[]; topDog: Fo
 
 export function LeagueFormTab({
   form,
-  fixturesOf,
-  trophies,
-  topDog,
-  openFirst,
+  open,
+  trophies = [],
+  topDog = null,
 }: {
   form: LeagueForm
-  fixturesOf: (matchweek: number) => FormFixture[]
-  trophies: FormTrophy[]
-  topDog: FormTopDog | null
-  openFirst?: number
+  open: FormOpenWeek
+  trophies?: FormTrophy[]
+  topDog?: FormTopDog | null
 }) {
   if (form.weeks.length === 0) {
     return (
       <Card>
-        <p className="py-6 text-center text-14 font-medium text-muted">Your form starts when your first matchweek finishes.</p>
+        <p className="py-6 text-center text-14 font-medium text-muted">No matchweeks yet</p>
       </Card>
     )
   }
@@ -598,7 +650,7 @@ export function LeagueFormTab({
         ) : null}
       </div>
       <div className="contents lg:grid lg:grid-cols-1 lg:gap-5">
-        <EveryPickCard form={form} fixturesOf={fixturesOf} openFirst={openFirst} />
+        <EveryPickCard form={form} open={open} />
         {trophies.length > 0 ? (
           <div className="order-2">
             <TrophiesCard trophies={trophies} topDog={topDog} />

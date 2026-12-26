@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-import { pct, tally, type FormWeek, type PickResult, type PickSide } from '../formTab'
+import { formMoved, hasLeagueForm, pct, tally, type FormWeek, type PickResult, type PickSide } from '../formTab'
 
 const week = (...squares: [PickResult, PickSide | null][]): FormWeek => ({
   matchweek: 1, live: false, points: 0, poolPoints: 0, finish: null, rank: null, duel: null,
@@ -30,6 +30,38 @@ describe('tally', () => {
   it('gives no percentage for nothing', () => {
     expect(pct(0, 0)).toBeNull()
     expect(pct(3, 5)).toBe(60)
+  })
+})
+
+describe('hasLeagueForm', () => {
+  it('is Pick’em and Showdown, and never a pool with no game stored', () => {
+    expect(['pickem', 'showdown', 'table', 'last_man_standing', null, undefined].map(hasLeagueForm)).toEqual([
+      true, true, false, false, false, false,
+    ])
+  })
+})
+
+describe('formMoved', () => {
+  const entries = [{ scored_total_points: 400, current_rank: 1 }, { scored_total_points: 300, current_rank: 2 }]
+  const matches = [
+    { status: 'completed', home_score_ft: 1, away_score_ft: 0 },
+    { status: 'live', home_score_ft: 0, away_score_ft: 0 },
+    { status: 'scheduled', home_score_ft: null, away_score_ft: null },
+  ]
+  const now = formMoved(entries, matches)
+
+  it('stays the same while nothing has', () => {
+    expect(formMoved(structuredClone(entries), structuredClone(matches))).toBe(now)
+  })
+
+  it.each([
+    ['anybody’s total', [{ ...entries[0] }, { ...entries[1], scored_total_points: 400 }], matches],
+    ['anybody’s place', [{ ...entries[0], current_rank: 2 }, entries[1]], matches],
+    ['a goal in a live match', entries, [matches[0], { ...matches[1], home_score_ft: 1 }, matches[2]]],
+    ['a match finishing', entries, [matches[0], { ...matches[1], status: 'completed' }, matches[2]]],
+    ['a match kicking off', entries, [matches[0], matches[1], { status: 'live', home_score_ft: 0, away_score_ft: 0 }]],
+  ])('changes with %s', (_what, e, m) => {
+    expect(formMoved(e, m)).not.toBe(now)
   })
 })
 
