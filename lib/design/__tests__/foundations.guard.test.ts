@@ -84,7 +84,8 @@ describe('ratchets: raw values may only go down', () => {
     // 506 → 501 (2026-12-20): the World-Cup-only landing page rebuilt on tokens, and the TV board's
     // three fixed columns became the game's own (step 7).
     // 501 → 494 (2026-12-24): Discover's two old inline cards, replaced by the app's card on the scale.
-    ['website: text-[Npx] sizes', WEB, /text-\[\d+(?:\.\d+)?px\]/g, 494],
+    // 494 → 490 (2026-12-26): the Showdown header rebuilt as the app's, on the scale.
+    ['website: text-[Npx] sizes', WEB, /text-\[\d+(?:\.\d+)?px\]/g, 490],
     ['website: duration classes', WEB, /(?<![\w-])duration-(?:\d+|\[[^\]]+\])/g, 36],
   ] as const)('%s', (_label, fs, rx, ceiling) => {
     expect(count(fs as unknown as string[], rx)).toBeLessThanOrEqual(ceiling)

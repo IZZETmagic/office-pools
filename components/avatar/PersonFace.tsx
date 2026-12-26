@@ -20,6 +20,7 @@ export function PersonFace({
   person,
   size,
   fontSize,
+  colourIndex,
   className = '',
 }: {
   person: FacePerson
@@ -27,6 +28,8 @@ export function PersonFace({
   size: number | string
   /** The initials' size. Defaults from a numeric `size`; required for a string one. */
   fontSize?: number | string
+  /** A duel's resolved colour (`duelColourIndices`), for the face and the initials alike. See Avatar. */
+  colourIndex?: number
   className?: string
 }) {
   const dim = typeof size === 'number' ? `${size}px` : size
@@ -39,8 +42,9 @@ export function PersonFace({
         userId={person.user_id}
         avatarColour={person.avatar_colour ?? null}
         avatarBuild={person.avatar_build ?? null}
+        colourIndex={colourIndex}
         className="w-full h-full"
-        fallback={<Avatar person={person} size="100%" fontSize={fontSize ?? (typeof size === 'number' ? Math.round(size * 0.38) : 'inherit')} />}
+        fallback={<Avatar person={person} size="100%" colourIndex={colourIndex} fontSize={fontSize ?? (typeof size === 'number' ? Math.round(size * 0.38) : 'inherit')} />}
       />
     </span>
   )

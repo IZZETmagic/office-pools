@@ -20,6 +20,7 @@ import { Modal } from '@/components/ui/Modal'
 import { useToast } from '@/components/ui/Toast'
 import type { DiscoverPool } from '@/lib/pools/discoverPool'
 import { competitionNameOf, shareMessage } from '@/lib/pools/poolPreview'
+import { useShareInvite } from '@/lib/pools/useShareInvite'
 import { DiscoverPoolCard } from './DiscoverPoolCard'
 import { PoolRules, SectionLabel } from './PoolRules'
 
@@ -28,6 +29,7 @@ const TITLE_ID = 'pool-preview-title'
 export function PoolPreviewModal({ pool, now, onClose }: { pool: DiscoverPool; now: Date; onClose: () => void }) {
   const router = useRouter()
   const { showToast } = useToast()
+  const shareInvite = useShareInvite()
   const [joining, setJoining] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -56,22 +58,6 @@ export function PoolPreviewModal({ pool, now, onClose }: { pool: DiscoverPool; n
     } catch {
       setError('Something went wrong. Please try again.')
       setJoining(false)
-    }
-  }
-
-  async function share() {
-    // The message carries the link itself, so it goes as text alone — adding `url` would send it twice.
-    const { message } = shareMessage(pool)
-    if (navigator.share) {
-      // Closing the share sheet rejects too; there is nothing to say about it.
-      await navigator.share({ text: message }).catch(() => {})
-      return
-    }
-    try {
-      await navigator.clipboard.writeText(message)
-      showToast('Invite copied', 'success')
-    } catch {
-      showToast('Could not copy the invite', 'error')
     }
   }
 
@@ -112,7 +98,7 @@ export function PoolPreviewModal({ pool, now, onClose }: { pool: DiscoverPool; n
         <div className="flex gap-3">
           <button
             type="button"
-            onClick={share}
+            onClick={() => shareInvite(shareMessage(pool).message)}
             aria-label="Share this pool"
             className="grid h-[52px] w-[52px] shrink-0 place-items-center rounded-pill bg-surface-tertiary text-ink transition-colors hover:bg-silver focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600/40"
           >

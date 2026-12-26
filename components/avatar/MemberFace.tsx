@@ -29,11 +29,13 @@ import { readStoredAvatarBuild, toAvatarConfig } from '@/lib/avatar/storedConfig
 import { avatarBackgroundFor, avatarIndexFor } from '@/lib/design/avatarGradient'
 
 export function MemberFace({
-  userId, avatarColour, avatarBuild, className = '', fallback,
+  userId, avatarColour, avatarBuild, colourIndex, className = '', fallback,
 }: {
   userId: string
   avatarColour: string | null
   avatarBuild: unknown
+  /** A DUEL'S resolved colour (`duelColourIndices`), painted instead of the member's own. Only there. */
+  colourIndex?: number
   /** Size and shape of the circle, e.g. `w-9 h-9 rounded-pill`. */
   className?: string
   /** What to show while the art loads, or forever if this member has not built a face. */
@@ -44,7 +46,7 @@ export function MemberFace({
 
   const src = useMemo(() => {
     if (!assets || avatarBuild == null) return null
-    const ground = avatarBackgroundFor(avatarIndexFor(userId, avatarColour))
+    const ground = avatarBackgroundFor(colourIndex ?? avatarIndexFor(userId, avatarColour))
     return cachedFace(assets, avatarBuild, ground, () => {
       const build = readStoredAvatarBuild(avatarBuild, assets)
       if (!build) return null
@@ -56,7 +58,7 @@ export function MemberFace({
         return null
       }
     })
-  }, [assets, avatarBuild, userId, avatarColour])
+  }, [assets, avatarBuild, userId, avatarColour, colourIndex])
 
   if (!src) return <>{fallback}</>
 

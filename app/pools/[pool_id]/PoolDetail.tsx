@@ -1,6 +1,7 @@
 'use client'
 
 import { resolveDesign, selectedTabColours } from '@/lib/pools/design'
+import { useShareInvite } from '@/lib/pools/useShareInvite'
 import { DesignedPoolHeader } from './DesignedPoolHeader'
 import { useState, useRef, useCallback, useEffect, useMemo, type CSSProperties, type ReactNode } from 'react'
 import { Alert } from '@/components/ui/Alert'
@@ -413,6 +414,14 @@ export function defaultTabFor(pool: { league_mode?: string | null }): Tab {
   return pool.league_mode === 'showdown' ? 'duels' : 'leaderboard'
 }
 
+/** The Showdown header's tabs carry the app's icons (mobile/lib/poolTabs.ts), plus one for each tab only the website has. */
+const TAB_ICONS: Partial<Record<Tab, string>> = {
+  duels: 'flame.fill', leaderboard: 'trophy.fill', room: 'figure.boxing', predictions: 'pencil.line',
+  analytics: 'chart.bar.xaxis', scoring_rules: 'list.number', pool_info: 'info.circle.fill',
+  rounds: 'calendar.badge.clock', members: 'person.3.fill', fees: 'dollarsign.circle.fill', settings: 'gearshape.fill',
+  community: 'bubble.left.and.bubble.right.fill', results: 'sportscourt.fill', standings: 'list.bullet.rectangle',
+}
+
 const USER_TABS_DEFAULT: { key: Tab; label: string }[] = [
   { key: 'community', label: 'Banter' },
   { key: 'leaderboard', label: 'Leaderboard' },
@@ -563,6 +572,7 @@ export function PoolDetail({
 }: PoolDetailProps) {
   const searchParams = useSearchParams()
   const router = useRouter()
+  const shareInvite = useShareInvite()
   /**
    * ⚠ THE TABLE PREDICTION, HELD ABOVE THE UNMOUNT.
    *
@@ -2156,13 +2166,11 @@ export function PoolDetail({
    * @param onBand  the strip is riding inside the Showdown band.
    *
    * ⚠ THE BAND IS DARK IN BOTH COLOUR MODES, so the strip inside it must be
-   * too. This is the same call `onDarkBand` makes on RN's `PoolTabBar`, and it
-   * is one flag rather than a palette because the branded-header treatment
-   * below is already exactly right for white-on-gradient — a second set of
-   * dark tokens would be a second thing to keep in step with the band's
-   * background.
+   * too — the same call `onDarkBand` makes on RN's `PoolTabBar`. Its pills are
+   * `.sd-tab` in globals.css, beside the band's own colours.
    */
   const tabPillClass = (isActive: boolean, onBand = false) => {
+    if (onBand) return isActive ? 'sd-tab sd-tab-on' : 'sd-tab'
     // A designed pool's selected tab is FILLED with its accent (Customize Design step 3, as the app):
     // the colour comes from `tabPillStyle`, so only the shape and weight are classes here.
     if (selectedTab && isActive) return ''
@@ -2170,11 +2178,6 @@ export function PoolDetail({
     // design that carries it, dark on a light one). The Showdown band below is always dark.
     if (hasBranding && !isActive) {
       return 'bg-[color:var(--dh-tab)] text-[color:var(--dh-65)] hover:text-[color:var(--dh-85)]'
-    }
-    if (hasBranding || onBand) {
-      return isActive
-        ? 'bg-white/20 text-white'
-        : 'bg-white/10 text-white/65 hover:text-white/85'
     }
     if (isActive) {
       return isAdminTab
@@ -2202,31 +2205,30 @@ export function PoolDetail({
    * view — silently, because nothing about it looks broken until you land on a
    * tab that starts off-screen.
    */
+  const tabIcon = (key: Tab, onBand: boolean) => {
+    const name = onBand ? TAB_ICONS[key] : undefined
+    return name ? <Icon name={name} size={14} weight="semibold" /> : null
+  }
   const tabStripNode = (onBand: boolean) => (
   <div
     ref={tabStripRef}
-    /* ⚠ THE PHONE GUTTER IS INSIDE THE SCROLLER, and only when the strip is in
-       the band — Ryan, 2026-09-08: *"only on mobile the tabs should expand the
-       whole screen size but have a slight buffer on either end."*
-
-       Padding on the WRAPPER is outside the scroll box, so the pills stopped
-       16px short of the screen at both ends and the strip read as cropped
-       rather than scrollable. `pl-4` here scrolls WITH the content, which is
-       what puts a buffer before the first pill while letting everything after
-       it use the full width. From `sm` the wrapper's measure comes back and
-       this goes to zero. */
-    className={`flex relative items-center gap-2 overflow-x-auto scrollbar-hide py-2${
-      onBand ? ' pl-4 sm:pl-0' : ''}`}
+    /* ⚠ THE GUTTER IS INSIDE THE SCROLLER when the strip is in the band — Ryan,
+       2026-09-08: *"only on mobile the tabs should expand the whole screen size
+       but have a slight buffer on either end."* Padding on the WRAPPER stops the
+       pills short of the screen, so the strip reads as cropped, not scrollable.
+       From 1024px the pills are one centred line (`.sd-tabrow`). */
+    className={`flex relative items-center gap-2 overflow-x-auto scrollbar-hide py-2${onBand ? ' sd-tabrow' : ''}`}
   >
                 {USER_TABS.map((tab) => (
                   <button
                     key={tab.key}
                     data-tab-key={tab.key}
                     onClick={() => handleTabSwitch(tab.key)}
-                    className={`shrink-0 px-4 py-2.5 rounded-pill text-[13px] font-bold whitespace-nowrap transition-colors ${tabPillClass(activeTab === tab.key, onBand)}`}
+                    className={`shrink-0 rounded-pill font-bold whitespace-nowrap transition-colors ${onBand ? '' : 'px-4 py-2.5 text-13'} ${tabPillClass(activeTab === tab.key, onBand)}`}
                     style={tabPillStyle(activeTab === tab.key)}
                   >
                     <span className="inline-flex items-center gap-1.5">
+                      {tabIcon(tab.key, onBand)}
                       {tab.label}
                       {tab.key === 'community' && hasUnreadBanter && (
                         <span className="min-w-[18px] h-[18px] px-1 rounded-pill bg-danger-fill text-on-danger text-[10px] font-bold flex items-center justify-center">
@@ -2258,7 +2260,7 @@ export function PoolDetail({
                 {canAdmin && (
                   <>
                     <div className="flex items-center px-2">
-                      <div className={`h-5 w-px ${hasBranding ? 'bg-[color:var(--dh-rule)]' : 'bg-neutral-300'}`} />
+                      <div className={`h-5 w-px ${onBand ? 'sd-tabrule' : hasBranding ? 'bg-[color:var(--dh-rule)]' : 'bg-neutral-300'}`} />
                     </div>
 
                     {adminTabs.map((tab) => (
@@ -2266,10 +2268,13 @@ export function PoolDetail({
                         key={tab.key}
                         data-tab-key={tab.key}
                         onClick={() => handleTabSwitch(tab.key)}
-                        className={`shrink-0 px-4 py-2.5 rounded-pill text-[13px] font-bold whitespace-nowrap transition-colors ${tabPillClass(activeTab === tab.key, onBand)}`}
+                        className={`shrink-0 rounded-pill font-bold whitespace-nowrap transition-colors ${onBand ? '' : 'px-4 py-2.5 text-13'} ${tabPillClass(activeTab === tab.key, onBand)}`}
                         style={tabPillStyle(activeTab === tab.key)}
                       >
-                        {tab.label}
+                        <span className="inline-flex items-center gap-1.5">
+                          {tabIcon(tab.key, onBand)}
+                          {tab.label}
+                        </span>
                       </button>
                     ))}
                   </>
@@ -2281,7 +2286,7 @@ export function PoolDetail({
           lopsided at the one end you notice. An element cannot be dropped: it is
           a flex item with a width, and `shrink-0` keeps it from being squeezed
           out when the row overflows, which is exactly when it is needed. */}
-      {onBand && <span aria-hidden="true" className="w-4 sm:w-0 shrink-0" />}
+      {onBand && <span aria-hidden="true" className="w-4 shrink-0 lg:hidden" />}
   </div>
   )
 
@@ -2399,8 +2404,9 @@ export function PoolDetail({
       </div>
     </>
   )
-  /** Under the header proper, in both headers: the notices and the tab row. */
-  const headerBelow = (
+  /** Who you are here as, and why the admin tabs are missing. In the Showdown header they are part of
+      it: that header is fixed to the top of the screen, so anything above it would cover it. */
+  const notices = (
     <>
       {/* Super Admin viewing banner */}
       {isSuperAdminViewing && (
@@ -2427,6 +2433,12 @@ export function PoolDetail({
           </div>
         </div>
       )}
+    </>
+  )
+  /** Under the header proper, in both headers: the notices and the tab row. */
+  const headerBelow = (
+    <>
+      {notices}
 
       {/* Tab navigation */}
       <div>
@@ -2453,8 +2465,10 @@ export function PoolDetail({
     <div className="min-h-screen bg-surface-secondary">
 
       {/* Sticky header + tab bar. A designed pool's folds as you scroll (option A, 2026-12-20, with
-          the app's): big at the top, today's small header once scrolled. See DesignedPoolHeader. */}
-      {design ? (
+          the app's): big at the top, today's small header once scrolled. See DesignedPoolHeader.
+          None at all while the Showdown band is on screen: the band is the header, tabs and notices
+          included, and it is fixed to the top, so this would lie across it. */}
+      {bandOnScreen ? null : design ? (
         <DesignedPoolHeader
           design={design}
           poolName={pool.pool_name}
@@ -2470,12 +2484,7 @@ export function PoolDetail({
       ) : (
       <div className="sticky top-0 z-40 [transform:translateZ(0)] bg-surface shadow-sm dark:shadow-none border-b border-neutral-200 dark:border-border-default">
         {onePage ? (
-          /* ⚠ ONE-PAGE PUTS THE HEADER INSIDE THE BAND, so nothing renders
-             here. The same AppHeader — the same links, the same menu, the same
-             sign-out — is handed to DuelsTab and drawn over the gradient with
-             `overlay`, which changes its background and nothing else. That is
-             what makes the header and the duel one object rather than a bar the
-             band scrolls underneath. */
+          /* Showdown's Banter: the chat takes the whole screen, under the tabs alone. */
           null
         ) : (
           /* ── Standard SportPool header ── */
@@ -2575,16 +2584,19 @@ export function PoolDetail({
           showContent={activeTab === 'duels'}
           /* ⚠ THE STRIP GOES IN THE BAND, NOT UNDER IT — the phone's shape.
              Null in the stripless rollback, which is what that rollback IS. */
-          bandTabs={stripInBand ? tabStripNode(true) : null}
+          bandTabs={<>{stripInBand && tabStripNode(true)}{notices}</>}
           bandHeader={
             <AppHeader
-              overlay
-              sticky={false}
-              breadcrumbs={[{ label: pool.pool_name }]}
+              isSuperAdmin={isSuperAdmin}
+              band={{
+                title: pool.pool_name,
+                onShare: pool.pool_code
+                  ? () => shareInvite(`Join "${pool.pool_name}" on SportPool!\n\nhttps://sportpool.io/join/${pool.pool_code}`)
+                  : undefined,
               /* ⚠ ONLY WITHOUT A STRIP. The chevron is the stripless layout's
                  ONLY route to the other surfaces; beside a strip that lists
                  every one of them it is a second door to the same rooms. */
-              badges={!stripInBand ? (
+              extra: !stripInBand ? (
                 <button
                   type="button"
                   onClick={() => setMoreOpen(true)}
@@ -2598,8 +2610,8 @@ export function PoolDetail({
                           strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
                 </button>
-              ) : null}
-              isSuperAdmin={isSuperAdmin}
+              ) : null,
+              }}
             />
           }
         />
@@ -3239,35 +3251,6 @@ export function PoolDetail({
                 recapSeenAt={recapSeenAt}
                 onGoToPicks={() => handleTabSwitch('predictions')}
                 layout={onePage ? 'onepage' : 'tabs'}
-                bandHeader={onePage ? (
-                  <AppHeader
-                    overlay
-                    sticky={false}
-                    breadcrumbs={[{ label: pool.pool_name }]}
-                    /* ⚠ THE POOL MENU RIDES IN `badges`, which AppHeader
-                       renders immediately after the breadcrumbs — so it lands
-                       beside the pool NAME without AppHeader needing to know
-                       what a pool menu is. Left of the bar is this pool, right
-                       is the app; the hamburger opposite keeps meaning
-                       Dashboard/Pools/Profile, as it does everywhere. */
-                    badges={
-                      <button
-                        type="button"
-                        onClick={() => setMoreOpen(true)}
-                        aria-label="More in this pool"
-                        aria-haspopup="dialog"
-                        className="grid place-items-center w-6 h-6 rounded-control
-                                   text-white/60 hover:text-white hover:bg-white/10 transition-colors"
-                      >
-                        <svg width="13" height="8" viewBox="0 0 16 10" fill="none" aria-hidden="true">
-                          <path d="M1.5 1.5 8 8l6.5-6.5" stroke="currentColor" strokeWidth="2.2"
-                                strokeLinecap="round" strokeLinejoin="round" />
-                        </svg>
-                      </button>
-                    }
-                    isSuperAdmin={isSuperAdmin}
-                  />
-                ) : null}
                 series={showdownData.series}
                 form={leagueForm}
                 duelPoints={showdownData.duelPoints}

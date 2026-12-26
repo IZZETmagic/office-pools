@@ -96,6 +96,7 @@ import { useMatchweekPicks } from './useMatchweekPicks'
 import { getLiveClock } from '@/lib/matchStatus'
 import type { MatchweekFixture } from './PoolDetail'
 import { ShowdownBand } from './ShowdownBand'
+import { bandDuel } from '@/lib/league/bandDuel'
 import { Crest, DuelSide, Scoreline, TeamSheetRows } from './TeamSheet'
 import { buildSheet, sheetSummary as summariseSheet,
          type SheetFixture, type SheetLive } from '@/lib/league/duelSheet'
@@ -257,11 +258,6 @@ type Props = {
 }
 
 type Side = { entry: string; points: number | null; accuracy: number | null }
-
-// The clock moved to components/ui/Countdown.tsx when the pool card started
-// counting down too — a dashboard should not import this file to get a
-// `setInterval`. Re-exported because app/dev/showdown imports it from here.
-export { Countdown }
 
 /** What a settled duel was, for the form guide. A bye is its own thing. */
 type DuelFormResult = 'won' | 'tied' | 'lost' | 'bye'
@@ -1085,8 +1081,34 @@ export default function DuelsTab({
 
   const remainingFixtures = remainingFixturesRaw
 
+  /**
+   * ⚠⚠ THE HEADER DOES NOT CHOOSE. `duelPhase` decides the phase, in an order that is the whole
+   * product, and `bandDuel` turns that answer into two corners and a middle. A new state goes in one of
+   * those two, with a test — never here.
+   *
+   * It was an if-chain here, and on 2026-09-01 its order made the walkout unreachable: matchweek 3's
+   * draw opened and the header went straight to counting down to 4. Every branch compiled.
+   */
+  const bandNode = layout !== 'onepage' ? null : (
+    <ShowdownBand
+      header={bandHeader}
+      tabs={bandTabs}
+      duel={bandDuel({
+        phase, youEntry: ownEntryIds[0] ?? null, livePoints, fixtures,
+        openFirstKickoff, sealedOpensAt: sealedOpensAtLatest, canReveal: revealOpponent !== null,
+      })}
+      name={name} person={person}
+      rank={(e) => totals.get(e)?.rank ?? null}
+      points={(e) => totals.get(e)?.totalPoints ?? null}
+      liveNow={anyFixtureLive}
+      strip={breakdown.map((b) => ({ outcome: b.outcome, live: b.clock !== null }))}
+      onReveal={() => setCeremonyOpen(true)}
+      onExpire={onBandClockExpired}
+    />
+  )
+
   if (duels.length === 0) {
-    return (
+    const none = (
       <Card padding="lg">
         <div className="text-center py-8">
           <Icon name="arrow.triangle.merge" size={40} className="mx-auto text-neutral-300 mb-3" />
@@ -1098,263 +1120,10 @@ export default function DuelsTab({
         </div>
       </Card>
     )
+    if (layout !== 'onepage') return none
+    // The header still comes: it holds the pool's tabs, and before the first draw it is counting to it.
+    return <>{bandNode}{showContent && <div className="px-4 sm:px-6 pt-5 pb-10">{none}</div>}</>
   }
-
-  const bandNode = layout !== 'onepage' ? null : (() => {
-        /* ⚠⚠ THE BAND NO LONGER CHOOSES. `duelPhase` does, and this switch only
-           dresses the answer.
-
-           This was an if-chain, and its ORDER was the whole product: two of its
-           branches described DIFFERENT matchweeks, and mid-season there is
-           always a next sealed week, so a chain that asked "is anything sealed?"
-           first could never reach the walkout at all. That is not hypothetical —
-           on 2026-09-01 matchweek 3's draw opened at 10pm and the band went
-           straight from counting down to 3 to counting down to 4. It survived
-           review because the countdown it switched to was itself correct; it was
-           just counting to the wrong week.
-
-           Nothing type-checked it. Every branch compiled and rendered a valid
-           band. What held it was a test that read this file as TEXT and compared
-           two `indexOf` positions, which could only ever protect the one chain it
-           was pointed at — and by 2026-09-06 there was a second chain, on the
-           phone.
-
-           So the order lives in `lib/league/duelPhase.ts`, as logic, tested on
-           what it returns, and read by BOTH apps. Each case below reaches for the
-           component this tab already has: the running score for a live week, the
-           final score for a decided one, the same `Countdown` the sealed card has
-           used since 123.
-
-           ⚠ ADDING A CASE HERE IS NOT HOW YOU ADD A STATE. Six phases resolve to
-           five, deliberately — phase 6 is phase 1 with a shorter clock. A new
-           state goes in the machine, with a test, or the two apps drift. */
-        // The viewer's own entry. `ownEntryIds` is the prop the tab already
-        // takes; the sealed band needs it because a sealed week has no duel row
-        // to read a side off — that is the whole point of it being sealed.
-        const you = ownEntryIds[0] ?? null
-        if (!you) return null
-
-        /* PHASE 4 — LIVE. Football outranks everything, including an unseen
-           recap from last week: the marker is durable, so the sheet arrives the
-           moment the ball stops. */
-        if (phase.phase === 'live' && inPlay) {
-          const y = live(inPlay.you.entry)
-          const t = live(inPlay.them?.entry ?? null)
-          return (
-            <ShowdownBand
-              matchweek={inPlay.matchweek}
-              youEntry={inPlay.you.entry}
-              themEntry={inPlay.them?.entry ?? null}
-              name={name} person={person}
-              header={bandHeader}
-              tabs={bandTabs}
-              headline={
-                <>
-                  <span>{y}</span>
-                  <span className="text-white/30 mx-2.5">–</span>
-                  <span>{t}</span>
-                </>
-              }
-              sub={remainingFixtures
-                ? `${remainingFixtures} ${remainingFixtures === 1 ? 'game' : 'games'} still to play`
-                : 'All games played'}
-              liveNow={anyFixtureLive}
-              strip={breakdown.map((b) => ({ outcome: b.outcome, live: b.clock !== null }))}
-              rank={(e) => (e ? totals.get(e)?.rank ?? null : null)}
-              points={(e) => (e ? totals.get(e)?.totalPoints ?? null : null)}
-            />
-          )
-        }
-
-        /* PHASE 5 — DECIDED. The duel is over and the recap has not been seen.
-
-           ⚠ ABOVE THE WALKOUT, because both are true at once for most members.
-           Matchweek 3 settles on the Monday and matchweek 4's draw opens 24
-           hours later (129), so anybody who does not open the app on the Monday
-           has an unseen recap AND an unwatched walkout waiting. Leading with the
-           walkout would bury the result of a duel they have not been told the
-           end of. Ryan's own sequence is explicit that 5 comes before 6.
-
-           ⚠ THE BAND IS NOT THE SHEET, AND IT DOES NOT GATE IT. The result is
-           on the band, the leaderboard and the season table before the recap
-           opens — withholding it until the ceremony is watched would be "we hold
-           your score back so you come back", the disclosure gate's own worked
-           example of a failure. */
-        if (phase.phase === 'decided' && current) {
-          const settled = current.duel.settled_at !== null
-          return (
-            <ShowdownBand
-              matchweek={current.matchweek}
-              youEntry={current.you.entry}
-              themEntry={current.them?.entry ?? null}
-              name={name} person={person}
-              header={bandHeader}
-              tabs={bandTabs}
-              /* ⚠ THE ACCURACY, NOT THE DUEL POINTS. `accuracy_a/_b` is what the
-                 two of you scored on the week's football; `points_a/_b` is the
-                 500/250/0 the result pays. A band reading 500 – 0 under two
-                 faces is not a scoreline anybody played. */
-              headline={settled ? (
-                <>
-                  <span>{current.you.accuracy ?? 0}</span>
-                  <span className="text-white/30 mx-2.5">–</span>
-                  <span>{current.them ? current.them.accuracy ?? 0 : 0}</span>
-                </>
-              ) : null}
-              /* ⚠ A BYE IS STRUCTURAL — `them === null` — NEVER READ OFF THE
-                 POINTS. `DUEL_BYE === DUEL_TIE === 250`, so a value test calls
-                 it a draw against an opponent who never existed. */
-              sub={!current.them
-                ? 'You had a bye'
-                : duelResult(current.you.points) === 'won' ? 'You won'
-                : duelResult(current.you.points) === 'tied' ? 'Honours even'
-                : 'You lost'}
-              rank={(e) => (e ? totals.get(e)?.rank ?? null : null)}
-              points={(e) => (e ? totals.get(e)?.totalPoints ?? null : null)}
-            />
-          )
-        }
-
-        /* PHASES 2 AND 3 — REVEALABLE, then SCOUTING. The week you can act on.
-
-           ⚠ BEFORE THE SEALED BRANCH, and `duelPhase` is what guarantees it now
-           rather than the position of these lines. See the note at the top.
-
-           ⚠ IT RENDERS `current`, NOT `open`. They are the same row whenever
-           both exist, but `open` is `mine.find(matchweek === openMatchweek)` —
-           a second answer to "which duel am I in", derived from a different
-           input, in a file whose entire subject is one duel at a time. The
-           machine already picked one; a band that picked its own could name a
-           different opponent from the one the ceremony reveals. */
-        if (phase.phase === 'revealable' || phase.phase === 'scouting') {
-          return (
-            <ShowdownBand
-              matchweek={current!.matchweek}
-              youEntry={current!.you.entry}
-              /* ⚠ WITHHELD UNTIL THE WALKOUT HAS BEEN PLAYED. Passing the
-                 entry here put their face and name in the band NEXT TO a button
-                 marked Reveal, which meant the button revealed nothing — you
-                 had already read the answer above it. */
-              themEntry={opponentVisible ? current!.them?.entry ?? null : null}
-              name={name} person={person}
-              header={bandHeader}
-              tabs={bandTabs}
-              /* ⚠ NOTHING AT THE TOP IN THIS STATE, EITHER SIDE OF THE WALKOUT.
-                 Before it the band is one question — who — and a scoreline
-                 above an empty circle is furniture. After it the scoreline
-                 exists but belongs BETWEEN the faces, not over them: Ryan,
-                 2026-09-02, on the first build of this, *"post reveal this has
-                 gone awry — the scores should be between the two avatars."* A
-                 score with a name either side of it is a scoreboard; the same
-                 score stacked above two faces is a caption.
-
-                 `null` also picks the shorter phone layout, so the band closes
-                 up instead of holding 54px open for a reading that moved.
-
-                 ⚠ THE 0–0 ITSELF IS WRITTEN AS A FACT, NOT LOOKED UP.
-                 Ryan, 2026-09-02: *"after the reveal the 0-0 score should be
-                 up."* The open matchweek is BY DEFINITION the one that has not
-                 locked, so no fixture in it has kicked off and neither side has
-                 accrued anything — 0–0 is the only score it can have.
-
-                 It deliberately does NOT read `live()`. That map is scoped to
-                 the matchweek being PLAYED (`duelPoints?.mw === inPlayMatchweek`
-                 in PoolDetail), and while it happens to fall back to the open
-                 week when nothing is in play, it does not when the viewer has
-                 no duel in the live week — a late joiner, migration 100. Then
-                 `live()` would print LAST week's running score under this
-                 week's matchweek number. Reaching for a number that is only
-                 usually right is exactly the second-opinion bug this band's
-                 header warns about. */
-              headline={null}
-              /* ⚠ THE FIRST GAME, NOT THE DEADLINE. Checked against the real
-                 fixture list: `lock_at` runs an hour BEFORE the first kickoff
-                 (matchweek 3 locks 18:00, kicks off 19:00), so counting down to
-                 the lock would promise football that is still an hour away.
-                 `openFirstKickoff` is `min(kickoff_at)` of the open matchweek,
-                 taken server-side.
-
-                 At zero the week starts being played and this branch stops
-                 being the right one, so it asks the server the same way the
-                 sealed clock does. */
-              sub={!opponentVisible ? null : openFirstKickoff ? (
-                <>First game in <Countdown to={openFirstKickoff} onExpire={onBandClockExpired} /></>
-              ) : 'Picks are open'}
-              /* ⚠ THE BUTTON IS GONE ONCE YOU HAVE MET THEM. Ryan, 2026-09-02:
-                 *"once revealed there should be NO replay button."* The band
-                 stops being about the reveal the moment the reveal is over —
-                 what is left is a duel, and a duel shows a score and a clock.
-
-                 ⚠ THE OLD NOTE HERE SAID THIS BUTTON COULD NOT GO, because the
-                 share and "Make a video" path lived inside the ceremony and a
-                 button that vanished would take the only route to the video
-                 with it. THAT STOPPED BEING TRUE ON 2026-09-01, when Ryan
-                 removed the video button from the ceremony itself ("there is no
-                 need for a make a video button" — see the note at
-                 DuelRevealCeremony.tsx:443). The ceremony now ends on the
-                 opponent and a Done button, so Replay was guarding an empty
-                 room. The render pipeline still has no caller either way; that
-                 is recorded there, not here.
-
-                 ⚠ `undefined`, NOT A DISABLED BUTTON — with no action the V is
-                 not drawn either (the opponent is known, so `sealed` is false),
-                 and the space between the faces is simply empty, exactly as it
-                 is for a matchweek in play. */
-              /* ⚠ ONE SLOT, TWO TENANTS, NEVER BOTH — and they cannot collide
-                 because they are the same state before and after the walkout.
-                 Before: the button that fills the empty circle. After: the
-                 score between two known faces. */
-              between={opponentVisible ? (
-                <span className="t-num t-num-black text-white whitespace-nowrap">
-                  <span>0</span>
-                  <span className="text-white/30 mx-2.5">–</span>
-                  <span>0</span>
-                </span>
-              ) : (
-                revealOpponent ? (
-                  <button
-                    onClick={() => setCeremonyOpen(true)}
-                    className="rounded-chip bg-white/15 hover:bg-white/25 px-5 py-2 text-2xl font-extrabold text-white transition"
-                  >
-                    Reveal
-                  </button>
-                ) : (
-                  <span className="text-white/45">Not started</span>
-                )
-              )}
-              rank={(e) => (e ? totals.get(e)?.rank ?? null : null)}
-              points={(e) => (e ? totals.get(e)?.totalPoints ?? null : null)}
-            />
-          )
-        }
-
-        /* PHASES 1 AND 6 — SEALED. The wait, and the two are one state: a pool
-           mid-season and a pool that has never played land on the same screen
-           and differ only in what the clock says. */
-        if (phase.phase === 'sealed' && phase.matchweek !== null) {
-          return (
-            <ShowdownBand
-              matchweek={phase.matchweek}
-              youEntry={you}
-              themEntry={null}
-              name={name} person={person}
-              header={bandHeader}
-              tabs={bandTabs}
-              /* ⚠ YELLOW, and only here. The accent marks the thing you are
-                 WAITING on — the same gold the sealed card already uses for its
-                 line. A live score is white because it is a fact, not a
-                 promise. */
-              headline={sealedOpensAtLatest
-                ? <span className="text-gold-text"><Countdown to={sealedOpensAtLatest} onExpire={onBandClockExpired} /></span>
-                : <span className="text-white/45">Sealed</span>}
-              sub="Until your opponent is revealed"
-              rank={(e) => (e ? totals.get(e)?.rank ?? null : null)}
-              points={(e) => (e ? totals.get(e)?.totalPoints ?? null : null)}
-            />
-          )
-        }
-        return null
-  })()
 
   /**
    * ⚠ THE BAND IS A SHELL, NOT PART OF THE DUEL VIEW.

@@ -3,10 +3,9 @@
 // =============================================================
 // SHOWDOWN STATE HARNESS — dev only
 // =============================================================
-// The band has four states and three of them are rare: sealed lasts 48 hours a
-// week, the reveal window a few hours, and "in play" only while a ball is
-// actually being kicked. Waiting for real data to look at any of them is a bad
-// way to design them.
+// Most of the header's stages are rare: sealed lasts a day or two a week, the
+// reveal a moment, and "in play" only while a ball is actually being kicked.
+// Waiting for real data to look at any of them is a bad way to design them.
 //
 // ⚠ IT DRIVES THE REAL COMPONENTS. `ShowdownBand` and `DuelRevealCeremony` are
 // the shipped ones, given hand-made props — so what you see here is what the
@@ -20,12 +19,14 @@
 
 import dynamic from 'next/dynamic'
 import { notFound } from 'next/navigation'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useState } from 'react'
 
 import { ShowdownBand } from '../../pools/[pool_id]/ShowdownBand'
-import { Countdown } from '../../pools/[pool_id]/DuelsTab'
 import { DuelRevealCeremony, type RevealOpponent } from '../../pools/[pool_id]/DuelRevealCeremony'
+import { AppHeader } from '@/components/ui/AppHeader'
 import type { AvatarPerson } from '@/components/ui/Avatar'
+import { Icon } from '@/components/ui/Icon'
+import type { BandDuel, BandMiddle } from '@/lib/league/bandDuel'
 import { ShowdownLadder, type LadderEntry } from '../../pools/[pool_id]/ShowdownLadder'
 import type { WalkoutSide } from '../../pools/[pool_id]/ShowdownWalkoutRive'
 
@@ -94,14 +95,24 @@ const PREVIEW_LINES = [
   'Sitting 3rd in the\u00a0pool',
 ] as const
 
-type State = 'sealed' | 'revealed' | 'inplay'
+/** Every stage the header has, straight from `bandDuel`'s answers. */
+const STAGES = {
+  sealed: 'sealed', waiting: 'sealed, no date yet', reveal: 'reveal', kickoff: 'before kickoff', locked: 'locked, no game started',
+  live: 'in play', between: 'between games', won: 'won', lost: 'lost', tied: 'tied', bye: 'a bye', none: 'no duel',
+} as const
+type Stage = keyof typeof STAGES
 
-/**
- * What the post-reveal band counts down to. Fixed at mount rather than derived
- * from the horizon buttons above: those drive the SEAL clock, and the first
- * kickoff is a different instant that keeps running while the seal opens.
- */
+/** First kickoff, for the stages counting to it. Fixed at mount: the horizon buttons move the seal clock only. */
 const KICKOFF_HORIZON_MS = 2.5 * 24 * 3600_000
+
+const TABS = [
+  ['Duel', 'flame.fill'], ['Leaderboard', 'trophy.fill'], ['The Room', 'figure.boxing'], ['Banter', 'bubble.left.and.bubble.right.fill'],
+  ['Form', 'chart.bar.xaxis'], ['Predictions', 'pencil.line'], ['Results', 'sportscourt.fill'], ['Table', 'list.bullet.rectangle'],
+  ['Scoring Rules', 'list.number'], ['Pool Info', 'info.circle.fill'], ['Members', 'person.3.fill'], ['Settings', 'gearshape.fill'],
+] as const
+
+const STRIP = (['you', 'them', 'pending', 'same', 'you', 'pending', 'neither', 'pending', 'them', 'same'] as const)
+  .map((outcome, i) => ({ outcome, live: i === 2 }))
 
 /** How far out the countdown sits. The formatting changes across these. */
 type Horizon = { label: string; ms: number }
@@ -123,20 +134,17 @@ const DEFAULT_HORIZON = HORIZONS[0]
 export default function Page() {
   if (process.env.NODE_ENV === 'production') notFound()
 
-  const [state, setState] = useState<State>('sealed')
+  const [stage, setStage] = useState<Stage>('sealed')
   const [horizon, setHorizon] = useState<Horizon>(DEFAULT_HORIZON)
   const [ceremonyOpen, setCeremonyOpen] = useState(false)
-  const [bye, setBye] = useState(false)
+  /** Names and scores at their longest. */
+  const [long, setLong] = useState(false)
+  /** Both members on the same colour, which the duel has to pull apart. */
+  const [same, setSame] = useState(false)
   /** Fight Night (Rive) or the previous corridor walk-out. */
   const [fightNight, setFightNight] = useState(true)
   /** Built faces, or the initials a member without one gets. */
   const [faces, setFaces] = useState(true)
-  /**
-   * Has the walkout been played? Mirrors `revealSeen` in DuelsTab — the shipped
-   * one reads localStorage per duel; here it is plain state so every press of
-   * "Run it again" starts you back at not-knowing.
-   */
-  const [seen, setSeen] = useState(false)
   // ⚠ Set once, not recomputed each render — a countdown whose target moves
   // every render never counts down.
   const [target, setTarget] = useState(() => new Date(Date.now() + DEFAULT_HORIZON.ms).toISOString())
@@ -154,18 +162,39 @@ export default function Page() {
    */
   const runAgain = useCallback((h: Horizon = horizon) => {
     setHorizon(h)
-    setSeen(false)
     setCeremonyOpen(false)
-    setState('sealed')
+    setStage('sealed')
     setTarget(new Date(Date.now() + h.ms).toISOString())
   }, [horizon])
 
-  const name = (e: string | null) => (e === 'them' ? 'Sarah Chen' : e === 'you' ? 'Priya Nair' : '')
-  const person = (e: string | null) => (e === 'them' ? THEM : e === 'you' ? YOU : null)
+  const met = () => { setStage('kickoff'); setCeremonyOpen(false) }
+  const name = (e: string) => e === 'them' ? (long ? 'Alexandria Featherstone' : 'Sarah Chen') : (long ? 'WWWWWWWWWWWWWWWW' : 'Priya Nair')
+  const person = (e: string) => {
+    const side = e === 'them' ? WALKOUT_THEM : WALKOUT_YOU
+    return { ...side.person, avatar_colour: same ? 'jade' : side.person.avatar_colour, avatar_build: faces ? side.avatarBuild : null }
+  }
+  const score = long ? { you: 1000, them: 900 } : { you: 400, them: 200 }
+  const middles: Record<Exclude<Stage, 'none'>, BandMiddle> = {
+    sealed: { kind: 'sealed', opensAt: target },
+    waiting: { kind: 'sealed', opensAt: null },
+    reveal: { kind: 'reveal' },
+    kickoff: { kind: 'kickoff', at: firstKickoff },
+    locked: { kind: 'live', you: 0, them: 0, firstKickoff },
+    live: { kind: 'live', ...score, firstKickoff: null },
+    between: { kind: 'live', ...score, firstKickoff: null },
+    won: { kind: 'final', ...score, result: 'won' },
+    lost: { kind: 'final', you: score.them, them: score.you, result: 'lost' },
+    tied: { kind: 'final', you: score.you, them: score.you, result: 'tied' },
+    bye: { kind: 'words', text: 'No opponent' },
+  }
+  const duel: BandDuel | null = stage === 'none' ? null : {
+    matchweek: 3, you: 'you', middle: middles[stage],
+    them: stage === 'bye' ? 'bye' : stage === 'sealed' || stage === 'waiting' || stage === 'reveal' ? 'sealed' : { entry: 'them' },
+  }
 
   return (
     <div className="min-h-screen bg-snow">
-      {ceremonyOpen && fightNight && !bye && (
+      {ceremonyOpen && fightNight && (
         <ShowdownWalkoutRive
           poolId="5eed0004-0000-4000-8000-000000000004"
           duelId="f41d89d1-f24a-4330-9e67-6deb0b01e1bc"
@@ -173,7 +202,7 @@ export default function Page() {
           you={faces ? WALKOUT_YOU : { ...WALKOUT_YOU, avatarBuild: null }}
           them={faces ? WALKOUT_THEM : { ...WALKOUT_THEM, avatarBuild: null }}
           previewLines={PREVIEW_LINES}
-          onClose={() => { setSeen(true); setCeremonyOpen(false) }}
+          onClose={met}
           onMakePicks={() => {}}
           fallback={
             <DuelRevealCeremony
@@ -181,98 +210,56 @@ export default function Page() {
               opponent={OPPONENT}
               poolId="5eed0004-0000-4000-8000-000000000004"
               duelId="f41d89d1-f24a-4330-9e67-6deb0b01e1bc"
-              onClose={() => { setSeen(true); setCeremonyOpen(false) }}
+              onClose={met}
             />
           }
         />
       )}
-      {ceremonyOpen && !(fightNight && !bye) && (
+      {ceremonyOpen && !fightNight && (
         <DuelRevealCeremony
           matchweek={3}
-          opponent={bye ? null : OPPONENT}
+          opponent={OPPONENT}
           poolId="5eed0004-0000-4000-8000-000000000004"
           duelId="f41d89d1-f24a-4330-9e67-6deb0b01e1bc"
-          onClose={() => { setSeen(true); setCeremonyOpen(false) }}
+          onClose={met}
         />
       )}
 
-      {/* ---- the band, exactly as the pool page draws it ---- */}
-      <ShowdownBand
-        matchweek={3}
-        youEntry="you"
-        /* ⚠ `!seen` is the whole ask — the same gate as the shipped band. */
-        themEntry={state === 'sealed' || bye || !seen ? null : 'them'}
-        name={name}
-        person={person}
-        /* ⚠ MIRRORS DuelsTab, WHICH IS THE ONLY REASON THIS PAGE IS WORTH
-           LOOKING AT. Three shapes, and the open week has two of them:
-
-             in play    a running score, nothing to press
-             sealed     a clock, nothing to press
-             open       BEFORE the walkout, nothing at the top and a Reveal
-                        button between the faces; AFTER it, 0–0 at the top with
-                        a countdown to the first game, and the button relabelled
-
-           Change one of these and change DuelsTab, or this page starts showing
-           a layout the pool page does not have. */
-        headline={
-          state === 'inplay' ? (
-            <>
-              <span>400</span>
-              <span className="text-white/30 mx-2.5">–</span>
-              <span>200</span>
-            </>
-          ) : state === 'sealed' ? (
-            <span className="text-accent-400">
-              {/* ⚠ THE HAND-OFF. In the app the clock cannot decide this — the
-                  server does, and expiry triggers a jittered router.refresh().
-                  There is no server here, so the harness does directly what the
-                  refresh would have caused. */}
-              <Countdown to={target} onExpire={() => setState('revealed')} />
-            </span>
-          ) : null
-        }
-        /* ⚠ ONE SLOT, TWO TENANTS: the button that fills the empty circle
-           before the walkout, the scoreline between two known faces after it.
-           The reveal is a one-way door — no Replay (Ryan, 2026-09-02). */
-        between={
-          state !== 'revealed' ? undefined : seen ? (
-            /* The open week has not locked, so nobody has kicked anything. */
-            <span className="t-num t-num-black text-white whitespace-nowrap">
-              <span>0</span>
-              <span className="text-white/30 mx-2.5">–</span>
-              <span>0</span>
-            </span>
-          ) : (
-            <button
-              onClick={() => setCeremonyOpen(true)}
-              className="rounded-chip bg-white/15 hover:bg-white/25 px-5 py-2 text-2xl font-extrabold text-white transition"
-            >
-              Reveal
-            </button>
-          )
-        }
-        sub={
-          state === 'inplay'
-            ? '3 games still to play'
-            : state === 'sealed'
-              ? 'Until your opponent is revealed'
-              : seen
-                ? <>First game in <Countdown to={firstKickoff} /></>
-                : null
-        }
-        liveNow={state === 'inplay'}
-        rank={(e) => (e === 'them' ? 1 : 3)}
-        points={(e) => (e === 'them' ? 500 : 500)}
-      />
+      {/* ---- the header, exactly as the pool page draws it, over a page on the same measure ---- */}
+      <div className="mx-auto max-w-[940px]">
+        <ShowdownBand
+          duel={duel} name={name} person={person}
+          rank={(e) => (e === 'them' ? 1 : 3)}
+          points={() => (long ? 24500 : 4900)}
+          liveNow={stage === 'live'}
+          strip={stage === 'live' || stage === 'between' ? STRIP : []}
+          onReveal={() => setCeremonyOpen(true)}
+          /* ⚠ THE HAND-OFF. In the app the clock cannot decide this — the server does, and expiry
+             asks it again. There is no server here, so the page does what the answer would. */
+          onExpire={() => { if (stage === 'sealed') setStage('reveal') }}
+          header={<AppHeader isSuperAdmin band={{ title: long ? 'The Extremely Long Named Pool of Champions' : 'Monday Grief', onShare: () => {} }} />}
+          tabs={
+            <div className="sd-tabrow scrollbar-hide relative flex items-center gap-2 overflow-x-auto py-2">
+              {TABS.map(([label, icon], i) => (
+                <button key={label} type="button" className={`shrink-0 whitespace-nowrap rounded-pill font-bold sd-tab ${i === 0 ? 'sd-tab-on' : ''}`}>
+                  <span className="inline-flex items-center gap-1.5"><Icon name={icon} size={14} weight="semibold" />{label}</span>
+                </button>
+              ))}
+              <span aria-hidden="true" className="w-4 shrink-0 lg:hidden" />
+            </div>
+          }
+        />
+        <div className="grid gap-5 px-4 pt-5 sm:px-6 md:grid-cols-2">
+          <div className="h-40 rounded-card border border-border-subtle bg-surface" />
+          <div className="h-40 rounded-card border border-border-subtle bg-surface" />
+        </div>
+      </div>
 
       {/* ---- the controls ---- */}
       <div className="max-w-2xl mx-auto p-6 space-y-5">
-        <Row label="Band state">
-          {(['sealed', 'revealed', 'inplay'] as const).map((s) => (
-            <Chip key={s} on={state === s} onClick={() => setState(s)}>
-              {s === 'inplay' ? 'in play' : s}
-            </Chip>
+        <Row label="Stage">
+          {(Object.keys(STAGES) as Stage[]).map((k) => (
+            <Chip key={k} on={stage === k} onClick={() => setStage(k)}>{STAGES[k]}</Chip>
           ))}
         </Row>
 
@@ -291,13 +278,6 @@ export default function Page() {
           >
             ▸ Run it from the top
           </button>
-          <span className="self-center text-sm text-muted">
-            {state === 'sealed'
-              ? 'Waiting — watch the clock reach zero.'
-              : seen
-                ? 'Met them. No button left — 0–0 and a clock to the first game.'
-                : 'Open — press Reveal. Their spot is still empty.'}
-          </span>
         </Row>
 
         <Row label="Walk-out">
@@ -310,19 +290,19 @@ export default function Page() {
           <Chip on={!faces} onClick={() => setFaces(false)}>initials</Chip>
         </Row>
 
-        <Row label="Opponent">
-          <Chip on={!bye} onClick={() => setBye(false)}>Sarah Chen</Chip>
-          <Chip on={bye} onClick={() => setBye(true)}>a bye</Chip>
+        <Row label="Names, scores and colours">
+          <Chip on={long} onClick={() => setLong(!long)}>longest</Chip>
+          <Chip on={same} onClick={() => setSame(!same)}>same colour</Chip>
         </Row>
 
         <div className="rounded-card border border-border-subtle bg-surface p-4 text-sm text-muted">
           <p className="font-bold text-ink mb-1">The journey, end to end</p>
           <ol className="list-decimal pl-5 space-y-1">
             <li>Press <b>Run it from the top</b> on the <b>10 seconds</b> horizon.</li>
-            <li>The clock counts down. <b>Their half of the band is empty</b> — no face, no name.</li>
-            <li>At zero the clock becomes a <b>Reveal</b> button. Their spot is still empty.</li>
+            <li>The clock counts down. <b>Their corner is a lock</b> — no face, name, rank or colour.</li>
+            <li>At zero the clock becomes a <b>Reveal</b> button. The lock stays.</li>
             <li>Press it. The walkout plays and ends on their face.</li>
-            <li>Close it. <b>Now</b> they appear in the band, the button is <b>gone</b>, and the score reads 0–0 with a clock to the first game.</li>
+            <li>Close it. <b>Now</b> they appear in the header, and a clock counts to the first game.</li>
           </ol>
           <p className="font-bold text-ink mt-3 mb-1">Also worth checking</p>
           <ul className="list-disc pl-5 space-y-1">
