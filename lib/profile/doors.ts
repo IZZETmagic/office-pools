@@ -45,7 +45,7 @@ export const DOORS: readonly Door[] = [
   { id: 'seasons', title: 'Seasons', href: '/profile/seasons', icon: 'calendar', tint: 'primary', kind: 'feature',
     teaser: 'Every competition you’ve played' },
   { id: 'trophies', title: 'Trophy Room', href: '/profile/trophies', icon: 'trophy.fill', tint: 'amber', kind: 'feature',
-    teaser: 'Your badges' },
+    teaser: 'Your trophies' },
   { id: 'scouting', title: 'Scouting Report', href: '/profile/scouting', icon: 'binoculars', tint: 'green', kind: 'feature',
     teaser: 'How you pick, across every league pool' },
   { id: 'crews', title: 'My Crews', href: '/profile/crews', icon: 'person.3.fill', tint: 'red', kind: 'feature',
@@ -90,13 +90,13 @@ export function legacyTabTarget(tab: string | null | undefined): string | null {
 
 // ---------------------------------------------------------------- the teasers, as the app words them
 
-/** mobile/lib/profileHub.ts `trophyTeaser`, word for word: titles (podium 1sts) and badges. */
-export function trophyTeaser(badgeTotal: number | null, titles: number | null = 0): string | null {
-  if (badgeTotal === null || titles === null) return null
+/** mobile/lib/profileHub.ts `trophyTeaser`, word for word: titles (podium 1sts), and trophies and badges as one number. */
+export function trophyTeaser(won: number | null, titles: number | null = 0): string | null {
+  if (won === null || titles === null) return null
   const parts: string[] = []
   if (titles > 0) parts.push(titles === 1 ? '1 title' : `${titles} titles`)
-  if (badgeTotal > 0) parts.push(badgeTotal === 1 ? '1 badge' : `${badgeTotal.toLocaleString()} badges`)
-  if (parts.length === 0) return 'Your first badge is waiting'
+  if (won > 0) parts.push(won === 1 ? '1 trophy' : `${won.toLocaleString()} trophies`)
+  if (parts.length === 0) return 'Your first trophy is waiting'
   return parts.join(' · ')
 }
 
@@ -113,11 +113,14 @@ export function archivedTeaser(count: number | null): string {
   return count > 0 ? `${count} archived` : 'None archived'
 }
 
-/** Pools · Predictions · Badges — the app's three (2026-09-28: Total Points summed games that do not add up). */
-export function hubStats(p: { pools: number; predictions: number; badges: number | null }) {
+/**
+ * Pools · Predictions · Trophies: the app's three (2026-09-28: Total Points summed games that do not add
+ * up). The third was "Badges" until league trophies arrived (2026-12-26): it counts both now.
+ */
+export function hubStats(p: { pools: number; predictions: number; trophies: number | null }) {
   return [
     { label: 'Pools', value: p.pools },
     { label: 'Predictions', value: p.predictions },
-    { label: 'Badges', value: p.badges ?? 0 },
+    { label: 'Trophies', value: p.trophies ?? 0 },
   ]
 }

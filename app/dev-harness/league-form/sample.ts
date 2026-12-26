@@ -1,9 +1,9 @@
 // Sample pools for the Form tab's test page: 12 made-up people, made-up results, and every number on the
 // page worked out from the same picks, so the cards agree with each other. Seeded, so it never changes.
 
-import type { FormTopDog, FormTrophy } from '@/components/pools/form/LeagueFormTab'
 import { shortClubName } from '@/lib/league/clubName'
 import { isRight, type FormFixture, type FormWeek, type LeagueForm, type PickResult, type PickSide } from '@/lib/league/formTab'
+import { formTrophies, topDogOf, type FormTrophies, type TrophyPool } from '@/lib/league/trophies'
 
 const NAMES = ['You', 'Tom West', 'Dana Aru', 'Ines Cole', 'Sam Bell', 'Priya Nair', 'Leo Marsh', 'Kit Doyle', 'Ada Finch', 'Omar Said', 'Bea Lund', 'Jo Park']
 const CLUBS: [string, number][] = [
@@ -23,6 +23,9 @@ function seeded(seed: number) {
 
 type Options = { mode: 'pickem' | 'showdown'; depth: 'results' | 'scores'; from: number; to: number; people?: number; seed?: number }
 
+/** Trophies won on one match, which the sheet names. */
+const ON_A_MATCH = new Set(['on_fire', 'ice_breaker', 'lone_voice'])
+
 const median = (xs: number[]) => {
   const s = [...xs].sort((a, b) => a - b)
   const m = Math.floor(s.length / 2)
@@ -30,7 +33,7 @@ const median = (xs: number[]) => {
 }
 const sideOf = (h: number, a: number): PickSide => (h > a ? 'home' : h < a ? 'away' : 'draw')
 
-export type Sample = { form: LeagueForm; fixtures: Map<number, FormFixture[]>; trophies: FormTrophy[]; topDog: FormTopDog | null }
+export type Sample = { form: LeagueForm; fixtures: Map<number, FormFixture[]>; trophies: FormTrophies }
 
 export function makeSample({ mode, depth, from, to, people = 12, seed = 7 }: Options): Sample {
   const rnd = seeded(seed)
@@ -134,13 +137,21 @@ export function makeSample({ mode, depth, from, to, people = 12, seed = 7 }: Opt
   for (const p of mine) {
     if (p.right) { if (cold >= 5) thaw.push(p.mw); cold = 0; run += 1; if (run % 5 === 0) fire.push(p.mw) } else { run = 0; cold += 1 }
   }
-  const MONTHS = ['Aug', 'Sep', 'Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar', 'Apr', 'May']
-  const months = [...monthPoints].filter(([, p]) => p[0] === Math.max(...p)).map(([m]) => MONTHS[m])
-  const weeksText = (xs: number[]) => (xs.length === 0 ? null : `MW ${[...new Set(xs)].slice(-3).join(', ')}`)
-  const trophy = (id: string, name: string, icon: string, xs: number[]): FormTrophy => ({ id, name, icon, count: xs.length, when: weeksText(xs) })
-  const leader = leaders[leaders.length - 1]
-  let since = to
-  for (let i = leaders.length - 1; i >= 0 && leaders[i] === leader; i--) since = from + i
+  const months = [...monthPoints].filter(([, p]) => p[0] === Math.max(...p)).map(([m]) => m)
+  const rows = Object.entries({
+    matchweek_winner: firsts,
+    on_fire: fire,
+    ice_breaker: thaw,
+    lone_voice: lone,
+    perfect_week: perfect,
+    ...(mode === 'showdown' ? { won_ugly: ugly } : {}),
+  }).flatMap(([trophy, xs]) => xs.map((mw) => ({ trophy, occasion: String(mw), matchweek: mw, match: ON_A_MATCH.has(trophy) ? 'Arsenal 2–1 Chelsea' : null })))
+  // The sample's months are four matchweeks each, from August.
+  for (const m of months) {
+    rows.push({ trophy: 'manager_of_the_month', occasion: `2026-${String(((m + 7) % 12) + 1).padStart(2, '0')}`, matchweek: (m + 1) * 4, match: null })
+  }
+  const pool: TrophyPool = { mode, depth, members: who.length, entries: who.length, clubs: 20, matches: (39 - from) * 10, league: 39 }
+  const holders = leaders.map((l, i) => ({ entryId: String(l), name: who[l], matchweek: from + i, left: false }))
 
   return {
     form: {
@@ -148,16 +159,13 @@ export function makeSample({ mode, depth, from, to, people = 12, seed = 7 }: Opt
       season: { total: totals[0] + duelTotals[0], picks: totals[0], duels: duelTotals[0] }, weeks, crowd,
     },
     fixtures,
-    trophies: [
-      trophy('matchweek_winner', 'Matchweek Winner', 'trophy.fill', firsts),
-      trophy('on_fire', 'On Fire', 'flame.fill', fire),
-      trophy('ice_breaker', 'Ice Breaker', 'snowflake', thaw),
-      trophy('lone_voice', 'Lone Voice', 'bubble.left', lone),
-      { id: 'manager_of_the_month', name: 'Manager of the Month', icon: 'calendar', count: months.length, when: months.join(', ') || null },
-      ...(mode === 'showdown' ? [trophy('won_ugly', 'Won Ugly', 'figure.boxing', ugly)] : []),
-      trophy('perfect_week', 'Perfect Week', 'star.fill', perfect),
-    ],
-    topDog: { name: who[leader], you: leader === 0, since },
+    trophies: {
+      topDog: topDogOf(pool, holders, '0'),
+      trophies: formTrophies(pool, rows, (mw) => {
+        const d = weeks.find((w) => w.matchweek === mw)?.duel
+        return d ? `Beat ${d.opponent} ${d.yours}–${d.theirs}` : null
+      }),
+    },
   }
 }
 

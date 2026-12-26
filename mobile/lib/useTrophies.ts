@@ -1,14 +1,21 @@
 import { useCallback, useEffect, useState } from 'react';
 
+import { fetchMyTrophies } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import type { RoomTrophy } from '@/lib/leagueTrophies';
 import { supabase } from '@/lib/supabase';
 import { tallyBadges, type BadgeTally } from '@/lib/profileHub';
 
 // =============================================================
-// The member's lifetime badges, from the append-only `badge_unlocks` ledger
+// Everything the member has won: league trophies, and World Cup badges
 // =============================================================
+// Two reads, side by side, and each fails on its own. The league trophies come from the server
+// (GET /api/me/trophies): their table is closed to phones. The badges are the append-only
+// `badge_unlocks` ledger, read directly. `total` is both together, the number the website's Profile
+// shows, and is null until both are in.
+//
 // Lifted out of the Profile tab's old inline Trophy Case so the hub (the
-// avatar card's Badges stat and the Trophy Room tile) and the Trophy Room page
+// avatar card's Trophies stat and the Trophy Room tile) and the Trophy Room page
 // read ONE number. Two surfaces counting badges separately is how the web and
 // the phone came to disagree about levels.
 //
@@ -25,8 +32,21 @@ export function useTrophies() {
   const { user } = useAuth();
   const [badges, setBadges] = useState<BadgeTally[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [trophies, setTrophies] = useState<RoomTrophy[] | null>(null);
+  const [trophiesError, setTrophiesError] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
+  const loadTrophies = useCallback(async () => {
+    if (!user) return;
+    setTrophiesError(null);
+    try {
+      setTrophies((await fetchMyTrophies()).trophies);
+    } catch (err) {
+      console.warn('[useTrophies] league', err);
+      setTrophiesError(err instanceof Error ? err.message : 'Could not load your trophies');
+    }
+  }, [user]);
+
+  const loadBadges = useCallback(async () => {
     if (!user) return;
     setError(null);
     try {
@@ -70,11 +90,14 @@ export function useTrophies() {
     }
   }, [user]);
 
+  const refresh = useCallback(() => Promise.all([loadTrophies(), loadBadges()]), [loadTrophies, loadBadges]);
+
   useEffect(() => {
-    void load();
-  }, [load]);
+    void refresh();
+  }, [refresh]);
 
-  const total = badges?.reduce((s, b) => s + b.count, 0) ?? null;
+  const sum = (xs: { count: number }[]) => xs.reduce((s, x) => s + x.count, 0);
+  const total = badges && trophies ? sum(badges) + sum(trophies) : null;
 
-  return { badges, total, error, refresh: load };
+  return { trophies, trophiesError, badges, badgesError: error, total, refresh };
 }

@@ -168,15 +168,15 @@ export function podiumFinishes(pools: PodiumPoolInput[], archivedIds: ReadonlySe
 }
 
 /**
- * The Trophy Room tile's teaser. Null while loading, so the tile shows nothing
- * rather than a confident "0".
+ * The Trophy Room tile's teaser: titles, then trophies and badges as one number. Null while loading,
+ * so the tile shows nothing rather than a confident "0".
  */
-export function trophyTeaser(badgeTotal: number | null, titles: number | null = 0): string | null {
-  if (badgeTotal === null || titles === null) return null;
+export function trophyTeaser(won: number | null, titles: number | null = 0): string | null {
+  if (won === null || titles === null) return null;
   const parts: string[] = [];
   if (titles > 0) parts.push(titles === 1 ? '1 title' : `${titles} titles`);
-  if (badgeTotal > 0) parts.push(badgeTotal === 1 ? '1 badge' : `${badgeTotal.toLocaleString()} badges`);
-  if (parts.length === 0) return 'Your first badge is waiting';
+  if (won > 0) parts.push(won === 1 ? '1 trophy' : `${won.toLocaleString()} trophies`);
+  if (parts.length === 0) return 'Your first trophy is waiting';
   return parts.join(' · ');
 }
 

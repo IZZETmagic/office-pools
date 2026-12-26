@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 
 import { fetchLeagueForm, fetchLeagueFormWeek } from './api';
 import type { FormFixture, LeagueForm } from './leagueForm';
+import type { FormTrophies } from './leagueTrophies';
 import { useScreenQuery } from './screenQuery';
 
 // =============================================================
@@ -29,13 +30,13 @@ const IN_PLAY = 'in-play';
 
 export function useLeagueForm(poolId: string, entryId: string | null, moved: string, visible: boolean) {
   const queryClient = useQueryClient();
-  const query = useScreenQuery<LeagueForm>({
+  const query = useScreenQuery<{ form: LeagueForm; trophies: FormTrophies | null }>({
     queryKey: [...leagueFormKey(poolId), entryId, 'season'],
     enabled: !!entryId,
     refetchOnMount: true,
     label: '[useLeagueForm]',
     errorMessage: 'Failed to load your form',
-    queryFn: async () => (await fetchLeagueForm(poolId, entryId as string)).form,
+    queryFn: () => fetchLeagueForm(poolId, entryId as string),
   });
 
   const seen = useRef(moved);

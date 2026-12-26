@@ -71,7 +71,7 @@ export default function ProfileScreen() {
   const { mode: pushOffMode } = usePushAsk();
 
   // Pull-to-refresh: spinner bound to real user gesture only. Refreshes the
-  // badge count alongside the pools, since the avatar card shows both.
+  // trophy count alongside the pools, since the avatar card shows both.
   const { refreshing, onRefresh } = useManualRefresh(() =>
     Promise.all([refresh(), trophies.refresh()]),
   );
@@ -143,7 +143,10 @@ export default function ProfileScreen() {
       id: 'trophies',
       icon: 'trophy.fill',
       title: 'Trophy Room',
-      teaser: trophies.error ? 'Your badges' : trophyTeaser(trophies.total, podium?.first ?? null),
+      teaser:
+        trophies.badgesError || trophies.trophiesError
+          ? 'Your trophies'
+          : trophyTeaser(trophies.total, podium?.first ?? null),
       tint: theme.colors.amber,
       onPress: () => router.push('/profile/trophies'),
     },
@@ -280,7 +283,8 @@ export default function ProfileScreen() {
       >
         {/* The avatar card, unchanged. Its third stat was "Total Points" — a sum
             across modes (duel points + table points + World Cup points), which
-            means nothing — and is now Badges (Ryan, 2026-09-28). */}
+            means nothing. It became Badges (Ryan, 2026-09-28), and counts league
+            trophies with them since 2026-12-26, so it is Trophies. */}
         <AvatarCard
           fullName={data?.fullName ?? 'User'}
           username={data?.username ?? ''}
@@ -290,7 +294,7 @@ export default function ProfileScreen() {
             { label: 'Pools', value: String(pools.length) },
             { label: 'Predictions', value: totalPredictions.toLocaleString() },
             {
-              label: 'Badges',
+              label: 'Trophies',
               value: trophies.total === null ? '–' : trophies.total.toLocaleString(),
             },
           ]}

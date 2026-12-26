@@ -44,7 +44,6 @@ function View() {
             form={view.form}
             open={{ matchweek: open, fixtures: (open && view.fixtures.get(open)) || [], failed: false, onOpen: setOpen, onRetry: () => {} }}
             trophies={view.trophies}
-            topDog={view.topDog}
           />
         </div>
       </main>

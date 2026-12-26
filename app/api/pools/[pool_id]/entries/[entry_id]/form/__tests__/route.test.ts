@@ -10,6 +10,7 @@ const h = vi.hoisted(() => ({
   caller: 'mia',
   superAdmin: false,
   db: null as null | { client: never; rpcCalls: Array<{ fn: string; args: unknown }> },
+  trophies: vi.fn(),
 }))
 
 vi.mock('@/lib/auth', () => ({
@@ -19,12 +20,14 @@ vi.mock('@/lib/auth', () => ({
   }),
 }))
 vi.mock('@/lib/supabase/server', () => ({ createAdminClient: () => h.db!.client }))
+vi.mock('@/lib/league/readTrophies', () => ({ readFormTrophies: h.trophies }))
 vi.mock('@/lib/api-perf', () => ({ withPerfLogging: (_name: string, fn: unknown) => fn }))
 
 import { GET } from '../route'
 import { fakeDb } from '@/lib/crews/__tests__/fakeDb'
 
 const FORM = { mode: 'showdown', depth: 'results', field: 12, weeks: [] }
+const TROPHIES = { topDog: null, trophies: [] }
 const WEEK = [{
   fixture: 151, result: 'winner', points: 100,
   home: { name: 'Manchester United', crestUrl: null }, away: { name: 'Arsenal', crestUrl: null },
@@ -57,12 +60,14 @@ beforeEach(() => {
   h.caller = 'mia'
   h.superAdmin = false
   h.db = seed()
+  h.trophies.mockReset().mockResolvedValue(TROPHIES)
   vi.spyOn(console, 'error').mockImplementation(() => {})
 })
 
 describe('your own entry', () => {
-  it('returns the season, asked for by that pool and entry', async () => {
-    expect(await read('e-mia')).toEqual({ status: 200, body: { form: FORM } })
+  it('returns the season and its trophies, asked for by that pool and entry', async () => {
+    expect(await read('e-mia')).toEqual({ status: 200, body: { form: FORM, trophies: TROPHIES } })
+    expect(h.trophies.mock.calls.map((c) => c.slice(1, 3))).toEqual([['p1', 'e-mia']])
     expect(h.db!.rpcCalls).toEqual([{ fn: 'league_entry_form', args: { p_pool_id: 'p1', p_entry_id: 'e-mia' } }])
   })
 
@@ -73,6 +78,12 @@ describe('your own entry', () => {
     expect(h.db!.rpcCalls).toEqual([
       { fn: 'league_entry_form_week', args: { p_pool_id: 'p1', p_entry_id: 'e-mia', p_matchweek: 16 } },
     ])
+    expect(h.trophies).not.toHaveBeenCalled()
+  })
+
+  it('trophies that fail to load cost the tab one card, not the season', async () => {
+    h.trophies.mockRejectedValue(new Error('boom'))
+    expect(await read('e-mia')).toEqual({ status: 200, body: { form: FORM, trophies: null } })
   })
 })
 
@@ -87,6 +98,7 @@ describe('anybody else’s', () => {
       expect(await read(entry, query, pool)).toEqual({ status: 404, body: { error: 'Not found' } })
     }
     expect(h.db!.rpcCalls).toEqual([])
+    expect(h.trophies).not.toHaveBeenCalled()
   })
 
   it('a super admin gets no way round it', async () => {

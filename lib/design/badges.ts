@@ -36,3 +36,11 @@ export function rarityColor(rarity: string): string {
 export function rarityTint(rarity: string, percent = 15): string {
   return `color-mix(in srgb, ${rarityColor(rarity)} ${percent}%, transparent)`
 }
+
+/** The four metals of the league trophies. The silver is the podium's, hand-mixed in the app. */
+export const METAL_COLOR = {
+  bronze: 'var(--sp-bronze)',
+  silver: '#A7B0C4',
+  gold: 'var(--sp-accent)',
+  platinum: '#8FD3FF',
+} as const

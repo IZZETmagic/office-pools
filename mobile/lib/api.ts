@@ -2,6 +2,7 @@ import Constants from 'expo-constants';
 
 import { fetchWithTimeout } from './fetchWithTimeout';
 import type { FormFixture, LeagueForm } from './leagueForm';
+import type { FormTrophies, RoomTrophy } from './leagueTrophies';
 import type { LmsHistorySlim, LmsPastRound } from './lmsHistory';
 import type { LeagueDepth, LeagueMode, PredictionMode } from './predictionMode';
 import { supabase } from './supabase';
@@ -815,7 +816,12 @@ export type AnalyticsResponse = {
 
 /** The league Form tab (Pick'em and Showdown). Your own entry only: anybody else's is a 404. */
 export function fetchLeagueForm(poolId: string, entryId: string) {
-  return apiFetch<{ form: LeagueForm }>(`/api/pools/${poolId}/entries/${entryId}/form`);
+  return apiFetch<{ form: LeagueForm; trophies: FormTrophies | null }>(`/api/pools/${poolId}/entries/${entryId}/form`);
+}
+
+/** Your league trophies, in every pool that is not archived. The World Cup badges are read apart. */
+export function fetchMyTrophies() {
+  return apiFetch<{ trophies: RoomTrophy[] }>('/api/me/trophies');
 }
 
 /** One opened week of it: each match, your pick and how the pool split. A 404 until the week locks. */

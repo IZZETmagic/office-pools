@@ -15,10 +15,6 @@ const MEDALLION_IDS = new Set([
   'bp_sniper', 'bp_upset_specialist', 'bp_world_map',
 ])
 
-export function hasBadgeMedallion(id: string): boolean {
-  return MEDALLION_IDS.has(id)
-}
-
 export function BadgeMedallion({
   id,
   emoji,

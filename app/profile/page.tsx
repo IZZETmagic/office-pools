@@ -91,7 +91,7 @@ export default async function ProfileServerPage({
       case 'seasons':
         return seasonsTeaser(seasons) ?? d.teaser
       case 'trophies':
-        return trophyTeaser(facts.badges, podium.first) ?? d.teaser
+        return trophyTeaser(facts.trophies, podium.first) ?? d.teaser
       case 'crews':
         return crewsTeaser(facts.crewNames)
       case 'archived':
@@ -115,7 +115,7 @@ export default async function ProfileServerPage({
         username={me.username}
         memberSince={formatMemberSince(me.created_at)}
         initials={getInitials(me.full_name, me.username)}
-        stats={hubStats({ pools: pools.length, predictions, badges: facts.badges })}
+        stats={hubStats({ pools: pools.length, predictions, trophies: facts.trophies })}
       />
 
       <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8">

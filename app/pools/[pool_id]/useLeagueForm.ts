@@ -16,6 +16,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import type { FormFixture, LeagueForm } from '@/lib/league/formTab'
+import type { FormTrophies } from '@/lib/league/trophies'
 
 async function readJson<T>(url: string): Promise<T> {
   const res = await fetch(url, { cache: 'no-store' })
@@ -27,10 +28,10 @@ export function useLeagueForm(
   poolId: string,
   entryId: string,
   moved: string,
-): { form: LeagueForm | null; failed: boolean; retry: () => void } {
+): { form: LeagueForm | null; trophies: FormTrophies | null; failed: boolean; retry: () => void } {
   const url = `/api/pools/${poolId}/entries/${entryId}/form`
   // Kept with the address it came from, so another entry never shows this one's season.
-  const [got, setGot] = useState<{ url: string; form: LeagueForm | null } | null>(null)
+  const [got, setGot] = useState<{ url: string; form: LeagueForm | null; trophies: FormTrophies | null } | null>(null)
   const [attempt, setAttempt] = useState(0)
   const shownUrl = useRef<string | null>(null)
 
@@ -39,15 +40,15 @@ export function useLeagueForm(
     const rereading = shownUrl.current === url
     const timer = setTimeout(
       () => {
-        readJson<{ form: LeagueForm }>(url)
-          .then(({ form }) => {
+        readJson<{ form: LeagueForm; trophies: FormTrophies | null }>(url)
+          .then(({ form, trophies }) => {
             if (cancelled) return
             shownUrl.current = url
-            setGot({ url, form })
+            setGot({ url, form, trophies })
           })
           .catch((e) => {
             console.error('[league form] failed:', e)
-            if (!cancelled && !rereading) setGot({ url, form: null })
+            if (!cancelled && !rereading) setGot({ url, form: null, trophies: null })
           })
       },
       rereading ? 1500 + Math.random() * 4000 : 0,
@@ -61,6 +62,7 @@ export function useLeagueForm(
   const mine = got?.url === url ? got : null
   return {
     form: mine?.form ?? null,
+    trophies: mine?.trophies ?? null,
     failed: mine !== null && mine.form === null,
     retry: useCallback(() => {
       setGot(null)

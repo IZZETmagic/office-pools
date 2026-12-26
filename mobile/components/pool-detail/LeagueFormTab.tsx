@@ -1,5 +1,5 @@
-import { memo, useMemo, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Text as RNText, View, type TextProps } from 'react-native';
+import { memo, useMemo, useRef, useState, type ReactNode } from 'react';
+import { ActivityIndicator, Image, Text as RNText, View, type TextProps } from 'react-native';
 import Svg, { Circle, Line, Polyline } from 'react-native-svg';
 
 import { Card, ClubMark, Icon, Pressable, Text } from '@/components/ui';
@@ -16,11 +16,13 @@ import {
   type PickSide,
   type SideFilter,
 } from '@/lib/leagueForm';
+import { trophyArt, type FormTrophies, type FormTrophy } from '@/lib/leagueTrophies';
 import { ordinal } from '@/lib/ordinal';
 import { useTournamentMatches } from '@/lib/TournamentMatchesProvider';
 import { useFormWeek, useLeagueForm } from '@/lib/useLeagueForm';
 import { fontFamilies, tints, useTheme, withOpacity, type ColorToken, type TextSize, type Theme } from '@/theme';
 
+import { BadgeDetailSheet, UNWON, type BadgeDetailSheetHandle } from './BadgeDetailSheet';
 import { EntrySelector } from './EntrySelector';
 
 // =============================================================
@@ -28,7 +30,7 @@ import { EntrySelector } from './EntrySelector';
 // =============================================================
 // The website's tab (`components/pools/form/LeagueFormTab.tsx`), in the app's parts and in the same
 // order as its phone view: Last 5 · Season · Weekly points · Where you've sat · Every pick · You and the
-// pool. The counting is shared (`lib/leagueForm.ts`); every number is worked out in the database.
+// pool · Trophies. The counting is shared (`lib/leagueForm.ts`); every number is worked out in the database.
 //
 // ⚠ LABELS AND VALUES, NO SENTENCES (Ryan, 2026-12-20).
 //
@@ -79,7 +81,8 @@ export function LeagueFormTab({ poolId, entries, currentUserId, competition, vis
     [entries, matches, competition],
   );
 
-  const { data: form, error, refresh } = useLeagueForm(poolId, entryId, moved, visible);
+  const { data, error, refresh } = useLeagueForm(poolId, entryId, moved, visible);
+  const form = data?.form;
   const [matchweek, setMatchweek] = useState<number | null>(null);
   const live = form?.weeks.find((w) => w.matchweek === matchweek)?.live ?? false;
   const week = useFormWeek(poolId, entryId, matchweek, live);
@@ -121,6 +124,7 @@ export function LeagueFormTab({ poolId, entries, currentUserId, competition, vis
           // Another entry starts from its own newest week, not the bar tapped on the last one.
           key={entryId}
           form={form}
+          trophies={data?.trophies ?? null}
           openWeek={matchweek}
           fixtures={week.data ?? null}
           failed={week.isError && !week.data}
@@ -142,7 +146,11 @@ type OpenWeek = {
 };
 
 /** ⚠ MEMOISED: the tab above it hears every live minute and every tab change, and these hear neither. */
-const FormCards = memo(function FormCards({ form, ...open }: { form: LeagueForm } & OpenWeek) {
+const FormCards = memo(function FormCards({
+  form,
+  trophies,
+  ...open
+}: { form: LeagueForm; trophies: FormTrophies | null } & OpenWeek) {
   return (
     <>
       <LastFiveCard form={form} />
@@ -151,6 +159,15 @@ const FormCards = memo(function FormCards({ form, ...open }: { form: LeagueForm 
       <RankCard form={form} />
       <EveryPickCard form={form} {...open} />
       {form.crowd ? <CrowdCard crowd={form.crowd} /> : null}
+      {trophies ? (
+        <TrophiesCard {...trophies} />
+      ) : (
+        <FormCard title="Trophies">
+          <T size={13} face="medium" color="slate">
+            Couldn’t load your trophies.
+          </T>
+        </FormCard>
+      )}
     </>
   );
 });
@@ -208,6 +225,29 @@ function Retry({ text, onPress }: { text: string; onPress: () => void }) {
         </T>
       </Pressable>
     </View>
+  );
+}
+
+/** The button that opens a long card out, and closes it again. */
+function ShowAll({ all, label, onPress }: { all: boolean; label: string; onPress: () => void }) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      style={({ pressed }) => ({
+        marginTop: theme.spacing.lg,
+        alignItems: 'center',
+        paddingVertical: theme.spacing.md,
+        borderRadius: theme.radii.sm,
+        backgroundColor: theme.colors.mist,
+        opacity: pressed ? 0.8 : 1,
+      })}
+    >
+      <T size={13} face="bold">
+        {all ? 'Show fewer' : label}
+      </T>
+    </Pressable>
   );
 }
 
@@ -761,22 +801,7 @@ function EveryPickCard({ form, openWeek, fixtures, failed, onOpen, onRetry }: { 
       </View>
 
       {newest.length > RECENT_WEEKS ? (
-        <Pressable
-          onPress={() => setAll(!all)}
-          accessibilityRole="button"
-          style={({ pressed }) => ({
-            marginTop: theme.spacing.lg,
-            alignItems: 'center',
-            paddingVertical: theme.spacing.md,
-            borderRadius: theme.radii.sm,
-            backgroundColor: theme.colors.mist,
-            opacity: pressed ? 0.8 : 1,
-          })}
-        >
-          <T size={13} face="bold">
-            {all ? 'Show fewer' : `Show all ${newest.length} weeks`}
-          </T>
-        </Pressable>
+        <ShowAll all={all} label={`Show all ${newest.length} weeks`} onPress={() => setAll(!all)} />
       ) : null}
     </FormCard>
   );
@@ -1021,5 +1046,149 @@ function CrowdCard({ crowd }: { crowd: NonNullable<LeagueForm['crowd']> }) {
         <Tile value={`${crowd.againstRight}/${crowd.against}`} label="Right when you don’t" gold />
       </View>
     </FormCard>
+  );
+}
+
+// ---------------------------------------------------------------- 7. Trophies
+
+const TROPHY_COLUMNS = 3;
+/** How many tiles the card opens with: all you have won, two rows at least, and no gap in the last one. */
+const firstTrophies = (won: number) => Math.max(2, Math.ceil(won / TROPHY_COLUMNS)) * TROPHY_COLUMNS;
+
+/** What you have won here, newest first, then what this pool can still give. Tap one for its rule. */
+function TrophiesCard({ trophies, topDog }: FormTrophies) {
+  const theme = useTheme();
+  const [all, setAll] = useState(false);
+  const sheet = useRef<BadgeDetailSheetHandle>(null);
+  const won = trophies.filter((t) => t.count > 0).length;
+  const first = firstTrophies(won);
+  const shown = all ? trophies : trophies.slice(0, first);
+  const rows = Array.from({ length: Math.ceil(shown.length / TROPHY_COLUMNS) }, (_, i) =>
+    shown.slice(i * TROPHY_COLUMNS, (i + 1) * TROPHY_COLUMNS),
+  );
+
+  // Top Dog always has a holder, so it is never faded.
+  const open = (
+    t: Pick<FormTrophy, 'id' | 'name' | 'metal' | 'rule'>,
+    lit: boolean,
+    more: { count: number; places: { title: string; aside: string }[]; placesTitle?: string },
+  ) =>
+    sheet.current?.open({ id: t.id, name: t.name, condition: t.rule, rarity: '', tier: '', xp_bonus: 0 }, lit, {
+      ...more,
+      league: { art: trophyArt(t.id), metal: t.metal },
+      places: more.places.map((p, i) => ({ key: String(i), ...p })),
+    });
+
+  return (
+    <FormCard title="Trophies" aside={`${won} of ${trophies.length}`}>
+      {topDog ? (
+        <Pressable
+          onPress={() =>
+            open(topDog, true, {
+              count: 0,
+              places: [{ title: topDog.you ? 'You' : topDog.holder, aside: `Since MW ${topDog.since}` }],
+              placesTitle: 'Held by',
+            })
+          }
+          accessibilityRole="button"
+          style={({ pressed }) => ({
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: theme.spacing.md,
+            marginBottom: theme.spacing.md,
+            paddingHorizontal: theme.spacing.md,
+            paddingVertical: theme.spacing.smPlus,
+            borderRadius: theme.radii.md,
+            backgroundColor: withOpacity(theme.colors.accent, tints.medium),
+            opacity: pressed ? 0.8 : 1,
+          })}
+        >
+          <Image source={trophyArt(topDog.id)} resizeMode="contain" style={{ width: 48, height: 48 }} />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <T size={14} face="bold">
+              {topDog.name}
+            </T>
+            <T size={13} face="medium" color="slate" numberOfLines={1}>
+              {topDog.you ? 'You' : topDog.holder}
+            </T>
+          </View>
+          <T size={12} color="goldText">
+            Since MW {topDog.since}
+          </T>
+        </Pressable>
+      ) : null}
+      <View style={{ gap: theme.spacing.lg, marginTop: theme.spacing.xs }}>
+        {rows.map((row) => (
+          <View key={row[0].id} style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
+            {row.map((t) => (
+              <TrophyTile
+                key={t.id}
+                trophy={t}
+                onPress={() =>
+                  open(t, t.count > 0, {
+                    count: t.count,
+                    places: t.wins.map((w) => ({ title: w.when, aside: w.detail ?? '' })),
+                  })
+                }
+              />
+            ))}
+            {/* A short last row keeps its columns. */}
+            {Array.from({ length: TROPHY_COLUMNS - row.length }, (_, i) => (
+              <View key={i} style={{ flex: 1 }} />
+            ))}
+          </View>
+        ))}
+      </View>
+      {trophies.length > first ? (
+        <ShowAll all={all} label={`Show all ${trophies.length} trophies`} onPress={() => setAll(!all)} />
+      ) : null}
+      <BadgeDetailSheet ref={sheet} />
+    </FormCard>
+  );
+}
+
+function TrophyTile({ trophy, onPress }: { trophy: FormTrophy; onPress: () => void }) {
+  const theme = useTheme();
+  const won = trophy.count > 0;
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={
+        won
+          ? `${trophy.name}, won ${trophy.count} ${trophy.count === 1 ? 'time' : 'times'}`
+          : `${trophy.name}, not won yet`
+      }
+      style={({ pressed }) => ({ flex: 1, alignItems: 'center', gap: theme.spacing.xsPlus, opacity: pressed ? 0.7 : 1 })}
+    >
+      <View>
+        <Image source={trophyArt(trophy.id)} resizeMode="contain" style={{ width: 64, height: 64, opacity: won ? 1 : UNWON }} />
+        {trophy.count > 1 ? (
+          <View
+            style={{
+              position: 'absolute',
+              top: 0,
+              right: -theme.spacing.xsPlus,
+              paddingHorizontal: theme.spacing.xsPlus,
+              paddingVertical: theme.spacing.xxs,
+              borderRadius: theme.radii.pill,
+              backgroundColor: theme.colors.accent,
+            }}
+          >
+            <T size={11} face="num" color="onAccent">
+              ×{trophy.count}
+            </T>
+          </View>
+        ) : null}
+      </View>
+      <T size={12} face="bold" color={won ? 'ink' : 'slate'} align="center" style={{ alignSelf: 'stretch' }}>
+        {trophy.name}
+      </T>
+      {trophy.when ? (
+        <T size={11} face="medium" color="slate" align="center" style={{ alignSelf: 'stretch' }}>
+          {trophy.when}
+        </T>
+      ) : null}
+    </Pressable>
   );
 }

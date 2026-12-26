@@ -1,22 +1,21 @@
 // The Trophy Room — opened from the Profile hub.
 //
-// Two shelves:
+// Three shelves:
 //   · Podium finishes — 1st / 2nd / 3rd across finished pools (rules in
 //     `podiumFinishes`, lib/profileHub.ts).
-//   · Badges — the lifetime ledger, each saying which pool it came from.
-//     Tapping one opens the badge sheet (the pool Form tab's, BadgeDetailSheet):
-//     how it is earned, how many times, and one row per pool it came from,
-//     newest first — a row opens that pool. Ryan picked a sheet over the old
-//     box under the grid, 2026-12-22.
+//   · League trophies — Pick'em and Showdown (lib/leagueTrophies.ts), each with
+//     the logo of every league it was won in.
+//   · World Cup badges — the lifetime ledger, each saying which pool it came from.
+//     Tapping either opens the badge sheet (the pool Form tab's, BadgeDetailSheet):
+//     how it is earned, how many times, and one row per pool it came from. A row
+//     opens that pool. Ryan picked a sheet over the old box under the grid,
+//     2026-12-22.
 //
-// ⚠ NO "STILL TO EARN" SHELF, DELIBERATELY. The only badge rules that exist
-// (`BADGE_DEFINITIONS` in app/pools/[pool_id]/analytics/xpSystem.ts) are World
-// Cup rules — "Predict all 104 matches", "…all 12 groups", "…the World Cup
-// Final". Showing them as goals to a Premier League member would advertise
-// badges nobody can earn this season. It comes back when badges are
-// generalised per competition.
+// ⚠ NO "STILL TO WIN" HERE. What you can still win depends on the pool, so it is
+// on each pool's Form tab. A World Cup badge cannot be won by anybody any more
+// ("Predict all 104 matches"), so with none there is no shelf.
 
-import { useRef } from 'react';
+import { useRef, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   Image,
@@ -28,12 +27,14 @@ import {
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { CompetitionBadge } from '@/components/CompetitionChip';
 import { badgeIcon } from '@/components/pool-detail/badge-icons';
 import { BadgeDetailSheet, type BadgeDetailSheetHandle } from '@/components/pool-detail/BadgeDetailSheet';
 import { SectionWrapper, SettingsHeader } from '@/components/settings';
 import { useHomeData } from '@/lib/HomeDataProvider';
 import { ordinal } from '@/lib/ordinal';
 import { badgeInfo } from '@/lib/badgeCatalog';
+import { trophyArt, type RoomTrophy } from '@/lib/leagueTrophies';
 import { badgeSource, earnedIn, formatBadgeName, type BadgeTally, type Podium } from '@/lib/profileHub';
 import { useManualRefresh } from '@/lib/useManualRefresh';
 import { useArchivedPools } from '@/lib/useArchivedPools';
@@ -46,7 +47,7 @@ export default function TrophyRoomScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { refresh: refreshHome } = useHomeData();
-  const { badges, total, error, refresh } = useTrophies();
+  const { trophies, trophiesError, badges, badgesError, refresh } = useTrophies();
   const { rows: archived } = useArchivedPools();
   const podium = usePodium(archived);
   const router = useRouter();
@@ -70,8 +71,24 @@ export default function TrophyRoomScreen() {
         key: row.poolId,
         title: row.poolName ?? 'A pool',
         detail: row.entryNames.length > 0 ? row.entryNames.join(' · ') : undefined,
-        date: formatUnlockDate(row.unlockedAt),
+        aside: formatUnlockDate(row.unlockedAt),
         onPress: () => router.navigate(`/pool/${row.poolId}`),
+      })),
+    });
+  }
+
+  function openTrophy(t: RoomTrophy) {
+    sheetRef.current?.open({ id: t.id, name: t.name, condition: t.rule, rarity: '', tier: '', xp_bonus: 0 }, true, {
+      count: t.count,
+      league: { art: trophyArt(t.id), metal: t.metal },
+      places: t.pools.map((p) => ({
+        key: p.poolId,
+        lead: <CompetitionBadge competitionId={p.league} size={32} radius={16} />,
+        title: p.poolName,
+        detail: [p.when, ...p.entryNames].join(' · '),
+        aside: `${p.count}×`,
+        // Its Form tab, where the same trophies are. A pool you have left keeps the trophy, not the way in.
+        onPress: p.canOpen ? () => router.navigate(`/pool/${p.poolId}?tab=form`) : undefined,
       })),
     });
   }
@@ -93,21 +110,57 @@ export default function TrophyRoomScreen() {
           {podium === null ? <Loading /> : <PodiumCard podium={podium} />}
         </SectionWrapper>
 
-        <SectionWrapper title={total ? `Badges · ${total}` : 'Badges'}>
-          {badges === null && !error ? (
-            <Loading />
-          ) : error ? (
-            <Note text="Your badges couldn't load. Pull down to try again." />
-          ) : badges && badges.length === 0 ? (
-            <Note text="No badges yet. You earn them by making great predictions in your pools." />
+        <SectionWrapper title={shelfTitle('League trophies', trophies)}>
+          {trophies === null ? (
+            trophiesError ? <Note text="Your trophies couldn't load. Pull down to try again." /> : <Loading />
+          ) : trophies.length === 0 ? (
+            <Note text="No trophies yet. You win them in Pick'em and Showdown pools." />
           ) : (
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
-              {(badges ?? []).map((badge) => (
-                <BadgeTile key={badge.id} badge={badge} onPress={() => openBadge(badge)} />
+            <Grid>
+              {trophies.map((t) => (
+                <Tile
+                  key={t.id}
+                  art={<Image source={trophyArt(t.id)} resizeMode="contain" style={ART} />}
+                  name={t.name}
+                  source={t.pools.length === 1 ? t.pools[0].poolName : `${t.pools.length} pools`}
+                  count={t.count}
+                  leagues={t.leagues}
+                  onPress={() => openTrophy(t)}
+                />
               ))}
-            </View>
+            </Grid>
           )}
         </SectionWrapper>
+
+        {badges === null || badges.length > 0 ? (
+          <SectionWrapper title={shelfTitle('World Cup badges', badges)}>
+            {badges === null ? (
+              badgesError ? <Note text="Your badges couldn't load. Pull down to try again." /> : <Loading />
+            ) : (
+              <Grid>
+                {badges.map((badge) => {
+                  const icon = badgeIcon(badge.id);
+                  return (
+                    <Tile
+                      key={badge.id}
+                      art={
+                        icon.png ? (
+                          <Image source={icon.png} resizeMode="contain" style={ART} />
+                        ) : (
+                          <RNText style={{ fontSize: 30 }}>{icon.emoji}</RNText>
+                        )
+                      }
+                      name={formatBadgeName(badge.id)}
+                      source={badgeSource(badge)}
+                      count={badge.count}
+                      onPress={() => openBadge(badge)}
+                    />
+                  );
+                })}
+              </Grid>
+            )}
+          </SectionWrapper>
+        ) : null}
       </ScrollView>
       <BadgeDetailSheet ref={sheetRef} />
     </View>
@@ -188,14 +241,40 @@ function PodiumCard({ podium }: { podium: Podium }) {
   );
 }
 
-function BadgeTile({ badge, onPress }: { badge: BadgeTally; onPress: () => void }) {
+const ART = { width: 56, height: 56 } as const;
+
+const shelfTitle = (name: string, won: { count: number }[] | null) => {
+  const total = won?.reduce((s, x) => s + x.count, 0) ?? 0;
+  return total > 0 ? `${name} · ${total}` : name;
+};
+
+function Grid({ children }: { children: ReactNode }) {
   const theme = useTheme();
-  const icon = badgeIcon(badge.id);
+  return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>{children}</View>;
+}
+
+/** One tile on either shelf. */
+function Tile({
+  art,
+  name,
+  source,
+  count,
+  leagues = [],
+  onPress,
+}: {
+  art: ReactNode;
+  name: string;
+  source: string;
+  count: number;
+  leagues?: number[];
+  onPress: () => void;
+}) {
+  const theme = useTheme();
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${formatBadgeName(badge.id)}, earned ${badge.count} times`}
+      accessibilityLabel={`${name}, earned ${count} ${count === 1 ? 'time' : 'times'}`}
       style={({ pressed }) => ({
         width: '31.5%',
         alignItems: 'center',
@@ -207,23 +286,37 @@ function BadgeTile({ badge, onPress }: { badge: BadgeTally; onPress: () => void 
         opacity: pressed ? 0.7 : 1,
       })}
     >
-      {icon.png ? (
-        <Image source={icon.png} resizeMode="contain" style={{ width: 44, height: 44 }} />
-      ) : (
-        <RNText style={{ fontSize: 30 }}>{icon.emoji}</RNText>
-      )}
+      {art}
       <RNText
-        numberOfLines={1}
-        style={{ marginTop: 4, fontFamily: fontFamilies.bold, fontSize: 11, color: theme.colors.ink, textAlign: 'center' }}
+        numberOfLines={2}
+        style={{
+          alignSelf: 'stretch',
+          marginTop: 4,
+          fontFamily: fontFamilies.bold,
+          fontSize: 11,
+          color: theme.colors.ink,
+          textAlign: 'center',
+        }}
       >
-        {formatBadgeName(badge.id)}
+        {name}
       </RNText>
       <RNText
         numberOfLines={1}
-        style={{ fontFamily: fontFamilies.medium, fontSize: 9.5, color: theme.colors.slate, textAlign: 'center' }}
+        style={{
+          alignSelf: 'stretch',
+          fontFamily: fontFamilies.medium,
+          fontSize: 9.5,
+          color: theme.colors.slate,
+          textAlign: 'center',
+        }}
       >
-        {badgeSource(badge)}
+        {source}
       </RNText>
+      <View style={{ position: 'absolute', top: 4, left: 4, gap: 2 }}>
+        {leagues.map((league) => (
+          <CompetitionBadge key={league} competitionId={league} size={20} radius={10} />
+        ))}
+      </View>
       <View
         style={{
           position: 'absolute',
@@ -235,7 +328,7 @@ function BadgeTile({ badge, onPress }: { badge: BadgeTally; onPress: () => void 
           paddingVertical: 1,
         }}
       >
-        <RNText style={{ color: theme.colors.onPrimary, fontSize: 10, fontFamily: fontFamilies.bold }}>{badge.count}×</RNText>
+        <RNText style={{ color: theme.colors.onPrimary, fontSize: 10, fontFamily: fontFamilies.bold }}>{count}×</RNText>
       </View>
     </Pressable>
   );

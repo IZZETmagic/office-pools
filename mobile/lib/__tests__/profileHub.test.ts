@@ -124,9 +124,9 @@ describe('trophyTeaser', () => {
     expect(trophyTeaser(3, null)).toBeNull();
   });
   it('reads naturally at zero, one and many', () => {
-    expect(trophyTeaser(0, 0)).toBe('Your first badge is waiting');
-    expect(trophyTeaser(1, 0)).toBe('1 badge');
-    expect(trophyTeaser(14, 1)).toBe('1 title · 14 badges');
+    expect(trophyTeaser(0, 0)).toBe('Your first trophy is waiting');
+    expect(trophyTeaser(1, 0)).toBe('1 trophy');
+    expect(trophyTeaser(14, 1)).toBe('1 title · 14 trophies');
     expect(trophyTeaser(0, 2)).toBe('2 titles');
   });
 });

@@ -1,8 +1,9 @@
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type ReactNode } from 'react';
 import {
   Animated,
   Easing,
   Image,
+  type ImageSourcePropType,
   Modal,
   ScrollView,
   StyleSheet,
@@ -14,15 +15,18 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, SHEET_RADIUS, Pressable } from '@/components/ui';
 import type { BadgeInfo } from '@/lib/api';
+import { METAL_COLOR, type TrophyMetal } from '@/lib/leagueTrophies';
 import { fontFamilies, useTheme, withOpacity } from '@/theme';
 
-/** One pool a badge was earned in, as the Trophy Room lists it. */
+/** One line of the list: a pool it was earned in, or a week. */
 export type BadgeSheetPlace = {
   key: string;
+  /** Before the title: a pool's league. */
+  lead?: ReactNode;
   title: string;
-  /** The entries that earned it, when there were two or more. */
   detail?: string;
-  date: string;
+  /** On the right: the date, how many times, or the match. */
+  aside: string;
   /** Runs once the sheet has closed. */
   onPress?: () => void;
 };
@@ -31,8 +35,17 @@ export type BadgeSheetPlace = {
  * The Trophy Room's extra: how many times the badge was earned and where. With it the sheet shows
  * the count instead of the tier and the XP bonus (XP is per pool, so a lifetime shelf has no one
  * figure), and lists the pools.
+ *
+ * A league trophy brings its own picture and metal too, and shows that picture faded, not a lock, while
+ * it is still to be won.
  */
-export type BadgeSheetTrophy = { count: number; places: BadgeSheetPlace[] };
+export type BadgeSheetTrophy = {
+  /** Zero is not won yet. */
+  count: number;
+  places: BadgeSheetPlace[];
+  placesTitle?: string;
+  league?: { art: ImageSourcePropType; metal: TrophyMetal };
+};
 
 export type BadgeDetailSheetHandle = {
   open: (badge: BadgeInfo, earned: boolean, trophy?: BadgeSheetTrophy) => void;
@@ -62,6 +75,35 @@ function rarityColorFor(theme: ReturnType<typeof useTheme>, rarity: string): str
     default:
       return theme.colors.slate;
   }
+}
+
+/** How faded a league trophy is while it is still to be won, here and on its tile. */
+export const UNWON = 0.45;
+
+/** The small capitals in a tag: a badge's rarity, a trophy's metal. */
+const TAG_TEXT = { fontFamily: fontFamilies.bold, fontSize: 10, letterSpacing: 0.4 } as const;
+
+/** Bronze, silver, gold or platinum. The colour is a dot, so the word reads on any ground. */
+function MetalTag({ metal }: { metal: TrophyMetal }) {
+  const theme = useTheme();
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: theme.spacing.xsPlus,
+        paddingHorizontal: theme.spacing.sm,
+        paddingVertical: theme.spacing.xxs,
+        borderRadius: theme.radii.pill,
+        backgroundColor: theme.colors.mist,
+      }}
+    >
+      <View style={{ width: 8, height: 8, borderRadius: theme.radii.pill, backgroundColor: METAL_COLOR[metal] }} />
+      <RNText style={[TAG_TEXT, { color: theme.colors.ink }]}>
+        {metal.toUpperCase()}
+      </RNText>
+    </View>
+  );
 }
 
 export const BadgeDetailSheet = forwardRef<BadgeDetailSheetHandle>(
@@ -218,6 +260,13 @@ export const BadgeDetailSheet = forwardRef<BadgeDetailSheetHandle>(
                   <Icon name="xmark" size={12} tint={theme.colors.ink} weight="semibold" />
                 </Pressable>
 
+                {trophy?.league ? (
+                  <Image
+                    source={trophy.league.art}
+                    style={{ width: 128, height: 128, opacity: earned ? 1 : UNWON }}
+                    resizeMode="contain"
+                  />
+                ) : (
                 <View
                   style={{
                     width: 128,
@@ -242,6 +291,7 @@ export const BadgeDetailSheet = forwardRef<BadgeDetailSheetHandle>(
                     <Icon name="lock.fill" size={40} tint={theme.colors.slate} weight="semibold" />
                   )}
                 </View>
+                )}
 
                 <RNText
                   style={{
@@ -264,19 +314,11 @@ export const BadgeDetailSheet = forwardRef<BadgeDetailSheetHandle>(
                       backgroundColor: withOpacity(color, 0.15),
                     }}
                   >
-                    <RNText
-                      style={{
-                        fontFamily: fontFamilies.bold,
-                        fontSize: 10,
-                        color,
-                        letterSpacing: 0.4,
-                      }}
-                    >
-                      {badge.rarity.toUpperCase()}
-                    </RNText>
+                    <RNText style={[TAG_TEXT, { color }]}>{badge.rarity.toUpperCase()}</RNText>
                   </View>
                   ) : null}
-                  {trophy ? (
+                  {trophy?.league ? <MetalTag metal={trophy.league.metal} /> : null}
+                  {trophy ? trophy.count === 0 ? null : (
                     <View
                       style={{
                         paddingHorizontal: theme.spacing.sm,
@@ -362,7 +404,7 @@ export const BadgeDetailSheet = forwardRef<BadgeDetailSheetHandle>(
                     textTransform: 'uppercase',
                   }}
                 >
-                  {earned ? 'How you earned it' : 'How to earn'}
+                  {(trophy ? trophy.count > 0 : earned) ? 'How you earned it' : 'How to earn'}
                 </RNText>
                 <RNText
                   style={{
@@ -377,7 +419,7 @@ export const BadgeDetailSheet = forwardRef<BadgeDetailSheetHandle>(
               </View>
               ) : null}
 
-              {/* Where it was earned — the Trophy Room only */}
+              {/* Where it was earned: the Trophy Room, and a league trophy's weeks */}
               {trophy && trophy.places.length > 0 ? (
                 <View>
                   <RNText
@@ -390,7 +432,7 @@ export const BadgeDetailSheet = forwardRef<BadgeDetailSheetHandle>(
                       paddingBottom: theme.spacing.xs,
                     }}
                   >
-                    Earned in
+                    {trophy.placesTitle ?? 'Earned in'}
                   </RNText>
                   {trophy.places.map((place, i) => (
                     <Pressable
@@ -398,7 +440,7 @@ export const BadgeDetailSheet = forwardRef<BadgeDetailSheetHandle>(
                       onPress={place.onPress ? () => animateOut(place.onPress) : undefined}
                       disabled={!place.onPress}
                       accessibilityRole={place.onPress ? 'button' : undefined}
-                      accessibilityLabel={[place.title, place.detail, place.date].filter(Boolean).join(', ')}
+                      accessibilityLabel={[place.title, place.detail, place.aside].filter(Boolean).join(', ')}
                       style={({ pressed }) => ({
                         flexDirection: 'row',
                         alignItems: 'center',
@@ -409,6 +451,7 @@ export const BadgeDetailSheet = forwardRef<BadgeDetailSheetHandle>(
                         opacity: pressed ? 0.6 : 1,
                       })}
                     >
+                      {place.lead}
                       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                         <RNText
                           numberOfLines={1}
@@ -417,16 +460,13 @@ export const BadgeDetailSheet = forwardRef<BadgeDetailSheetHandle>(
                           {place.title}
                         </RNText>
                         {place.detail ? (
-                          <RNText
-                            numberOfLines={1}
-                            style={{ fontFamily: fontFamilies.medium, fontSize: 12, color: theme.colors.slate }}
-                          >
+                          <RNText style={{ fontFamily: fontFamilies.medium, fontSize: 12, color: theme.colors.slate }}>
                             {place.detail}
                           </RNText>
                         ) : null}
                       </View>
                       <RNText style={{ fontFamily: fontFamilies.medium, fontSize: 12, color: theme.colors.slate }}>
-                        {place.date}
+                        {place.aside}
                       </RNText>
                       {place.onPress ? (
                         <Icon name="chevron.right" size={11} tint={theme.colors.slate} weight="semibold" />

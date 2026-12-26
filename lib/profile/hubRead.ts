@@ -1,10 +1,11 @@
 // =============================================================
 // WHAT THE PROFILE HUB'S TILES SAY ABOUT THIS MEMBER
 // =============================================================
-// The three facts the hub shows beyond the pools: the badge count (the avatar card's third number
+// The three facts the hub shows beyond the pools: the trophy count (the avatar card's third number
 // and the Trophy Room tile), the archived count, and the crews' names. Each is what the app's own
 // tile reads, so the two Profiles say the same thing:
-//   - badges: `badge_unlocks` in pools that are not archived, the transient Top Dog left out —
+//   - trophies: the Trophy Room's two shelves together. League trophies (225), and World Cup badges:
+//     `badge_unlocks` in pools that are not archived, the transient Top Dog left out —
 //     mobile/lib/useTrophies.ts + `tallyBadges`, and the Trophy Room's own rule;
 //   - archived: memberships whose pool is archived — mobile/lib/useArchivedPools.ts;
 //   - crews: `listMyCrews`, the read behind GET /api/crews, which the app's tile is given.
@@ -18,6 +19,7 @@ import 'server-only'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 import { listMyCrews } from '@/lib/crews/read'
+import { countRoomTrophies } from '@/lib/league/readTrophies'
 import type { createAdminClient } from '@/lib/supabase/server'
 
 type Admin = ReturnType<typeof createAdminClient>
@@ -26,13 +28,18 @@ type Admin = ReturnType<typeof createAdminClient>
 const TRANSIENT_BADGE = 'top_dog'
 
 export type HubFacts = {
-  badges: number | null
+  /** World Cup badges and league trophies together. Null if either could not be read. */
+  trophies: number | null
   archived: number | null
   crewNames: string[] | null
 }
 
 export async function readHubFacts(supabase: SupabaseClient, admin: Admin, userId: string): Promise<HubFacts> {
-  const [badges, archived, crewNames] = await Promise.all([
+  const [leagueTrophies, badges, archived, crewNames] = await Promise.all([
+    countRoomTrophies(admin, userId).catch((err: unknown) => {
+      console.error('[profile hub] trophy count failed:', err instanceof Error ? err.message : err)
+      return null
+    }),
     supabase
       .from('badge_unlocks')
       .select('badge_id, pool:pools!inner(archived_at)', { count: 'exact', head: true })
@@ -61,5 +68,5 @@ export async function readHubFacts(supabase: SupabaseClient, admin: Admin, userI
       },
     ),
   ])
-  return { badges, archived, crewNames }
+  return { trophies: badges === null || leagueTrophies === null ? null : badges + leagueTrophies, archived, crewNames }
 }

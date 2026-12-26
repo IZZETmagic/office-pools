@@ -4,6 +4,8 @@ import { requireAuth } from '@/lib/auth'
 import { withPerfLogging } from '@/lib/api-perf'
 import type { FormFixture, LeagueForm } from '@/lib/league/formTab'
 import { readLeagueForm, readLeagueFormWeek } from '@/lib/league/readLeagueForm'
+import { readFormTrophies } from '@/lib/league/readTrophies'
+import type { FormTrophies } from '@/lib/league/trophies'
 import { createAdminClient } from '@/lib/supabase/server'
 
 // =============================================================
@@ -22,7 +24,8 @@ import { createAdminClient } from '@/lib/supabase/server'
 
 export const dynamic = 'force-dynamic'
 
-export type LeagueFormResponse = { form: LeagueForm }
+/** `trophies` is null when they could not be read. The rest of the tab does not wait on them. */
+export type LeagueFormResponse = { form: LeagueForm; trophies: FormTrophies | null }
 export type LeagueFormWeekResponse = { matchweek: number; fixtures: FormFixture[] }
 
 const notFound = () => NextResponse.json({ error: 'Not found' }, { status: 404 })
@@ -77,9 +80,16 @@ async function handleGET(
       if (!fixtures) return notFound()
       return NextResponse.json({ matchweek, fixtures } satisfies LeagueFormWeekResponse)
     }
-    const form = await readLeagueForm(admin, pool_id, entry_id)
+    const reading = readLeagueForm(admin, pool_id, entry_id)
+    const [form, trophies] = await Promise.all([
+      reading,
+      readFormTrophies(admin, pool_id, entry_id, reading).catch((e: unknown) => {
+        console.error(`[entries/form] entry ${entry_id} trophies:`, e instanceof Error ? e.message : e)
+        return null
+      }),
+    ])
     if (!form) return notFound()
-    return NextResponse.json({ form } satisfies LeagueFormResponse)
+    return NextResponse.json({ form, trophies } satisfies LeagueFormResponse)
   } catch (e) {
     console.error(`[entries/form] entry ${entry_id}:`, e instanceof Error ? e.message : e)
     return NextResponse.json({ error: 'Could not read your form' }, { status: 500 })

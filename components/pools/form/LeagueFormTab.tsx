@@ -16,7 +16,8 @@
 
 import { useState } from 'react'
 
-import { BadgeMedallion, hasBadgeMedallion } from '@/components/BadgeMedallion'
+import { AwardSheet, MetalTag } from '@/components/trophies/AwardSheet'
+import { TrophyArt } from '@/components/trophies/TrophyArt'
 import { Card } from '@/components/ui/Card'
 import { Icon } from '@/components/ui/Icon'
 import { ordinal } from '@/lib/crews/words'
@@ -32,18 +33,8 @@ import {
   type PickSide,
   type SideFilter,
 } from '@/lib/league/formTab'
+import type { FormTopDog, FormTrophies, FormTrophy } from '@/lib/league/trophies'
 import { formatNumber } from '@/lib/format'
-
-export type FormTrophy = {
-  id: string
-  name: string
-  icon: string
-  /** How many times, and where: "MW 8, 12". Zero is not won yet. */
-  count: number
-  when: string | null
-}
-
-export type FormTopDog = { name: string; you: boolean; since: number }
 
 /** How many weeks "Every pick" opens with. A full season is 38 rows. */
 const RECENT_WEEKS = 5
@@ -567,48 +558,110 @@ function CrowdCard({ crowd }: { crowd: NonNullable<LeagueForm['crowd']> }) {
 
 // ---------------------------------------------------------------- 7. Trophies
 
-function TrophiesCard({ trophies, topDog }: { trophies: FormTrophy[]; topDog: FormTopDog | null }) {
+/** How many tiles the card opens with: all you have won, two rows at least, and no gap in the last one. */
+const firstTrophies = (won: number, across: number) => Math.max(2, Math.ceil(won / across)) * across
+
+function TopDogRow({ topDog, onOpen }: { topDog: FormTopDog; onOpen: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-haspopup="dialog"
+      className="mb-3 flex w-full items-center gap-3 rounded-chip px-3 py-2.5 text-left transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600/40"
+      style={{ background: 'color-mix(in srgb, var(--sp-accent) 14%, transparent)' }}
+    >
+      <TrophyArt id={topDog.id} size={48} />
+      <span className="min-w-0 flex-1">
+        <span className="block text-14 font-bold text-ink">{topDog.name}</span>
+        <span className="block truncate text-13 font-medium text-muted">{topDog.you ? 'You' : topDog.holder}</span>
+      </span>
+      <span className="shrink-0 text-12 font-semibold text-gold-text">Since MW {topDog.since}</span>
+    </button>
+  )
+}
+
+function TrophyTile({ trophy, className = '', onOpen }: { trophy: FormTrophy; className?: string; onOpen: () => void }) {
+  const won = trophy.count > 0
+  return (
+    <li className={className}>
+      <button
+        type="button"
+        onClick={onOpen}
+        aria-haspopup="dialog"
+        aria-label={won ? `${trophy.name}, won ${trophy.count} ${trophy.count === 1 ? 'time' : 'times'}` : `${trophy.name}, not won yet`}
+        className="flex w-full min-w-0 flex-col items-center gap-1.5 rounded-inset text-center transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600/40"
+      >
+        <span className="relative">
+          <TrophyArt id={trophy.id} size={64} won={won} />
+          {trophy.count > 1 ? (
+            <span className="t-num t-num-extrabold absolute -right-1.5 top-0 rounded-pill bg-gold px-1.5 py-0.5 text-11 leading-tight text-on-accent">
+              ×{trophy.count}
+            </span>
+          ) : null}
+        </span>
+        <span className={`text-12 font-bold leading-tight ${won ? 'text-ink' : 'text-muted'}`}>{trophy.name}</span>
+        {trophy.when ? <span className="text-11 font-medium leading-tight text-muted">{trophy.when}</span> : null}
+      </button>
+    </li>
+  )
+}
+
+/** What you have won here, newest first, then what this pool can still give. Tap one for its rule. */
+function TrophiesCard({ trophies, topDog }: FormTrophies) {
+  const [all, setAll] = useState(false)
+  const [openId, setOpenId] = useState<string | null>(null)
   const won = trophies.filter((t) => t.count > 0).length
+  // Four across on desktop, three on a phone, so each has its own first few.
+  const desktop = firstTrophies(won, 4)
+  const phone = firstTrophies(won, 3)
+  const past = (n: number) => `${n >= desktop ? 'sm:hidden' : ''} ${n >= phone ? 'max-sm:hidden' : ''}`
+  const shown = all ? trophies : trophies.slice(0, Math.max(desktop, phone))
+  const open = trophies.find((t) => t.id === openId) ?? null
   return (
     <FormCard title="Trophies" aside={`${won} of ${trophies.length}`}>
-      {topDog ? (
-        <div className="mb-3 flex items-center gap-3 rounded-chip px-3 py-2.5" style={{ background: 'color-mix(in srgb, var(--sp-accent) 14%, transparent)' }}>
-          <BadgeMedallion id="top_dog" emoji="" size={48} />
-          <div className="min-w-0 flex-1">
-            <p className="text-14 font-bold text-ink">Top Dog</p>
-            <p className="truncate text-13 font-medium text-muted">{topDog.you ? 'You' : topDog.name}</p>
-          </div>
-          <p className="shrink-0 text-12 font-semibold text-gold-text">Since MW {topDog.since}</p>
-        </div>
-      ) : null}
+      {topDog ? <TopDogRow topDog={topDog} onOpen={() => setOpenId(topDog.id)} /> : null}
       <ul className="grid grid-cols-3 gap-x-2 gap-y-4 pt-1 sm:grid-cols-4">
-        {trophies.map((t) => (
-          <li key={t.id} className="flex min-w-0 flex-col items-center gap-1.5 text-center">
-            <span className="relative">
-              {hasBadgeMedallion(t.id) ? (
-                <span className={t.count === 0 ? 'block opacity-50 grayscale' : 'block'}>
-                  <BadgeMedallion id={t.id} emoji="" size={64} />
-                </span>
-              ) : (
-                <span
-                  className={`flex h-16 w-16 items-center justify-center rounded-pill ${
-                    t.count === 0 ? 'bg-surface-tertiary text-muted' : 'bg-primary-fill/15 text-primary-text'
-                  }`}
-                >
-                  <Icon name={t.icon} size={28} weight="semibold" />
-                </span>
-              )}
-              {t.count > 1 ? (
-                <span className="t-num t-num-extrabold absolute -right-1.5 top-0 rounded-pill bg-gold px-1.5 py-0.5 text-11 leading-tight text-on-accent">
-                  ×{t.count}
-                </span>
-              ) : null}
-            </span>
-            <span className={`text-12 font-bold leading-tight ${t.count === 0 ? 'text-muted' : 'text-ink'}`}>{t.name}</span>
-            {t.when ? <span className="text-11 font-medium leading-tight text-muted">{t.when}</span> : null}
-          </li>
+        {shown.map((t, i) => (
+          <TrophyTile
+            key={t.id}
+            trophy={t}
+            className={all ? '' : past(i)}
+            onOpen={() => setOpenId(t.id)}
+          />
         ))}
       </ul>
+      {trophies.length > Math.min(desktop, phone) ? (
+        <button
+          type="button"
+          onClick={() => setAll(!all)}
+          className={`mt-4 w-full rounded-control bg-surface-tertiary py-3 text-13 font-bold text-ink transition-opacity hover:opacity-80 ${trophies.length <= desktop ? 'sm:hidden' : ''} ${trophies.length <= phone ? 'max-sm:hidden' : ''}`}
+        >
+          {all ? 'Show fewer' : `Show all ${trophies.length} trophies`}
+        </button>
+      ) : null}
+      {open ? (
+        <AwardSheet
+          art={<TrophyArt id={open.id} size={128} won={open.count > 0} />}
+          name={open.name}
+          tag={<MetalTag metal={open.metal} />}
+          count={open.count}
+          rule={open.rule}
+          rows={open.wins.map((w, i) => ({ key: String(i), title: w.when, aside: w.detail ?? undefined }))}
+          onClose={() => setOpenId(null)}
+        />
+      ) : null}
+      {topDog && openId === topDog.id ? (
+        <AwardSheet
+          art={<TrophyArt id={topDog.id} size={128} />}
+          name={topDog.name}
+          tag={<MetalTag metal={topDog.metal} />}
+          count={0}
+          rule={topDog.rule}
+          rows={[{ key: 'holder', title: topDog.you ? 'You' : topDog.holder, aside: `Since MW ${topDog.since}` }]}
+          rowsTitle="Held by"
+          onClose={() => setOpenId(null)}
+        />
+      ) : null}
     </FormCard>
   )
 }
@@ -618,13 +671,12 @@ function TrophiesCard({ trophies, topDog }: { trophies: FormTrophy[]; topDog: Fo
 export function LeagueFormTab({
   form,
   open,
-  trophies = [],
-  topDog = null,
+  trophies,
 }: {
   form: LeagueForm
   open: FormOpenWeek
-  trophies?: FormTrophy[]
-  topDog?: FormTopDog | null
+  /** Null when they could not be read: the rest of the tab still shows. */
+  trophies: FormTrophies | null
 }) {
   if (form.weeks.length === 0) {
     return (
@@ -650,11 +702,15 @@ export function LeagueFormTab({
       </div>
       <div className="contents lg:grid lg:grid-cols-1 lg:gap-5">
         <EveryPickCard form={form} open={open} />
-        {trophies.length > 0 ? (
-          <div className="order-2">
-            <TrophiesCard trophies={trophies} topDog={topDog} />
-          </div>
-        ) : null}
+        <div className="order-2">
+          {trophies ? (
+            <TrophiesCard {...trophies} />
+          ) : (
+            <FormCard title="Trophies">
+              <p className="text-13 font-medium text-muted">Couldn’t load your trophies.</p>
+            </FormCard>
+          )}
+        </div>
       </div>
     </div>
   )

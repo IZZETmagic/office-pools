@@ -88,8 +88,8 @@ describe('old ?tab= links', () => {
 
 describe('the teasers say what the app’s say', () => {
   it('Trophy Room', () => {
-    for (const [badges, titles] of [[null, 0], [0, 0], [1, 0], [35, 0], [1234, 0], [5, 1], [5, 2], [0, 3], [3, null]] as const) {
-      expect(trophyTeaser(badges, titles)).toBe(appTrophyTeaser(badges, titles))
+    for (const [won, titles] of [[null, 0], [0, 0], [1, 0], [35, 0], [1234, 0], [5, 1], [5, 2], [0, 3], [3, null]] as const) {
+      expect(trophyTeaser(won, titles)).toBe(appTrophyTeaser(won, titles))
     }
   })
 
@@ -100,9 +100,9 @@ describe('the teasers say what the app’s say', () => {
     }
   })
 
-  it('the card’s three numbers are the app’s: Pools, Predictions, Badges', () => {
-    expect(hubStats({ pools: 13, predictions: 312, badges: 35 }).map((s) => s.label)).toEqual(['Pools', 'Predictions', 'Badges'])
+  it('the card’s three numbers are the app’s: Pools, Predictions, Trophies', () => {
+    expect(hubStats({ pools: 13, predictions: 312, trophies: 35 }).map((s) => s.label)).toEqual(['Pools', 'Predictions', 'Trophies'])
     const app = read('mobile', 'app', '(tabs)', 'profile.tsx')
-    expect(app).toMatch(/label: 'Pools'[\s\S]*label: 'Predictions'[\s\S]*label: 'Badges'/)
+    expect(app).toMatch(/label: 'Pools'[\s\S]*label: 'Predictions'[\s\S]*label: 'Trophies'/)
   })
 })
