@@ -2,6 +2,7 @@
 // page worked out from the same picks, so the cards agree with each other. Seeded, so it never changes.
 
 import type { FormTopDog, FormTrophy } from '@/components/pools/form/LeagueFormTab'
+import { shortClubName } from '@/lib/league/clubName'
 import { isRight, type FormFixture, type FormWeek, type LeagueForm, type PickResult, type PickSide } from '@/lib/league/formTab'
 
 const NAMES = ['You', 'Tom West', 'Dana Aru', 'Ines Cole', 'Sam Bell', 'Priya Nair', 'Leo Marsh', 'Kit Doyle', 'Ada Finch', 'Omar Said', 'Bea Lund', 'Jo Park']
@@ -10,7 +11,7 @@ const CLUBS: [string, number][] = [
   ['Crystal Palace', 52], ['Everton', 45], ['Fulham', 36], ['Leeds', 63], ['Liverpool', 40], ['Manchester City', 50],
   ['Manchester United', 33], ['Newcastle', 34], ['Nottingham Forest', 65], ['Sunderland', 746], ['Tottenham', 47], ['West Ham', 48], ['Wolves', 39],
 ]
-const club = (i: number) => ({ name: CLUBS[i][0], crestUrl: `https://media.api-sports.io/football/teams/${CLUBS[i][1]}.png` })
+const club = (i: number) => ({ name: shortClubName(CLUBS[i][0]), crestUrl: `https://media.api-sports.io/football/teams/${CLUBS[i][1]}.png` })
 
 function seeded(seed: number) {
   let s = seed

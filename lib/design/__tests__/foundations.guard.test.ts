@@ -75,8 +75,8 @@ const WEB = files(['app', 'components'], ['.tsx'])
 describe('ratchets: raw values may only go down', () => {
   // Ceilings as measured on 2026-12-16. Lower them as screens move onto the tokens; never raise them.
   it.each([
-    ['app: hand-written fontSize', APP, /fontSize: ?\d/g, 999],
-    ['app: hand-written tint alpha', APP, /withOpacity\([^()]*?,\s*0?\.\d+\s*\)/g, 407],
+    ['app: hand-written fontSize', APP, /fontSize: ?\d/g, 998],
+    ['app: hand-written tint alpha', APP, /withOpacity\([^()]*?,\s*0?\.\d+\s*\)/g, 404],
     ['app: hand-written animation duration', APP, /duration: ?\d/g, 44],
     // 533 → 528 (2026-12-19): the Profile's Statistics and Prediction History tabs, removed.
     // 528 → 523 (2026-12-19): the old Trophy Case grid, replaced by the app's Trophy Room on tokens.

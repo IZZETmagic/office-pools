@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 
+import { shortClubName } from '@/lib/league/clubName'
 import type { FormFixture, LeagueForm } from '@/lib/league/formTab'
 
 // =============================================================
@@ -18,7 +19,12 @@ export async function readLeagueForm(admin: SupabaseClient, poolId: string, entr
   return (data as LeagueForm | null) ?? null
 }
 
-/** One opened week's matches. Null until that week has locked. */
+/**
+ * One opened week's matches. Null until that week has locked.
+ *
+ * Club names are shortened HERE, once, like every other club label we send: the app has no copy of
+ * `shortClubName`, so doing it on the website's screen alone would leave the phone with full names.
+ */
 export async function readLeagueFormWeek(
   admin: SupabaseClient,
   poolId: string,
@@ -31,5 +37,12 @@ export async function readLeagueFormWeek(
     p_matchweek: matchweek,
   })
   if (error) throw new Error(`league_entry_form_week: ${error.message}`)
-  return (data as FormFixture[] | null) ?? null
+  const fixtures = (data as FormFixture[] | null) ?? null
+  return (
+    fixtures?.map((f) => ({
+      ...f,
+      home: { ...f.home, name: shortClubName(f.home.name) },
+      away: { ...f.away, name: shortClubName(f.away.name) },
+    })) ?? null
+  )
 }

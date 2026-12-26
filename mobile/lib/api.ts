@@ -1,6 +1,7 @@
 import Constants from 'expo-constants';
 
 import { fetchWithTimeout } from './fetchWithTimeout';
+import type { FormFixture, LeagueForm } from './leagueForm';
 import type { LmsHistorySlim, LmsPastRound } from './lmsHistory';
 import type { LeagueDepth, LeagueMode, PredictionMode } from './predictionMode';
 import { supabase } from './supabase';
@@ -811,6 +812,18 @@ export type AnalyticsResponse = {
   crowd: CrowdData;
   pool_stats: PoolStatsData;
 };
+
+/** The league Form tab (Pick'em and Showdown). Your own entry only: anybody else's is a 404. */
+export function fetchLeagueForm(poolId: string, entryId: string) {
+  return apiFetch<{ form: LeagueForm }>(`/api/pools/${poolId}/entries/${entryId}/form`);
+}
+
+/** One opened week of it: each match, your pick and how the pool split. A 404 until the week locks. */
+export function fetchLeagueFormWeek(poolId: string, entryId: string, matchweek: number) {
+  return apiFetch<{ matchweek: number; fixtures: FormFixture[] }>(
+    `/api/pools/${poolId}/entries/${entryId}/form?matchweek=${matchweek}`,
+  );
+}
 
 export function fetchEntryAnalytics(poolId: string, entryId: string) {
   return apiFetch<AnalyticsResponse>(`/api/pools/${poolId}/entries/${entryId}/analytics`);

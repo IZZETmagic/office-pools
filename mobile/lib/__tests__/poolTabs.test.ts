@@ -75,14 +75,24 @@ describe('Showdown swaps Predictions for The Room', () => {
   });
 });
 
-describe('Form is hidden for every league pool', () => {
+describe('Form', () => {
   it('is offered to a World Cup pool', () => {
     expect(getVisiblePoolTabs(false, false, false, false, null)).toContain('form');
   });
 
-  it.each(['showdown', 'pickem', null] as const)('is hidden for league mode %s', (mode) => {
-    // ⚠ Keyed on `isLeague`, never the mode: two production pools carry a
-    // season id with a NULL mode, and their analytics are just as empty.
+  it.each(['showdown', 'pickem'] as const)('is offered in %s, just before Scoring', (mode) => {
+    const tabs = league(mode);
+    expect(tabs.indexOf('form')).toBeGreaterThan(-1);
+    expect(tabs[tabs.indexOf('form') + 1]).toBe('scoring');
+  });
+
+  it.each(['last_man_standing', 'table', null] as const)('is not offered in league mode %s', (mode) => {
+    // ⚠ NULL is a league pool with no game stored: the World Cup tab would show it zeros.
     expect(league(mode)).not.toContain('form');
+  });
+
+  it('does not change which tab a pool opens on', () => {
+    expect(league('showdown')[0]).toBe('duel');
+    expect(league('pickem')[0]).toBe('leaderboard');
   });
 });

@@ -8,6 +8,9 @@
 //
 // ⚠ NOTHING HERE RE-SCORES ANYTHING. Points, ranks and duel results arrive as the database stored
 // them; this file only counts and picks what to show, so the website and the app can share the rules.
+//
+// ⚠ THIS FILE IS CANONICAL. `mobile/lib/leagueForm.ts` is a copy of everything below the banner, held to
+// it by `lib/league/__tests__/formTabMirror.guard.test.ts`. Change this one, then copy it across.
 // =============================================================
 
 /** `pending`: the pick is in and the match has no score yet. `no_pick`: nothing was filed. Neither is a miss. */
@@ -52,7 +55,10 @@ export type LeagueForm = {
   crowd: FormCrowd | null
 }
 
-/** One match of an opened week. Its pool split is only ever sent once the week has locked. */
+/**
+ * One match of an opened week. Its pool split is only ever sent once the week has locked. Club names
+ * arrive short ("Man City"), the same words on the website and in the app.
+ */
 export type FormFixture = {
   fixture: number
   home: { name: string; crestUrl: string | null }

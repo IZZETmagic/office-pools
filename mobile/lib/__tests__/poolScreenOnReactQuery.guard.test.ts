@@ -19,6 +19,7 @@ const SHARED: Array<[string, string, boolean]> = [
   ['lib/useEntryAnalytics.ts', "'entry-analytics'", true],
   ['lib/useEntryBracketAnalytics.ts', "'entry-bracket-analytics'", true],
   ['lib/useDossier.ts', "'dossier'", true],
+  ['lib/useLeagueForm.ts', "'league-form'", true],
   ['lib/usePoolSettings.ts', "'pool-settings'", false],
   ['lib/useMemberRoster.ts', "'member-roster'", false],
   ['components/pool-detail/FeesTab.tsx', "'pool-fees'", false],

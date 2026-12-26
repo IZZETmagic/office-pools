@@ -25,7 +25,10 @@ import { GET } from '../route'
 import { fakeDb } from '@/lib/crews/__tests__/fakeDb'
 
 const FORM = { mode: 'showdown', depth: 'results', field: 12, weeks: [] }
-const WEEK = [{ fixture: 151, result: 'winner', points: 100 }]
+const WEEK = [{
+  fixture: 151, result: 'winner', points: 100,
+  home: { name: 'Manchester United', crestUrl: null }, away: { name: 'Arsenal', crestUrl: null },
+}]
 
 const seed = (answers: Record<string, unknown> = { league_entry_form: FORM, league_entry_form_week: WEEK }) =>
   fakeDb(
@@ -64,7 +67,9 @@ describe('your own entry', () => {
   })
 
   it('returns one week when a week is asked for, and does not read the season as well', async () => {
-    expect(await read('e-mia', '?matchweek=16')).toEqual({ status: 200, body: { matchweek: 16, fixtures: WEEK } })
+    // Club names go out short, once, here: the app has no copy of the rule.
+    const fixtures = [{ ...WEEK[0], home: { name: 'Man United', crestUrl: null } }]
+    expect(await read('e-mia', '?matchweek=16')).toEqual({ status: 200, body: { matchweek: 16, fixtures } })
     expect(h.db!.rpcCalls).toEqual([
       { fn: 'league_entry_form_week', args: { p_pool_id: 'p1', p_entry_id: 'e-mia', p_matchweek: 16 } },
     ])

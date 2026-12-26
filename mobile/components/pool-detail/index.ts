@@ -31,6 +31,7 @@ export { DuelTab } from './DuelTab';
 export { ShowdownDuelHeader } from './ShowdownDuelHeader';
 export { ShowdownLeaderboard } from './ShowdownLeaderboard';
 export { ShowdownRoom } from './ShowdownRoom';
+export { LeagueFormTab } from './LeagueFormTab';
 export { LeaguePickemEntriesTab } from './LeaguePickemEntriesTab';
 export { LeaguePickemScoring } from './LeaguePickemScoring';
 export { LeagueTableEntriesTab } from './LeagueTableEntriesTab';

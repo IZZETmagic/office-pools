@@ -1,7 +1,7 @@
 import { useFocusEffect } from '@react-navigation/native';
 import { CollapsibleTabPage } from '@/components/CollapsibleTabPage';
 import { DossierSheet } from '@/components/scouting/DossierSheet';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -25,6 +25,7 @@ import {
   FormTab,
   LeaderboardTab,
   DuelTab,
+  LeagueFormTab,
   LeaguePickemEntriesTab,
   LeaguePickemScoring,
   LeagueTableEntriesTab,
@@ -47,7 +48,7 @@ import {
   type PoolTabKey,
 } from '@/components/pool-detail';
 import { Button, Text } from '@/components/ui';
-import { fetchLmsState } from '@/lib/api';
+import { fetchLmsState, type LeagueLeaderboardEntry } from '@/lib/api';
 import type { Standing } from '@/components/pool-detail/ShowdownDuelHeader';
 import { DesignedPoolHeader } from '@/components/pool-detail/DesignedPoolHeader';
 import { ShowdownRecapSheet } from '@/components/pool-detail/ShowdownRecapSheet';
@@ -57,6 +58,7 @@ import { duelPhase } from '@/lib/duelPhase';
 import { useHomeData } from '@/lib/HomeDataProvider';
 import { MISSING, useCeremonyMarkers } from '@/lib/useCeremonyMarkers';
 import { useDuel } from '@/lib/useDuel';
+import { leagueFormKey } from '@/lib/useLeagueForm';
 import { useLeaguePool } from '@/lib/useLeaguePool';
 import { useReportActivePool } from '@/lib/PresenceProvider';
 import { useManualRefresh } from '@/lib/useManualRefresh';
@@ -129,6 +131,7 @@ const MemoLeaguePickemScoring = memo(LeaguePickemScoring);
 const MemoLeagueTableScoring = memo(LeagueTableScoring);
 const MemoPredictionsTab = memo(PredictionsTab);
 const MemoFormTab = memo(FormTab);
+const MemoLeagueFormTab = memo(LeagueFormTab);
 const MemoBPFormTab = memo(BPFormTab);
 const MemoScoringTab = memo(ScoringTab);
 const MemoPoolInfoTab = memo(PoolInfoTab);
@@ -147,6 +150,9 @@ const MemoSettingsTab = memo(SettingsTab);
  * panels inside are themselves memoised and bail out one level down.
  */
 const MemoTabPage = memo(CollapsibleTabPage);
+
+/** One shared empty list, so a pool with no rows yet does not hand a memoised tab a new array each render. */
+const NO_LEAGUE_ENTRIES: LeagueLeaderboardEntry[] = [];
 
 /**
  * How long after a TAPPED tab is chosen its content mounts: the pager's
@@ -176,7 +182,13 @@ export default function PoolDetailScreen() {
   // Pull-to-refresh: spinner bound to real user gesture only. Background
   // refreshes (useFocusEffect, route-param changes) still call `refresh`
   // directly without surfacing the iOS spinner.
-  const { refreshing, onRefresh } = useManualRefresh(refresh);
+  //
+  // The league Form tab keeps its own read, so a pull re-reads that too. ⚠ Only if it is open:
+  // invalidating a query nothing is showing fetches nothing.
+  const queryClient = useQueryClient();
+  const { refreshing, onRefresh } = useManualRefresh(() =>
+    Promise.all([refresh(), queryClient.invalidateQueries({ queryKey: leagueFormKey(id) })]),
+  );
   // Imperative handle to the banter bottom sheet. Opening is driven
   // from two places: the BanterFab tap (live user action) and the
   // `?banter=open` deep-link param (cold-start from a push tap or any
@@ -1109,6 +1121,18 @@ export default function PoolDetailScreen() {
         );
       }
       case 'form':
+        // Pick'em and Showdown only: `getVisiblePoolTabs` offers no league pool the World Cup's tab.
+        if (pool.isLeague) {
+          return (
+            <MemoLeagueFormTab
+              poolId={pool.poolId}
+              entries={leagueLeaderboard ?? NO_LEAGUE_ENTRIES}
+              currentUserId={pool.currentUserId}
+              competition={pool.competitionName}
+              visible={tab === 'form'}
+            />
+          );
+        }
         return pool.predictionMode === 'bracket_picker' ? (
           <MemoBPFormTab poolId={pool.poolId} />
         ) : (

@@ -10,6 +10,8 @@
 // ⚠ NOTHING HERE MAY IMPORT REACT NATIVE. That is what keeps it testable, and
 // `mobile/lib/__tests__/poolTabs.test.ts` is what it buys.
 
+import { hasLeagueForm } from './leagueForm';
+
 export type PoolTabKey =
   | 'duel'
   | 'room'
@@ -86,21 +88,12 @@ export function getVisiblePoolTabs(
     if (t.key === 'rounds') return isAdmin && isProgressive;
     if (t.key === 'fees') return isAdmin && feesEnabled;
     if (t.key === 'members' || t.key === 'settings') return isAdmin;
-    // ⚠ FORM CANNOT RENDER FOR A LEAGUE POOL — every one of its inputs is
-    // missing, and deliberately so. It reads `entry_xp_state` (form dots,
-    // streak, hit rate, level, XP), which the league outbox route BLOCKS rather
-    // than skipping: `computePoolEntryAnalytics` goes through `readMatchScores`,
-    // which has no league arm, so running it would compute accuracy and streak
-    // from zero rows and then STORE the zeros — "worse than blank".
-    //
-    // So the tab showed a confident 0% accuracy and no streak under a heading
-    // promising form. Hidden until Form is built for a league, which is a
-    // product decision rather than a rendering one (Ryan, 2026-09-02). The web
-    // dropped this tab for league pools already; this is mobile catching up.
-    //
-    // ⚠ `isLeague`, never `leagueMode` — two production pools carry a season id
-    // with a NULL mode, and their analytics are just as empty.
-    if (t.key === 'form') return !isLeague;
+    // ⚠ A LEAGUE POOL'S FORM IS ITS OWN TAB, not the World Cup's. That one reads
+    // `entry_xp_state` (accuracy, streak, level, XP), which no league pool has, and
+    // showed a confident 0% (hidden 2026-09-02). Pick'em and Showdown have
+    // `LeagueFormTab` instead; Table and Last Man Standing have none, and nor does a
+    // league pool with no mode stored. Same rule as the website's strip.
+    if (t.key === 'form') return !isLeague || hasLeagueForm(leagueMode);
     return true;
   }).map((t) => t.key);
 }

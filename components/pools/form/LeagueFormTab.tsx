@@ -21,7 +21,6 @@ import { Card } from '@/components/ui/Card'
 import { Icon } from '@/components/ui/Icon'
 import { ordinal } from '@/lib/crews/words'
 import { tierChipClass } from '@/lib/design/formDots'
-import { shortClubName } from '@/lib/league/clubName'
 import {
   pct,
   tally,
@@ -491,13 +490,13 @@ function WeekPanel({ week, open, solo }: { week: FormWeek; open: FormOpenWeek; s
             <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 text-13 font-semibold text-ink">
               <span className="flex min-w-0 items-center gap-1.5">
                 <Crest url={f.home.crestUrl} />
-                <span className="truncate">{shortClubName(f.home.name)}</span>
+                <span className="truncate">{f.home.name}</span>
               </span>
               <span className="t-num t-num-extrabold text-14">
                 {f.homeScore == null || f.awayScore == null ? <span className="text-muted">v</span> : `${f.homeScore}–${f.awayScore}`}
               </span>
               <span className="flex min-w-0 items-center justify-end gap-1.5">
-                <span className="truncate">{shortClubName(f.away.name)}</span>
+                <span className="truncate">{f.away.name}</span>
                 <Crest url={f.away.crestUrl} />
               </span>
             </div>
