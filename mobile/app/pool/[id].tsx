@@ -54,6 +54,7 @@ import { DesignedPoolHeader } from '@/components/pool-detail/DesignedPoolHeader'
 import { ShowdownRecapSheet } from '@/components/pool-detail/ShowdownRecapSheet';
 import { ShowdownWalkout } from '@/components/pool-detail/ShowdownWalkout';
 import { predictionSurfaceFor } from '@/lib/leagueSurface';
+import { offeredTab, pagerMove } from '@/lib/poolTabs';
 import { duelPhase } from '@/lib/duelPhase';
 import { useHomeData } from '@/lib/HomeDataProvider';
 import { MISSING, useCeremonyMarkers } from '@/lib/useCeremonyMarkers';
@@ -874,12 +875,15 @@ export default function PoolDetailScreen() {
   // pill is lit. Reachable via `?tab=form` on a league pool, and via a pool
   // whose visible set changes under the viewer (an admin losing rights, fee
   // tracking switched off). Snap to the first real tab instead.
+  //
+  // ⚠ ONLY ONCE THE POOL HAS LOADED. Before that the list is a guess without Settings or Duel in
+  // it, so a pool opened on either was sent to Leaderboard before it had arrived.
+  const offered = offeredTab(tab, visibleTabs, !!data);
   useEffect(() => {
-    if (visibleTabs.length > 0 && !visibleTabs.includes(tab)) {
-      setTab(visibleTabs[0]);
-      openTab(visibleTabs[0]);
-    }
-  }, [visibleTabs, tab, openTab]);
+    if (offered === tab) return;
+    setTab(offered);
+    openTab(offered);
+  }, [offered, tab, openTab]);
 
   // A tab chosen by a TAP (or any other path) mounts once its slide has had
   // time to finish. A swipe has already called `openTab` itself, so for it
@@ -905,14 +909,21 @@ export default function PoolDetailScreen() {
     );
   }, [data]);
 
+  /**
+   * ⚠ THE PAGER APPEARING IS A REASON TO MOVE IT, not only the tab changing. It mounts on its
+   * first page, after the spinner; and a tab can sit at the same place in the list before and after
+   * the pool loads, so an effect on `tabIndex` alone ran once, at a pager that was not there, and
+   * left Leaderboard lit over an empty page. The same two early returns below decide `pagerShown`.
+   */
+  const pagerShown = !!data && !error;
+  const pagerLandedRef = useRef(false);
   useEffect(() => {
-    if (skipPagerScrollRef.current) {
-      // Tab change came from a swipe; the pager is already at tabIndex.
-      skipPagerScrollRef.current = false;
-      return;
-    }
-    pagerRef.current?.scrollTo({ x: tabIndex * width, animated: true });
-  }, [tabIndex, width]);
+    const move = pagerMove({ pagerShown, landed: pagerLandedRef.current, swiped: skipPagerScrollRef.current });
+    pagerLandedRef.current = pagerShown;
+    skipPagerScrollRef.current = false;
+    if (move === 'wait' || move === 'stay') return;
+    pagerRef.current?.scrollTo({ x: tabIndex * width, animated: move === 'slide' });
+  }, [pagerShown, tabIndex, width]);
 
   if (loading && !data) {
     return (

@@ -97,3 +97,39 @@ export function getVisiblePoolTabs(
     return true;
   }).map((t) => t.key);
 }
+
+// =============================================================
+// OPENING A POOL ON A TAB
+// =============================================================
+// ⚠ UNTIL THE POOL HAS LOADED THE LIST ABOVE IS A GUESS, and the pager is not on screen: the
+// screen shows a spinner. Both rules below wait for the pool. Acting on the guess is what opened
+// "Make Predictions" on an empty page, and Settings and Duel on Leaderboard (2026-12-26).
+
+/** The tab to be on: the one asked for, unless the loaded pool does not have it. */
+export function offeredTab(tab: PoolTabKey, visibleTabs: PoolTabKey[], poolLoaded: boolean): PoolTabKey {
+  if (!poolLoaded || visibleTabs.length === 0 || visibleTabs.includes(tab)) return tab;
+  return visibleTabs[0];
+}
+
+/**
+ * What the pager does when it appears, or when the tab changes.
+ *
+ * - `wait`: it is not on screen, so there is nothing to move;
+ * - `jump`: it has just appeared, on its first page: go straight to the tab, whichever it is;
+ * - `stay`: a swipe chose the tab, so it is already there;
+ * - `slide`: a tapped tab.
+ */
+export function pagerMove({
+  pagerShown,
+  landed,
+  swiped,
+}: {
+  pagerShown: boolean;
+  /** Has this pager been placed since it appeared? */
+  landed: boolean;
+  swiped: boolean;
+}): 'wait' | 'jump' | 'stay' | 'slide' {
+  if (!pagerShown) return 'wait';
+  if (!landed) return 'jump';
+  return swiped ? 'stay' : 'slide';
+}

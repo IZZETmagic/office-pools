@@ -304,13 +304,22 @@ export function PoolTabBar({
   // Reanimated's UI-thread scrollTo, so the pills follow the content smoothly
   // regardless of JS-thread load. The 0.005 threshold still filters sub-pixel
   // noise so we don't spam scrollTo at rest.
+  //
+  // ⚠ IT ALSO REACTS TO THE PILLS BEING MEASURED. A pool opened on a tab puts the pager there in
+  // one jump, before any pill has a position; a reaction to the offset alone dropped that jump and
+  // left the lit tab off screen (Settings, 2026-12-26).
   useAnimatedReaction(
-    () => pageOffset?.value ?? 0,
+    () => {
+      let measured = true;
+      for (let i = 0; i < tabs.length; i++) if (!pillLayouts.value[i]) measured = false;
+      return { offset: pageOffset?.value ?? 0, measured };
+    },
     (current, previous) => {
-      if (previous !== null && Math.abs(current - previous) < 0.005) return;
+      if (!current.measured) return;
+      if (previous?.measured && Math.abs(current.offset - previous.offset) < 0.005) return;
       const layouts = pillLayouts.value;
       const n = tabs.length;
-      const clamped = Math.max(0, Math.min(current, n - 1));
+      const clamped = Math.max(0, Math.min(current.offset, n - 1));
       const lower = Math.floor(clamped);
       const upper = Math.min(lower + 1, n - 1);
       const alpha = clamped - lower;
