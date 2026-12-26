@@ -4,13 +4,17 @@
 // Pick'em and Showdown only. Plan: drafts/2026-12-25_league_form_tab_plan.md. One entry's season: a row
 // per matchweek with a square per fixture, where it left them in the pool, and (Showdown) the duel.
 //
+// The numbers come from migration 224 through `readLeagueForm`, in exactly these shapes.
+//
 // ⚠ NOTHING HERE RE-SCORES ANYTHING. Points, ranks and duel results arrive as the database stored
 // them; this file only counts and picks what to show, so the website and the app can share the rules.
 // =============================================================
 
-export type PickResult = 'exact' | 'winner_gd' | 'winner' | 'miss' | 'no_pick'
+/** `pending`: the pick is in and the match has no score yet. `no_pick`: nothing was filed. Neither is a miss. */
+export type PickResult = 'exact' | 'winner_gd' | 'winner' | 'miss' | 'no_pick' | 'pending'
 export type PickSide = 'home' | 'draw' | 'away'
-export type DuelResult = 'won' | 'tied' | 'lost' | 'bye'
+/** `live`: the week is still being played, so both scores can move. */
+export type DuelResult = 'won' | 'tied' | 'lost' | 'bye' | 'live'
 
 export type FormSquare = { fixture: number; result: PickResult; side: PickSide | null }
 
@@ -23,9 +27,9 @@ export type FormWeek = {
   points: number
   /** The pool's middle score that week. */
   poolPoints: number
-  /** Where that week's points alone placed you. */
+  /** Where that week's points alone placed you, ties sharing. Null for a week you sat out, or a pool of one. */
   finish: number | null
-  /** Where you stood in the pool once the week settled. */
+  /** Where you stood in the pool once the week settled. Null while it is in play. */
   rank: number | null
   duel: FormDuel | null
   squares: FormSquare[]
@@ -36,12 +40,15 @@ export type FormCrowd = { agreed: number; agreedRight: number; against: number; 
 export type LeagueForm = {
   mode: 'pickem' | 'showdown'
   depth: 'results' | 'scores'
+  /** How many are playing in the pool. */
   field: number
   rank: number | null
+  /** Weeks this entry can play: from its first to the season's last. */
   totalWeeks: number
   season: { total: number; picks: number; duels: number }
   /** Oldest first. */
   weeks: FormWeek[]
+  /** Null in a pool of fewer than four. */
   crowd: FormCrowd | null
 }
 
@@ -62,14 +69,14 @@ export const isRight = (r: PickResult): boolean => r === 'exact' || r === 'winne
 
 export type SideFilter = 'all' | PickSide
 
-/** Picks made and picks right, for one side or all of them. A match with no pick is neither. */
+/** Picks made and picks right, for one side or all of them. No pick, or no score yet, is neither. */
 export function tally(weeks: FormWeek[], side: SideFilter = 'all'): { made: number; right: number; exact: number } {
   let made = 0
   let right = 0
   let exact = 0
   for (const w of weeks) {
     for (const s of w.squares) {
-      if (s.result === 'no_pick') continue
+      if (s.result === 'no_pick' || s.result === 'pending') continue
       if (side !== 'all' && s.side !== side) continue
       made += 1
       if (isRight(s.result)) right += 1

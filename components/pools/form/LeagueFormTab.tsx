@@ -77,15 +77,17 @@ const DUEL_COLOUR: Record<DuelResult, string> = {
   tied: 'var(--sp-duel-tied)',
   lost: 'var(--danger-600)',
   bye: 'var(--sp-tier-none)',
+  live: 'var(--sp-tier-none)',
 }
 const DUEL_TEXT: Record<DuelResult, string> = {
   won: 'text-green-text',
   tied: 'text-amber-text',
   lost: 'text-red-text',
   bye: 'text-muted',
+  live: 'text-muted',
 }
-const DUEL_LETTER: Record<DuelResult, string> = { won: 'W', tied: 'D', lost: 'L', bye: 'Bye' }
-const DUEL_WORD: Record<DuelResult, string> = { won: 'Beat', tied: 'Drew with', lost: 'Lost to', bye: 'Bye' }
+const DUEL_LETTER: Record<DuelResult, string> = { won: 'W', tied: 'D', lost: 'L', bye: 'Bye', live: 'Live' }
+const DUEL_WORD: Record<DuelResult, string> = { won: 'Beat', tied: 'Drew with', lost: 'Lost to', bye: 'Bye', live: 'Playing' }
 
 const duelTint = (r: DuelResult) => `color-mix(in srgb, ${DUEL_COLOUR[r]} 14%, transparent)`
 
@@ -219,7 +221,7 @@ function PointsCard({ form }: { form: LeagueForm }) {
                   className={`flex h-5 w-full items-center justify-center rounded-inset text-11 font-bold ${DUEL_TEXT[w.duel.result]}`}
                   style={{ background: duelTint(w.duel.result) }}
                 >
-                  {w.duel.result === 'bye' ? '–' : DUEL_LETTER[w.duel.result]}
+                  {w.duel.result === 'bye' || w.duel.result === 'live' ? '–' : DUEL_LETTER[w.duel.result]}
                 </span>
               ) : (
                 <span className="h-1.5 w-1.5 rounded-pill" style={{ background: DUEL_COLOUR[w.duel.result] }} />
@@ -242,8 +244,10 @@ function RankCard({ form }: { form: LeagueForm }) {
   if (weeks.length < 2) return null
   const best = Math.min(...weeks.map((w) => w.rank))
   const now = weeks[weeks.length - 1]
+  // Somebody can leave, so an old place can be lower than today's last.
+  const last = Math.max(form.field, ...weeks.map((w) => w.rank))
   const x = (i: number) => (i / (weeks.length - 1)) * 100
-  const y = (r: number) => (form.field > 1 ? ((r - 1) / (form.field - 1)) * 100 : 50)
+  const y = (r: number) => (last > 1 ? ((r - 1) / (last - 1)) * 100 : 50)
   return (
     <FormCard
       title="Where you’ve sat"
@@ -257,7 +261,7 @@ function RankCard({ form }: { form: LeagueForm }) {
       <div className="flex gap-3">
         <div className="flex w-7 shrink-0 flex-col justify-between py-0.5 text-11 font-semibold text-muted">
           <span>1st</span>
-          <span>{ordinal(form.field)}</span>
+          <span>{ordinal(last)}</span>
         </div>
         <div className="relative my-2 h-24 min-w-0 flex-1">
           <span className="absolute inset-x-0 top-0 h-px bg-border-subtle" />
@@ -298,6 +302,7 @@ const SQUARE: Record<PickResult, string> = {
   winner: 'bg-tier-winner',
   miss: 'bg-muted/30',
   no_pick: 'border border-dashed border-muted/60',
+  pending: 'border border-muted/60',
 }
 
 const SIDES: { key: SideFilter; label: string }[] = [
@@ -319,6 +324,7 @@ function EveryPickCard({ form, fixturesOf, openFirst }: { form: LeagueForm; fixt
     form.depth === 'results'
       ? [['winner', 'Right'], ['miss', 'Miss'], ['no_pick', 'No pick']]
       : [['exact', 'Exact'], ['winner_gd', 'W+GD'], ['winner', 'Winner'], ['miss', 'Miss'], ['no_pick', 'No pick']]
+  if (form.weeks.some((w) => w.squares.some((s) => s.result === 'pending'))) legend.push(['pending', 'To play'])
   return (
     <FormCard
       title="Every pick"
@@ -456,6 +462,7 @@ function WeekPanel({ week, fixtures }: { week: FormWeek; fixtures: FormFixture[]
 
 function chipText(f: FormFixture): string {
   if (!f.pick) return 'No pick'
+  if (f.result === 'pending') return f.pick.score ?? '–'
   const points = f.points > 0 ? `+${f.points}` : '0'
   return f.pick.score ? `${f.pick.score}  ${points}` : points
 }
