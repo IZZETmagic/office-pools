@@ -72,8 +72,22 @@ export type MatchweekFixtureRow = {
   liveAdded: number | null
 }
 
+/** When a game starts, for sorting. A missing or unreadable date goes last. */
+function startsAt(kickoffAt: string): number {
+  const at = Date.parse(kickoffAt)
+  return Number.isNaN(at) ? Number.POSITIVE_INFINITY : at
+}
+
 /**
- * Every fixture of one matchweek, in `fixture_number` order.
+ * Every fixture of one matchweek, in the order they are PLAYED.
+ *
+ * ⚠ KICKOFF FIRST, `number` ONLY TO SEPARATE GAMES THAT START TOGETHER. This
+ * sorted by `fixture_number` until 2026-12-26, which is the league's list order:
+ * a Sunday game sat second, above Saturday's. The app already sorted by kickoff
+ * (`fixturesForWeek` in `mobile/lib/pickemWeek.ts`), and this is the same rule.
+ *
+ * Safe to reorder: score rows and live updates join on `number`, never on
+ * position.
  *
  * @param matchweek  `round_number`, which on the league path IS the matchweek.
  */
@@ -114,5 +128,9 @@ export function matchweekFixtures(
       livePeriod: m.live_period,
       liveAdded: m.live_added,
     }))
-    .sort((a, b) => a.number - b.number)
+    .sort((a, b) => {
+      const ta = startsAt(a.kickoffAt)
+      const tb = startsAt(b.kickoffAt)
+      return ta === tb ? a.number - b.number : ta - tb
+    })
 }

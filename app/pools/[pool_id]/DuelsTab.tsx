@@ -921,9 +921,8 @@ export default function DuelsTab({
    * The fixture-by-fixture breakdown of the live duel.
    *
    * Only the matchweek being played — every later one is sealed and has no
-   * score rows to break down. Ordered by fixture number, which is the order the
-   * score rows are keyed on, NOT kickoff order: `fixture_number` is a stable
-   * identifier and a matchweek's games are not played in it.
+   * score rows to break down. In kickoff order, as `matchweekFixtures` hands
+   * them over; the score rows join on `fixture_number`, not on position.
    */
   /**
    * Fixtures in the live matchweek with no score row yet.
@@ -1985,7 +1984,7 @@ function DuelPanel({
   remaining: number | null
   /** A ball is in play RIGHT NOW — not merely "the matchweek is in progress". */
   liveNow: boolean
-  /** Per-fixture outcome, in fixture order. Empty before anything is revealed. */
+  /** Per-fixture outcome, in kickoff order. Empty before anything is revealed. */
   /**
    * One entry per fixture: who is taking it, and whether a ball is in play in
    * it right now. `live` drives the flash and nothing else — the COLOUR is the

@@ -25,13 +25,43 @@ const match = (over: Partial<SeasonMatch> & { match_id: string; match_number: nu
 })
 
 describe('matchweekFixtures', () => {
-  it('takes only the asked-for matchweek, in fixture_number order', () => {
+  it('takes only the asked-for matchweek', () => {
     const rows = matchweekFixtures([
-      match({ match_id: 'b', match_number: 2 }),
       match({ match_id: 'a', match_number: 1 }),
       match({ match_id: 'other', match_number: 1, round_number: 4 }),
     ], 3)
-    expect(rows.map((r) => r.id)).toEqual(['a', 'b'])
+    expect(rows.map((r) => r.id)).toEqual(['a'])
+  })
+
+  it('lists the games in the order they are played, as the app does', () => {
+    // The shape of a real Christmas week: the league numbers its Sunday games
+    // in among the Saturday ones, so number order is not playing order.
+    const rows = matchweekFixtures([
+      match({ match_id: 'sun-2pm', match_number: 162, match_date: '2026-12-27T14:00:00+00:00' }),
+      match({ match_id: 'sat-5pm', match_number: 166, match_date: '2026-12-26T17:30:00+00:00' }),
+      match({ match_id: 'sat-3pm-b', match_number: 165, match_date: '2026-12-26T15:00:00+00:00' }),
+      match({ match_id: 'sat-3pm-a', match_number: 164, match_date: '2026-12-26T15:00:00+00:00' }),
+      match({ match_id: 'sat-noon', match_number: 170, match_date: '2026-12-26T12:30:00+00:00' }),
+    ], 3)
+    // Games that start together keep the league's own order, so they never swap
+    // places between two loads.
+    expect(rows.map((r) => r.id)).toEqual(['sat-noon', 'sat-3pm-a', 'sat-3pm-b', 'sat-5pm', 'sun-2pm'])
+  })
+
+  it('compares the moment, not the way it is written', () => {
+    const rows = matchweekFixtures([
+      match({ match_id: 'later', match_number: 1, match_date: '2026-12-26T15:00:00Z' }),
+      match({ match_id: 'earlier', match_number: 2, match_date: '2026-12-26T16:00:00+02:00' }),
+    ], 3)
+    expect(rows.map((r) => r.id)).toEqual(['earlier', 'later'])
+  })
+
+  it('puts a game with no kickoff last, not first', () => {
+    const rows = matchweekFixtures([
+      match({ match_id: 'no-date', match_number: 1, match_date: '' }),
+      match({ match_id: 'dated', match_number: 2 }),
+    ], 3)
+    expect(rows.map((r) => r.id)).toEqual(['dated', 'no-date'])
   })
 
   it('reads the three-letter CODE, trimmed', () => {
