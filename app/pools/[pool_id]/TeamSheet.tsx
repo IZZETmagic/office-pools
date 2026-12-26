@@ -148,9 +148,8 @@ export function DuelSide({
 /**
  * A club crest, or nothing. Never a broken image and never a placeholder box.
  *
- * ⚠ LARGER ON A PHONE THAN ON A DESKTOP, which looks backwards and is not:
- * above `md` the club name sits beside it and the crest is decoration, below
- * `md` the crest IS the club.
+ * For the "What it will be decided on" list, where the club's name is always
+ * beside it. The sheet's own rows draw their crest in `Club`, below.
  */
 export function Crest({ url, name }: { url: string | null; name: string | null }) {
   if (!url) return null
@@ -158,6 +157,50 @@ export function Crest({ url, name }: { url: string | null; name: string | null }
     // eslint-disable-next-line @next/next/no-img-element
     <img src={url} alt="" aria-hidden="true" title={name ?? undefined}
       className="w-8 h-8 md:w-6 md:h-6 object-contain shrink-0" loading="lazy" />
+  )
+}
+
+/**
+ * One club in a fixture row: its three-letter code and its crest, the crest
+ * always on the score's side. The app's `Club`, and the same rules.
+ *
+ * ⚠ THE CODE AT EVERY WIDTH, never the name (Ryan, 2026-12-26: "use the
+ * acronyms like on the app"). The name was shown from `md` up and had about
+ * 50px to live in even on a full desktop, so half the week read "Brigh…" and
+ * "Liverp…"; a phone had only the crest.
+ *
+ * ⚠ THE CODE NEVER SHRINKS, THE CREST DOES. On a 360px phone the two do not
+ * quite fit, and three letters cut to two are worse than a smaller crest.
+ *
+ * ⚠ THE NAME STILL REACHES A SCREEN READER, and a mouse through `title`.
+ *
+ * ⚠ FULL TIME ONLY. `faded` comes from `result`, which stays null until the
+ * match is over. The loser fades, and a draw fades both. It is about the MATCH,
+ * not about who took the fixture in the duel.
+ */
+function Club({
+  abbr, name, crest, faded, align = 'left',
+}: {
+  abbr: string | null
+  name: string | null
+  crest: string | null
+  faded: boolean
+  align?: 'left' | 'right'
+}) {
+  // Every club has a code (`league_clubs.abbreviation` is NOT NULL), so the
+  // fallback is for a fixture whose clubs are not linked yet.
+  const code = abbr || (name ? name.slice(0, 3).toUpperCase() : 'TBD')
+  const label = <span aria-hidden="true" className="text-16 font-bold text-ink shrink-0">{code}</span>
+  const badge = crest && (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={crest} alt="" aria-hidden="true" className="w-6 h-6 min-w-0 object-contain" loading="lazy" />
+  )
+  return (
+    <span title={name ?? undefined}
+      className={`flex items-center gap-1 sm:gap-2.5 min-w-0 ${align === 'right' ? 'justify-end' : ''} ${faded ? 'opacity-45' : ''}`}>
+      <span className="sr-only">{name ?? code}</span>
+      {align === 'right' ? <>{label}{badge}</> : <>{badge}{label}</>}
+    </span>
   )
 }
 
@@ -194,7 +237,7 @@ export function TeamSheetRows({
             ${b.outcome === 'pending' ? 'bg-primary-50/40 dark:bg-primary-900/10 py-4' : ''}`}>
           <PickChip label={b.myPick} side="you" outcome={b.outcome} colour={youInk} />
 
-          {/* [name][crest] v [crest][name] — mirrored about the v, so the
+          {/* [code][crest] v [crest][code] — mirrored about the v, so the
               two clubs carry the same weight and the eye lands in the
               middle rather than reading left to right. */}
           {/* ⚠ A COLUMN, not an inline span with block children. The
@@ -204,28 +247,9 @@ export function TeamSheetRows({
               flex column with a gap is the fix; the spacing is then a
               property of the container rather than a margin guess. */}
           <span className="min-w-0 flex flex-col gap-2">
-            <span className="grid grid-cols-[1fr_auto_1fr] items-center gap-2.5 sm:gap-4">
-              {/* ⚠ ABBREVIATION ON A PHONE, NAME ABOVE IT. Adding the
-                  crests cost the width that made the names fit: at 375px
-                  six of ten truncated, including "Crystal Palace" and
-                  "Man United". A crest beside "CRY" is unambiguous where a
-                  clipped "Crystal Pal…" is just worse — and it is what a
-                  broadcast scoreboard does at this size. */}
-              {/* ⚠ THE WINNING CLUB IS LIT, THE LOSER IS DIMMED — the
-                  score alone makes you read two digits and compare them.
-                  A draw dims neither. This is about the MATCH, and is a
-                  different question from who took the fixture in the
-                  duel: both members can lose a game City won. */}
-              <span className={`flex items-center justify-end gap-2.5 min-w-0
-                ${b.result === 'home' ? 'opacity-100' : b.result ? 'opacity-60 md:opacity-45' : ''}`}>
-                {/* ⚠ THE CREST IS THE ONLY LABEL ON A PHONE, so the name
-                    still has to reach a screen reader — sr-only, not
-                    removed. A crest with no accessible name is an
-                    unlabelled image where the content is. */}
-                <span className="sr-only">{b.homeName}</span>
-                <span className={`t-body truncate hidden md:inline ${b.result === 'home' ? 'text-ink font-bold' : 'text-muted'}`}>{b.homeName}</span>
-                <Crest url={b.homeCrest} name={b.homeName} />
-              </span>
+            <span className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-4">
+              <Club abbr={b.homeAbbr} name={b.homeName} crest={b.homeCrest} align="right"
+                faded={b.result !== null && b.result !== 'home'} />
 
               {/* The score lives where the v was, which is what makes it
                   affordable on a phone: it replaces a separator rather
@@ -236,12 +260,8 @@ export function TeamSheetRows({
                 <span className="t-detail text-muted/40">v</span>
               )}
 
-              <span className={`flex items-center gap-2.5 min-w-0
-                ${b.result === 'away' ? 'opacity-100' : b.result ? 'opacity-60 md:opacity-45' : ''}`}>
-                <Crest url={b.awayCrest} name={b.awayName} />
-                <span className="sr-only">{b.awayName}</span>
-                <span className={`t-body truncate hidden md:inline ${b.result === 'away' ? 'text-ink font-bold' : 'text-muted'}`}>{b.awayName}</span>
-              </span>
+              <Club abbr={b.awayAbbr} name={b.awayName} crest={b.awayCrest}
+                faded={b.result !== null && b.result !== 'away'} />
             </span>
             {!b.isCompleted && b.kickoffAt && (
               <span className="flex justify-center">
