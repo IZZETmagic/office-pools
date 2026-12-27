@@ -15,6 +15,11 @@
       "url": "https://u.expo.dev/25466d51-5245-43bc-abda-2d83667e472e"
     },
     "ios": {
+      "icon": {
+        "light": "./assets/images/icon.png",
+        "dark": "./assets/images/icon-dark.png",
+        "tinted": "./assets/images/icon-tinted.png"
+      },
       "supportsTablet": false,
       "bundleIdentifier": "com.officepools.expo",
       "infoPlist": {
@@ -28,8 +33,7 @@
       "package": "com.officepools.expo",
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
-        "backgroundColor": "#2A65FF",
-        "backgroundImage": "./assets/images/android-icon-background.png",
+        "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
