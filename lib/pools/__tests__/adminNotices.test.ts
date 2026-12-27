@@ -158,3 +158,50 @@ describe('member removed — only for somebody who really was', () => {
     expect(db.tables.pool_membership_events).toEqual([])
   })
 })
+
+// =============================================================
+// The push `type` — 'admin' means "you were removed", nothing else (2026-12-04)
+// =============================================================
+// Every shipped build of the app treats an 'admin' push as a removal: it alerts "Removed from
+// pool", refreshes and leaves the pool's screens (mobile/lib/HomeDataProvider.tsx). Archived,
+// restored, points-adjusted and deadline-changed used to send 'admin' too, so all four told
+// members still in the pool that they had been removed.
+describe('push type — only a removal says "admin"', () => {
+  it('archived, restored and points-adjusted each carry their own type', async () => {
+    const archived = (await composePoolArchived(world().client, [row({})])).get(1)!
+    const restored = (await composePoolRestored(world({ archived_at: null }).client, [row({ type_key: 'pool_restored', payload: { actorId: 'boss' } })])).get(1)!
+    const adjusted = (await composePointsAdjusted(world({
+      archived_at: null,
+      extra: {
+        pool_entries: [{ entry_id: 'e1', pool_id: 'p1', user_id: 'mia', entry_name: 'Mia #1', scored_total_points: 120, retired_at: null, member_id: 'm1' }],
+        point_adjustments: [{ id: 'a1', entry_id: 'e1', pool_id: 'p1', amount: 2, reason: 'r', created_by: 'boss', created_at: '2026-10-06T11:58:00.000Z' }],
+      },
+    }).client, [row({ type_key: 'points_adjusted', payload: { adjustmentId: 'a1' } })])).get(1)!
+    expect('push' in archived && archived.push?.data).toEqual({ type: 'pool_archived', pool_id: 'p1' })
+    expect('push' in restored && restored.push?.data).toEqual({ type: 'pool_restored', pool_id: 'p1' })
+    expect('push' in adjusted && adjusted.push?.data).toEqual({ type: 'points_adjusted', pool_id: 'p1' })
+  })
+
+  it('a removal keeps "admin", which every shipped build reads, and names itself', async () => {
+    const out = await composeMemberRemoved(world({ members: [{ pool_id: 'p1', user_id: 'boss' }] }).client, [row({ type_key: 'member_removed', user_id: 'mia' })])
+    const c = out.get(1)!
+    expect('push' in c && c.push?.data).toEqual({ type: 'admin', event: 'member_removed', pool_id: 'p1' })
+  })
+
+  it('no other server code sends an "admin" push', async () => {
+    const { readFileSync, readdirSync, statSync } = await import('node:fs')
+    const { join } = await import('node:path')
+    const offenders: string[] = []
+    const walk = (dir: string) => {
+      for (const name of readdirSync(dir)) {
+        const p = join(dir, name)
+        if (name === 'node_modules' || name === '__tests__' || name.startsWith('.')) continue
+        if (statSync(p).isDirectory()) walk(p)
+        else if (/\.(ts|tsx)$/.test(name) && /type:\s*['"]admin['"]/.test(readFileSync(p, 'utf8'))) offenders.push(p)
+      }
+    }
+    walk('app')
+    walk('lib')
+    expect(offenders.sort()).toEqual(['app/api/debug/push-test/route.ts', 'lib/pools/adminNotices.ts'])
+  })
+})

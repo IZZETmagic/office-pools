@@ -203,7 +203,7 @@ const SAMPLES: Sample[] = [
     kind: 'deadline_changed',
     title: 'Deadline Changed',
     body: 'WC Office: new deadline is Sunday, June 14 at 3:00 PM',
-    data: { type: 'admin', pool_id: 'sample' },
+    data: { type: 'deadline_changed', pool_id: 'sample' },
   },
   {
     key: 'auto_submit',
@@ -251,14 +251,14 @@ const SAMPLES: Sample[] = [
     kind: 'points_adjusted',
     title: 'Points Adjusted (+5)',
     body: 'WC Office: bonus for early submission',
-    data: { type: 'admin', pool_id: 'sample' },
+    data: { type: 'points_adjusted', pool_id: 'sample' },
   },
   {
     key: 'member_removed',
     kind: 'member_removed',
     title: 'Removed from Pool',
     body: "You've been removed from WC Office",
-    data: { type: 'admin', pool_id: 'sample' },
+    data: { type: 'admin', event: 'member_removed', pool_id: 'sample' },
   },
 ]
 

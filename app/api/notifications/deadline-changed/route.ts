@@ -149,7 +149,8 @@ export async function POST(request: NextRequest) {
       {
         title: 'Deadline Changed',
         body: `${pool.pool_name}: new deadline is ${formattedDeadline}`,
-        data: { type: 'admin', pool_id },
+        // Not 'admin': the app reads an 'admin' push as "you were removed from this pool".
+        data: { type: 'deadline_changed', pool_id },
       },
       // The registry kind — the transport takes its switch from there, so push
       // and email can't disagree again: until 2026-10-05 this push followed

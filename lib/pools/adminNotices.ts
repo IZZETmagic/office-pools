@@ -99,7 +99,7 @@ export async function composePoolArchived(admin: SupabaseClient, rows: OutboxRow
       push: {
         title: 'Pool archived',
         body: `${actorName} archived ${pool.pool_name}. Nothing is lost — find it under Profile → Archived.`,
-        data: { type: 'admin', pool_id: row.pool_id as string },
+        data: { type: 'pool_archived', pool_id: row.pool_id as string },
       },
     })
   }
@@ -127,7 +127,7 @@ export async function composePoolRestored(admin: SupabaseClient, rows: OutboxRow
       push: {
         title: 'Pool restored',
         body: `${actorName} restored ${pool.pool_name}. It counts toward your trophies again.`,
-        data: { type: 'admin', pool_id: row.pool_id as string },
+        data: { type: 'pool_restored', pool_id: row.pool_id as string },
       },
     })
   }
@@ -182,7 +182,7 @@ export async function composePointsAdjusted(admin: SupabaseClient, rows: OutboxR
       push: {
         title: `Points Adjusted (${sign}${adj.amount})`,
         body: `${pool.pool_name}: ${adj.reason}`,
-        data: { type: 'admin', pool_id: row.pool_id as string },
+        data: { type: 'points_adjusted', pool_id: row.pool_id as string },
       },
     })
   }
@@ -205,7 +205,16 @@ export async function composeMemberRemoved(admin: SupabaseClient, rows: OutboxRo
     const { subject, html } = memberRemovedTemplate({ userName: f.names.get(row.user_id) || 'there', poolName: pool.pool_name })
     out.set(row.outbox_id, {
       emails: [{ key: 'removed', subject, html, tags: [{ name: 'category', value: 'admin' }] }],
-      push: { title: 'Removed from Pool', body: `You've been removed from ${pool.pool_name}`, data: { type: 'admin', pool_id: row.pool_id as string } },
+      // ⚠ `type: 'admin'` is RESERVED for this notice. Every shipped build of the app reads an
+      // 'admin' push as "you were removed" — it alerts, refreshes and leaves the pool's screens
+      // (mobile/lib/HomeDataProvider.tsx). Until 2026-12-04 archived, restored, points-adjusted
+      // and deadline-changed sent 'admin' too, so all four told members they had been removed.
+      // `event` names it for builds from 2026-12-04 on. Guarded in __tests__/adminNotices.test.ts.
+      push: {
+        title: 'Removed from Pool',
+        body: `You've been removed from ${pool.pool_name}`,
+        data: { type: 'admin', event: 'member_removed', pool_id: row.pool_id as string },
+      },
     })
   }
   return out
