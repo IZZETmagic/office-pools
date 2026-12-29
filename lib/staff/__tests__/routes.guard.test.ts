@@ -26,6 +26,17 @@ describe('staff routes', () => {
     for (const m of methods) expect(m[2]).toBe('staffRoute')
   })
 
+  // Support reads everything and does these. Anything else that changes something is a super admin's,
+  // so a new call that writes has to be put on this list on purpose.
+  const ONLY_READS = 'search/route.ts' // POST to keep what's typed out of the address
+  const SUPPORT_CAN = ['person/[id]/do/[action]/route.ts', 'pool/[id]/page/route.ts', 'reports/[id]/route.ts']
+  it('only what Support is allowed to do is open to Support', () => {
+    const writes = files.filter((f) => !BEFORE_THE_GATE.includes(f) && f !== ONLY_READS).flatMap((f) =>
+      [...code(f).matchAll(/export const (?:POST|PUT|PATCH|DELETE)\b[\s\S]*?(?=export const|$)/g)].map((m) => ({ f, boss: /\}, 'super_admin'\)\s*$/.test(m[0]) })))
+    expect(writes.length).toBeGreaterThan(6)
+    expect(writes.filter((w) => !w.boss).map((w) => w.f).sort()).toEqual(SUPPORT_CAN)
+  })
+
   it.each(files)("%s: never uses the player's sign-in", (f) => {
     expect(code(f)).not.toMatch(/requireAuth|requireSuperAdmin|\bcreateClient\b/)
   })

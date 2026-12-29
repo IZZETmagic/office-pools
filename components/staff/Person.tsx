@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui/Badge'
 import type { EntryLite, MessageRow, Note, PersonData, PersonPool, PicksNow } from '@/lib/staff/types'
 import { count, dateWords, numberWords, placeWords, whenWords } from '@/lib/staff/words'
 import { StaffLink, useLoad, usePages } from './data'
+import { PersonActions } from './PersonActions'
 import { Columns, Crumbs, Empty, Face, Fact, Facts, link, Load, LogList, ModeTag, ModeTile, More, Panel, Row, Rows, Stat, Stats, Table, Tabs } from './parts'
 
 const TABS = [
@@ -32,6 +33,7 @@ export function Person({ id, tab }: { id: string; tab: string }) {
                 <h1 className="t-page-title text-ink [overflow-wrap:anywhere]">{d.person.name}</h1>
                 <p className="text-13 text-muted [overflow-wrap:anywhere]">{[d.person.username, d.person.email, `joined ${dateWords(d.joined)}`].filter(Boolean).join(' · ')}</p>
               </div>
+              {d.flagged && <Badge variant="red">Flagged</Badge>}
               {runs > 0 && <Badge>Runs {count(runs, 'pool')}</Badge>}
             </div>
             <Tabs to={`/person/${id}`} tabs={TABS} on={here.key} />
@@ -108,6 +110,7 @@ function Overview({ d, runs }: { d: PersonData; runs: number }) {
           </>
         }
         side={
+          <>
           <Panel title="Account">
             <Facts>
               <Fact label="Signs in with">{d.signsInWith.join(', ') || 'No sign-in'}</Fact>
@@ -116,6 +119,8 @@ function Overview({ d, runs }: { d: PersonData; runs: number }) {
               <Fact label={d.crews.length > 1 ? 'Crews' : 'Crew'}>{d.crews.join(', ') || 'None'}</Fact>
             </Facts>
           </Panel>
+          <PersonActions d={d} />
+          </>
         }
       />
     </>

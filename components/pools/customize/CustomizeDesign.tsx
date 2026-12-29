@@ -121,15 +121,18 @@ type Props = {
   landingAllowed: boolean
   /** A super admin who came from Super Admin → Customize Design: the way out goes back there. */
   fromAdmin?: boolean
+  /** Opened by a member of staff, inside /staff: their own calls and way out, and why, sent with each save. */
+  staff?: { api: string; base: string; exit: { href: string; label: string }; why: string; onSaved: () => void }
 }
 
-export function CustomizeDesign({ poolId, poolName, poolDescription, memberCount, part, saved: savedProp, previewCard, landingAllowed, fromAdmin = false }: Props) {
+export function CustomizeDesign({ poolId, poolName, poolDescription, memberCount, part, saved: savedProp, previewCard, landingAllowed, fromAdmin = false, staff }: Props) {
   const router = useRouter()
   const { showToast } = useToast()
   // `from=admin` rides along between the menu and its parts, so the way out stays the same.
   const keep = fromAdmin ? '?from=admin' : ''
-  const base = `/pools/${poolId}/customize`
-  const exit = fromAdmin
+  const base = staff?.base ?? `/pools/${poolId}/customize`
+  const api = staff?.api ?? `/api/pools/${poolId}/design`
+  const exit = staff ? staff.exit : fromAdmin
     ? { href: '/admin/super?tab=design', label: 'Super Admin' }
     : { href: `/pools/${poolId}?tab=settings`, label: 'Settings' }
   const open: CustomizePart = part ?? 'look'
@@ -191,10 +194,10 @@ export function CustomizeDesign({ poolId, poolName, poolDescription, memberCount
     setErrors({})
     setSuggestions([])
     try {
-      const res = await fetch(`/api/pools/${poolId}/design`, {
+      const res = await fetch(api, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(patchFor(open, draft)),
+        body: JSON.stringify({ ...patchFor(open, draft), ...(staff && { why: staff.why }) }),
       })
       const json = await res.json().catch(() => ({}))
       if (!res.ok) {
@@ -205,8 +208,9 @@ export function CustomizeDesign({ poolId, poolName, poolDescription, memberCount
       const next = savedFromRow(json.design)
       setSaved(next)
       setDraft(draftFrom(next))
-      showToast(memberCount > 1 ? `Saved. Your ${memberCount} members see the new design now.` : 'Saved.', 'success')
-      router.refresh()
+      showToast(memberCount > 1 ? `Saved. ${staff ? 'All' : 'Your'} ${memberCount} members see the new design now.` : 'Saved.', 'success')
+      if (staff) staff.onSaved()
+      else router.refresh()
     } catch {
       setErrors({ body: 'Could not save. Try again.' })
     } finally {
@@ -217,10 +221,10 @@ export function CustomizeDesign({ poolId, poolName, poolDescription, memberCount
   async function reset() {
     setResetting(true)
     try {
-      const res = await fetch(`/api/pools/${poolId}/design`, {
+      const res = await fetch(api, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ reset: true }),
+        body: JSON.stringify({ reset: true, ...(staff && { why: staff.why }) }),
       })
       const json = await res.json().catch(() => ({}))
       if (!res.ok) {
@@ -233,7 +237,8 @@ export function CustomizeDesign({ poolId, poolName, poolDescription, memberCount
       setResetOpen(false)
       showToast('Back to the SportPool look.', 'success')
       if (part) router.push(base + keep)
-      router.refresh()
+      if (staff) staff.onSaved()
+      else router.refresh()
     } finally {
       setResetting(false)
     }
@@ -254,7 +259,7 @@ export function CustomizeDesign({ poolId, poolName, poolDescription, memberCount
     const form = new FormData()
     form.append('file', file)
     const xhr = new XMLHttpRequest()
-    xhr.open('POST', `/api/pools/${poolId}/design/logo`)
+    xhr.open('POST', `${api}/logo`)
     xhr.upload.onprogress = (e) => e.lengthComputable && setUpload({ pct: Math.round((e.loaded / e.total) * 100) })
     xhr.onload = () => {
       setUpload(null)
@@ -469,7 +474,7 @@ export function CustomizeDesign({ poolId, poolName, poolDescription, memberCount
         errors={errors}
         suggestions={suggestions}
         onSuggest={(s) => set('slug', s)}
-        poolId={poolId}
+        api={api}
       />
     )
   }
@@ -491,13 +496,15 @@ export function CustomizeDesign({ poolId, poolName, poolDescription, memberCount
   const resetText =
     `${poolName} loses its logo, colours and banner name${memberCount > 1 ? `, for all ${memberCount} members` : ''}.` +
     (saved.slug && saved.landingOn
-      ? ` Your landing page turns off, but sportpool.io/play/${saved.slug} stays yours, so its links work again if you turn it back on.`
+      ? ` ${staff ? 'The' : 'Your'} landing page turns off, but sportpool.io/play/${saved.slug} stays ${staff ? 'the pool’s' : 'yours'}, so its links work again if ${staff ? 'it’s turned' : 'you turn it'} back on.`
       : '')
 
+  // The staff pages have a menu down the side and their own <main>, so side by side needs a wider screen
+  const Frame = staff ? 'div' : 'main'
   return (
-    <main className="mx-auto max-w-6xl px-4 pb-12 pt-4 sm:px-6 lg:pt-7">
+    <Frame className={staff ? undefined : 'mx-auto max-w-6xl px-4 pb-12 pt-4 sm:px-6 lg:pt-7'}>
       {/* ── Phones: the menu, or one part on its own ── */}
-      <div className="lg:hidden">
+      <div className={staff ? 'min-[1360px]:hidden' : 'lg:hidden'}>
         {part === null ? (
           <div className="flex flex-col gap-3.5">
             {back(exit.href, exit.label)}
@@ -522,7 +529,7 @@ export function CustomizeDesign({ poolId, poolName, poolDescription, memberCount
       </div>
 
       {/* ── Desktop: the menu, the open part and the preview, side by side ── */}
-      <div className="hidden lg:block">
+      <div className={staff ? 'hidden min-[1360px]:block' : 'hidden lg:block'}>
         {back(exit.href, exit.label)}
         <div className="mb-6 mt-2.5 flex items-end justify-between gap-4">
           <h1 className="text-3xl font-black text-ink">Customize Design</h1>
@@ -568,7 +575,7 @@ export function CustomizeDesign({ poolId, poolName, poolDescription, memberCount
           secondary={{ label: 'Cancel', onClick: () => setResetOpen(false) }}
         />
       </Modal>
-    </main>
+    </Frame>
   )
 }
 
@@ -582,7 +589,7 @@ function LandingFields({
   errors,
   suggestions,
   onSuggest,
-  poolId,
+  api,
 }: {
   id: string
   draft: Draft
@@ -591,7 +598,7 @@ function LandingFields({
   errors: Partial<Record<string, string>>
   suggestions: string[]
   onSuggest: (s: string) => void
-  poolId: string
+  api: string
 }) {
   const slug = draft.slug.trim().toLowerCase()
   const [check, setCheck] = useState<{ slug: string; available: boolean; error?: string } | null>(null)
@@ -603,7 +610,7 @@ function LandingFields({
     if (!slug || slug === saved.slug) return
     timer.current = setTimeout(async () => {
       try {
-        const res = await fetch(`/api/pools/${poolId}/design?slug=${encodeURIComponent(slug)}`)
+        const res = await fetch(`${api}?slug=${encodeURIComponent(slug)}`)
         const json = await res.json()
         setCheck({ slug, available: !!json.available, error: json.error })
       } catch {}
@@ -611,7 +618,7 @@ function LandingFields({
     return () => {
       if (timer.current) clearTimeout(timer.current)
     }
-  }, [slug, saved.slug, poolId])
+  }, [slug, saved.slug, api])
 
   const current = check?.slug === slug ? check : null
   const ok = !!slug && (slug === saved.slug || current?.available === true)

@@ -153,11 +153,15 @@ export async function composePointsAdjusted(admin: SupabaseClient, rows: OutboxR
   if (error) throw new Error(`point_adjustments: ${error.message}`)
   const byId = new Map(((adjustments ?? []) as Array<{ id: string; entry_id: string; pool_id: string; amount: number; reason: string }>).map((a) => [a.id, a]))
   const entryIds = [...new Set([...byId.values()].map((a) => a.entry_id))]
-  const [entries, f] = await Promise.all([
+  const [entries, league, f] = await Promise.all([
     admin.from('pool_entries').select('entry_id, entry_name, user_id, scored_total_points, retired_at').in('entry_id', entryIds),
+    // A league entry's points are here. `scored_total_points` is World Cup only, and says 0 for it.
+    admin.from('league_entry_totals').select('entry_id, total_points, duel_points').in('entry_id', entryIds),
     facts(admin, rows),
   ])
   if (entries.error) throw new Error(`pool_entries: ${entries.error.message}`)
+  if (league.error) throw new Error(`league_entry_totals: ${league.error.message}`)
+  const leagueTotal = new Map(((league.data ?? []) as Array<{ entry_id: string; total_points: number; duel_points: number }>).map((t) => [t.entry_id, t.total_points + t.duel_points]))
   const entryById = new Map(((entries.data ?? []) as Array<{ entry_id: string; entry_name: string; user_id: string; scored_total_points: number | null; retired_at: string | null }>).map((e) => [e.entry_id, e]))
 
   for (const row of rows) {
@@ -174,7 +178,7 @@ export async function composePointsAdjusted(admin: SupabaseClient, rows: OutboxR
       entryName: entry.entry_name,
       adjustment: adj.amount,
       reason: adj.reason,
-      newTotal: entry.scored_total_points ?? 0,
+      newTotal: leagueTotal.get(entry.entry_id) ?? entry.scored_total_points ?? 0,
       poolUrl: `${appUrl()}/pools/${row.pool_id}`,
     })
     out.set(row.outbox_id, {

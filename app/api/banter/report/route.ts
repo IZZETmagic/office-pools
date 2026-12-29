@@ -89,7 +89,7 @@ export async function POST(request: NextRequest) {
         contentSnapshot: report.content_snapshot,
         typeSnapshot: report.type_snapshot,
         openReportCount: open.count ?? 1,
-        reportsUrl: `${appUrl}/admin/super?tab=reports`,
+        reportsUrl: `${appUrl}/staff/reports`,
       })
       const result = await sendInternalEmail({
         to: process.env.REPORT_ALERT_EMAIL || 'support@sportpool.io',

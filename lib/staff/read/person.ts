@@ -9,11 +9,11 @@ import { one, POOL_COLUMNS, toPerson, toPool, USER_COLUMNS, type PoolRow, type U
 import { isLms, picksNow, placeOf, pointsOf, readLmsPlaces, readScores } from './standing'
 
 type Admin = ReturnType<typeof createAdminClient>
-type Row = PoolRow & CardPoolRow & { league_mode: string | null }
+type Row = PoolRow & CardPoolRow & { league_mode: string | null; admin_user_id: string | null }
 type Entry = CardEntryRow & { entry_name: string | null; entry_number: number | null; retired_at: string | null }
 type Membership = Omit<CardMembership<Row>, 'pool_entries'> & { member_id: string; pool_entries: Entry[] | null }
 
-export const CARD_POOL_COLUMNS = `${POOL_COLUMNS}, prediction_deadline, tournament_id, league_season_id, league_table_lock_at, league_start_matchweek`
+export const CARD_POOL_COLUMNS = `${POOL_COLUMNS}, admin_user_id, prediction_deadline, tournament_id, league_season_id, league_table_lock_at, league_start_matchweek`
 export const CARD_ENTRY_COLUMNS = 'entry_id, entry_name, entry_number, retired_at, has_submitted_predictions, current_rank, scored_total_points'
 
 export const entryLabel = (e: { entry_name: string | null; entry_number: number | null }) => e.entry_name?.trim() || `Entry ${e.entry_number ?? 1}`
@@ -31,6 +31,14 @@ export async function readUser(admin: SupabaseClient, id: string): Promise<UserR
   if (error) throw new Error(`person: ${error.message}`)
   if (!data) throw new NotFound()
   return data as UserRow
+}
+
+/** The newest of the log's flag lines says whether it's up. */
+async function isFlagged(admin: SupabaseClient, userId: string): Promise<boolean> {
+  const { data, error } = await admin.from('staff_log').select('kind').eq('user_id', userId).in('kind', ['flag', 'unflag'])
+    .order('at', { ascending: false }).order('id', { ascending: false }).limit(1).maybeSingle()
+  if (error) throw new Error(`flag: ${error.message}`)
+  return data?.kind === 'flag'
 }
 
 async function readPersonPools(admin: SupabaseClient, userId: string): Promise<PersonPool[]> {
@@ -53,6 +61,7 @@ async function readPersonPools(admin: SupabaseClient, userId: string): Promise<P
   return memberships.map((m, i) => ({
     pool: toPool(m.pools),
     runs: m.role === 'admin',
+    owner: m.pools.admin_user_id === userId,
     joined: m.joined_at,
     entries: m.pool_entries.map((e) => ({
       entryId: e.entry_id,
@@ -69,13 +78,14 @@ const PROVIDER: Record<string, string> = { email: 'Email', google: 'Google', app
 
 export async function readPerson(admin: SupabaseClient, id: string): Promise<PersonData> {
   const user = await readUser(admin, id)
-  const [pools, seen, phones, terms, crews, notes, account] = await Promise.all([
+  const [pools, seen, phones, terms, crews, notes, flagged, account] = await Promise.all([
     readPersonPools(admin, id),
     admin.from('user_presence').select('last_seen_at, platform').eq('user_id', id).maybeSingle(),
     admin.from('push_tokens').select('id', { count: 'exact', head: true }).eq('user_id', id),
     admin.from('terms_agreements').select('agreed_at').eq('user_id', id).order('agreed_at', { ascending: false }).limit(1).maybeSingle(),
     admin.from('crew_members').select('crews!inner(name, closed_at)').eq('user_id', id).is('left_at', null),
     readNotes(admin, { user_id: id }),
+    isFlagged(admin, id),
     user.auth_user_id ? admin.auth.admin.getUserById(user.auth_user_id) : Promise.resolve(null),
   ])
   for (const [what, r] of Object.entries({ seen, phones, terms, crews })) if (r.error) throw new Error(`${what}: ${r.error.message}`)
@@ -91,6 +101,7 @@ export async function readPerson(admin: SupabaseClient, id: string): Promise<Per
     crews: (crews.data as unknown as Array<{ crews: { name: string; closed_at: string | null } | { name: string; closed_at: string | null }[] }>)
       .map((c) => one(c.crews)).filter((c) => c && !c.closed_at).map((c) => c!.name),
     pools,
+    flagged,
     notes,
   }
 }

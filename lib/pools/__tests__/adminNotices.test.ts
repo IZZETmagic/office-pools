@@ -100,6 +100,15 @@ describe('points adjusted — from the logged adjustment, never from a request',
     expect('push' in c && c.push).toMatchObject({ title: 'Points Adjusted (-3)', body: 'Bermuda Office: Late pick' })
   })
 
+  it('gives a league entry its league total, not the World Cup column', async () => {
+    const db = adjustWorld()
+    db.tables.league_entry_totals = [{ entry_id: 'e1', total_points: 640, duel_points: 500 }]
+    const c = (await composePointsAdjusted(db.client, [row({ type_key: 'points_adjusted', payload: { adjustmentId: 'adj-new' } })])).get(1)!
+    const html = 'emails' in c ? c.emails![0].html : ''
+    expect(html).toMatch(/1,?140/)
+    expect(html).not.toContain('120')
+  })
+
   it('goes only to the entry\'s owner', async () => {
     const out = await composePointsAdjusted(adjustWorld().client, [row({ type_key: 'points_adjusted', user_id: 'leo', payload: { adjustmentId: 'adj-new' } })])
     expect(out.get(1)).toEqual({ skip: 'no_longer_true' })

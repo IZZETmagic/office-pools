@@ -1,19 +1,24 @@
 'use client'
 
+import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { designHeaderGradient, designLook } from '@/lib/pools/design'
-import type { MemberPage, MemberRow, PoolData, PoolDesign } from '@/lib/staff/types'
-import { dateWords, numberWords, ordinal, placeWords, whenWords } from '@/lib/staff/words'
-import { StaffLink, useLoad } from './data'
-import { Columns, Crumbs, Empty, Face, Fact, Facts, link, Load, LogList, ModeTag, ModeTile, Panel, Stat, StateTag, Stats, Table, Tabs } from './parts'
+import type { MemberPage, MemberRow, PoolData, PoolDesign, PoolLite } from '@/lib/staff/types'
+import { count, dateWords, numberWords, ordinal, placeWords, whenWords } from '@/lib/staff/words'
+import { Actions, useIsSuper } from './Act'
+import { StaffLink, useLoad, useStaff } from './data'
+import { Columns, Crumbs, Empty, Face, Fact, Facts, link, Load, LogList, ModeTag, ModeTile, Panel, Row, Rows, Stat, StateTag, Stats, Table, Tabs } from './parts'
 import { Notes } from './Person'
+import { MemberMenu, PoolActions } from './PoolActions'
+import { PageBack, PageOff, ReportList } from './Reports'
 
 const TABS = [
   { key: '', label: 'Overview' },
   { key: 'members', label: 'Members' },
   { key: 'design', label: 'Design' },
+  { key: 'banter', label: 'Reports' },
   { key: 'history', label: 'History' },
 ]
 const PER_PAGE = 50
@@ -38,8 +43,9 @@ export function Pool({ id, tab }: { id: string; tab: string }) {
             </div>
             <Tabs to={`/pool/${id}`} tabs={TABS} on={here.key} />
             {here.key === '' && <Overview d={d} />}
-            {here.key === 'members' && <Members id={id} />}
-            {here.key === 'design' && <Design id={id} name={d.pool.name} />}
+            {here.key === 'members' && <Members pool={d.pool} />}
+            {here.key === 'design' && <Design id={id} name={d.pool.name} archived={d.pool.state === 'archived'} />}
+            {here.key === 'banter' && <ReportList poolId={id} waitingHere={d.reports.waiting} />}
             {here.key === 'history' && <LogList path={`/pool/${id}/history`} />}
           </>
         )
@@ -64,10 +70,18 @@ function Overview({ d }: { d: PoolData }) {
             <Panel title={lms ? 'Standing' : 'Leaderboard'} aside={d.top.total > d.top.rows.length && <StaffLink to={`/pool/${d.pool.id}/members`} className={`${link} text-13`}>All {numberWords(d.top.total)}</StaffLink>}>
               <MemberTable page={d.top} lms={lms} />
             </Panel>
+            {d.reports.waiting > 0 && (
+              <Panel title="Needs a look">
+                <Rows>
+                  <Row to={`/pool/${d.pool.id}/banter`} lead={<span aria-hidden="true" className="size-2 shrink-0 rounded-pill bg-warning-500" />} title={count(d.reports.waiting, 'report')} sub={d.reports.oldest ? whenWords(d.reports.oldest) : undefined} />
+                </Rows>
+              </Panel>
+            )}
             <Notes notes={d.notes} />
           </>
         }
         side={
+          <>
           <Panel title="Setup">
             <Facts>
               {d.season && <Fact label="Season">{d.season}</Fact>}
@@ -76,17 +90,19 @@ function Overview({ d }: { d: PoolData }) {
               <Fact label="Crew">{d.crew ?? 'None'}</Fact>
             </Facts>
           </Panel>
+          <PoolActions d={d} />
+          </>
         }
       />
     </>
   )
 }
 
-function MemberTable({ page, lms }: { page: MemberPage; lms: boolean }) {
+function MemberTable({ page, lms, pool }: { page: MemberPage; lms: boolean; /** Given: each row can be acted on. */ pool?: PoolLite }) {
   if (page.rows.length === 0) return <Empty>No members</Empty>
   const week = page.week !== null
-  const heads = [{ label: 'Member' }, { label: 'Role' }, ...(week ? [{ label: page.week! }] : []), ...(lms ? [] : [{ label: 'Points', right: true }]), { label: lms ? 'Standing' : 'Place', right: true }]
-  return <Table heads={heads} rows={page.rows.map((r) => ({ key: r.key, cells: memberCells(r, week, lms) }))} />
+  const heads = [{ label: 'Member' }, { label: 'Role' }, ...(week ? [{ label: page.week! }] : []), ...(lms ? [] : [{ label: 'Points', right: true }]), { label: lms ? 'Standing' : 'Place', right: true }, ...(pool ? [{ label: 'Actions', right: true, hidden: true }] : [])]
+  return <Table heads={heads} rows={page.rows.map((r) => ({ key: r.key, cells: [...memberCells(r, week, lms), ...(pool ? [<MemberMenu key="a" r={r} pool={pool} />] : [])] }))} />
 }
 
 function memberCells(r: MemberRow, week: boolean, lms: boolean) {
@@ -99,23 +115,23 @@ function memberCells(r: MemberRow, week: boolean, lms: boolean) {
         <span className="text-13 text-muted">{[r.person.username, r.entryName].filter(Boolean).join(' · ')}</span>
       </span>
     </span>,
-    r.runs ? 'Runs it' : 'Member',
+    !r.runs ? 'Member' : r.owner ? 'Runs it' : 'Admin',
     ...(week ? [r.picks ? <span key="w" className={short ? 'text-warning-700' : undefined}>{r.picks.made} of {r.picks.total}</span> : ''] : []),
     ...(lms ? [] : [r.points === null ? '' : <span key="n" className="t-num">{numberWords(r.points)}</span>]),
     r.entryId === null ? 'No entry' : r.place?.kind === 'place' ? ordinal(r.place.rank) : placeWords(r.place),
   ]
 }
 
-function Members({ id }: { id: string }) {
+function Members({ pool }: { pool: PoolLite }) {
+  const boss = useIsSuper()
   const [page, setPage] = useState(0)
-  const members = useLoad<MemberPage>(`/pool/${id}/members?page=${page}`)
+  const members = useLoad<MemberPage>(`/pool/${pool.id}/members?page=${page}`)
   return (
     <Panel title="Members">
       <Load of={members}>
         {(m) => (
           <>
-            {/* Every row of one page is the same game, so the first says which */}
-            <MemberTable page={m} lms={m.rows.some((r) => r.place?.kind === 'lms')} />
+            <MemberTable page={m} lms={pool.mode.leagueMode === 'last_man_standing'} pool={boss ? pool : undefined} />
             {m.total > PER_PAGE && (
               <div className="flex items-center justify-between gap-3 border-t border-border-subtle px-4 py-4 sm:px-6">
                 <span className="text-13 text-muted">{page * PER_PAGE + 1}–{Math.min(m.total, (page + 1) * PER_PAGE)} of {numberWords(m.total)}</span>
@@ -134,7 +150,11 @@ function Members({ id }: { id: string }) {
 
 const PAGE = { on: ['On', 'green'], off: ['Off', 'gray'], taken_down: ['Taken down', 'red'] } as const
 
-function Design({ id, name }: { id: string; name: string }) {
+function Design({ id, name, archived }: { id: string; name: string; archived: boolean }) {
+  const { base } = useStaff()
+  const router = useRouter()
+  const boss = useIsSuper()
+  const [page, setPage] = useState<'off' | 'back' | null>(null)
   const design = useLoad<PoolDesign>(`/pool/${id}/design`)
   return (
     <Load of={design}>
@@ -158,12 +178,23 @@ function Design({ id, name }: { id: string; name: string }) {
               </Panel>
             }
             side={
+              <>
               <Panel title="Landing page" aside={<Badge variant={PAGE[d.page][1]}>{PAGE[d.page][0]}</Badge>}>
                 <Facts>
                   <Fact label="Address">{d.address ? d.page === 'on' ? <a href={d.address} target="_blank" rel="noreferrer" className={link}>{d.address}</a> : d.address : 'None'}</Fact>
                   <Fact label="Design changed">{d.changed ? `${whenWords(d.changed.at)}${d.changed.by ? ` by ${d.changed.by}` : ''}` : 'Not yet'}</Fact>
                 </Facts>
               </Panel>
+              <Actions
+                items={[
+                  boss && !archived && { label: 'Open the design', open: () => router.push(`${base}/pool/${id}/customize`) },
+                  d.page === 'on' && { label: 'Turn page off', danger: true, open: () => setPage('off') },
+                  d.page === 'taken_down' && { label: 'Put page back', open: () => setPage('back') },
+                ]}
+              />
+              {page === 'off' && <PageOff poolId={id} onClose={() => setPage(null)} />}
+              {page === 'back' && <PageBack poolId={id} onClose={() => setPage(null)} />}
+              </>
             }
           />
         )

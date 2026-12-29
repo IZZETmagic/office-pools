@@ -7,7 +7,7 @@ import { Icon } from '@/components/ui/Icon'
 import type { HomeData, Me, SearchResult } from '@/lib/staff/types'
 import { numberWords, whenWords } from '@/lib/staff/words'
 import { Refused, StaffLink, useLoad, useStaff } from './data'
-import { Columns, Empty, link, Load, PageHead, Panel, PersonRow, PoolRow, Row, Rows } from './parts'
+import { Columns, Empty, link, Load, PageHead, Panel, PersonRow, PoolRow, Row, Rows, Stat, Stats } from './parts'
 
 const heading = (what: string, shown: number, total: number) => `${what} · ${total > shown ? `${shown} of ${numberWords(total)}` : total}`
 
@@ -42,10 +42,15 @@ export function Home({ me }: { me: Me }) {
 }
 
 function Lately() {
+  const { waiting } = useStaff()
   const home = useLoad<HomeData>('/home')
   return (
     <Load of={home}>
       {(d) => (
+        <>
+        {!!waiting?.waiting && (
+          <Stats><Stat label="Reports" value={`${waiting.waiting} waiting`} sub={waiting.oldest && `Oldest ${whenWords(waiting.oldest)}`} warn to="/reports" /></Stats>
+        )}
         <Columns
           main={
             <Panel title="You opened recently">
@@ -58,6 +63,7 @@ function Lately() {
             </Panel>
           }
         />
+        </>
       )}
     </Load>
   )

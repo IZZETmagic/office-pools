@@ -11,7 +11,7 @@ const base = {
   contentSnapshot: 'hello',
   typeSnapshot: 'text',
   openReportCount: 2,
-  reportsUrl: 'https://sportpool.io/admin/super?tab=reports',
+  reportsUrl: 'https://sportpool.io/staff/reports',
 }
 
 describe('messageReportAlertTemplate', () => {
@@ -31,7 +31,7 @@ describe('messageReportAlertTemplate', () => {
   it('names the pool and reason in the subject and links to the Reports tab', () => {
     const { subject, html } = messageReportAlertTemplate(base)
     expect(subject).toBe('Banter report: Offensive in Office Pool')
-    expect(html).toContain('https://sportpool.io/admin/super?tab=reports')
+    expect(html).toContain('https://sportpool.io/staff/reports')
   })
 
   it('says when the reported message was a GIF or a photo', () => {

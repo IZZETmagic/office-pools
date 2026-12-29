@@ -3,13 +3,15 @@
 import { usePathname } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Button } from '@/components/ui/Button'
-import type { Me } from '@/lib/staff/types'
+import type { Me, Waiting } from '@/lib/staff/types'
 import { Activity } from './Activity'
 import { liveApi, Refused, StaffContext, type StaffApi } from './data'
+import { DesignPages } from './DesignPages'
 import { Entry } from './Entry'
 import { Home } from './Home'
 import { Person } from './Person'
 import { Pool } from './Pool'
+import { Reports } from './Reports'
 import { Shell } from './Shell'
 import { SignIn } from './SignIn'
 
@@ -22,6 +24,9 @@ export function StaffApp({ api = liveApi, base = '/staff' }: { api?: StaffApi; b
   const [me, setMe] = useState<Me | 'out' | 'failed' | null>(null)
   const [turn, setTurn] = useState(0)
   const [q, setQ] = useState('')
+  const [changes, setChanges] = useState(0)
+  const [designWhy, setDesignWhy] = useState<{ poolId: string; why: string } | null>(null)
+  const [waiting, setWaiting] = useState<Waiting | null>(null)
 
   useEffect(() => {
     let current = true
@@ -34,24 +39,40 @@ export function StaffApp({ api = liveApi, base = '/staff' }: { api?: StaffApi; b
     }
   }, [api, turn])
 
+  // The menu's count: read on the way in, after a change, and whenever a page opens
+  const signedIn = me !== null && typeof me === 'object' ? me : null
+  useEffect(() => {
+    if (!signedIn) return
+    let current = true
+    api.load<Waiting>('/reports/count').then((w) => current && setWaiting(w), () => current && setWaiting(null))
+    return () => {
+      current = false
+    }
+  }, [api, signedIn, changes, path])
+
   const onSignedOut = useCallback(() => setMe('out'), [])
   const again = useCallback(() => {
     setMe(null)
     setTurn((t) => t + 1)
   }, [])
-  const context = useMemo(() => ({ api, base, onSignedOut, q, setQ }), [api, base, onSignedOut, q])
+  const onChanged = useCallback(() => setChanges((n) => n + 1), [])
+  const context = useMemo(
+    () => ({ api, base, onSignedOut, q, setQ, me: signedIn, changes, onChanged, designWhy, setDesignWhy, waiting }),
+    [api, base, onSignedOut, q, signedIn, changes, onChanged, designWhy, waiting],
+  )
 
   async function signOut() {
     try {
       await api.signOut()
       setQ('')
+      setDesignWhy(null)
       setMe('out')
     } catch {
       setMe('failed')
     }
   }
 
-  const [, kind, id, tab = ''] = path.split('/')
+  const [, kind, id, tab = '', part = ''] = path.split('/')
   return (
     <StaffContext.Provider value={context}>
       {me === null ? (
@@ -67,6 +88,8 @@ export function StaffApp({ api = liveApi, base = '/staff' }: { api?: StaffApi; b
         <Shell me={me} path={path} onSignOut={signOut}>
           {!kind ? <Home me={me} />
             : kind === 'activity' ? <Activity />
+            : kind === 'reports' ? <Reports />
+            : kind === 'pool' && id && tab === 'customize' ? <DesignPages key={id} id={id} part={part} />
             : kind === 'person' && id ? <Person key={id} id={id} tab={tab} />
             : kind === 'entry' && id ? <Entry key={id} id={id} />
             : kind === 'pool' && id ? <Pool key={id} id={id} tab={tab} />

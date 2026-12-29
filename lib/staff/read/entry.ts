@@ -59,9 +59,14 @@ export async function readEntry(admin: SupabaseClient, entryId: string, asked: s
   const makers = [...new Set(changes.map((a) => a.created_by).filter((x): x is string => !!x))]
   const names = new Map<string, string>()
   if (makers.length) {
-    const { data: who, error: whoErr } = await admin.from('users').select('user_id, full_name, username').in('user_id', makers)
-    if (whoErr) throw new Error(`adjusted by: ${whoErr.message}`)
-    for (const w of who) names.set(w.user_id, w.full_name?.trim() || w.username)
+    // A pool's admin, or a member of staff
+    const [players, staff] = await Promise.all([
+      admin.from('users').select('user_id, full_name, username').in('user_id', makers),
+      admin.from('staff').select('account_id, name').in('account_id', makers),
+    ])
+    if (players.error || staff.error) throw new Error(`adjusted by: ${(players.error ?? staff.error)!.message}`)
+    for (const w of players.data) names.set(w.user_id, w.full_name?.trim() || w.username)
+    for (const w of staff.data) names.set(w.account_id, w.name)
   }
 
   const score = scores.get(entryId)

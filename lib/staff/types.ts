@@ -39,6 +39,29 @@ export type LogRow = {
 }
 export type LogPage = { rows: LogRow[]; next: string | null }
 
+export type Ref = { id: string; name: string }
+/** Something reported: a Banter message, or a pool's public page. */
+export type Report = {
+  key: string
+  kind: 'message' | 'page'
+  /** The report for a message, the pool for a page: what the decision is made on. */
+  id: string
+  at: string
+  text: string
+  /** A reported photo: a link that lasts five minutes, or 'gone'. */
+  picture: string | null
+  about: Ref | null
+  /** Nobody, when a visitor reported it without signing in. */
+  from: Ref | null
+  reports: number
+  reasons: string[]
+  details: string[]
+  pool: Ref | null
+  now: 'up' | 'gone' | 'fine'
+}
+export type ReportPage = { rows: Report[]; next: string | null }
+export type Waiting = { waiting: number; oldest: string | null }
+
 export type HomeData = { recent: Array<{ person: PersonLite } | { pool: PoolLite }>; lately: LogRow[] }
 
 /** Where an entry stands. Last Man Standing has no places. */
@@ -56,7 +79,7 @@ export type EntryLite = {
   place: Place
   points: number | null
 }
-export type PersonPool = { pool: PoolLite; runs: boolean; joined: string; entries: EntryLite[]; picks: PicksNow; /** The entry `picks` counts. */ picksEntryId: string | null }
+export type PersonPool = { pool: PoolLite; runs: boolean; /** Its admin on record, who has to hand it over before they can go. */ owner: boolean; joined: string; entries: EntryLite[]; picks: PicksNow; /** The entry `picks` counts. */ picksEntryId: string | null }
 
 export type Note = { at: string; by: string; body: string }
 
@@ -71,6 +94,7 @@ export type PersonData = {
   termsAgreed: string | null
   crews: string[]
   pools: PersonPool[]
+  flagged: boolean
   notes: Note[]
 }
 
@@ -116,6 +140,8 @@ export type MemberRow = {
   entryId: string | null
   entryName: string | null
   runs: boolean
+  /** It's their pool: the one it's handed over from. */
+  owner: boolean
   picks: { made: number; total: number } | null
   points: number | null
   place: Place
@@ -137,6 +163,8 @@ export type PoolData = {
   startsFrom: number | null
   scoring: { label: string; value: string } | null
   top: MemberPage
+  /** Reports waiting on this pool. */
+  reports: Waiting
   notes: Note[]
 }
 
@@ -149,4 +177,15 @@ export type PoolDesign = {
   page: 'on' | 'off' | 'taken_down'
   address: string | null
   changed: { at: string; by: string | null } | null
+}
+
+export type DesignEditor = {
+  /** The pool's design columns, as the editor reads them. */
+  design: Record<string, unknown>
+  name: string
+  description: string | null
+  members: number
+  archived: boolean
+  mode: Mode
+  league: number | null
 }

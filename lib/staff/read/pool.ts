@@ -1,12 +1,14 @@
 import 'server-only'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { openMatchweekId, readAllLeaguePredictions, type MatchweekRow } from '@/lib/league/read'
+import { DESIGN_SELECT } from '@/lib/pools/designAccess'
 import { landingState, TAKEDOWN_EMBED, type LandingFields } from '@/lib/pools/landing'
 import { fetchAllRows } from '@/lib/supabase/paginate'
 import { PAGE } from '../history'
 import { NotFound } from '../route'
-import type { MemberPage, MemberRow, PoolData, PoolDesign } from '../types'
+import type { DesignEditor, MemberPage, MemberRow, PoolData, PoolDesign } from '../types'
 import { entryLabel, readNotes, readUser } from './person'
+import { countWaiting } from './reports'
 import { one, POOL_COLUMNS, toPerson, toPool, type PoolRow } from './shared'
 import { isLeaguePool, isLms, placeOf, pointsOf, readLmsPlaces, readScores } from './standing'
 
@@ -95,7 +97,7 @@ async function buildMembers(admin: SupabaseClient, pool: Pool) {
   ])
   const rows: MemberRow[] = live.flatMap((m) => {
     const person = toPerson(m.users ?? { user_id: m.user_id, full_name: null, username: null, email: null, avatar_colour: null })
-    const base = { person, runs: m.role === 'admin' }
+    const base = { person, runs: m.role === 'admin', owner: m.user_id === pool.admin_user_id }
     // Somebody with no entry is still a member
     if (m.entries.length === 0) return [{ ...base, key: m.member_id, entryId: null, entryName: null, picks: null, points: null, place: null }]
     return m.entries.map((e): MemberRow => {
@@ -128,11 +130,12 @@ export async function readPoolMembers(admin: SupabaseClient, id: string, page: n
 
 export async function readPool(admin: SupabaseClient, id: string): Promise<PoolData> {
   const pool = await readPoolRow(admin, id)
-  const [{ rows, picks, userIds }, notes, runBy, settings] = await Promise.all([
+  const [{ rows, picks, userIds }, notes, runBy, settings, reports] = await Promise.all([
     buildMembers(admin, pool),
     readNotes(admin, { pool_id: id }),
     pool.admin_user_id ? readUser(admin, pool.admin_user_id).catch((e) => { if (e instanceof NotFound) return null; throw e }) : null,
     admin.from('pool_settings').select('group_exact_score, group_correct_difference, group_correct_result').eq('pool_id', id).maybeSingle(),
+    countWaiting(admin, id),
   ])
   if (settings.error) throw new Error(`settings: ${settings.error.message}`)
 
@@ -164,6 +167,7 @@ export async function readPool(admin: SupabaseClient, id: string): Promise<PoolD
       : pool.league_depth === 'results' ? { label: 'Right result', value: String(s.group_exact_score) }
       : { label: 'Exact · margin · result', value: `${s.group_exact_score} · ${s.group_correct_difference} · ${s.group_correct_result}` },
     top: { rows: rows.slice(0, 5), total: rows.length, page: 0, week: picks?.label ?? null },
+    reports,
     notes,
   }
 }
@@ -189,5 +193,26 @@ export async function readPoolDesign(admin: SupabaseClient, id: string): Promise
     page: state === 'removed' ? 'taken_down' : state === 'live' ? 'on' : 'off',
     address: p.brand_slug ? `/play/${p.brand_slug}` : null,
     changed: change.data ? { at: change.data.performed_at, by: by ? by.full_name?.trim() || by.username : null } : null,
+  }
+}
+
+/** Everybody in a pool by name, for choosing one of them. */
+export async function readMemberNames(admin: SupabaseClient, id: string): Promise<Array<{ id: string; name: string; username: string }>> {
+  await readPoolRow(admin, id)
+  return (await readMembers(admin, id))
+    .flatMap((m) => (m.users ? [{ id: m.user_id, name: m.users.full_name?.trim() || m.users.username || 'No name', username: m.users.username ?? '' }] : []))
+    .sort((a, b) => a.name.localeCompare(b.name))
+}
+
+/** What the design editor opens with. */
+export async function readDesignEditor(admin: SupabaseClient, id: string): Promise<DesignEditor> {
+  const { data, error } = await admin.from('pools')
+    .select(`${DESIGN_SELECT}, description, prediction_mode, league_mode, tournaments(external_league_id), pool_members(count)`).eq('pool_id', id).maybeSingle()
+  if (error) throw new Error(`design editor: ${error.message}`)
+  if (!data) throw new NotFound()
+  const p = data as unknown as Record<string, unknown> & { pool_name: string; description: string | null; prediction_mode: string; league_mode: string | null; archived_at: string | null; tournaments: { external_league_id: number | null } | { external_league_id: number | null }[] | null; pool_members: Array<{ count: number }> }
+  return {
+    design: p, name: p.pool_name, description: p.description, members: p.pool_members[0]?.count ?? 0, archived: !!p.archived_at,
+    mode: { predictionMode: p.prediction_mode, leagueMode: p.league_mode }, league: one(p.tournaments)?.external_league_id ?? null,
   }
 }

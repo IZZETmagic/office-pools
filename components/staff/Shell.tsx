@@ -6,15 +6,17 @@ import { Icon } from '@/components/ui/Icon'
 import { Wordmark } from '@/components/ui/Wordmark'
 import type { Me } from '@/lib/staff/types'
 import { cn } from '@/lib/utils/cn'
-import { StaffLink } from './data'
+import { StaffLink, useStaff } from './data'
 
 const MENU = [
-  { to: '', label: 'Home', icon: 'house.fill' },
-  { to: '/activity', label: 'Activity log', icon: 'clock.arrow.circlepath' },
+  { items: [{ to: '', label: 'Home', icon: 'house.fill' }] },
+  { title: 'Waiting on us', items: [{ to: '/reports', label: 'Reports', icon: 'exclamationmark.triangle' }] },
+  { title: 'Record', items: [{ to: '/activity', label: 'Activity log', icon: 'clock.arrow.circlepath' }] },
 ]
 const round = 'grid size-11 place-items-center rounded-control text-ink transition-colors hover:bg-mist focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600/40'
 
 export function Shell({ me, path, onSignOut, children }: { me: Me; path: string; onSignOut: () => void; children: ReactNode }) {
+  const { waiting } = useStaff()
   // Open for one address only, so going anywhere closes it
   const [openAt, setOpenAt] = useState<string | null>(null)
   const open = openAt === path
@@ -58,24 +60,31 @@ export function Shell({ me, path, onSignOut, children }: { me: Me; path: string;
           <button type="button" aria-label="Close menu" onClick={() => setOpenAt(null)} className={cn(round, 'min-[900px]:hidden')}><Icon name="xmark" size={20} /></button>
         </div>
         <nav aria-label="Staff">
-          <ul className="flex flex-col gap-0.5">
-            {MENU.map((m) => {
-              const on = m.to === path
-              return (
-                <li key={m.to}>
-                  <StaffLink
-                    to={m.to}
-                    aria-current={on ? 'page' : undefined}
-                    onClick={() => setOpenAt(null)}
-                    className={cn('flex items-center gap-3 rounded-control p-3 font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600/40', on ? 'bg-primary-600/12 text-primary-800' : 'text-ink hover:bg-mist')}
-                  >
-                    <Icon name={m.icon} size={20} />
-                    {m.label}
-                  </StaffLink>
-                </li>
-              )
-            })}
-          </ul>
+          {MENU.map((group, i) => (
+            <div key={group.title ?? i} className={cn(i > 0 && 'mt-4')}>
+              {group.title && <h2 className="t-caption px-3 pb-1.5 text-muted">{group.title}</h2>}
+              <ul className="flex flex-col gap-0.5">
+                {group.items.map((m) => {
+                  const on = m.to === path
+                  const n = m.to === '/reports' ? waiting?.waiting ?? 0 : 0
+                  return (
+                    <li key={m.to}>
+                      <StaffLink
+                        to={m.to}
+                        aria-current={on ? 'page' : undefined}
+                        onClick={() => setOpenAt(null)}
+                        className={cn('flex items-center gap-3 rounded-control p-3 font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600/40', on ? 'bg-primary-600/12 text-primary-800' : 'text-ink hover:bg-mist')}
+                      >
+                        <Icon name={m.icon} size={20} />
+                        <span className="flex-1">{m.label}</span>
+                        {n > 0 && <Badge variant="yellow">{n}<span className="sr-only"> waiting</span></Badge>}
+                      </StaffLink>
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
+          ))}
         </nav>
         <div className="mt-auto flex items-center gap-2 border-t border-border-subtle px-3 pt-3">
           <span className="min-w-0 flex-1">

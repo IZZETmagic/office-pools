@@ -22,6 +22,15 @@
 
 1. `lib/staff/route.ts` `Stop`; `lib/staff/actions/run.ts` `act`, `whyFrom`; tests: log fails → work not called; work fails → logged.
 2. Shared: `lib/account/deleteAccount.ts`, `lib/pools/removePlayer.ts`, `lib/pools/saveDesign.ts`; the player routes call them.
-3. `lib/staff/actions/{people,pools,entries,reports}.ts`, `lib/staff/read/reports.ts`, routes. Super admin only: adjust points, delete a person, delete a pool.
+3. `lib/staff/actions/{people,pools,entries,reports}.ts`, `lib/staff/read/reports.ts`, routes. Support: reports (messages and pages), password codes, notes and flags. Super admin only: everything else that changes something (`routes.guard.test.ts` holds the list).
 4. Screens: Reports, a shared pop-up, Actions panels, member menu, design editor, menu count, Home tile. Alert email links to `/staff/reports`.
 5. Real SQL on a throwaway database; browser at 390 and 1440, light and dark; tests, types, lint, build.
+
+## Built 28 Dec 2026 (not live until Ryan says push)
+
+- No database change.
+- **Unlock picks is left out.** No game still running has picks that unlocking would change.
+- **Adjust points** writes `league_entry_totals` for league pools and `pool_entries` for World Cup pools. Not offered in Last Man Standing.
+- A message staff remove reads "Message deleted" in the chat: `deleted_by` can only hold a player.
+- Checked: unit tests; the real action code on a throwaway Postgres with the live constraints; the new reads on live data, read only; every page at 390 and 1440, light and dark. No email sent.
+- Not checked: a password code really arriving (it would send an email), and a real deletion of an account.

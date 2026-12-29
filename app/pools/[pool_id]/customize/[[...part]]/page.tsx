@@ -1,6 +1,7 @@
 import { notFound, redirect } from 'next/navigation'
 import { AppHeader } from '@/components/ui/AppHeader'
 import { CustomizeDesign } from '@/components/pools/customize/CustomizeDesign'
+import { plainCard } from '@/components/pools/customize/plainCard'
 import { CUSTOMIZE_PARTS, savedFromRow, type CustomizePart } from '@/components/pools/customize/types'
 import { readAppPoolCards } from '@/lib/pools/appCards'
 import { canCustomize, canEditLanding } from '@/lib/pools/design'
@@ -96,30 +97,13 @@ async function previewCard(
   } catch {
     // Fall through to the plain card: the preview is a picture, not something to fail the page over.
   }
-  return {
+  return plainCard({
     poolId: pool.pool_id as string,
     poolName: pool.pool_name as string,
-    externalLeagueId: leagueOf(pool.tournaments),
+    league: leagueOf(pool.tournaments),
     predictionMode: (pool.prediction_mode as string) ?? 'full_tournament',
     leagueMode: (pool.league_mode as string | null) ?? null,
-    isAdmin: false,
-    memberCount: 0,
-    brand: null,
-    finishedLabel: null,
-    cells: [
-      { kind: 'value', value: '—', caption: 'Rank', muted: true },
-      { kind: 'value', value: '0', caption: 'Points', muted: true },
-      { kind: 'ring', caption: 'Picks' },
-    ],
-    status: { kind: 'open' },
-    ring: { completed: 0, total: 0, singleDecision: false },
-    home: { rank: '—', of: null, rankMuted: true, faces: [], more: 0, points: '0 pts', lms: null },
-    // A preview is never sorted; the facts are only there to complete the card.
-    order: {
-      name: pool.pool_name as string, status: 'open', joinedAt: new Date(0).toISOString(), totalPoints: 0,
-      askingForPicks: false, picksStarted: false, nextLock: null, pinnedAt: null,
-    },
-  }
+  })
 }
 
 /** `tournaments(external_league_id)` comes back as an object, or an array from some embeds. */

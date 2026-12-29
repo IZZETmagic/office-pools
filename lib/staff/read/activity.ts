@@ -2,7 +2,7 @@ import 'server-only'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { mergeLog, PAGE } from '../history'
 import type { HomeData, LogPage, LogRow } from '../types'
-import { one, readPeople, readPools } from './shared'
+import { one, readPeople, readPools, readStaffNames } from './shared'
 
 export const LOG_FILTERS = ['all', 'staff', 'admins', 'people', 'pools'] as const
 export type LogFilter = (typeof LOG_FILTERS)[number]
@@ -100,9 +100,10 @@ async function comings(admin: SupabaseClient, s: { userId?: string; poolId?: str
   const joiners = j.data as Joined[]
   const ids = <T,>(xs: Array<T | null>) => xs.filter((x): x is T => x !== null)
   // These tables keep plain ids, not links, so the names are looked up
-  const [people, pools] = await Promise.all([
+  const [people, pools, staff] = await Promise.all([
     readPeople(admin, ids([...leavers.flatMap((e) => [e.user_id, e.actor_user_id]), ...joiners.map((e) => e.user_id)])),
     readPools(admin, ids([...leavers.map((e) => e.pool_id), ...joiners.map((e) => e.pool_id)])),
+    readStaffNames(admin, ids(leavers.filter((e) => e.event_type === 'removed').map((e) => e.actor_user_id))),
   ])
   const link = (userId: string | null, poolId: string | null) => {
     const p = userId ? people.get(userId) : undefined
@@ -113,9 +114,10 @@ async function comings(admin: SupabaseClient, s: { userId?: string; poolId?: str
     ...leavers.map((e): LogRow => {
       const removed = e.event_type === 'removed'
       const by = removed ? e.actor_user_id : e.user_id
+      const staffName = removed && by ? staff.get(by) : undefined
       const at = link(e.user_id, e.pool_id)
       return {
-        key: `m${e.event_id}`, at: e.created_at, who: removed ? 'admin' : 'member', by: by ? people.get(by)?.name ?? null : null,
+        key: `m${e.event_id}`, at: e.created_at, who: staffName ? 'staff' : removed ? 'admin' : 'member', by: staffName ?? (by ? people.get(by)?.name ?? null : null),
         text: removed ? 'Removed a member' : 'Left the pool', why: at.pool ? null : e.pool_name, ...at, entryId: null,
       }
     }),

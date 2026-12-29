@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/Badge'
 import type { EntryData, PickRow } from '@/lib/staff/types'
 import { count, numberWords, placeWords, whenWords } from '@/lib/staff/words'
 import { StaffLink, useLoad } from './data'
+import { EntryActions } from './EntryActions'
 import { Columns, Crumbs, Empty, Face, Fact, Facts, link, Load, ModeTag, Panel, Pills, Row, Rows, Stat, Stats, Table, type Head } from './parts'
 import { closesWords, picksWords } from './Person'
 
@@ -90,6 +91,7 @@ function Shown({ e, week, onWeek, waiting }: { e: EntryData; week: string | null
                 )}
               </Panel>
             )}
+            <EntryActions e={e} />
           </>
         }
       />

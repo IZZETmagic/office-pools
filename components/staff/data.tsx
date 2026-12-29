@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { createContext, useCallback, useContext, useEffect, useState, type ComponentProps } from 'react'
-import type { SearchResult, SignInAnswer } from '@/lib/staff/types'
+import type { Me, SearchResult, SignInAnswer, Waiting } from '@/lib/staff/types'
 
 export type StaffApi = {
   /** `/person/<id>`, `/activity?filter=staff` … */
@@ -10,11 +10,13 @@ export type StaffApi = {
   search: (q: string) => Promise<SearchResult>
   signIn: (body: Record<string, string>) => Promise<SignInAnswer>
   signOut: () => Promise<void>
+  /** Do something: `/pool/<id>/do/code` … Answers with what to say. */
+  act: (path: string, body: Record<string, unknown>) => Promise<{ done: string; but?: string }>
 }
 
 /** A call the server refused. `reason` is the gate's word for it, or not_found / failed. */
 export class Refused extends Error {
-  constructor(public reason: string) {
+  constructor(public reason: string, /** For `stopped`: why, in words for the screen. */ public words?: string) {
     super(reason)
   }
 }
@@ -28,7 +30,7 @@ async function call<T>(path: string, body?: unknown): Promise<T> {
     cache: 'no-store',
   })
   const answer = await res.json().catch(() => ({ error: 'failed' }))
-  if (!res.ok) throw new Refused(answer.error ?? 'failed')
+  if (!res.ok) throw new Refused(answer.error ?? 'failed', answer.message)
   return answer as T
 }
 
@@ -37,9 +39,25 @@ export const liveApi: StaffApi = {
   search: (q) => call('/search', { q }),
   signIn: (body) => call('/sign-in', body),
   signOut: () => call('/sign-out', {}),
+  act: (path, body) => call(path, body),
 }
 
-type Context = { api: StaffApi; base: string; onSignedOut: () => void; q: string; setQ: (q: string) => void }
+type Context = {
+  api: StaffApi
+  base: string
+  onSignedOut: () => void
+  q: string
+  setQ: (q: string) => void
+  /** null until they're signed in. */
+  me: Me | null
+  /** Goes up when something is done, and everything on screen reads again. */
+  changes: number
+  onChanged: () => void
+  /** Why they opened a pool's design: asked once, sent with each save. */
+  designWhy: { poolId: string; why: string } | null
+  setDesignWhy: (w: { poolId: string; why: string } | null) => void
+  waiting: Waiting | null
+}
 export const StaffContext = createContext<Context | null>(null)
 
 export function useStaff(): Context {
@@ -52,7 +70,7 @@ export type Loaded<T> = { data: T | null; error: 'not_found' | 'failed' | null; 
 
 /** One read. The old answer goes the moment the path changes, so one person is never shown as another. */
 export function useLoad<T>(path: string | null): Loaded<T> {
-  const { api, onSignedOut } = useStaff()
+  const { api, onSignedOut, changes } = useStaff()
   const [got, setGot] = useState<{ path: string; data: T | null; error: Loaded<T>['error'] } | null>(null)
   const [turn, setTurn] = useState(0)
   useEffect(() => {
@@ -64,13 +82,14 @@ export function useLoad<T>(path: string | null): Loaded<T> {
         if (!current) return
         const reason = e instanceof Refused ? e.reason : 'failed'
         if (GATE.includes(reason)) onSignedOut()
-        else setGot({ path, data: null, error: reason === 'not_found' ? 'not_found' : 'failed' })
+        // Reading again after a change: if that fails, what's on screen stays
+        else setGot((was) => (was?.path === path && was.data !== null && reason !== 'not_found' ? was : { path, data: null, error: reason === 'not_found' ? 'not_found' : 'failed' }))
       },
     )
     return () => {
       current = false
     }
-  }, [api, onSignedOut, path, turn])
+  }, [api, onSignedOut, path, turn, changes])
   const retry = useCallback(() => {
     setGot(null)
     setTurn((t) => t + 1)
@@ -83,11 +102,11 @@ export type Page<T> = { rows: T[]; next: string | null }
 
 /** A list a page at a time: "Show more" adds the next page under it. */
 export function usePages<T>(path: string) {
-  const { api, onSignedOut } = useStaff()
+  const { api, onSignedOut, changes } = useStaff()
   const first = useLoad<Page<T>>(path)
-  const [more, setMore] = useState<{ path: string; rows: T[]; next: string | null } | null>(null)
+  const [more, setMore] = useState<{ path: string; changes: number; rows: T[]; next: string | null } | null>(null)
   const [state, setState] = useState<'idle' | 'busy' | 'failed'>('idle')
-  const mine = more?.path === path ? more : null
+  const mine = more?.path === path && more.changes === changes ? more : null
   const next = mine ? mine.next : first.data?.next ?? null
   const rows = first.data ? [...first.data.rows, ...(mine?.rows ?? [])] : null
 
@@ -96,7 +115,7 @@ export function usePages<T>(path: string) {
     setState('busy')
     try {
       const page = await api.load<Page<T>>(`${path}${path.includes('?') ? '&' : '?'}before=${encodeURIComponent(next)}`)
-      setMore({ path, rows: [...(mine?.rows ?? []), ...page.rows], next: page.next })
+      setMore({ path, changes, rows: [...(mine?.rows ?? []), ...page.rows], next: page.next })
       setState('idle')
     } catch (e) {
       if (e instanceof Refused && GATE.includes(e.reason)) onSignedOut()

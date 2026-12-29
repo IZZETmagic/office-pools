@@ -12,6 +12,13 @@ export const staffJson = (body: unknown, status = 200) => NextResponse.json(body
 /** Thrown by a read when the person, entry or pool isn't there. */
 export class NotFound extends Error {}
 
+/** Thrown when it can't be done, with a sentence for the member of staff. Anything else thrown is "failed". */
+export class Stop extends Error {
+  constructor(message: string, public status: 400 | 409 | 502 = 400) {
+    super(message)
+  }
+}
+
 type Call = { staff: Staff; admin: SupabaseClient; params: Record<string, string>; request: NextRequest }
 
 /**
@@ -24,9 +31,10 @@ export function staffRoute(work: (call: Call) => Promise<unknown>, role: StaffRo
       const { data, error } = await requireStaff(role)
       if (error) return staffJson({ error }, STATUS[error])
       const body = await work({ staff: data.staff, admin: createAdminClient(), params: await context.params, request })
-      return staffJson(body)
+      return body instanceof NextResponse ? body : staffJson(body)
     } catch (e) {
       if (e instanceof NotFound) return staffJson({ error: 'not_found' }, 404)
+      if (e instanceof Stop) return staffJson({ error: 'stopped', message: e.message }, e.status)
       console.error(`[staff] ${request.method} ${request.nextUrl.pathname}`, e)
       return staffJson({ error: 'failed' }, 500)
     }

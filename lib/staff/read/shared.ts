@@ -84,3 +84,11 @@ export async function readPools(admin: SupabaseClient, ids: string[]): Promise<M
 }
 
 export { one }
+
+/** Which of these ids are staff, and their names. Staff aren't in `users`. */
+export async function readStaffNames(admin: SupabaseClient, ids: string[]): Promise<Map<string, string>> {
+  if (ids.length === 0) return new Map()
+  const { data, error } = await admin.from('staff').select('account_id, name').in('account_id', [...new Set(ids)])
+  if (error) throw new Error(`staff names: ${error.message}`)
+  return new Map((data as Array<{ account_id: string; name: string }>).map((s) => [s.account_id, s.name]))
+}

@@ -32,7 +32,10 @@ function violatesOneCaptain(rows: Row[]): boolean {
   return false
 }
 
-export function fakeDb(seed: Record<string, Row[]>, rpcAnswers: Record<string, unknown> = {}) {
+/** `unique`: a column per table that can't repeat (23505, as Postgres says it). `fail`: break a write to order. */
+type Rules = { unique?: Record<string, string>; fail?: (table: string, op: string, payload: Row | null) => string | null }
+
+export function fakeDb(seed: Record<string, Row[]>, rpcAnswers: Record<string, unknown> = {}, rules: Rules = {}) {
   const tables: Record<string, Row[]> = {}
   for (const [k, v] of Object.entries(seed)) tables[k] = v.map((r) => ({ ...r }))
   const rpcCalls: Array<{ fn: string; args: unknown }> = []
@@ -47,11 +50,15 @@ export function fakeDb(seed: Record<string, Row[]>, rpcAnswers: Record<string, u
     let sort: { col: string; asc: boolean } | null = null
     const filters: Array<(r: Row) => boolean> = []
 
-    const run = (): { data: unknown; error: { message: string } | null; count?: number } => {
+    const run = (): { data: unknown; error: { message: string; code?: string } | null; count?: number } => {
+      const broken = rules.fail?.(table, op, Array.isArray(payload) ? payload[0] : payload)
+      if (broken) return { data: null, error: { message: broken } }
       const rows = tables[table]
       const match = rows.filter((r) => filters.every((f) => f(r)))
       if (op === 'insert') {
         const added = (payload as Row[]).map((r) => ({ ...(DEFAULTS[table]?.() ?? {}), ...r }))
+        const key = rules.unique?.[table]
+        if (key && added.some((a) => rows.some((r) => r[key] === a[key]))) return { data: null, error: { message: `duplicate key: ${table}`, code: '23505' } }
         const next = [...rows, ...added]
         if (table === 'crew_members' && violatesOneCaptain(next)) return { data: null, error: { message: 'duplicate key: crew_members_one_captain' } }
         tables[table] = next
@@ -109,6 +116,7 @@ export function fakeDb(seed: Record<string, Row[]>, rpcAnswers: Record<string, u
     b.neq = (c: string, v: unknown) => (filters.push((r) => r[c] !== v), b)
     b.is = (c: string, v: unknown) => (filters.push((r) => (r[c] ?? null) === v), b)
     b.in = (c: string, vs: unknown[]) => (filters.push((r) => vs.includes(r[c])), b)
+    b.not = (c: string, _op: 'is', v: unknown) => (filters.push((r) => (r[c] ?? null) !== v), b)
     b.gte = (c: string, v: string) => (filters.push((r) => String(r[c]) >= v), b)
     b.ilike = (c: string, v: string) => {
       const exact = v.replace(/\\([\\%_])/g, '$1').toLowerCase()

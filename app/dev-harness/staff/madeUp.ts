@@ -1,5 +1,5 @@
 import { Refused, type StaffApi } from '@/components/staff/data'
-import type { EntryData, HomeData, LogRow, MemberPage, MemberRow, MessageRow, Mode, PersonData, PersonLite, PickRow, PicksNow, Place, PoolData, PoolDesign, PoolLite } from '@/lib/staff/types'
+import type { EntryData, HomeData, LogRow, MemberPage, MemberRow, MessageRow, Mode, PersonData, PersonLite, PickRow, PicksNow, Place, PoolData, PoolDesign, PoolLite, Report } from '@/lib/staff/types'
 
 // ⚠ EVERY PERSON, POOL, EMAIL AND NUMBER HERE IS MADE UP. This repository is public.
 
@@ -48,14 +48,15 @@ const danaPerson: PersonData = {
   person: dana, joined: '2026-08-04T12:20:00Z', signInEmail: 'dana.w@example.org', signsInWith: ['Email'], lastSeen: { at: ago(0.4), on: 'Website' }, phones: 0,
   termsAgreed: '2026-08-04T12:20:00Z', crews: ['Friday Crew'],
   pools: [
-    { pool: friday, runs: true, joined: ago(3500), entries: [{ entryId: 'dana-friday', entryName: 'Entry 1', place: place(3, 24), points: 2450 }, { entryId: 'dana-friday-2', entryName: 'The other one', place: place(11, 24), points: 1975 }], picks: open(8), picksEntryId: 'dana-friday' },
-    { pool: last, runs: false, joined: ago(3000), entries: [{ entryId: 'dana-last', entryName: null, place: inIt, points: null }], picks: open(1, 1), picksEntryId: 'dana-last' },
-    { pool: table, runs: false, joined: ago(3000), entries: [{ entryId: 'dana-table', entryName: null, place: place(4, 9), points: 640 }], picks: null, picksEntryId: 'dana-table' },
-    { pool: cup, runs: false, joined: ago(5000), entries: [{ entryId: 'dana-cup', entryName: null, place: place(9, 192), points: 6175 }], picks: null, picksEntryId: 'dana-cup' },
+    { pool: friday, runs: true, owner: true, joined: ago(3500), entries: [{ entryId: 'dana-friday', entryName: 'Entry 1', place: place(3, 24), points: 2450 }, { entryId: 'dana-friday-2', entryName: 'The other one', place: place(11, 24), points: 1975 }], picks: open(8), picksEntryId: 'dana-friday' },
+    { pool: last, runs: false, owner: false, joined: ago(3000), entries: [{ entryId: 'dana-last', entryName: null, place: inIt, points: null }], picks: open(1, 1), picksEntryId: 'dana-last' },
+    { pool: table, runs: false, owner: false, joined: ago(3000), entries: [{ entryId: 'dana-table', entryName: null, place: place(4, 9), points: 640 }], picks: null, picksEntryId: 'dana-table' },
+    { pool: cup, runs: false, owner: false, joined: ago(5000), entries: [{ entryId: 'dana-cup', entryName: null, place: place(9, 192), points: 6175 }], picks: null, picksEntryId: 'dana-cup' },
   ],
+  flagged: true,
   notes: [{ at: ago(700), by: 'Alex Reed', body: 'Runs the office league. Prefers email.' }],
 }
-const nobody: PersonData = { ...danaPerson, person: PEOPLE[5], signInEmail: null, signsInWith: [], lastSeen: null, termsAgreed: null, crews: [], pools: [], notes: [] }
+const nobody: PersonData = { ...danaPerson, person: PEOPLE[5], signInEmail: null, signsInWith: [], lastSeen: null, termsAgreed: null, crews: [], pools: [], flagged: false, notes: [] }
 
 const pick = (match: string, p: string, score: string, label: string, tone: NonNullable<PickRow['result']>['tone'], points: number): PickRow => ({ key: match, match, pick: p, score, result: { label, tone }, points })
 const WEEK18: PickRow[] = [
@@ -110,7 +111,7 @@ const entryFor = (id: string, week: string | null): EntryData => {
   return week === 'mw_19' ? { ...e, week, shown: false, rows: WEEK19 } : { ...e, week }
 }
 
-const member = (p: PersonLite, rank: number, points: number, made: number, runs = false): MemberRow => ({ key: p.id, person: p, entryId: 'dana-friday', entryName: null, runs, picks: { made, total: 10 }, points, place: place(rank, 24) })
+const member = (p: PersonLite, rank: number, points: number, made: number, runs = false): MemberRow => ({ key: p.id, person: p, entryId: 'dana-friday', entryName: null, runs, owner: runs, picks: { made, total: 10 }, points, place: place(rank, 24) })
 const MEMBERS = [member(priya, 1, 2725, 10), member(marcus, 2, 2600, 10), member(dana, 3, 2450, 8, true), member(jo, 4, 2375, 0), member(tom, 5, 2300, 10)]
 const membersOf = (p: PoolLite, page = 0): MemberPage => {
   if (p === last) return { rows: MEMBERS.map((m, i) => ({ ...m, points: null, entryId: 'dana-last', picks: i < 3 ? { made: i ? 1 : 0, total: 1 } : null, place: i < 3 ? inIt : { kind: 'lms', state: 'out', matchweek: 17 - i, roundsWon: 0 } })), total: 18, page, week: 'Matchweek 19' }
@@ -122,7 +123,7 @@ const poolFor = (p: PoolLite): PoolData => ({
   picks: p === cup || p === table ? null : { label: 'Matchweek 19', done: 19, of: 24, closes: ago(-58) }, joining: p !== cup, isPrivate: p !== sunday, tier: null,
   crew: p === friday ? 'Friday Crew' : null, season: p === cup ? null : '2026/27', startsFrom: p === cup || p === table ? null : 1,
   scoring: p === friday || p === sunday ? { label: 'Exact · margin · result', value: '100 · 75 · 50' } : null,
-  top: { ...membersOf(p), rows: membersOf(p).rows.slice(0, 5) }, notes: [],
+  top: { ...membersOf(p), rows: membersOf(p).rows.slice(0, 5) }, reports: p === friday ? { waiting: 1, oldest: ago(2) } : { waiting: 0, oldest: null }, notes: [],
 })
 const DESIGN: PoolDesign = { name: 'Friday Office League', emoji: '🏆', logo: null, color: '#0E7490', accent: '#FBBF24', page: 'on', address: '/play/friday-office', changed: { at: ago(30), by: 'Dana Whitlock' } }
 const PLAIN: PoolDesign = { name: null, emoji: null, logo: null, color: null, accent: null, page: 'off', address: null, changed: null }
@@ -134,6 +135,18 @@ const MESSAGES: MessageRow[] = [
   { key: '4', at: ago(620), what: 'Crew invite', as: 'Email', result: 'failed' },
 ]
 
+const report = (r: Partial<Report> & Pick<Report, 'key' | 'kind' | 'id' | 'text'>): Report => ({ at: ago(2), picture: null, about: null, from: null, reports: 1, reasons: ['Something else'], details: [], pool: ref(friday), now: 'up', ...r })
+const DOT = `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 20"><rect width="40" height="20" fill="#0E7490"/><circle cx="20" cy="10" r="6" fill="#FBBF24"/></svg>')}`
+const REPORTS: Report[] = [
+  report({ key: 'm1', kind: 'message', id: 'm1', text: 'You lot are clueless, just quit the pool.', about: ref(tom), from: ref(marcus), reasons: ['Unkind or bullying'], details: ['Third time this week.'] }),
+  report({ key: 'p1', kind: 'page', id: 'sunday', at: ago(30), text: 'Sunday Showdown', about: ref(jo), reports: 3, reasons: ['Pretending to be someone else', 'A scam, or asking for money'], pool: ref(sunday) }),
+  report({ key: 'm2', kind: 'message', id: 'm2', at: ago(50), text: '', picture: DOT, about: ref(priya), from: ref(dana), reasons: ['Not a suitable picture'], pool: ref(last) }),
+]
+const DONE: Report[] = [
+  report({ key: 'm3', kind: 'message', id: 'm3', at: ago(300), text: 'Buy followers at this address', about: null, from: ref(jo), reasons: ['Spam'], now: 'gone' }),
+  report({ key: 'p2', kind: 'page', id: 'sunday', at: ago(700), text: 'Sunday Showdown', about: ref(jo), reasons: ['Something else'], pool: ref(sunday), now: 'fine' }),
+]
+
 function answer(path: string): unknown {
   const url = new URL(path, 'http://made.up')
   const [, kind, id, part] = url.pathname.split('/')
@@ -142,6 +155,11 @@ function answer(path: string): unknown {
   if (kind === 'activity') {
     const f = url.searchParams.get('filter')
     return { rows: LOG.filter((r) => f === 'all' || (f === 'staff' ? r.who === 'staff' : f === 'admins' ? r.who === 'admin' : f === 'people' ? r.person : r.pool)), next: f === 'all' && !url.searchParams.get('before') ? ago(9000) : null }
+  }
+  if (kind === 'reports') {
+    if (id === 'count') return { waiting: REPORTS.length, oldest: REPORTS.length ? ago(50) : null }
+    const pool = url.searchParams.get('pool')
+    return { rows: (url.searchParams.get('show') === 'done' ? DONE : REPORTS).filter((r) => !pool || r.pool?.id === pool), next: null }
   }
   if (kind === 'entry') return entryFor(id, url.searchParams.get('week'))
   if (kind === 'person') {
@@ -154,6 +172,8 @@ function answer(path: string): unknown {
   if (kind === 'pool') {
     const p = POOLS.find((x) => x.id === id)
     if (!p) throw new Refused('not_found')
+    if (part === 'members' && url.pathname.endsWith('/names')) return PEOPLE.slice(0, 5).map((m) => ({ id: m.id, name: m.name, username: m.username }))
+    if (part === 'design' && url.pathname.endsWith('/edit')) return { design: p === friday ? { brand_name: DESIGN.name, brand_emoji: DESIGN.emoji, brand_color: DESIGN.color, brand_accent: DESIGN.accent, brand_slug: 'friday-office', brand_landing_on: true } : {}, name: p.name, description: null, members: p.members, archived: p.state === 'archived', mode: p.mode, league: 39 }
     if (part === 'members') return membersOf(p, Number(url.searchParams.get('page')))
     if (part === 'design') return p === friday ? DESIGN : PLAIN
     if (part === 'history') return { rows: LOG.filter((r) => r.pool?.id === id), next: null }
@@ -186,4 +206,17 @@ export const madeUpApi: StaffApi = {
     return { step: 'email' } as const
   }),
   signOut: async () => { out = true },
+  // Nothing is kept but a closed report. A reason of "no" is refused, "half" half works, and "lost" never answers.
+  act: async (path, body) => {
+    await new Promise((r) => setTimeout(r, 700))
+    if (body.why === 'no') throw new Refused('stopped', 'Another pool has that code.')
+    if (body.why === 'lost') throw new Error('offline')
+    if (body.why === 'late') {
+      REPORTS.shift()
+      throw new Refused('stopped', 'Somebody has already dealt with this.')
+    }
+    const at = REPORTS.findIndex((r) => path === `/reports/${r.id}` || path === `/pool/${r.id}/page`)
+    if (at >= 0) DONE.unshift({ ...REPORTS.splice(at, 1)[0], now: body.decision === 'fine' ? 'fine' : 'gone' })
+    return body.why === 'half' ? { done: 'Pool archived', but: 'Its members weren’t told.' } : { done: 'Done' }
+  },
 }
