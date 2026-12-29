@@ -36,7 +36,10 @@ const PUSH_PREF_OPTIONS: NotificationOption[] = [
   { key: 'ADMIN', label: 'Admin Alerts', desc: 'Changes a pool’s admin makes that affect you', icon: 'gearshape.fill' },
   { key: 'COMMUNITY', label: 'Community', desc: '@mentions and messages in your pools’ chat', icon: 'bubble.left.and.bubble.right.fill' },
   { key: 'GAMIFICATION', label: 'Achievements', desc: 'Badges, levels and streaks', icon: 'rosette' },
+  { key: 'NEWS', label: 'News from SportPool', desc: 'What’s new at SportPool, now and then', icon: 'sparkles' },
 ];
+// Off until the member switches it on (migration 230). Every other push switch starts on.
+const pushIsOn = (prefs: Record<string, boolean>, key: string) => prefs[key] ?? key !== 'NEWS';
 
 const EMAIL_PREF_OPTIONS: NotificationOption[] = [
   { key: 'POOL_ACTIVITY', label: 'Pool Activity', desc: 'Pools you join or run, and your crews', icon: 'person.3.fill' },
@@ -45,7 +48,6 @@ const EMAIL_PREF_OPTIONS: NotificationOption[] = [
   { key: 'LEADERBOARD', label: 'Leaderboard Updates', desc: 'Rank changes in your pools', icon: 'chart.bar.fill' },
   { key: 'ADMIN', label: 'Admin Notifications', desc: 'Changes a pool’s admin makes that affect you', icon: 'gearshape.fill' },
   { key: 'COMMUNITY', label: 'Community & Mentions', desc: 'When someone @mentions you in a pool’s chat', icon: 'bubble.left.and.bubble.right.fill' },
-  // Email only (migration 179) — there is no push switch for it.
   { key: 'NEWS', label: 'News from SportPool', desc: 'What’s new at SportPool, now and then', icon: 'sparkles' },
 ];
 
@@ -288,7 +290,7 @@ function PushCategoriesSection({ notices }: { notices: SwitchNotice[] | null }) 
   }, [enabled]);
 
   async function handleToggle(key: string) {
-    const next = !(prefs[key] ?? true);
+    const next = !pushIsOn(prefs, key);
     setUpdatingKey(key);
     setPrefs((p) => ({ ...p, [key]: next }));
     try {
@@ -316,7 +318,7 @@ function PushCategoriesSection({ notices }: { notices: SwitchNotice[] | null }) 
           render={(o) => (
             <NotificationRow
               option={o}
-              enabled={prefs[o.key] ?? true}
+              enabled={pushIsOn(prefs, o.key)}
               updating={updatingKey === o.key}
               onToggle={() => handleToggle(o.key)}
             />

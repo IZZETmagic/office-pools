@@ -19,6 +19,8 @@ import { AppState, type AppStateStatus } from 'react-native';
 
 import { useAuth } from './auth';
 import { refreshIconBadge } from './badgeSync';
+import { newsPage } from './homeBanner';
+import { openSitePage } from './openSitePage';
 import { supabase } from './supabase';
 
 // Module-scoped so we only register the handler once even if React calls the
@@ -70,6 +72,9 @@ function routeFor(
 
 function handleResponse(response: Notifications.NotificationResponse) {
   const data = response?.notification?.request?.content?.data;
+  // News from SportPool (lib/push/news.ts on the server) opens the page staff chose, if any.
+  const page = newsPage(data);
+  if (page) return openSitePage(page);
   const target = routeFor(data as Record<string, unknown> | null | undefined);
   if (!target) return;
   // Use router.navigate over router.push — navigate is more forgiving

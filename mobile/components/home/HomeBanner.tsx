@@ -1,10 +1,10 @@
-import { router, useFocusEffect, type Href } from 'expo-router';
-import * as WebBrowser from 'expo-web-browser';
+import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { Icon, Pressable, Text } from '@/components/ui';
-import { bannerScreen, bannerTimeLeft, type HomeBannerData } from '@/lib/homeBanner';
+import { bannerTimeLeft, type HomeBannerData } from '@/lib/homeBanner';
+import { openSitePage } from '@/lib/openSitePage';
 import { tints, useTheme, withOpacity } from '@/theme';
 
 type HomeBannerProps = {
@@ -37,14 +37,6 @@ export function HomeBanner({ banner, onMark }: HomeBannerProps) {
   if (over) return null;
 
   const problem = tone === 'problem';
-  function open(path: string) {
-    const screen = bannerScreen(path);
-    if (screen) router.navigate(screen as Href);
-    else
-      WebBrowser.openBrowserAsync(`https://sportpool.io${path}`).catch((err) =>
-        console.warn('[HomeBanner] could not open', err),
-      );
-  }
 
   return (
     <View
@@ -68,7 +60,7 @@ export function HomeBanner({ banner, onMark }: HomeBannerProps) {
         </Text>
         {link ? (
           <Pressable
-            onPress={() => open(link.path)}
+            onPress={() => openSitePage(link.path)}
             hitSlop={10}
             accessibilityRole="link"
             style={({ pressed }) => ({

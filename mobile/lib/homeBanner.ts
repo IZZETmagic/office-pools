@@ -31,6 +31,16 @@ export function bannerScreen(path: string): string | null {
   return TABS[path.replace(/\/$/, '')] ?? null;
 }
 
+/**
+ * The page a News notification opens, or null when it isn't News or has none. Only ever a page on
+ * sportpool.io: "//other.com" and ".other.com" would be other sites.
+ */
+export function newsPage(data: unknown): string | null {
+  const { type, path } = (data ?? {}) as { type?: unknown; path?: unknown };
+  if (type !== 'news' || typeof path !== 'string') return null;
+  return /^\/(?![/\\])/.test(path) ? path : null;
+}
+
 /** How long the banner still has, never below 0. A time we can't read counts as over. */
 export function bannerTimeLeft(until: string, now: number): number {
   return Math.max(0, Date.parse(until) - now) || 0;
