@@ -16,6 +16,8 @@ const WRONG: Record<string, string> = {
   not_staff: 'That account isn’t on the staff list.',
   failed: 'That didn’t work. Try again.',
 }
+/** The email shows 123-456, so a pasted dash can't cost the last digit. */
+const codeFrom = (typed: string) => typed.replace(/\D/g, '').slice(0, 6)
 const TITLE = { email: 'Staff sign-in', code: 'Check your email', authenticator: 'Authenticator code', enrol: 'Set up your authenticator', in: '' }
 
 export function SignIn({ onIn }: { onIn: () => void }) {
@@ -104,11 +106,10 @@ export function SignIn({ onIn }: { onIn: () => void }) {
                     inputMode="numeric"
                     autoComplete="one-time-code"
                     pattern="[0-9]{6}"
-                    maxLength={6}
                     required
                     autoFocus
                     value={code}
-                    onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+                    onChange={(e) => setCode(codeFrom(e.target.value))}
                     className="t-num text-center text-2xl tracking-[0.4em]"
                   />
                 </FormField>
