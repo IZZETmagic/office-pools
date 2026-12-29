@@ -3,6 +3,7 @@ import { createAdminClient } from '@/lib/supabase/server'
 import { requireSuperAdmin } from '@/lib/auth'
 import { dispatch, type DispatchSummary } from '@/lib/notifications/outbox'
 import { COMPOSERS } from '@/lib/notifications/composers'
+import { cronJob } from '@/lib/errors/report'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -35,12 +36,8 @@ export const maxDuration = 60
 const BATCH = 25
 const BUDGET_MS = 45_000
 
-export async function GET(request: NextRequest) {
-  return handle(request)
-}
-export async function POST(request: NextRequest) {
-  return handle(request)
-}
+export const GET = cronJob('notification-outbox', handle)
+export const POST = GET
 
 async function handle(request: NextRequest) {
   const cronSecret = process.env.CRON_SECRET

@@ -13,8 +13,9 @@ const MENU: Group[] = [
   { items: [{ to: '', label: 'Home', icon: 'house.fill' }] },
   { title: 'Waiting on us', items: [{ to: '/reports', label: 'Reports', icon: 'exclamationmark.triangle' }] },
   { title: 'Reach people', boss: true, items: [{ to: '/broadcast', label: 'Broadcast', icon: 'paperplane.fill' }] },
-  { title: 'Numbers', boss: true, items: [{ to: '/finance', label: 'Finance', icon: 'dollarsign.circle' }] },
-  { title: 'Record', items: [{ to: '/activity', label: 'Activity log', icon: 'clock.arrow.circlepath' }] },
+  { title: 'Numbers', boss: true, items: [{ to: '/dashboard', label: 'Dashboard', icon: 'chart.bar' }, { to: '/finance', label: 'Finance', icon: 'dollarsign.circle' }] },
+  { title: 'Record', items: [{ to: '/activity', label: 'Activity log', icon: 'clock.arrow.circlepath' }, { to: '/health', label: 'System health', icon: 'chart.xyaxis.line' }] },
+  { title: 'Team', boss: true, items: [{ to: '/staff', label: 'Staff and roles', icon: 'person.2.fill' }] },
 ]
 const round = 'grid size-11 place-items-center rounded-control text-ink transition-colors hover:bg-mist focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600/40'
 

@@ -3,6 +3,7 @@ import { createAdminClient } from '@/lib/supabase/server'
 import { requireSuperAdmin } from '@/lib/auth'
 import { invalidatePoolCache } from '@/lib/poolData'
 import { sendLeagueNotice } from '@/lib/league/notify'
+import { cronJob } from '@/lib/errors/report'
 
 export const dynamic = 'force-dynamic'
 // A fixture event is a cache invalidation and takes milliseconds; a matchweek
@@ -85,12 +86,8 @@ export const maxDuration = 60
 
 const CAP = 200 // events per run; the rest spill to the next minute
 
-export async function GET(request: NextRequest) {
-  return handle(request)
-}
-export async function POST(request: NextRequest) {
-  return handle(request)
-}
+export const GET = cronJob('league-outbox', handle)
+export const POST = GET
 
 type ClaimedEvent = {
   event_id: number

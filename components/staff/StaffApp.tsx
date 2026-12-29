@@ -6,16 +6,19 @@ import { Button } from '@/components/ui/Button'
 import type { Me, Waiting } from '@/lib/staff/types'
 import { Activity } from './Activity'
 import { Broadcast } from './Broadcast'
+import { Dashboard } from './Dashboard'
 import { liveApi, Refused, StaffContext, type StaffApi } from './data'
 import { DesignPages } from './DesignPages'
 import { Entry } from './Entry'
 import { Finance } from './Finance'
+import { Health } from './Health'
 import { Home } from './Home'
 import { Person } from './Person'
 import { Pool } from './Pool'
 import { Reports } from './Reports'
 import { Shell } from './Shell'
 import { SignIn } from './SignIn'
+import { Team } from './Team'
 
 /**
  * The staff portal. Lives in the layout, so moving about keeps the sign-in and the last search.
@@ -93,6 +96,9 @@ export function StaffApp({ api = liveApi, base = '/staff' }: { api?: StaffApi; b
             : kind === 'reports' ? <Reports />
             : kind === 'broadcast' ? <Broadcast />
             : kind === 'finance' ? <Finance />
+            : kind === 'health' ? <Health />
+            : kind === 'dashboard' ? <Dashboard />
+            : kind === 'staff' ? <Team />
             : kind === 'pool' && id && tab === 'customize' ? <DesignPages key={id} id={id} part={part} />
             : kind === 'person' && id ? <Person key={id} id={id} tab={tab} />
             : kind === 'entry' && id ? <Entry key={id} id={id} />

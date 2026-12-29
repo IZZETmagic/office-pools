@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 
 import { requireAuth } from '@/lib/auth'
+import { cronJob } from '@/lib/errors/report'
 import { createAdminClient } from '@/lib/supabase/server'
 import { sweepBanterMedia } from '@/lib/banter/mediaSweep'
 
@@ -16,7 +17,7 @@ import { sweepBanterMedia } from '@/lib/banter/mediaSweep'
  *  - The cron (161), with Bearer CRON_SECRET. Only the cron also queues ORPHANS — uploads a day
  *    old that no message points at — and drains up to five batches.
  */
-export async function POST(request: NextRequest) {
+async function handle(request: NextRequest) {
   const cronSecret = process.env.CRON_SECRET
   const isCron = !!cronSecret && request.headers.get('authorization') === `Bearer ${cronSecret}`
 
@@ -49,5 +50,6 @@ export async function POST(request: NextRequest) {
   }
 }
 
+export const POST = cronJob('banter-media-sweep', handle)
 // Cron jobs here call GET or POST; accept both.
 export const GET = POST

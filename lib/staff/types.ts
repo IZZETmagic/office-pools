@@ -214,3 +214,5 @@ export type SentMessage = {
   push: { sent: boolean; to: number; phones: number | null } | null
 }
 export type SentPage = { rows: SentMessage[]; next: string | null }
+
+export type TeamMember = { id: string; name: string; email: string; role: Me['role']; active: boolean; /** The last thing they did here. */ last: string | null; me: boolean }

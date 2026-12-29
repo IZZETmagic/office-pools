@@ -1,6 +1,8 @@
 import { Refused, type StaffApi } from '@/components/staff/data'
 import { centsFrom, monthOf, type FinanceData } from '@/lib/staff/finance'
-import type { BroadcastData, EntryData, HomeData, LogRow, MemberPage, MemberRow, MessageRow, Mode, PersonData, PersonLite, PickRow, PicksNow, Place, PoolData, PoolDesign, PoolLite, Report, SentMessage } from '@/lib/staff/types'
+import type { DashboardData } from '@/lib/staff/dashboard'
+import { readable, type HealthRaw } from '@/lib/staff/health'
+import type { BroadcastData, EntryData, HomeData, LogRow, MemberPage, MemberRow, MessageRow, Mode, PersonData, PersonLite, PickRow, PicksNow, Place, PoolData, PoolDesign, PoolLite, Report, SentMessage, TeamMember } from '@/lib/staff/types'
 
 // ⚠ EVERY PERSON, POOL, EMAIL AND NUMBER HERE IS MADE UP. This repository is public.
 
@@ -213,7 +215,8 @@ function doFinance(action: string, b: Record<string, unknown>) {
 function answer(path: string): unknown {
   const url = new URL(path, 'http://made.up')
   const [, kind, id, part] = url.pathname.split('/')
-  if (kind === 'me') return { name: 'Alex Reed', email: 'alex@sportpool.io', role: 'super_admin' }
+  // localStorage['staff-role'] = 'support' shows what Support sees
+  if (kind === 'me') return { name: 'Alex Reed', email: 'alex@sportpool.io', role: localStorage.getItem('staff-role') === 'support' ? 'support' : 'super_admin' }
   if (kind === 'home') return { recent: [{ person: dana }, { pool: friday }, { pool: last }, { person: tom }], lately: LOG.slice(0, 5) } satisfies HomeData
   if (kind === 'activity') {
     const f = url.searchParams.get('filter')
@@ -226,6 +229,9 @@ function answer(path: string): unknown {
   }
   if (kind === 'broadcast') return id === 'sent' ? { rows: SENT, next: null } : { ...SHOWING }
   if (kind === 'finance') return id === 'file' ? { url: '/apple-touch-icon.png' } : structuredClone(FINANCE)
+  if (kind === 'health') return readable(HEALTH, Date.now())
+  if (kind === 'dashboard') return dashboardFor(url.searchParams.get('period'))
+  if (kind === 'staff') return structuredClone(TEAM)
   if (kind === 'entry') return entryFor(id, url.searchParams.get('week'))
   if (kind === 'person') {
     const p = PEOPLE.find((x) => x.id === id)
@@ -245,6 +251,50 @@ function answer(path: string): unknown {
     return poolFor(p)
   }
   throw new Refused('failed')
+}
+
+const job = (name: string, schedule: string, hours: number, ok = true) => ({ job: name, schedule, on: true, site: true, at: ago(hours), ok })
+const HEALTH: HealthRaw = {
+  sync: { on: true, changed: ago(500), last: ago(0.01), problems: 0, left: 5360 },
+  unscored: 0, stuck: 0, sent: { push: { sent: 96, failed: 3 }, email: { sent: 412, failed: 0 } },
+  undelivered: [
+    { channel: 'push', why: '400 BadDeviceToken', people: 1, times: 3, last: ago(5) },
+    { channel: 'push', why: 'DeviceNotRegistered', people: 2, times: 2, last: ago(30) },
+    { channel: 'email', why: 'validation_error: Invalid `to` field', people: 1, times: 4, last: ago(52) },
+  ],
+  jobs: [
+    job('api-football-sync', '* * * * *', 0.01), job('notification-outbox', '* * * * *', 0.01), job('league-outbox', '*/2 * * * *', 0.02), job('league-notices', '0 * * * *', 0.4),
+    job('league-trophies', '*/5 * * * *', 0.05), job('league-duel-draw-stamp', '* * * * *', 0.01), job('push-receipts', '*/15 * * * *', 2), job('crew-notices', '*/15 * * * *', 0.1, false),
+    job('league-reconcile', '0 3 * * *', 9), { ...job('league-standings', '0 6 * * 1', 0), at: null }, job('banter-media-sweep', '7 * * * *', 0.6), job('prune-sync-runs', '35 4 * * *', 8),
+  ],
+  competitions: [
+    { name: 'Premier League', matches: 380, live: 2, next: ago(-3), matchweek: 18 }, { name: 'Serie A', matches: 380, live: 0, next: ago(-28), matchweek: 17 },
+    { name: 'Bundesliga', matches: 306, live: 0, next: ago(-240), matchweek: 15 }, { name: 'Ligue 1', matches: 306, live: 0, next: null, matchweek: null },
+  ],
+  slow: [{ call: '/api/users/[user_id]/activity', times: 46, usual: 1578, slow: 2822 }, { call: '/api/me/pool-cards', times: 53, usual: 1498, slow: 2444 }, { call: 'users/fixtures', times: 40, usual: 522, slow: 871 }],
+  errors: [
+    { id: 1, place: 'crew-notices', what: 'canceling statement due to statement timeout', times: 4, last: ago(0.1), handled: null, by: null },
+    { id: 2, place: '/api/pools/[pool_id]/entries/[entry_id]/predictions', what: 'Cannot read properties of undefined (reading ’season_id’)', times: 1, last: ago(20), handled: null, by: null },
+    { id: 3, place: 'api-football-sync', what: 'league_fetch_feed: the provider refused', times: 12, last: ago(70), handled: ago(68), by: 'Sam Ortiz' },
+  ],
+  open_errors: 2, size: { database: 1_114_000_000, pictures: 2_091_796 },
+}
+const TEAM: TeamMember[] = [
+  { id: 's1', name: 'Alex Reed', email: 'alex@sportpool.io', role: 'super_admin', active: true, last: ago(0), me: true },
+  { id: 's2', name: 'Sam Ortiz', email: 'sam@sportpool.io', role: 'support', active: true, last: ago(4), me: false },
+  { id: 's3', name: 'Jo Lindqvist-Featherstonehaugh', email: 'jo.lindqvist-featherstonehaugh@sportpool.io', role: 'super_admin', active: true, last: null, me: false },
+  { id: 's4', name: 'Tom Fairley', email: 'tom@sportpool.io', role: 'support', active: false, last: ago(900), me: false },
+]
+function dashboardFor(period: string | null): DashboardData {
+  const days = period === '7' || period === '30'
+  const tile = (n: number, before: number, line: number[]) => ({ n, before: days ? before : null, line })
+  return {
+    tiles: { playing: tile(1284, 1178, [80, 92, 90, 104, 110, 108, 121]), people: tile(96, 84, [2, 3, 2, 5, 4, 6, 7]), pools: tile(9, 12, [2, 1, 2, 1, 1, 2, 0]) },
+    seen: { web: 1209, app: 75 }, picked: { made: 873, of: 1003 },
+    start: { signed: 96, joined: 71, picked: 58, week: 74, back: 46 },
+    games: [{ ...L('pickem'), n: 78 }, { ...L('showdown'), n: 28 }, { ...L('last_man_standing'), n: 24 }, { ...L('table'), n: 12 }],
+    admins: { ran: 210, seen: 109, league: 44 },
+  }
 }
 
 const soon = <T,>(work: () => T) => new Promise<T>((done, fail) => setTimeout(() => { try { done(work()) } catch (e) { fail(e) } }, 60))
@@ -280,6 +330,16 @@ export const madeUpApi: StaffApi = {
       REPORTS.shift()
       throw new Refused('stopped', 'Somebody has already dealt with this.')
     }
+    if (path === '/health/do/pause' || path === '/health/do/start') Object.assign(HEALTH.sync, { on: path.endsWith('start'), changed: new Date().toISOString() })
+    if (path === '/health/do/handled') { Object.assign(HEALTH.errors.find((e) => e.id === body.id)!, { handled: new Date().toISOString(), by: 'Alex Reed' }); HEALTH.open_errors-- }
+    if (path === '/staff/do/add') {
+      if (TEAM.some((t) => t.email === body.email)) throw new Refused('stopped', 'They’re already here.')
+      TEAM.push({ id: crypto.randomUUID(), name: String(body.name), email: String(body.email), role: body.role as TeamMember['role'], active: true, last: null, me: false })
+      return { done: `${body.name} added` }
+    }
+    const who = path.startsWith('/staff/do/') && TEAM.find((t) => t.id === body.id)
+    if (who && path.endsWith('/role')) who.role = body.role as TeamMember['role']
+    if (who && /\/o(n|ff)$/.test(path)) who.active = path.endsWith('/on')
     if (path.startsWith('/finance/do/')) return doFinance(path.slice(12), body)
     const at = REPORTS.findIndex((r) => path === `/reports/${r.id}` || path === `/pool/${r.id}/page`)
     if (at >= 0) DONE.unshift({ ...REPORTS.splice(at, 1)[0], now: body.decision === 'fine' ? 'fine' : 'gone' })

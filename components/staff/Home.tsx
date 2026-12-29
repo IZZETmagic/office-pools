@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Icon } from '@/components/ui/Icon'
+import type { HealthData } from '@/lib/staff/health'
 import type { HomeData, Me, SearchResult } from '@/lib/staff/types'
 import { numberWords, whenWords } from '@/lib/staff/words'
 import { Refused, StaffLink, useLoad, useStaff } from './data'
@@ -48,9 +49,10 @@ function Lately() {
     <Load of={home}>
       {(d) => (
         <>
-        {!!waiting?.waiting && (
-          <Stats><Stat label="Reports" value={`${waiting.waiting} waiting`} sub={waiting.oldest && `Oldest ${whenWords(waiting.oldest)}`} warn to="/reports" /></Stats>
-        )}
+        <Stats>
+          {!!waiting?.waiting && <Stat label="Reports" value={`${waiting.waiting} waiting`} sub={waiting.oldest && `Oldest ${whenWords(waiting.oldest)}`} warn to="/reports" />}
+          <HealthTile />
+        </Stats>
         <Columns
           main={
             <Panel title="You opened recently">
@@ -67,6 +69,14 @@ function Lately() {
       )}
     </Load>
   )
+}
+
+/** Says nothing until it knows. The page itself says when the check didn't work. */
+function HealthTile() {
+  const { data } = useLoad<HealthData>('/health')
+  if (!data) return null
+  const [first, ...more] = data.look
+  return <Stat label="System health" value={first ?? 'Working'} sub={more.length ? more.join(' · ') : first ? null : 'Nothing to look at'} warn={!!first} to="/health" />
 }
 
 function Results({ q }: { q: string }) {

@@ -25,6 +25,7 @@ import {
   syncLeagueFixtures,
   formatLeagueNoteParts,
 } from '@/lib/integrations/apiFootball/syncLeagueFixtures'
+import { cronJob } from '@/lib/errors/report'
 
 export const dynamic = 'force-dynamic'
 // pg_cron job 8 fires every 60s. The limit was inherited before; state it, as
@@ -36,13 +37,8 @@ export const maxDuration = 120
 const LIVE_WINDOW_BEFORE_MS = 30 * 60 * 1000          // 30 min before kickoff
 const LIVE_WINDOW_AFTER_MS = 4 * 60 * 60 * 1000       // 4h after kickoff
 
-export async function GET(request: NextRequest) {
-  return handle(request)
-}
-
-export async function POST(request: NextRequest) {
-  return handle(request)
-}
+export const GET = cronJob('api-football-sync', handle)
+export const POST = GET
 
 async function handle(request: NextRequest) {
   const startedAt = new Date().toISOString()

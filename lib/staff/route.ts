@@ -1,6 +1,7 @@
 import 'server-only'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { NextResponse, type NextRequest } from 'next/server'
+import { reportServerError } from '@/lib/errors/report'
 import { createAdminClient } from '@/lib/supabase/server'
 import { requireStaff, type Refusal, type Staff, type StaffRole } from './gate'
 
@@ -36,6 +37,7 @@ export function staffRoute(work: (call: Call) => Promise<unknown>, role: StaffRo
       if (e instanceof NotFound) return staffJson({ error: 'not_found' }, 404)
       if (e instanceof Stop) return staffJson({ error: 'stopped', message: e.message }, e.status)
       console.error(`[staff] ${request.method} ${request.nextUrl.pathname}`, e)
+      await reportServerError(request.nextUrl.pathname, e)
       return staffJson({ error: 'failed' }, 500)
     }
   }

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/server'
 import { requireSuperAdmin } from '@/lib/auth'
 import { checkPushReceipts } from '@/lib/push/receipts'
+import { cronJob } from '@/lib/errors/report'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -18,12 +19,8 @@ export const maxDuration = 60
 // an absent row is enabled, as with the other crons.
 // =============================================================
 
-export async function GET(request: NextRequest) {
-  return handle(request)
-}
-export async function POST(request: NextRequest) {
-  return handle(request)
-}
+export const GET = cronJob('push-receipts', handle)
+export const POST = GET
 
 async function handle(request: NextRequest) {
   const cronSecret = process.env.CRON_SECRET

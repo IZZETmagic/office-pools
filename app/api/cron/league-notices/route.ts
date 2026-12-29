@@ -3,6 +3,7 @@ import { createAdminClient } from '@/lib/supabase/server'
 import { requireSuperAdmin } from '@/lib/auth'
 import { queueLeagueReminders } from '@/lib/league/lmsNotices'
 import { queuePoolCountdowns } from '@/lib/pools/countdown'
+import { cronJob } from '@/lib/errors/report'
 
 export const dynamic = 'force-dynamic'
 // Two statements against a handful of matchweeks. Fast even with every league
@@ -69,12 +70,8 @@ export const maxDuration = 60
 // Auth: Bearer <CRON_SECRET>, or a super admin so it can be run by hand.
 // =============================================================
 
-export async function GET(request: NextRequest) {
-  return handle(request)
-}
-export async function POST(request: NextRequest) {
-  return handle(request)
-}
+export const GET = cronJob('league-notices', handle)
+export const POST = GET
 
 async function handle(request: NextRequest) {
   const cronSecret = process.env.CRON_SECRET

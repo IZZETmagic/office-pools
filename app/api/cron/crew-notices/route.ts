@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { requireSuperAdmin } from '@/lib/auth'
 import { createAdminClient } from '@/lib/supabase/server'
 import { crewNoticesEnabled, runCrewNotices } from '@/lib/crews/notify'
+import { cronJob } from '@/lib/errors/report'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -27,10 +28,5 @@ async function handle(request: NextRequest) {
   return NextResponse.json({ ok: true, ...result })
 }
 
-export async function GET(request: NextRequest) {
-  return handle(request)
-}
-
-export async function POST(request: NextRequest) {
-  return handle(request)
-}
+export const GET = cronJob('crew-notices', handle)
+export const POST = GET

@@ -5,6 +5,7 @@ import {
   reconcileLeagueSchedule,
   formatLeagueReconcileNote,
 } from '@/lib/integrations/apiFootball/reconcileLeagueSchedule'
+import { cronJob } from '@/lib/errors/report'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -81,12 +82,8 @@ export const maxDuration = 60
 // Auth: Bearer <CRON_SECRET>, or a super admin so it can be run by hand.
 // =============================================================
 
-export async function GET(request: NextRequest) {
-  return handle(request)
-}
-export async function POST(request: NextRequest) {
-  return handle(request)
-}
+export const GET = cronJob('league-reconcile', handle)
+export const POST = GET
 
 async function handle(request: NextRequest) {
   const startedAt = new Date().toISOString()
