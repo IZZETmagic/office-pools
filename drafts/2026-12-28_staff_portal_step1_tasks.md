@@ -34,10 +34,20 @@
 
 ## Tasks
 
-- [ ] 1. Migration 227: `staff`, `staff_log`, `staff_notes`, `staff_search`, `handle_new_user` skips staff
-- [ ] 2. `lib/staff/gate.ts` (`checkStaff`, `requireStaff`), `session.ts`, `log.ts`, `route.ts`; tests for each refusal, and the source test over every route file
-- [ ] 3. Sign-in: email, code, authenticator (first time and after), sign out; `scripts/add-staff.ts`
-- [ ] 4. Reads: search, home, person (+ messages, history), entry, pool (+ members, design, history), activity; tests for picks, places and empty cases
-- [ ] 5. Shell and screens in `components/staff/`; `/staff` has no player header, footer, presence or Google tag
-- [ ] 6. `/dev-harness/staff` with made-up people; every page at 390 and 1440, light and dark
-- [ ] 7. Migration tried inside a transaction that's rolled back; tests, type check, lint, build
+- [x] 1. Migration 227: `staff`, `staff_log`, `staff_notes`, `staff_search`, `handle_new_user` skips staff
+- [x] 2. `lib/staff/gate.ts` (`checkStaff`, `requireStaff`), `session.ts`, `log.ts`, `route.ts`; tests for each refusal, and the source test over every route file
+- [x] 3. Sign-in: email, code, authenticator (first time and after), sign out; `scripts/add-staff.ts`
+- [x] 4. Reads: search, home, person (+ messages, history), entry, pool (+ members, design, history), activity; tests for picks, places and empty cases
+- [x] 5. Shell and screens in `components/staff/`; `/staff` has no player header, footer, presence or Google tag
+- [x] 6. `/dev-harness/staff` with made-up people; every page at 390 and 1440, light and dark
+- [x] 7. Migration tried on a throwaway PostgreSQL 17 on this Mac, twice over, with made-up rows (not on the live database: even a rolled-back change locks `users`, `pools` and `pool_entries`); tests, type check, lint, build
+
+## Result (28 Dec 2026)
+
+Built and committed on `claude/staff-portal`. **Not pushed. 227 not applied. No staff account exists.**
+
+- Read against the live data, changing nothing: 41 pools of every game, 76 entries, 25 people. No failures; totals and places agree between pool and entry pages; 63 weeks compared with their deadlines, none shown early.
+- That check found a bug the tests couldn't: two links join `pools` and `crews`, so the pool read must name one (`crews!crew_id`).
+- Not tried yet, because they need 227: a real sign-in, `staff_search` on live data, the log being written.
+
+Before it can go live: Ryan's yes to 227 and to a push, the first staff address, a second super admin or a written recovery step, and a check that the sign-in email shows a 6-digit code.
