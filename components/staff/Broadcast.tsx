@@ -195,7 +195,7 @@ function Compose({ data }: { data: BroadcastData }) {
               <div className="flex flex-col gap-3 sm:flex-row">
                 {tick('Banner', banner, setBanner, 'info.circle.fill', 'banner')}
                 {tick('Email', email, setEmail, 'envelope', 'email')}
-                {tick('Notification', push, setPush, 'bell.fill', 'push', data.phones === 0 ? 'Nobody has it on yet' : undefined)}
+                {tick('Notification', push, setPush, 'bell.fill', 'push', data.phones === 0 ? '0 people' : undefined)}
               </div>
             </fieldset>
             <MessageFields t={t} onChange={setT} button={button || !push} />
