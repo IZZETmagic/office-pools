@@ -57,3 +57,19 @@ export async function readWorldCupPicks(
   )
   return pages.flat()
 }
+
+/** One entry's picks for some matches, on the staff portal. Throws: "couldn't read" must never look like "no pick". */
+export async function readEntryMatchPicks(
+  client: SupabaseClient,
+  entryId: string,
+  matchIds: string[],
+): Promise<Pick<WorldCupPickRow, 'match_id' | 'predicted_home_score' | 'predicted_away_score'>[]> {
+  if (matchIds.length === 0) return []
+  const { data, error } = await client
+    .from('predictions')
+    .select('match_id, predicted_home_score, predicted_away_score')
+    .eq('entry_id', entryId)
+    .in('match_id', matchIds)
+  if (error) throw new Error(`predictions: ${error.message}`)
+  return data
+}

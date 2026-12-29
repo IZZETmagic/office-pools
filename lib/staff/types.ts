@@ -1,0 +1,152 @@
+// What the staff portal's calls return. Shared by the server reads and the screens.
+import type { AvatarPerson } from '@/components/ui/Avatar'
+
+export type Me = { name: string; email: string; role: 'support' | 'super_admin' }
+
+export type SignInAnswer = {
+  step: 'email' | 'code' | 'authenticator' | 'enrol' | 'in'
+  error?: 'work_email' | 'wrong_code' | 'not_staff'
+  /** Setting up an authenticator: the picture to scan, and the key to type instead. */
+  qr?: string
+  secret?: string
+}
+
+export type Mode = { predictionMode: string; leagueMode: string | null }
+
+export type PersonLite = { id: string; name: string; username: string; email: string; avatar: AvatarPerson; pools: string[] }
+export type PoolLite = {
+  id: string
+  name: string
+  code: string
+  competition: string
+  mode: Mode
+  members: number
+  state: 'open' | 'finished' | 'upcoming' | 'archived'
+}
+
+export type SearchResult = { pools: PoolLite[]; poolTotal: number; people: PersonLite[]; peopleTotal: number }
+
+export type LogRow = {
+  key: string
+  at: string
+  who: 'staff' | 'admin' | 'member'
+  by: string | null
+  text: string
+  why: string | null
+  person: { id: string; name: string } | null
+  pool: { id: string; name: string } | null
+  entryId: string | null
+}
+export type LogPage = { rows: LogRow[]; next: string | null }
+
+export type HomeData = { recent: Array<{ person: PersonLite } | { pool: PoolLite }>; lately: LogRow[] }
+
+/** Where an entry stands. Last Man Standing has no places. */
+export type Place =
+  | { kind: 'place'; rank: number; of: number }
+  | { kind: 'lms'; state: 'in' | 'out' | 'next'; matchweek: number | null; roundsWon: number }
+  | null
+
+/** Picks for the week that's open: how many, never which. */
+export type PicksNow = { label: string; made: number; total: number; closes: string | null; owed: boolean } | null
+
+export type EntryLite = {
+  entryId: string
+  entryName: string | null
+  place: Place
+  points: number | null
+}
+export type PersonPool = { pool: PoolLite; runs: boolean; joined: string; entries: EntryLite[]; picks: PicksNow }
+
+export type Note = { at: string; by: string; body: string }
+
+export type PersonData = {
+  person: PersonLite
+  joined: string
+  /** Only when it isn't the address on their profile. */
+  signInEmail: string | null
+  signsInWith: string[]
+  lastSeen: { at: string; on: string | null } | null
+  phones: number
+  termsAgreed: string | null
+  crews: string[]
+  pools: PersonPool[]
+  notes: Note[]
+}
+
+export type MessageRow = { key: string; at: string; what: string; as: 'Email' | 'Notification'; result: 'delivered' | 'sent' | 'failed' | 'phone_gone' }
+export type MessagePage = { rows: MessageRow[]; next: string | null }
+
+export type PickTone = 'exact' | 'good' | 'miss' | 'none'
+export type PickRow = {
+  key: string
+  match: string
+  /** The pick; or "In" / "Missing" until the deadline. */
+  pick: string
+  score: string
+  result: { label: string; tone: PickTone } | null
+  points: number | null
+}
+
+export type EntryData = {
+  person: PersonLite
+  pool: PoolLite
+  runs: boolean
+  entryId: string
+  entryName: string | null
+  others: Array<{ entryId: string; entryName: string }>
+  retired: boolean
+  place: Place
+  points: { total: number; matches: number; bonus: number; adjusted: number; duels: number | null }
+  picks: PicksNow
+  adjustments: Array<{ at: string; amount: number; reason: string; by: string | null }>
+  weeks: Array<{ key: string; label: string }>
+  week: string | null
+  /** False: before the deadline, so the picks are hidden from staff too. */
+  shown: boolean
+  /** What the rows are, for the table's headings. */
+  rowsAre: 'matches' | 'rounds' | 'table' | 'knockout'
+  rows: PickRow[]
+  bonuses: Array<{ label: string; count: number; points: number }>
+}
+
+export type MemberRow = {
+  key: string
+  person: PersonLite
+  entryId: string | null
+  entryName: string | null
+  runs: boolean
+  picks: { made: number; total: number } | null
+  points: number | null
+  place: Place
+}
+export type MemberPage = { rows: MemberRow[]; total: number; page: number; week: string | null }
+
+export type PoolData = {
+  pool: PoolLite
+  created: string
+  runBy: PersonLite | null
+  memberLimit: number | null
+  seenThisWeek: number
+  picks: { label: string; done: number; of: number; closes: string | null } | null
+  joining: boolean
+  isPrivate: boolean
+  tier: string | null
+  crew: string | null
+  season: string | null
+  startsFrom: number | null
+  scoring: { label: string; value: string } | null
+  top: MemberPage
+  notes: Note[]
+}
+
+export type PoolDesign = {
+  name: string | null
+  emoji: string | null
+  logo: string | null
+  color: string | null
+  accent: string | null
+  page: 'on' | 'off' | 'taken_down'
+  address: string | null
+  changed: { at: string; by: string | null } | null
+}
