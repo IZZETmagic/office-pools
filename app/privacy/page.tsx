@@ -41,7 +41,7 @@ export default function PrivacyPage() {
               </h2>
               <div className="space-y-3 text-neutral-700 leading-relaxed">
                 <p>
-                  SportPool (&quot;we,&quot; &quot;us,&quot; or &quot;our&quot;) operates the website at sportpool.io and the SportPool mobile apps for iOS and Android (together, the &quot;Service&quot;). This Privacy Policy describes how we collect, use, and protect your personal information when you use our Service.
+                  SportPool is a sole proprietorship based in Bermuda (&quot;SportPool,&quot; &quot;we,&quot; &quot;us,&quot; or &quot;our&quot;). We operate the website at sportpool.io and the SportPool mobile apps for iOS and Android (together, the &quot;Service&quot;). This Privacy Policy describes how we collect, use, and protect your personal information when you use our Service.
                 </p>
                 <p>
                   SportPool is a social prediction platform. You join or create a pool built around a competition &mdash; a tournament such as the FIFA World Cup, or a league season such as the Premier League &mdash; and make predictions that are scored against real results. Different pools run different games (Pick&apos;em, Predict the Table, Last Man Standing, and Showdown head-to-head duels), and the information we hold about you depends in part on which of them you play.

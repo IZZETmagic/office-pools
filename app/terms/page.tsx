@@ -45,7 +45,7 @@ export default function TermsPage() {
               </h2>
               <div className="space-y-3 text-neutral-700 leading-relaxed">
                 <p>
-                  SportPool (&quot;we,&quot; &quot;us,&quot; or &quot;our&quot;) operates the SportPool service &mdash; the website at sportpool.io, the SportPool apps for iOS and Android, and the pages we publish alongside them (together, the &quot;Service&quot;). SportPool is a social prediction platform: you create or join a pool, predict what will happen in a sporting competition, and compete with the other members of that pool on a leaderboard.
+                  SportPool is a sole proprietorship based in Bermuda (&quot;SportPool,&quot; &quot;we,&quot; &quot;us,&quot; or &quot;our&quot;). We operate the SportPool service &mdash; the website at sportpool.io, the SportPool apps for iOS and Android, and the pages we publish alongside them (together, the &quot;Service&quot;). SportPool is a social prediction platform: you create or join a pool, predict what will happen in a sporting competition, and compete with the other members of that pool on a leaderboard.
                 </p>
                 <p>
                   We support different competitions at different times &mdash; a global tournament one summer, a domestic league season the next. Which competitions are available changes, and these Terms apply to all of them.
@@ -304,11 +304,8 @@ export default function TermsPage() {
             </div>
 
             {/* 14. Governing Law & Disputes */}
-            {/* ⚠ The operating entity and its registered address are deliberately
-                not named here. Ryan settled the jurisdiction (Bermuda, 2026-09-07)
-                but not the entity, and a wrong company name in a governing-law
-                clause is worse than no company name. Add the sentence when the
-                entity is confirmed; the clause stands without it. */}
+            {/* Who runs SportPool is said in section 1: a sole proprietorship, no
+                personal name (Ryan, 2026-12-29). Bermuda law: Ryan, 2026-09-07. */}
             <div>
               <h2 className="text-xl sm:text-2xl font-bold text-neutral-900 mb-4">
                 14. Governing Law &amp; Disputes

@@ -29,7 +29,7 @@
  */
 
 /** ISO date of the current Terms. Written to `terms_agreements.terms_version`. */
-export const TERMS_VERSION = '2026-12-20'
+export const TERMS_VERSION = '2026-12-29'
 
 /** The same date, as rendered to a reader at the top of the Terms page. */
-export const TERMS_LAST_UPDATED = 'December 20, 2026'
+export const TERMS_LAST_UPDATED = 'December 29, 2026'
