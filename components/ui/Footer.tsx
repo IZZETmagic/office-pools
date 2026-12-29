@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { isStaffPath } from '@/lib/staff/path'
 import { Wordmark } from './Wordmark'
 
 /**
@@ -24,7 +25,7 @@ const HIDDEN_ROUTES = ['/login', '/signup', '/profile/avatar']
 export default function Footer() {
   const pathname = usePathname()
 
-  if (HIDDEN_ROUTES.includes(pathname)) return null
+  if (HIDDEN_ROUTES.includes(pathname) || isStaffPath(pathname)) return null
 
   return (
     <footer className="bg-midnight text-white/70 dark:bg-surface dark:text-muted dark:border-t dark:border-border-default">

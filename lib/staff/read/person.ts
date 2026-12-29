@@ -61,6 +61,7 @@ async function readPersonPools(admin: SupabaseClient, userId: string): Promise<P
       points: pointsOf(m.pools, scores.get(e.entry_id)),
     })),
     picks: m.pool_entries.length ? picksNow(m.pools, cards[i]) : null,
+    picksEntryId: cards[i].best_entry_id,
   }))
 }
 

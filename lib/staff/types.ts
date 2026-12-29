@@ -56,7 +56,7 @@ export type EntryLite = {
   place: Place
   points: number | null
 }
-export type PersonPool = { pool: PoolLite; runs: boolean; joined: string; entries: EntryLite[]; picks: PicksNow }
+export type PersonPool = { pool: PoolLite; runs: boolean; joined: string; entries: EntryLite[]; picks: PicksNow; /** The entry `picks` counts. */ picksEntryId: string | null }
 
 export type Note = { at: string; by: string; body: string }
 

@@ -1,12 +1,12 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Nunito } from "next/font/google";
-import { GoogleTagManager } from "@next/third-parties/google";
 import "./globals.css";
 import Footer from "@/components/ui/Footer";
+import { SiteTag } from "@/components/ui/SiteTag";
 
 import { ToastProvider } from "@/components/ui/Toast";
 import { ThemeProvider } from "@/components/ThemeProvider";
-import { PresenceProvider } from "@/components/presence/PresenceProvider";
+import { PlayerPresence } from "@/components/presence/PlayerPresence";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -115,7 +115,7 @@ export default function RootLayout({
         `}} />
       </head>
       {process.env.NEXT_PUBLIC_GTM_ID && (
-        <GoogleTagManager gtmId={process.env.NEXT_PUBLIC_GTM_ID} />
+        <SiteTag gtmId={process.env.NEXT_PUBLIC_GTM_ID} />
       )}
       <body
         className={`${geistSans.variable} ${geistMono.variable} ${nunito.variable} antialiased`}
@@ -125,7 +125,7 @@ export default function RootLayout({
             {/* App-wide presence: no-ops for anonymous visitors (local
                 session check only — no network), so it's safe on
                 marketing pages too. */}
-            <PresenceProvider>
+            <PlayerPresence>
               {/* ⭐ THE FOOTER SITS ON THE BOTTOM EDGE OF A SHORT PAGE (Ryan, 2026-12-19: "the footer
                   section is not sticky at the bottom on pages that are less than the screen size").
                   Every page's outer wrapper is `min-h-screen`, so it was a full window tall and the
@@ -149,7 +149,7 @@ export default function RootLayout({
                 </div>
                 <Footer />
               </div>
-            </PresenceProvider>
+            </PlayerPresence>
           </ToastProvider>
         </ThemeProvider>
       </body>

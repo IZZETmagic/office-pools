@@ -20,7 +20,7 @@ type Pool = PoolRow & {
 async function readPoolRow(admin: SupabaseClient, id: string): Promise<Pool> {
   const { data, error } = await admin
     .from('pools')
-    .select(`${POOL_COLUMNS}, created_at, admin_user_id, max_participants, accepting_members, is_private, league_season_id, league_depth, league_start_matchweek, league_table_lock_at, tier, crews(name), season:league_seasons(season_label)`)
+    .select(`${POOL_COLUMNS}, created_at, admin_user_id, max_participants, accepting_members, is_private, league_season_id, league_depth, league_start_matchweek, league_table_lock_at, tier, crews!crew_id(name), season:league_seasons(season_label)`)
     .eq('pool_id', id)
     .maybeSingle()
   if (error) throw new Error(`pool: ${error.message}`)

@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from 'next/server'
 import { isBlockedHarnessPath } from '@/lib/devHarnessGate'
 import { proxySkipsApiRoute } from '@/lib/proxyApiSkip'
+import { isStaffPath } from '@/lib/staff/path'
 import { updateSession } from '@/lib/supabase/middleware'
 
 // =============================================================
@@ -73,6 +74,11 @@ export async function proxy(request: NextRequest) {
   // lookup was a second, unused one. The condition, and why it is safe, is in
   // `lib/proxyApiSkip.ts`. Static `process.env.X` reads, as in updateSession.
   if (proxySkipsApiRoute(request.nextUrl.pathname, process.env.VERCEL_ENV, process.env.TESTER_ALLOWLIST)) {
+    return NextResponse.next()
+  }
+
+  // The staff portal has its own sign-in and its own gate (`lib/staff/gate.ts`), on every call.
+  if (isStaffPath(request.nextUrl.pathname)) {
     return NextResponse.next()
   }
 
