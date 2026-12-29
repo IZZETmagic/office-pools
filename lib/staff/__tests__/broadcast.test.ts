@@ -136,6 +136,11 @@ describe('a phone notification', () => {
     expect([h.create.mock.calls, w.put.mock.calls]).toEqual([[], []])
     expect(w.log()).toEqual(['Sent a broadcast by notification: “Trophies are here”'])
   })
+  it('ignores a button’s words left over from a banner', async () => {
+    const w = world()
+    await sendBroadcast(w.by, { ...PUSH, label: 'See yours', page: '' })
+    expect(w.tables.site_pushes[0].link_path).toBeNull()
+  })
   it('all three, under one id and one time', async () => {
     const w = world()
     expect(await sendBroadcast(w.by, { ...BOTH, push: true })).toEqual({ done: 'Email and notification sent and banner ready' })

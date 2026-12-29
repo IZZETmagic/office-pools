@@ -39,7 +39,8 @@ function messageFrom(asked: Asked, button = true): Told {
   }
   const title = text('title', TITLE_MAX, 'Add a title.')
   const body = text('body', BODY_MAX, 'Add a message.')
-  const label = String(asked.label ?? '').trim()
+  // Words left over from before Banner and Email were unticked
+  const label = button ? String(asked.label ?? '').trim() : ''
   const page = String(asked.page ?? '').trim()
   if (!label && !page) return { title, body, link: null, path: null }
   if (!label && button) throw new Stop('Add words for the button.')

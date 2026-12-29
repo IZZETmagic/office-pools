@@ -216,7 +216,7 @@ function Compose({ data }: { data: BroadcastData }) {
       side={
         <Panel title="Preview">
           <div className="flex flex-col gap-4 px-4 pb-5 sm:px-6">
-            <Pills label="Preview" options={[{ key: 'banner', label: 'Banner' }, { key: 'email', label: 'Email' }, { key: 'push', label: 'Notification' }]} value={show} onPick={setShow} />
+            <Pills label="Preview" options={[{ key: 'banner', label: 'Banner' }, { key: 'email', label: 'Email' }, { key: 'push', label: 'Phone' }]} value={show} onPick={setShow} />
             {show === 'banner' ? (
               <HomeBannerLook {...look} tone={t.tone} preview />
             ) : show === 'push' ? (
@@ -295,7 +295,7 @@ function Sent() {
 function Reached({ m }: { m: SentMessage }) {
   const { banner, email, push } = m
   return (
-    <span className="flex flex-col items-end">
+    <span className="flex flex-col items-end gap-1">
       {banner && <span>{numberWords(banner.seen)} saw it{banner.closed > 0 && <span className="text-muted"> · {numberWords(banner.closed)} closed it</span>}</span>}
       {email && (!email.sent ? <Badge variant="yellow">Email not confirmed</Badge>
         : email.opened === null ? <span className="text-muted">Emailed to {numberWords(email.to)}</span>
