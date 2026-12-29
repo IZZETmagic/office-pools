@@ -1,6 +1,7 @@
 export { CountdownHero } from './CountdownHero';
 export { CrewsSection } from './CrewsSection';
 export { EmptyHome } from './EmptyHome';
+export { HomeBanner } from './HomeBanner';
 export { HomeHeader } from './HomeHeader';
 export { InviteFriendsBanner } from './InviteFriendsBanner';
 export { LiveMatchCard } from './LiveMatchCard';

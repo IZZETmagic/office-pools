@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import type { Me, Waiting } from '@/lib/staff/types'
 import { Activity } from './Activity'
+import { Broadcast } from './Broadcast'
 import { liveApi, Refused, StaffContext, type StaffApi } from './data'
 import { DesignPages } from './DesignPages'
 import { Entry } from './Entry'
@@ -89,6 +90,7 @@ export function StaffApp({ api = liveApi, base = '/staff' }: { api?: StaffApi; b
           {!kind ? <Home me={me} />
             : kind === 'activity' ? <Activity />
             : kind === 'reports' ? <Reports />
+            : kind === 'broadcast' ? <Broadcast />
             : kind === 'pool' && id && tab === 'customize' ? <DesignPages key={id} id={id} part={part} />
             : kind === 'person' && id ? <Person key={id} id={id} tab={tab} />
             : kind === 'entry' && id ? <Entry key={id} id={id} />

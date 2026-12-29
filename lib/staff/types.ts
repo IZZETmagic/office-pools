@@ -189,3 +189,24 @@ export type DesignEditor = {
   mode: Mode
   league: number | null
 }
+
+export type Message = { title: string; body: string; link: { label: string; path: string } | null }
+export type StaffBanner = Message & { id: string; tone: 'news' | 'problem'; from: string; until: string }
+export type BroadcastData = {
+  showing: StaffBanner | null
+  /** Booked, soonest first. */
+  next: StaffBanner[]
+  /** Who an email would go to: every member, less whoever turned News off. */
+  everyone: number
+}
+/** A message that has gone out. `at` is when it was sent, or when its banner first showed. */
+export type SentMessage = {
+  id: string
+  at: string
+  when: string
+  title: string
+  banner: { showing: boolean; seen: number; closed: number } | null
+  /** `sent: false`: nobody can say whether it went. Numbers are null when Resend didn't answer. */
+  email: { sent: boolean; to: number; delivered: number | null; opened: number | null } | null
+}
+export type SentPage = { rows: SentMessage[]; next: string | null }

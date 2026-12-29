@@ -1,5 +1,5 @@
 import { Refused, type StaffApi } from '@/components/staff/data'
-import type { EntryData, HomeData, LogRow, MemberPage, MemberRow, MessageRow, Mode, PersonData, PersonLite, PickRow, PicksNow, Place, PoolData, PoolDesign, PoolLite, Report } from '@/lib/staff/types'
+import type { BroadcastData, EntryData, HomeData, LogRow, MemberPage, MemberRow, MessageRow, Mode, PersonData, PersonLite, PickRow, PicksNow, Place, PoolData, PoolDesign, PoolLite, Report, SentMessage } from '@/lib/staff/types'
 
 // ⚠ EVERY PERSON, POOL, EMAIL AND NUMBER HERE IS MADE UP. This repository is public.
 
@@ -147,6 +147,18 @@ const DONE: Report[] = [
   report({ key: 'p2', kind: 'page', id: 'sunday', at: ago(700), text: 'Sunday Showdown', about: ref(jo), reasons: ['Something else'], pool: ref(sunday), now: 'fine' }),
 ]
 
+const SHOWING: BroadcastData = {
+  showing: { id: 'b1', title: 'Picks close early this week', body: 'Matchweek 19 closes Wednesday, 19:30.', link: { label: 'Make my picks', path: '/pools' }, tone: 'news', from: ago(4), until: ago(-58) },
+  next: [{ id: 'b2', title: 'Short break on Sunday night', body: 'SportPool is off for 20 minutes from 23:00.', link: null, tone: 'problem', from: ago(-120), until: ago(-126) }],
+  everyone: 4102,
+}
+const SENT: SentMessage[] = [
+  { id: 'b1', at: ago(4), when: ago(4), title: 'Picks close early this week', banner: { showing: true, seen: 412, closed: 37 }, email: null },
+  { id: 'e1', at: ago(170), when: ago(170), title: 'New: Customize Design', banner: null, email: { sent: true, to: 4090, delivered: 4031, opened: 1962 } },
+  { id: 'e2', at: ago(400), when: ago(400), title: 'League pools are open for Serie A, La Liga and the Bundesliga', banner: { showing: false, seen: 2210, closed: 804 }, email: { sent: true, to: 3980, delivered: null, opened: null } },
+  { id: 'e3', at: ago(700), when: ago(700), title: 'Trophies are here', banner: null, email: { sent: false, to: 3975, delivered: null, opened: null } },
+]
+
 function answer(path: string): unknown {
   const url = new URL(path, 'http://made.up')
   const [, kind, id, part] = url.pathname.split('/')
@@ -161,6 +173,7 @@ function answer(path: string): unknown {
     const pool = url.searchParams.get('pool')
     return { rows: (url.searchParams.get('show') === 'done' ? DONE : REPORTS).filter((r) => !pool || r.pool?.id === pool), next: null }
   }
+  if (kind === 'broadcast') return id === 'sent' ? { rows: SENT, next: null } : { ...SHOWING }
   if (kind === 'entry') return entryFor(id, url.searchParams.get('week'))
   if (kind === 'person') {
     const p = PEOPLE.find((x) => x.id === id)
@@ -217,6 +230,15 @@ export const madeUpApi: StaffApi = {
     }
     const at = REPORTS.findIndex((r) => path === `/reports/${r.id}` || path === `/pool/${r.id}/page`)
     if (at >= 0) DONE.unshift({ ...REPORTS.splice(at, 1)[0], now: body.decision === 'fine' ? 'fine' : 'gone' })
+    if (path === '/broadcast') {
+      if (body.title === 'no') throw new Refused('stopped', 'The email didn’t go. Nothing was sent.')
+      const at = new Date().toISOString()
+      const m = { id: String(body.id), title: String(body.title) }
+      if (body.banner) SHOWING.showing = { ...m, body: String(body.body), link: null, tone: body.tone as 'news', from: at, until: String(body.until) }
+      SENT.unshift({ ...m, at, when: at, banner: body.banner ? { showing: true, seen: 0, closed: 0 } : null, email: body.email ? { sent: true, to: 4102, delivered: 0, opened: 0 } : null })
+      return { done: body.email ? 'Email sent' : 'The banner is up' }
+    }
+    if (body.do === 'down' && path.endsWith('b1')) SHOWING.showing = null
     return body.why === 'half' ? { done: 'Pool archived', but: 'Its members weren’t told.' } : { done: 'Done' }
   },
 }

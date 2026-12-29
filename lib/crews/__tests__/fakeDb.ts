@@ -117,6 +117,9 @@ export function fakeDb(seed: Record<string, Row[]>, rpcAnswers: Record<string, u
     b.is = (c: string, v: unknown) => (filters.push((r) => (r[c] ?? null) === v), b)
     b.in = (c: string, vs: unknown[]) => (filters.push((r) => vs.includes(r[c])), b)
     b.not = (c: string, _op: 'is', v: unknown) => (filters.push((r) => (r[c] ?? null) !== v), b)
+    b.lt = (c: string, v: string) => (filters.push((r) => String(r[c]) < v), b)
+    b.lte = (c: string, v: string) => (filters.push((r) => String(r[c]) <= v), b)
+    b.gt = (c: string, v: string) => (filters.push((r) => String(r[c]) > v), b)
     b.gte = (c: string, v: string) => (filters.push((r) => String(r[c]) >= v), b)
     b.ilike = (c: string, v: string) => {
       const exact = v.replace(/\\([\\%_])/g, '$1').toLowerCase()

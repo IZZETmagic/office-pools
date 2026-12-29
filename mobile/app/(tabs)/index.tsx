@@ -10,6 +10,7 @@ import {
   CountdownHero,
   CrewsSection,
   EmptyHome,
+  HomeBanner,
   HomeHeader,
   InviteFriendsBanner,
   LiveMatchCard,
@@ -34,6 +35,7 @@ import { pickInviteTarget } from '@/lib/inviteCard';
 import { isAskingForPicks } from '@/lib/needsPredictions';
 import { useTournamentMatches } from '@/lib/TournamentMatchesProvider';
 import { crewKeys, useMyCrews } from '@/lib/useCrews';
+import { homeBannerKey, useHomeBanner } from '@/lib/useHomeBanner';
 import type { PoolSummary } from '@/lib/useHomeData';
 import { closeInviteCard, useClosedInviteCards } from '@/lib/useInviteCard';
 import type { ResultsMatch } from '@/lib/useTournamentMatches';
@@ -71,9 +73,10 @@ export default function HomeScreen() {
   const queryClient = useQueryClient();
   const { data: crewCards, refetch: refetchCrews } = useMyCrews();
   const crews = useMemo(() => homeCrews(crewCards), [crewCards]);
+  const { banner, refetch: refetchBanner, mark: markBanner } = useHomeBanner();
   const refreshAll = useCallback(
-    () => Promise.all([refresh(), refreshMatches(), refetchCrews()]),
-    [refresh, refreshMatches, refetchCrews],
+    () => Promise.all([refresh(), refreshMatches(), refetchCrews(), refetchBanner()]),
+    [refresh, refreshMatches, refetchCrews, refetchBanner],
   );
   // Pull-to-refresh: spinner is bound to user gesture only. Background
   // refreshes (focus, realtime, stale) trigger via `refresh` directly and
@@ -106,6 +109,7 @@ export default function HomeScreen() {
       // The query cache's own 30 s clock answers "stale?"; a remount never
       // refetches (lib/queryClient.ts), so tab focus has to ask.
       void queryClient.refetchQueries({ queryKey: crewKeys.mine, stale: true });
+      void queryClient.refetchQueries({ queryKey: homeBannerKey, stale: true });
     }, [queryClient]),
   );
 
@@ -182,6 +186,8 @@ export default function HomeScreen() {
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.colors.primary} />
         }
       >
+        {banner ? <HomeBanner key={banner.id} banner={banner} onMark={markBanner} /> : null}
+
         {hasPools ? (
           <QuickStats
             bestStreak={data?.bestStreak ?? 0}

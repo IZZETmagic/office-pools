@@ -8,9 +8,11 @@ import type { Me } from '@/lib/staff/types'
 import { cn } from '@/lib/utils/cn'
 import { StaffLink, useStaff } from './data'
 
-const MENU = [
+type Group = { title?: string; /** Only a super admin sees it. */ boss?: boolean; items: Array<{ to: string; label: string; icon: string }> }
+const MENU: Group[] = [
   { items: [{ to: '', label: 'Home', icon: 'house.fill' }] },
   { title: 'Waiting on us', items: [{ to: '/reports', label: 'Reports', icon: 'exclamationmark.triangle' }] },
+  { title: 'Reach people', boss: true, items: [{ to: '/broadcast', label: 'Broadcast', icon: 'paperplane.fill' }] },
   { title: 'Record', items: [{ to: '/activity', label: 'Activity log', icon: 'clock.arrow.circlepath' }] },
 ]
 const round = 'grid size-11 place-items-center rounded-control text-ink transition-colors hover:bg-mist focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600/40'
@@ -60,7 +62,7 @@ export function Shell({ me, path, onSignOut, children }: { me: Me; path: string;
           <button type="button" aria-label="Close menu" onClick={() => setOpenAt(null)} className={cn(round, 'min-[900px]:hidden')}><Icon name="xmark" size={20} /></button>
         </div>
         <nav aria-label="Staff">
-          {MENU.map((group, i) => (
+          {MENU.filter((g) => !g.boss || me.role === 'super_admin').map((group, i) => (
             <div key={group.title ?? i} className={cn(i > 0 && 'mt-4')}>
               {group.title && <h2 className="t-caption px-3 pb-1.5 text-muted">{group.title}</h2>}
               <ul className="flex flex-col gap-0.5">

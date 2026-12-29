@@ -28,6 +28,8 @@ import type { WebPoolCard } from '@/lib/pools/webCard'
 import { comparePools } from '@/lib/pools/poolOrder'
 import { usePoolPins } from '@/lib/pools/usePoolPins'
 import type { PoolCardMember } from '@/lib/pools/card'
+import { HomeBanner } from '@/components/home/HomeBanner'
+import type { HomeBannerData } from '@/lib/banner/page'
 
 // =====================
 // TYPES
@@ -145,6 +147,8 @@ type DashboardClientProps = {
   bestRank: number | null
   /** The moment and the visitor's zone the server rendered with (`lib/viewerClock.ts`). */
   viewerClock: ViewerClock
+  /** Staff's message to everyone, unless this member closed it (lib/banner/current.ts). */
+  banner: HomeBannerData | null
 }
 
 // =====================
@@ -299,6 +303,7 @@ export function DashboardClient({
   totalPoints,
   bestRank,
   viewerClock,
+  banner,
 }: DashboardClientProps) {
   const router = useRouter()
   // Every clock-dependent word on Home comes from this, never from `new Date()` in a render:
@@ -346,6 +351,7 @@ export function DashboardClient({
       <AppHeader isSuperAdmin={user.is_super_admin} />
 
       <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+        {banner && <HomeBanner key={banner.id} banner={banner} userId={user.user_id} />}
 
         {/* The greeting and three numbers, on the page itself at every width (Ryan, 2026-12-19, on
             option C: "keep this, remove the RS acronym and put the user's avatar and remove the

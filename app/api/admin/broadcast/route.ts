@@ -1,10 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireSuperAdmin } from '@/lib/auth'
 import { getResendClient } from '@/lib/email/resend'
-import { querySegment, SEGMENTS } from '@/lib/email/segments'
-import { TOPICS } from '@/lib/email/topics'
-import { createAdminClient } from '@/lib/supabase/server'
-import { fetchAllRows } from '@/lib/supabase/paginate'
+import { cantSend, everyoneWithEmail, sendToEveryone } from '@/lib/email/broadcast'
+import { SEGMENTS } from '@/lib/email/segments'
 import { resolveSendMode } from '@/lib/email/sendMode'
 
 // =============================================================
@@ -100,25 +98,14 @@ export async function POST(request: NextRequest) {
       }, { status: 400 })
     }
 
-    const resend = getResendClient()
-    const everyoneSegmentId = process.env.RESEND_AUDIENCE_ID
-    if (!everyoneSegmentId) {
-      return NextResponse.json({ error: 'RESEND_AUDIENCE_ID (the General segment) is not configured' }, { status: 500 })
-    }
-    const newsTopicId = TOPICS.NEWS
-    if (isNews && !newsTopicId) {
-      return NextResponse.json({
-        error: 'The News from SportPool topic is not set up (RESEND_TOPIC_NEWS), so a broadcast would ignore members\' News switch. Nothing was sent.',
-      }, { status: 500 })
-    }
+    const blocked = cantSend(isNews)
+    if (blocked) return NextResponse.json({ error: blocked }, { status: 500 })
 
-    const fromAddress = process.env.RESEND_FROM_EMAIL || 'SportPool <notifications@sportpool.io>'
     const broadcastName = `${subject} [${SEGMENTS.all.label}${isNews ? '' : ' · policy update'}]`
 
     // Who it reaches, for the preview and the log: every member with an email — less whoever
     // switched News off, for News. Resend also leaves out anyone unsubscribed from everything.
-    const [users, newsOff] = await Promise.all([querySegment(supabase, 'all'), isNews ? newsSwitchedOff() : new Set<string>()])
-    const recipientEmails = users.filter((u) => u.email && !newsOff.has(u.user_id)).map((u) => u.email)
+    const recipientEmails = await everyoneWithEmail(supabase, isNews)
 
     if (recipientEmails.length === 0) {
       return NextResponse.json({ message: 'Nobody to send to', sent: 0 })
@@ -156,35 +143,22 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Could not record the send, so nothing was sent' }, { status: 500 })
     }
 
-    const { data: broadcast, error: createError } = await resend.broadcasts.create({
-      name: broadcastName,
-      segmentId: everyoneSegmentId,
-      // The News topic makes Resend skip whoever switched News off; a policy update carries none.
-      ...(isNews ? { topicId: newsTopicId } : {}),
-      from: fromAddress,
-      subject,
-      html,
-    })
-
-    if (createError || !broadcast?.id) {
-      console.error('[Broadcast] Failed to create:', createError)
+    const result = await sendToEveryone({ name: broadcastName, subject, html, isNews })
+    if (!result.ok && result.step === 'create') {
+      console.error('[Broadcast] Failed to create:', result.error)
       return NextResponse.json({ error: 'Failed to create broadcast' }, { status: 500 })
     }
-
-    // Send the broadcast
-    const { error: sendError } = await resend.broadcasts.send(broadcast.id)
-
-    if (sendError) {
-      console.error('[Broadcast] Failed to send:', sendError)
+    if (!result.ok) {
+      console.error('[Broadcast] Failed to send:', result.error)
       return NextResponse.json({
         error: 'Broadcast created but failed to send',
-        broadcastId: broadcast.id,
+        broadcastId: result.id,
       }, { status: 500 })
     }
 
     // Log to broadcast_log for audit trail
     await supabase.from('broadcast_log').insert({
-      broadcast_id: broadcast.id,
+      broadcast_id: result.id,
       subject,
       segment: 'all',
       recipient_count: recipientEmails.length,
@@ -194,7 +168,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({
       message: `Broadcast sent to ${recipientEmails.length} ${SEGMENTS.all.label}`,
-      broadcastId: broadcast.id,
+      broadcastId: result.id,
       segment: 'all',
       recipientCount: recipientEmails.length,
     })
@@ -202,19 +176,4 @@ export async function POST(request: NextRequest) {
     console.error('[Broadcast] Unhandled error:', err)
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }
-}
-
-/**
- * Members who switched News from SportPool off. Read with the admin client — a member's
- * preferences are theirs alone under RLS — and paged, because the list can pass PostgREST's
- * 1,000-row cap.
- */
-async function newsSwitchedOff(): Promise<Set<string>> {
-  const admin = createAdminClient()
-  const rows = await fetchAllRows<{ user_id: string }>((from, to) =>
-    admin.from('notification_preferences').select('user_id')
-      .eq('category', 'NEWS').eq('channel', 'email').eq('enabled', false)
-      .order('user_id').range(from, to),
-  )
-  return new Set(rows.map((r) => r.user_id))
 }

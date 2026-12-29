@@ -4,6 +4,7 @@ import { toWebPoolCards } from '@/lib/pools/webCardRead'
 import { readLeagueDashboardFixtures } from '@/lib/league/read'
 import { redirect } from 'next/navigation'
 import { headers } from 'next/headers'
+import { currentBanner } from '@/lib/banner/current'
 import { serverViewerClock } from '@/lib/viewerClock'
 import { DashboardClient } from './DashboardClient'
 
@@ -213,6 +214,8 @@ export default async function DashboardPage() {
   // is sent (design review Decision 22, "Match exactly"). `countFinishedPicks` is the app's read.
   // `faceAvatars` since 2026-12-16: the phone Home row draws the app's Home card, faces and all —
   // the same read the app makes (lib/pools/appCards.ts).
+  // Started here so it runs alongside the cards; it never throws.
+  const banner = currentBanner(createAdminClient(), userData.user_id)
   const cardRows = await readPoolCards(supabase, createAdminClient(), activeMemberships, 'dashboard', {
     countFinishedPicks: true,
     faceAvatars: true,
@@ -256,6 +259,7 @@ export default async function DashboardPage() {
       totalPoints={totalPoints}
       bestRank={bestRank}
       viewerClock={viewerClock}
+      banner={await banner}
     />
   )
 }
