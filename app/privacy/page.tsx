@@ -31,7 +31,7 @@ export default function PrivacyPage() {
       {/* Content */}
       <section className="py-16 sm:py-24">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
-          <p className="text-sm text-neutral-500 mb-12">Last updated: October 4, 2026</p>
+          <p className="text-sm text-neutral-500 mb-12">Last updated: December 29, 2026</p>
 
           <div className="space-y-10">
             {/* 1. Overview */}
@@ -219,7 +219,7 @@ export default function PrivacyPage() {
                 <div>
                   <h3 className="font-semibold text-neutral-900 mb-2">Mobile Push Notifications</h3>
                   <p>
-                    When you use the SportPool mobile app and grant notification permission, your device&apos;s operating system issues us a push notification token (an APNs device token on iOS or an Expo push token routed via Firebase Cloud Messaging on Android). We store this token, the platform it was issued for, and your per-category notification preferences so we can deliver pushes about pool activity, prediction deadlines, match results, leaderboard changes, mentions, and badges or level-ups you earn. You can revoke notification permission at any time in your device settings, and you can toggle individual categories off from your profile in the app &mdash; in either case we stop sending the affected pushes and remove invalid tokens automatically.
+                    When you use the SportPool mobile app and grant notification permission, your device&apos;s operating system issues us a push notification token (an APNs device token on iOS or an Expo push token routed via Firebase Cloud Messaging on Android). We store this token, the platform it was issued for, and your per-category notification preferences so we can deliver pushes about pool activity, prediction deadlines, match results, leaderboard changes, mentions, and badges or level-ups you earn. News about SportPool itself is off unless you switch it on in the app. You can revoke notification permission at any time in your device settings, and you can toggle individual categories off from your profile in the app &mdash; in either case we stop sending the affected pushes and remove invalid tokens automatically.
                   </p>
                 </div>
                 <div>
@@ -250,7 +250,7 @@ export default function PrivacyPage() {
                   <li>Complete pool upgrade purchases, unlock the tier you bought, handle refund requests, and keep accurate financial and tax records</li>
                   <li>Generate the shareable video cards you ask for</li>
                   <li>Send you email notifications about pool activity, prediction deadlines, match results, leaderboard updates, and administrative events, subject to your notification preferences</li>
-                  <li>Send push notifications to your mobile device about the same categories of events when you use the SportPool mobile app and have granted notification permission, subject to your per-category notification preferences</li>
+                  <li>Send push notifications to your mobile device about the same categories of events when you use the SportPool mobile app and have granted notification permission, subject to your per-category notification preferences, and news about SportPool itself if you have switched it on</li>
                   <li>Respond to your contact form inquiries</li>
                   <li>Maintain administrative audit logs so pool and super admin actions remain accountable</li>
                   <li>Diagnose crashes and errors, and improve the Service through analytics and usage patterns (where enabled &mdash; see Section 4)</li>
