@@ -202,7 +202,8 @@ describe('adjusting points', () => {
 
   it('not in Last Man Standing, and not nothing', async () => {
     await expect(adjustPoints(at('league_pickem', 'last_man_standing').by, 'e1', { amount: 5, key: KEY })).rejects.toThrow('has no points')
-    for (const amount of [0, 1.5, 20_000, '50']) await expect(adjustPoints(at('league_pickem', 'pickem').by, 'e1', { amount, key: KEY })).rejects.toThrow('whole number')
+    for (const amount of [0, 1.5, '50']) await expect(adjustPoints(at('league_pickem', 'pickem').by, 'e1', { amount, key: KEY })).rejects.toThrow('whole number')
+    await expect(adjustPoints(at('league_pickem', 'pickem').by, 'e1', { amount: 20_000, key: KEY })).rejects.toThrow('the most at once')
   })
 })
 

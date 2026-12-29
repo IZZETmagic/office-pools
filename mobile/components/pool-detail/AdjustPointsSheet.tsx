@@ -7,6 +7,7 @@ import {
 } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   Animated,
   Easing,
   KeyboardAvoidingView,
@@ -21,7 +22,8 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, SHEET_RADIUS, Pressable } from '@/components/ui';
-import { supabase } from '@/lib/supabase';
+import { adjustPoints } from '@/lib/api';
+import { photoFileId } from '@/lib/photoMessage';
 import { fontFamilies, useTheme, withOpacity } from '@/theme';
 import { travel } from '@/lib/reduceMotion';
 
@@ -36,13 +38,12 @@ export type AdjustPointsSheetHandle = {
 
 type Props = {
   poolId: string;
-  adminUserId: string | null;
   /** Called after a successful adjustment so the caller can refresh data. */
   onAdjusted?: () => void;
 };
 
 export const AdjustPointsSheet = forwardRef<AdjustPointsSheetHandle, Props>(
-  function AdjustPointsSheet({ poolId, adminUserId, onAdjusted }, ref) {
+  function AdjustPointsSheet({ poolId, onAdjusted }, ref) {
     const theme = useTheme();
     const insets = useSafeAreaInsets();
     const [visible, setVisible] = useState(false);
@@ -51,6 +52,7 @@ export const AdjustPointsSheet = forwardRef<AdjustPointsSheetHandle, Props>(
       entryName: string;
       currentAdjustment: number;
     } | null>(null);
+    const [key, setKey] = useState('');
     const [delta, setDelta] = useState('');
     const [reason, setReason] = useState('');
     const [saving, setSaving] = useState(false);
@@ -66,6 +68,7 @@ export const AdjustPointsSheet = forwardRef<AdjustPointsSheetHandle, Props>(
     useImperativeHandle(ref, () => ({
       open: (t) => {
         setTarget(t);
+        setKey(photoFileId());
         setDelta('');
         setReason('');
         setError(null);
@@ -91,6 +94,12 @@ export const AdjustPointsSheet = forwardRef<AdjustPointsSheetHandle, Props>(
       ]).start();
     }
 
+    function cancel() {
+      // An answer that never came may have been a yes
+      if (error) onAdjusted?.();
+      animateOut();
+    }
+
     function animateOut() {
       Animated.parallel([
         Animated.timing(backdropOpacity, {
@@ -113,7 +122,7 @@ export const AdjustPointsSheet = forwardRef<AdjustPointsSheetHandle, Props>(
     }, [visible]); // eslint-disable-line react-hooks/exhaustive-deps
 
     async function handleSave() {
-      if (!target || !adminUserId) return;
+      if (!target) return;
       const amount = parseInt(delta, 10);
       if (Number.isNaN(amount) || amount === 0) {
         setError('Enter a non-zero point amount.');
@@ -128,51 +137,10 @@ export const AdjustPointsSheet = forwardRef<AdjustPointsSheetHandle, Props>(
       setSaving(true);
       setError(null);
       try {
-        // 1. Insert the ledger row.
-        const { error: insertErr } = await supabase
-          .from('point_adjustments')
-          .insert({
-            entry_id: target.entryId,
-            pool_id: poolId,
-            amount,
-            reason: trimmedReason,
-            created_by: adminUserId,
-          });
-        if (insertErr) throw insertErr;
-
-        // 2. Recompute the running total from the ledger.
-        const { data: ledger, error: fetchErr } = await supabase
-          .from('point_adjustments')
-          .select('amount')
-          .eq('entry_id', target.entryId);
-        if (fetchErr) throw fetchErr;
-        const total = (ledger ?? []).reduce(
-          (s: number, r: { amount: number }) => s + r.amount,
-          0,
-        );
-
-        // 3. Mirror the running total + reason onto the entry row.
-        const { error: updateErr } = await supabase
-          .from('pool_entries')
-          .update({
-            point_adjustment: total,
-            adjustment_reason: trimmedReason,
-          })
-          .eq('entry_id', target.entryId);
-        if (updateErr) throw updateErr;
-
-        // 4. Re-rank the pool. Best-effort; surface error if it fails.
-        const { error: rpcErr } = await supabase.rpc('lite_recalc_entry', {
-          p_entry_id: target.entryId,
-          p_pool_id: poolId,
-        });
-        if (rpcErr) {
-          // Don't block — the adjustment landed, just the rank may be stale.
-          console.warn('[AdjustPointsSheet] lite_recalc_entry failed', rpcErr);
-        }
-
+        const { but } = await adjustPoints(poolId, target.entryId, { amount, reason: trimmedReason, key });
         onAdjusted?.();
         animateOut();
+        if (but) Alert.alert('Points adjusted', but);
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Save failed');
       } finally {
@@ -204,7 +172,7 @@ export const AdjustPointsSheet = forwardRef<AdjustPointsSheetHandle, Props>(
         visible={visible}
         transparent
         animationType="none"
-        onRequestClose={animateOut}
+        onRequestClose={cancel}
         statusBarTranslucent
       >
         <KeyboardAvoidingView
@@ -221,7 +189,7 @@ export const AdjustPointsSheet = forwardRef<AdjustPointsSheetHandle, Props>(
               }),
             }}
           >
-            <Pressable style={{ flex: 1 }} onPress={animateOut} />
+            <Pressable style={{ flex: 1 }} onPress={cancel} />
           </Animated.View>
           <Animated.View
             style={{
@@ -273,7 +241,7 @@ export const AdjustPointsSheet = forwardRef<AdjustPointsSheetHandle, Props>(
                 </RNText>
               </View>
               <Pressable
-                onPress={animateOut}
+                onPress={cancel}
                 hitSlop={theme.spacing.md}
                 accessibilityLabel="Close"
                 accessibilityRole="button"

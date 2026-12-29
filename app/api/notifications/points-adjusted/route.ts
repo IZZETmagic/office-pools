@@ -8,7 +8,10 @@ import { recentAdjustmentBy } from '@/lib/pools/adminNotices'
 // =============================================================
 // POST /api/notifications/points-adjusted
 // =============================================================
-// Called by the admin Members tab straight after an adjustment is logged.
+// ⚠ ONLY FOR A WEBSITE TAB LEFT OPEN SINCE BEFORE 2026-12-28. An adjustment now goes through
+// POST /api/pools/:id/entries/:id/adjust, which tells the member itself, under the same dedup key.
+//
+// Was called by the admin Members tab straight after an adjustment is logged.
 //
 // ⚠ BUILT FROM THE ADJUSTMENT, NEVER FROM THE REQUEST (2026-10-06). Until today this emailed
 // whatever amount, reason and new total it was sent, to whatever user id it was given — so any

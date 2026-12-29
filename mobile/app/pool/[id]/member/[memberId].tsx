@@ -245,7 +245,6 @@ export default function MemberDetailScreen() {
       <AdjustPointsSheet
         ref={adjustSheetRef}
         poolId={id}
-        adminUserId={poolData?.pool.currentUserId ?? null}
         onAdjusted={() => {
           void refresh();
         }}
@@ -552,7 +551,7 @@ function EntryRow({
             fontVariant: ['tabular-nums'],
           }}
         >
-          {entry.totalPoints.toLocaleString()} pts
+          {entry.totalPoints === null ? '' : `${entry.totalPoints.toLocaleString()} pts`}
         </RNText>
         <StatusPill
           label={effectivelySubmitted ? 'Submitted' : 'Pending'}
@@ -587,13 +586,15 @@ function EntryRow({
             color={theme.colors.primary}
             onPress={viewAsAdmin}
           />
-          <AdminEntryAction
-            label="Adjust points"
-            iconIos="plus.forwardslash.minus"
-            iconEmoji="±"
-            color={theme.colors.amberText}
-            onPress={onAdjustPoints}
-          />
+          {entry.canAdjust ? (
+            <AdminEntryAction
+              label="Adjust points"
+              iconIos="plus.forwardslash.minus"
+              iconEmoji="±"
+              color={theme.colors.amberText}
+              onPress={onAdjustPoints}
+            />
+          ) : null}
           {effectivelySubmitted ? (
             <AdminEntryAction
               label="Unlock"

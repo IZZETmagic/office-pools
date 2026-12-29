@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 
+import { fetchLeaderboard } from './api';
 import { supabase } from './supabase';
 
 export type MemberDetail = {
@@ -23,15 +24,21 @@ export type MemberEntry = {
   entryNumber: number;
   hasSubmittedPredictions: boolean;
   predictionsSubmittedAt: string | null;
-  totalPoints: number;
+  /** Null when there's nothing to show: Last Man Standing, or a league total that couldn't be read. */
+  totalPoints: number | null;
   pointAdjustment: number;
+  /** Last Man Standing has no points to adjust. */
+  canAdjust: boolean;
 };
+
+type Mode = { pool_id: string; prediction_mode: string | null; league_mode: string | null };
 
 type DbRow = {
   member_id: string;
   user_id: string;
   role: string;
   joined_at: string;
+  pools: Mode | Mode[] | null;
   users:
     | { full_name: string | null; username: string | null; avatar_colour: string | null; avatar_build: unknown }
     | { full_name: string | null; username: string | null; avatar_colour: string | null; avatar_build: unknown }[]
@@ -48,6 +55,26 @@ type DbRow = {
   }> | null;
 };
 
+/**
+ * ⚠ `pool_entries` carries only World Cup scores. A league's totals come from the leaderboard route
+ * (the table is closed to the app), Showdown's duel points included, as its leaderboard prints them.
+ */
+async function readLeaguePoints(poolId: string, entryIds: string[]) {
+  const totals = new Map<string, number>();
+  const adjusted = new Map<string, number>();
+  const [board, ledger] = await Promise.all([
+    fetchLeaderboard(poolId).catch((err) => {
+      console.warn('[useMemberDetail] league totals', err);
+      return null;
+    }),
+    supabase.from('point_adjustments').select('entry_id, amount').in('entry_id', entryIds),
+  ]);
+  for (const e of board?.entries ?? []) totals.set(e.entry_id, e.total_points + (e.duel_points ?? 0));
+  if (ledger.error) console.warn('[useMemberDetail] adjustments', ledger.error);
+  for (const a of ledger.data ?? []) adjusted.set(a.entry_id, (adjusted.get(a.entry_id) ?? 0) + a.amount);
+  return { totals, adjusted };
+}
+
 export function useMemberDetail(memberId: string | undefined) {
   const [member, setMember] = useState<MemberDetail | null>(null);
   const [loading, setLoading] = useState(true);
@@ -61,7 +88,7 @@ export function useMemberDetail(memberId: string | undefined) {
       const { data, error: err } = await supabase
         .from('pool_members')
         .select(
-          'member_id, user_id, role, joined_at, users:user_id(full_name, username, avatar_colour, avatar_build), pool_entries(entry_id, entry_name, entry_number, has_submitted_predictions, predictions_submitted_at, total_points, scored_total_points, point_adjustment)',
+          'member_id, user_id, role, joined_at, pools(pool_id, prediction_mode, league_mode), users:user_id(full_name, username, avatar_colour, avatar_build), pool_entries(entry_id, entry_name, entry_number, has_submitted_predictions, predictions_submitted_at, total_points, scored_total_points, point_adjustment)',
         )
         .eq('member_id', memberId)
         .maybeSingle();
@@ -72,6 +99,12 @@ export function useMemberDetail(memberId: string | undefined) {
       }
       const row = data as DbRow;
       const user = Array.isArray(row.users) ? row.users[0] : row.users;
+      const pool = Array.isArray(row.pools) ? row.pools[0] : row.pools;
+      const lms = pool?.league_mode === 'last_man_standing';
+      const league =
+        pool?.prediction_mode === 'league_pickem' && !lms
+          ? await readLeaguePoints(pool.pool_id, (row.pool_entries ?? []).map((e) => e.entry_id))
+          : null;
       const entries: MemberEntry[] = (row.pool_entries ?? [])
         .map((e) => {
           // `scored_total_points` is the column the scoring engine writes the
@@ -87,8 +120,9 @@ export function useMemberDetail(memberId: string | undefined) {
             entryNumber: e.entry_number,
             hasSubmittedPredictions: e.has_submitted_predictions,
             predictionsSubmittedAt: e.predictions_submitted_at,
-            totalPoints: adjustedTotal,
-            pointAdjustment: adjustment,
+            totalPoints: lms ? null : league ? (league.totals.get(e.entry_id) ?? null) : adjustedTotal,
+            pointAdjustment: league ? (league.adjusted.get(e.entry_id) ?? 0) : adjustment,
+            canAdjust: !lms,
           };
         })
         .sort((a, b) => a.entryNumber - b.entryNumber);

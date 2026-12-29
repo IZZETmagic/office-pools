@@ -1,9 +1,6 @@
 import 'server-only'
-import { after, type NextRequest } from 'next/server'
+import type { NextRequest } from 'next/server'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { COMPOSERS } from '@/lib/notifications/composers'
-import { dispatch } from '@/lib/notifications/outbox'
-import { createAdminClient } from '@/lib/supabase/server'
 import type { Staff } from '../gate'
 import { logStaff, type LogEntry } from '../log'
 import { Stop } from '../route'
@@ -58,11 +55,4 @@ export function idIn(asked: Asked, field: string, missing: string): string {
   return id
 }
 
-/** Send what an action queued, after the answer has gone. The outbox retries anything that fails. */
-export function sendQueued(ids: number[]): void {
-  if (ids.length === 0) return
-  after(() => dispatch(createAdminClient(), COMPOSERS, { ids }).then(
-    () => undefined,
-    (e) => console.error('[staff] notices not sent yet; the outbox will retry:', e),
-  ))
-}
+export { sendQueued } from '@/lib/notifications/sendQueued'

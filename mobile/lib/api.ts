@@ -1178,6 +1178,18 @@ export function removeMember(poolId: string, memberId: string) {
 }
 
 /**
+ * A pool's admin adjusts one entry's points: ONE request that records it, changes the total, re-ranks
+ * and tells the member (2026-12-28). The sheet used to write the World Cup's column itself, which did
+ * nothing in a league pool. `key` is made when the sheet opens, so trying again can't add it twice.
+ */
+export function adjustPoints(poolId: string, entryId: string, body: { amount: number; reason: string; key: string }) {
+  return apiFetch<{ adjusted: true; but: string | null }>(`/api/pools/${poolId}/entries/${entryId}/adjust`, {
+    method: 'POST',
+    body,
+  });
+}
+
+/**
  * Self-leave: the authenticated user removes themselves from `poolId`.
  * Funnels through the server endpoint (rather than a direct supabase
  * delete) so the audit row in pool_membership_events lands before the

@@ -26,6 +26,8 @@ import { resolvePredictedBracket } from '@/lib/bracketResolver'
 import { resolveFullBracketFromPicks } from '@/lib/bracketPickerResolver'
 import { PoolSpotsSaved } from '@/components/crews/PoolCrew'
 import { useEntryPicks } from '../useEntryPicks'
+import { keepScores, mergeMembers } from '../liveMerge'
+import type { PoolLiveResponse } from '@/app/api/pools/[pool_id]/live/route'
 
 type MemberBadgeStatus = 'submitted' | 'partial' | 'pending' | 'awaiting'
 
@@ -77,6 +79,7 @@ export function MembersTab({
   // Adjust points state
   const [pointAdjustment, setPointAdjustment] = useState(0)
   const [adjustReason, setAdjustReason] = useState('')
+  const [adjustKey, setAdjustKey] = useState('')
 
   // Remove confirmation
   const [removeConfirmed, setRemoveConfirmed] = useState(false)
@@ -178,7 +181,8 @@ export function MembersTab({
 
   // Get the true total points for an entry (client-side computed match + bonus, falling back to pool_entries)
   function getEntryTotalPoints(entry: EntryData): number {
-    return computedEntryTotals.get(entry.entry_id) ?? entry.scored_total_points ?? 0
+    // Showdown's duel points are part of the total its places go by; 0 everywhere else
+    return (computedEntryTotals.get(entry.entry_id) ?? entry.scored_total_points ?? 0) + (entry.duel_points ?? 0)
   }
 
   function memberActions(member: MemberData): ActionMenuItem[] {
@@ -186,8 +190,9 @@ export function MembersTab({
     return [
       { key: 'view_predictions', label: 'View Predictions',
         onSelect: () => { setError(null); setModal({ type: 'view_predictions', member }) } },
-      { key: 'adjust_points', label: 'Adjust Points',
-        onSelect: () => { setError(null); setPointAdjustment(0); setAdjustReason(''); setModal({ type: 'adjust_points', member }) } },
+      // Last Man Standing has no points
+      ...(pool.league_mode === 'last_man_standing' ? [] : [{ key: 'adjust_points', label: 'Adjust Points',
+        onSelect: () => { setError(null); setPointAdjustment(0); setAdjustReason(''); setAdjustKey(crypto.randomUUID()); setModal({ type: 'adjust_points', member }) } }]),
       { key: 'unlock_predictions', label: 'Unlock Predictions', disabled: !hasUnlockableEntries(member),
         onSelect: () => { setError(null); setModal({ type: 'unlock_predictions', member }) } },
       { key: 'promote', label: 'Promote to Admin', disabled: member.role !== 'player',
@@ -257,7 +262,13 @@ export function MembersTab({
         )
         return { ...m, pool_entries: undefined, entries } as MemberData
       })
-      setMembers(processed)
+      if (!pool.league_season_id) {
+        setMembers(processed)
+        return
+      }
+      const kept = keepScores(processed, members)
+      const live = (await fetch(`/api/pools/${pool.pool_id}/live`).then((r) => (r.ok ? r.json() : null)).catch(() => null)) as PoolLiveResponse | null
+      setMembers(live ? mergeMembers(kept, live) : kept)
     }
   }
 
@@ -357,66 +368,27 @@ export function MembersTab({
     }
 
     setLoading(true)
+    setError(null)
+    // One request records it, changes the total, re-ranks and tells them (2026-12-28)
+    const res = await fetch(`/api/pools/${pool.pool_id}/entries/${entry.entry_id}/adjust`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ amount: pointAdjustment, reason: adjustReason.trim(), key: adjustKey }),
+    }).catch(() => null)
+    const body = (await res?.json().catch(() => null)) as { error?: string; but?: string | null } | null
+    if (!res?.ok) {
+      // The pop-up stays open with its key, so trying again can't add it twice
+      setError(body?.error ?? 'No answer. Try again.')
+      setLoading(false)
+      return
+    }
+
     const newTotal = getEntryTotalPoints(entry) + pointAdjustment
-
-    // 1. Insert into point_adjustments history
-    const { error: insertError } = await supabase
-      .from('point_adjustments')
-      .insert({
-        entry_id: entry.entry_id,
-        pool_id: pool.pool_id,
-        amount: pointAdjustment,
-        reason: adjustReason.trim(),
-        created_by: currentUserId,
-      })
-
-    if (insertError) {
-      setError(insertError.message)
-      setLoading(false)
-      return
-    }
-
-    // 2. Fetch sum of all adjustments for this entry
-    const { data: adjustments, error: fetchError } = await supabase
-      .from('point_adjustments')
-      .select('amount')
-      .eq('entry_id', entry.entry_id)
-
-    if (fetchError) {
-      setError(fetchError.message)
-      setLoading(false)
-      return
-    }
-
-    const totalAdjustment = (adjustments || []).reduce((sum, a) => sum + a.amount, 0)
-
-    // 3. Update pool_entries with the running total
-    const { error: updateError } = await supabase
-      .from('pool_entries')
-      .update({ point_adjustment: totalAdjustment, adjustment_reason: adjustReason.trim() })
-      .eq('entry_id', entry.entry_id)
-
-    if (updateError) {
-      setError(updateError.message)
-    } else {
-      // 4. Lite recalc: update scored_total_points and re-rank the pool
-      await supabase.rpc('lite_recalc_entry', { p_entry_id: entry.entry_id, p_pool_id: pool.pool_id })
-
-      showToast(
-        `Points adjusted for ${member.users.username} (${entry.entry_name}): ${pointAdjustment > 0 ? '+' : ''}${pointAdjustment} (New total: ${newTotal})`,
-        'success'
-      )
-
-      // Tell the member. The server builds the notice from the adjustment just logged, so only
-      // who and where are sent (2026-10-06).
-      fetch('/api/notifications/points-adjusted', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ pool_id: pool.pool_id, target_user_id: member.user_id }),
-      }).catch(console.error)
-
-      await refreshMembers()
-    }
+    showToast(
+      `Points adjusted for ${member.users.username} (${entry.entry_name}): ${pointAdjustment > 0 ? '+' : ''}${pointAdjustment} (New total: ${newTotal})${body?.but ? `. ${body.but}` : ''}`,
+      'success'
+    )
+    await refreshMembers()
     setLoading(false)
     setModal({ type: 'none' })
     setPointAdjustment(0)
@@ -715,6 +687,8 @@ export function MembersTab({
           loading={loading}
           onConfirm={(entry) => handleAdjustPoints(modal.member, entry)}
           onClose={() => {
+            // An answer that never came may have been a yes
+            if (error) void refreshMembers()
             setModal({ type: 'none' })
             setError(null)
           }}

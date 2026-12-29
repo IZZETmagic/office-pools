@@ -104,6 +104,32 @@ export function mergeMembers(
 }
 
 /**
+ * Members read again from the tables, with the scores they already had.
+ *
+ * ⚠ LEAGUE POOLS. A browser can't read `league_entry_totals`, and `pool_entries` carries only World
+ * Cup scores, so a plain re-read shows every league total as 0. `/live` then brings what changed.
+ */
+export function keepScores(next: MemberData[], prev: MemberData[]): MemberData[] {
+  const had = new Map(prev.flatMap((m) => m.entries ?? []).map((e) => [e.entry_id, e]))
+  return next.map((m) => ({
+    ...m,
+    entries: m.entries?.map((e) => {
+      const old = had.get(e.entry_id)
+      return {
+        ...e,
+        match_points: old?.match_points ?? 0,
+        bonus_points: old?.bonus_points ?? 0,
+        point_adjustment: old?.point_adjustment ?? 0,
+        scored_total_points: old?.scored_total_points ?? 0,
+        duel_points: old?.duel_points ?? 0,
+        current_rank: old?.current_rank ?? null,
+        previous_rank: old?.previous_rank ?? null,
+      }
+    }),
+  }))
+}
+
+/**
  * Upsert live score rows by (entry_id, match_id).
  *
  * A match goes live exactly once and its rows are final once it completes, so
