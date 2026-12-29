@@ -39,7 +39,8 @@ const linkOf = (t: Typed) => {
   const path = sitePage(t.page)
   return t.label.trim() && path ? { label: t.label.trim(), path } : null
 }
-const wordsReady = (t: Typed) => !!t.title.trim() && !!t.body.trim() && !t.label.trim() === !t.page.trim() && (!t.page.trim() || sitePage(t.page) !== null)
+/** `button`: a notification alone has a page to open, and no button. */
+const wordsReady = (t: Typed, button = true) => !!t.title.trim() && !!t.body.trim() && (!button || !t.label.trim() === !t.page.trim()) && (!t.page.trim() || sitePage(t.page) !== null)
 const sent = (t: Typed) => ({ title: t.title, body: t.body, label: t.label, page: t.page, tone: t.tone, until: moment(t.untilDay, t.untilTime)?.toISOString() })
 
 export function Broadcast() {
@@ -102,15 +103,15 @@ function ChangeBanner({ b, onClose }: { b: StaffBanner; onClose: () => void }) {
 type Fields = { t: Typed; onChange: (t: Typed) => void }
 const left = (text: string, max: number) => (text.length > max * 0.75 ? `${max - text.length} left` : undefined)
 
-function MessageFields({ t, onChange }: Fields) {
+function MessageFields({ t, onChange, button = true }: Fields & { button?: boolean }) {
   const set = (more: Partial<Typed>) => onChange({ ...t, ...more })
   return (
     <>
       <FormField label="Title" helperText={left(t.title, TITLE_MAX)}><Input value={t.title} maxLength={TITLE_MAX} autoComplete="off" onChange={(e) => set({ title: e.target.value })} /></FormField>
       <FormField label="Message" helperText={left(t.body, BODY_MAX)}><textarea value={t.body} maxLength={BODY_MAX} rows={3} className={area} onChange={(e) => set({ body: e.target.value })} /></FormField>
       <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
-        <FormField label="Button (optional)"><Input value={t.label} maxLength={LABEL_MAX} autoComplete="off" onChange={(e) => set({ label: e.target.value })} /></FormField>
-        <FormField label="Opens" error={t.page.trim() && sitePage(t.page) === null ? 'Not a SportPool page' : undefined}>
+        {button && <FormField label="Button (optional)"><Input value={t.label} maxLength={LABEL_MAX} autoComplete="off" onChange={(e) => set({ label: e.target.value })} /></FormField>}
+        <FormField label={button ? 'Opens' : 'Opens (optional)'} error={t.page.trim() && sitePage(t.page) === null ? 'Not a SportPool page' : undefined}>
           <Input value={t.page} maxLength={300} placeholder="sportpool.io/pools" autoComplete="off" autoCapitalize="none" spellCheck={false} onChange={(e) => set({ page: e.target.value })} />
         </FormField>
       </div>
@@ -134,14 +135,31 @@ const Until = ({ t, onChange }: Fields) => (
   <Group label="Until"><When label="Until" day={t.untilDay} time={t.untilTime} onDay={(untilDay) => onChange({ ...t, untilDay })} onTime={(untilTime) => onChange({ ...t, untilTime })} /></Group>
 )
 
+type Way = 'banner' | 'email' | 'push'
+
+/** Near enough how a phone shows it: phones cut a long message, and each does it differently. */
+function PushLook({ title, body }: { title: string; body: string }) {
+  return (
+    <div className="flex items-center gap-3 rounded-card bg-mist p-4">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/apple-touch-icon.png" alt="" width={40} height={40} className="size-10 shrink-0 rounded-control" />
+      <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+        <p className="flex items-baseline gap-2"><span className="flex-1 font-bold text-ink">{title}</span><span className="t-caption text-muted">now</span></p>
+        <p className="line-clamp-4 text-ink">{body}</p>
+      </div>
+    </div>
+  )
+}
+
 function Compose({ data }: { data: BroadcastData }) {
   // One id per message, kept until it goes: pressing again after a lost connection can't send it twice
   const [id, setId] = useState(() => crypto.randomUUID())
   const [t, setT] = useState(blank)
   const [banner, setBanner] = useState(true)
   const [email, setEmail] = useState(false)
+  const [push, setPush] = useState(false)
   const [from, setFrom] = useState<{ day: string; time: string } | null>(null)
-  const [show, setShow] = useState<'banner' | 'email'>('banner')
+  const [show, setShow] = useState<Way>('banner')
   // When Review was pressed, or null: what “now” means in the pop-up
   const [review, setReview] = useState<number | null>(null)
   const [typed, setTyped] = useState('')
@@ -149,16 +167,19 @@ function Compose({ data }: { data: BroadcastData }) {
   const starts = from ? moment(from.day, from.time) : null
   const until = moment(t.untilDay, t.untilTime)
   const problem = !banner ? null : !until || until.getTime() <= (review ?? 0) ? '“Until” has already passed.' : starts && starts >= until ? '“Until” is before it starts.' : null
-  const ready = (banner || email) && wordsReady(t)
+  const button = banner || email
+  const ready = (button || push) && wordsReady(t, button)
+  // These two can't be taken back
+  const goes = email || push
   const at = Math.max(review ?? 0, starts?.getTime() ?? 0)
   const replaces = banner && until ? [data.showing, ...data.next].filter((b) => b && Date.parse(b.from) < until.getTime() && Date.parse(b.until) > at).map((b) => b!.title) : []
   const link = linkOf(t)
   const look = { title: t.title.trim() || 'Title', body: t.body.trim() || 'Message', link }
 
-  const tick = (label: string, on: boolean, set: (v: boolean) => void, icon: string, which: 'banner' | 'email') => (
-    <label className="flex flex-1 cursor-pointer items-center gap-3 rounded-control bg-mist px-4 py-3 font-bold text-ink focus-within:ring-2 focus-within:ring-primary-600/40">
-      <input type="checkbox" checked={on} onChange={(e) => { set(e.target.checked); if (e.target.checked) setShow(which) }} className="size-5 accent-primary-600" />
-      <span className="flex-1">{label}</span>
+  const tick = (label: string, on: boolean, set: (v: boolean) => void, icon: string, which: Way, none?: string) => (
+    <label className="flex flex-1 cursor-pointer has-disabled:cursor-default has-disabled:text-muted items-center gap-3 rounded-control bg-mist px-4 py-3 font-bold text-ink focus-within:ring-2 focus-within:ring-primary-600/40">
+      <input type="checkbox" checked={on} disabled={!!none} onChange={(e) => { set(e.target.checked); if (e.target.checked) setShow(which) }} className="size-5 accent-primary-600" />
+      <span className="flex-1">{label}{none && <span className="t-caption block text-muted">{none}</span>}</span>
       <Icon name={icon} size={20} className="text-muted" />
     </label>
   )
@@ -171,12 +192,13 @@ function Compose({ data }: { data: BroadcastData }) {
           <form className="flex flex-col gap-4 px-4 pb-5 sm:px-6" onSubmit={(e) => { e.preventDefault(); setTyped(''); setReview(Date.now()) }}>
             <fieldset className="flex flex-col gap-1.5">
               <legend className="t-caption mb-1.5 text-muted">Send as</legend>
-              <div className="flex gap-3">
+              <div className="flex flex-col gap-3 sm:flex-row">
                 {tick('Banner', banner, setBanner, 'info.circle.fill', 'banner')}
                 {tick('Email', email, setEmail, 'envelope', 'email')}
+                {tick('Notification', push, setPush, 'bell.fill', 'push', data.phones === 0 ? 'Nobody has it on yet' : undefined)}
               </div>
             </fieldset>
-            <MessageFields t={t} onChange={setT} />
+            <MessageFields t={t} onChange={setT} button={button || !push} />
             {banner && (
               <>
                 <Tone t={t} onChange={setT} />
@@ -194,9 +216,11 @@ function Compose({ data }: { data: BroadcastData }) {
       side={
         <Panel title="Preview">
           <div className="flex flex-col gap-4 px-4 pb-5 sm:px-6">
-            <Pills label="Preview" options={[{ key: 'banner', label: 'Banner' }, { key: 'email', label: 'Email' }]} value={show} onPick={setShow} />
+            <Pills label="Preview" options={[{ key: 'banner', label: 'Banner' }, { key: 'email', label: 'Email' }, { key: 'push', label: 'Notification' }]} value={show} onPick={setShow} />
             {show === 'banner' ? (
               <HomeBannerLook {...look} tone={t.tone} preview />
+            ) : show === 'push' ? (
+              <PushLook title={look.title} body={look.body} />
             ) : (
               <iframe title="Email preview" sandbox="" srcDoc={broadcastEmail(look, 'Dana')} className="h-[32rem] w-full rounded-control border border-border-subtle bg-white" />
             )}
@@ -206,13 +230,13 @@ function Compose({ data }: { data: BroadcastData }) {
     />
     {review !== null && (
       <Ask
-        title={email ? 'Send this to everyone?' : from ? 'Book this banner?' : 'Put this banner up?'}
+        title={email ? 'Send this to everyone?' : push ? 'Send this notification?' : from ? 'Book this banner?' : 'Put this banner up?'}
         sub={t.title.trim()}
         warning={problem ?? undefined}
-        button={email ? 'Send' : from ? 'Book it' : 'Put it up'}
+        button={goes ? 'Send' : from ? 'Book it' : 'Put it up'}
         path="/broadcast"
-        body={{ ...sent(t), id, banner, email, to: 'everyone', ...(from && { from: starts?.toISOString() }), ...(email && { confirm: 'SEND' }) }}
-        ready={!email || typedBack('SEND', typed)}
+        body={{ ...sent(t), id, banner, email, push, to: 'everyone', ...(from && { from: starts?.toISOString() }), ...(goes && { confirm: 'SEND' }) }}
+        ready={!goes || typedBack('SEND', typed)}
         why={null}
         onClose={() => setReview(null)}
         onDone={() => {
@@ -220,6 +244,7 @@ function Compose({ data }: { data: BroadcastData }) {
           setT(blank())
           setBanner(true)
           setEmail(false)
+          setPush(false)
           setFrom(null)
           setShow('banner')
         }}
@@ -228,9 +253,10 @@ function Compose({ data }: { data: BroadcastData }) {
           {banner && until && <Fact label="Banner">{starts ? whenWords(starts.toISOString()) : 'Now'} to {whenWords(until.toISOString())}</Fact>}
           {replaces.length > 0 && <Fact label="Replaces">{replaces.join(', ')}</Fact>}
           {email && <Fact label="Email">Now, to {count(data.everyone, 'person', 'people')}</Fact>}
-          {link && <Fact label="Button opens">{SITE.replace('https://', '')}{link.path}</Fact>}
+          {push && <Fact label="Notification">Now, to {count(data.phones, 'person', 'people')}</Fact>}
+          {link ? <Fact label="Button opens">{SITE.replace('https://', '')}{link.path}</Fact> : !button && sitePage(t.page) && <Fact label="Opens">{SITE.replace('https://', '')}{sitePage(t.page)}</Fact>}
         </dl>
-        {email && <TypeBack word="SEND" value={typed} onChange={setTyped} />}
+        {goes && <TypeBack word="SEND" value={typed} onChange={setTyped} />}
       </Ask>
     )}
     </>
@@ -250,7 +276,7 @@ function Sent() {
                 key: m.id,
                 cells: [
                   <span key="t" className="font-bold [overflow-wrap:anywhere]">{m.title}</span>,
-                  <span key="a" className="inline-flex flex-wrap justify-end gap-1.5 sm:justify-start">{m.banner && <Badge variant="blue">Banner</Badge>}{m.email && <Badge variant="gray">Email</Badge>}</span>,
+                  <span key="a" className="inline-flex flex-wrap justify-end gap-1.5 sm:justify-start">{m.banner && <Badge variant="blue">Banner</Badge>}{m.email && <Badge variant="gray">Email</Badge>}{m.push && <Badge variant="gray">Notification</Badge>}</span>,
                   <time key="w" dateTime={m.when}>{whenWords(m.when)}</time>,
                   <Reached key="r" m={m} />,
                 ],
@@ -267,13 +293,14 @@ function Sent() {
 }
 
 function Reached({ m }: { m: SentMessage }) {
-  const { banner, email } = m
+  const { banner, email, push } = m
   return (
     <span className="flex flex-col items-end">
       {banner && <span>{numberWords(banner.seen)} saw it{banner.closed > 0 && <span className="text-muted"> · {numberWords(banner.closed)} closed it</span>}</span>}
       {email && (!email.sent ? <Badge variant="yellow">Email not confirmed</Badge>
         : email.opened === null ? <span className="text-muted">Emailed to {numberWords(email.to)}</span>
         : <span>{numberWords(email.opened)} opened<span className="text-muted"> of {numberWords(email.delivered ?? 0)} delivered</span></span>)}
+      {push && (push.sent ? <span className="text-muted">Sent to {count(push.phones ?? 0, 'phone', 'phones')}</span> : <Badge variant="yellow">Notification stopped part-way</Badge>)}
     </span>
   )
 }

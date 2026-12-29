@@ -123,7 +123,7 @@ describe('every registered kind passes what the database will enforce', () => {
       for (const m of r.modes ?? []) if (!(GAME_MODES as readonly string[]).includes(m)) problems.push(`${r.key}: mode ${m}`)
       for (const c of r.channels) if (!['email', 'push', 'inapp'].includes(c)) problems.push(`${r.key}: channel ${c}`)
       if (r.category === 'GAMIFICATION' && r.channels.includes('email')) problems.push(`${r.key}: Achievements has no email switch`)
-      if (r.category === 'NEWS' && r.channels.includes('push')) problems.push(`${r.key}: News from SportPool has no push switch`)
+      if (r.category === 'NEWS' && r.channels.includes('push') && !/^If you switch this on/.test(r.sentence)) problems.push(`${r.key}: News on a phone is off until switched on, and its sentence has to say so`)
       if ((r.expires === 'after_window') !== (r.window !== null)) problems.push(`${r.key}: expiry window does not match ${r.expires}`)
     }
     expect(problems).toEqual([])

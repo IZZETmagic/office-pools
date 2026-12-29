@@ -5,26 +5,32 @@ import { isPublicProduction } from '@/lib/devHarnessGate'
 import { cantSend, everyoneWithEmail, sendToEveryone } from '@/lib/email/broadcast'
 import { broadcastEmail } from '@/lib/email/broadcastEmail'
 import { getResendClient } from '@/lib/email/resend'
+import { newsPhonePeople, pushNews } from '@/lib/push/news'
 import { NotFound, Stop } from '../route'
 import type { Message } from '../types'
 import { act, idIn, whyFrom, words, type Asked, type By, type Done } from './run'
 
 // =============================================================
-// Broadcast: a banner at the top of Home, an email to everyone, or both
+// Broadcast: a banner at the top of Home, an email, a phone notification, or any of them together
 // =============================================================
 // ⚠ EVERYONE, OR NOBODY (Ryan, 2026-10-07 and 2026-12-28). There is no smaller group to choose.
 //
-// ⚠ AN EMAIL GOES ONCE. Its id comes from the page and is written to site_emails before Resend is
-// asked, so pressing twice, or again after a lost connection, is refused. The id is only given back
-// when the email certainly didn't go.
+// ⚠ A notification only goes to members who switched News on in the app: it starts off (230).
 //
-// The email goes first: if it can't, nothing has happened, and the message can be sent again.
+// ⚠ AN EMAIL OR A NOTIFICATION GOES ONCE. Its id comes from the page and is written to site_emails or
+// site_pushes before anything is sent, so pressing twice, or again after a lost connection, is
+// refused. The id is only given back when it certainly didn't go.
+//
+// The email goes first, then the notification: if the first one can't, nothing has happened, and the
+// message can be sent again.
 // =============================================================
 
 type Who = Omit<By, 'why'>
 const ALREADY = 'This has already been sent.'
 
-function messageFrom(asked: Asked): Message {
+/** Only a banner and an email have a button, so a notification alone needs no words for one. */
+type Told = Message & { path: string | null }
+function messageFrom(asked: Asked, button = true): Told {
   const text = (field: string, max: number, missing: string) => {
     const said = words({ [field]: String(asked[field] ?? '').replace(/\s+/g, ' ') }, field, max, missing)
     // Resend would read {{…}} as something to fill in
@@ -35,12 +41,12 @@ function messageFrom(asked: Asked): Message {
   const body = text('body', BODY_MAX, 'Add a message.')
   const label = String(asked.label ?? '').trim()
   const page = String(asked.page ?? '').trim()
-  if (!label && !page) return { title, body, link: null }
-  if (!label) throw new Stop('Add words for the button.')
+  if (!label && !page) return { title, body, link: null, path: null }
+  if (!label && button) throw new Stop('Add words for the button.')
   if (!page) throw new Stop('Add the page the button opens.')
   const path = sitePage(page)
   if (!path) throw new Stop('The button can only open a SportPool page.')
-  return { title, body, link: { label: text('label', LABEL_MAX, 'Add words for the button.'), path } }
+  return { title, body, path, link: button ? { label: text('label', LABEL_MAX, 'Add words for the button.'), path } : null }
 }
 
 function toneFrom(asked: Asked): 'news' | 'problem' {
@@ -57,9 +63,10 @@ export async function sendBroadcast({ admin, staff }: Who, asked: Asked): Promis
   const id = idIn(asked, 'id', 'Start a new message.')
   const banner = asked.banner === true
   const email = asked.email === true
-  if (!banner && !email) throw new Stop('Choose Banner, Email or both.')
+  const push = asked.push === true
+  if (!banner && !email && !push) throw new Stop('Choose how to send it.')
   if (asked.to !== undefined && asked.to !== 'everyone') throw new Stop('A broadcast goes to everyone.')
-  const m = messageFrom(asked)
+  const m = messageFrom(asked, banner || email)
 
   const now = new Date()
   let show: { tone: 'news' | 'problem'; from: Date | null; until: Date } | null = null
@@ -71,40 +78,77 @@ export async function sendBroadcast({ admin, staff }: Who, asked: Asked): Promis
     if (from && show.until <= from) throw new Stop('“Until” is before it starts.')
   }
 
+  if ((email || push) && asked.confirm !== 'SEND') throw new Stop('Type SEND to confirm.')
+  if ((email || push) && !isPublicProduction()) throw new Stop('Emails and notifications only go from the live website.')
   let to = 0
   if (email) {
-    if (asked.confirm !== 'SEND') throw new Stop('Type SEND to confirm.')
-    if (!isPublicProduction()) throw new Stop('Emails only go from the live website.')
     const blocked = cantSend(true)
     if (blocked) throw new Stop(blocked)
     to = (await everyoneWithEmail(admin, true)).length
     if (to === 0) throw new Stop('There’s nobody to send to.')
   }
+  const people = push ? await newsPhonePeople(admin) : []
+  if (push && people.length === 0) throw new Stop('Nobody has switched on News notifications yet.')
   // Asked before the log, so a second press doesn't read as a second broadcast
-  for (const table of [email && 'site_emails', banner && 'site_banners']) {
+  for (const table of [email && 'site_emails', push && 'site_pushes', banner && 'site_banners']) {
     if (!table) continue
     const { data, error } = await admin.from(table).select('id').eq('id', id).maybeSingle()
     if (error) throw new Error(`${table}: ${error.message}`)
     if (data) throw new Stop(ALREADY, 409)
   }
 
-  const as = [email && 'email', banner && 'banner'].filter(Boolean).join(' and ')
+  const ways = [email && 'email', push && 'notification', banner && 'banner'].filter(Boolean)
+  const as = ways.length > 1 ? `${ways.slice(0, -1).join(', ')} and ${ways.at(-1)}` : ways[0]
   return act(admin, { staff, kind: 'broadcast', summary: `Sent a broadcast by ${as}: “${m.title}”` }, async () => {
     if (email) await emailEveryone(admin, { id, at: now, by: staff.account_id, m, to })
-    if (!show) return { done: 'Email sent' }
+    let missed: string | null = null
+    if (push) {
+      try {
+        missed = await notify(admin, { id, at: now, by: staff.account_id, m, people })
+      } catch (e) {
+        if (!email) throw e
+        console.error('[staff] email sent, notification not:', e)
+        missed = e instanceof Stop ? e.message.replace(' Nothing was sent.', '') : 'The notification didn’t go.'
+      }
+    }
+    const gone = [email && 'Email', push && (!missed || !email) && (email ? 'notification' : 'Notification')].filter(Boolean).join(' and ')
+    const but = (more?: string) => { const all = [missed, more].filter(Boolean).join(' '); return all ? { but: all } : {} }
+    if (!show) return { done: `${gone} sent`, ...but() }
     const { error } = await admin.rpc('staff_put_banner', {
       p_id: id, p_staff: staff.account_id, p_title: m.title, p_body: m.body, p_link_label: m.link?.label ?? null, p_link_path: m.link?.path ?? null,
       p_tone: show.tone, p_from: show.from?.toISOString() ?? null, p_until: show.until.toISOString(), p_at: now.toISOString(),
     })
     if (error) {
-      if (!email && error.code === '23505') throw new Stop(ALREADY, 409)
-      if (!email) throw new Error(`banner: ${error.message}`)
-      console.error('[staff] email sent, banner not:', error.message)
-      return { done: 'Email sent', but: 'The banner didn’t go up.' }
+      if (!gone && error.code === '23505') throw new Stop(ALREADY, 409)
+      if (!gone) throw new Error(`banner: ${error.message}`)
+      console.error('[staff] sent, banner not up:', error.message)
+      return { done: `${gone} sent`, ...but('The banner didn’t go up.') }
     }
     const booked = show.from !== null && show.from > now
-    return { done: email ? 'Email sent and banner ready' : booked ? 'Banner booked' : 'The banner is up' }
+    return { done: gone ? `${gone} sent and banner ready` : booked ? 'Banner booked' : 'The banner is up', ...but() }
   })
+}
+
+/** Null when it went, or what to say when some of it didn't. */
+async function notify(admin: SupabaseClient, p: { id: string; at: Date; by: string; m: Told; people: string[] }): Promise<string | null> {
+  const { error } = await admin.from('site_pushes').insert({
+    id: p.id, title: p.m.title, body: p.m.body, link_path: p.m.path,
+    created_at: p.at.toISOString(), created_by: p.by, recipient_count: p.people.length,
+  })
+  if (error?.code === '23505') throw new Stop(ALREADY, 409)
+  if (error) throw new Error(`site push: ${error.message}`)
+
+  const { sent, total, finished } = await pushNews(p.people, p.m)
+  // No phone was even tried
+  if (total === 0) {
+    const back = await admin.from('site_pushes').delete().eq('id', p.id)
+    if (back.error) console.error('[staff] could not give the key back:', back.error.message)
+    throw new Stop('The notification didn’t go. Nothing was sent.', 502)
+  }
+  const saved = await admin.from('site_pushes').update({ phone_count: sent, sent_at: finished ? new Date().toISOString() : null }).eq('id', p.id)
+  if (saved.error) console.error('[staff] notification sent, not recorded:', saved.error.message)
+  if (!finished) return 'The notification stopped part-way.'
+  return sent === 0 ? 'No phone took the notification.' : null
 }
 
 async function emailEveryone(admin: SupabaseClient, e: { id: string; at: Date; by: string; m: Message; to: number }): Promise<void> {

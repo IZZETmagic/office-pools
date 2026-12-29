@@ -4,6 +4,7 @@ import { withPerfLogging } from '@/lib/api-perf'
 import {
   PUSH_CATEGORIES,
   PUSH_CATEGORY_COLUMNS,
+  pushSwitchOn,
   type PushCategory,
 } from '@/lib/push/categories'
 
@@ -15,7 +16,8 @@ import {
 // endpoint (/api/notifications/preferences) in shape but stores in
 // push_notification_preferences instead of Resend.
 //
-// First read for a user auto-creates a row with all categories = true.
+// First read for a user auto-creates a row with every category on but NEWS,
+// which stays off until they switch it on (migration 230).
 // =============================================================
 
 async function handleGET() {
@@ -23,7 +25,7 @@ async function handleGET() {
   if (auth.error) return auth.error
   const { supabase, userData } = auth.data
 
-  // Upsert with all-true defaults if the row doesn't exist yet. ON CONFLICT
+  // Upsert with the table's defaults if the row doesn't exist yet. ON CONFLICT
   // DO NOTHING preserves any existing user choices.
   await supabase
     .from('push_notification_preferences')
@@ -46,7 +48,7 @@ async function handleGET() {
   // Surface as { CATEGORY: boolean } so the mobile UI can iterate by enum.
   const preferences: Record<PushCategory, boolean> = {} as Record<PushCategory, boolean>
   for (const key of PUSH_CATEGORIES) {
-    preferences[key] = (row as Record<string, boolean>)[PUSH_CATEGORY_COLUMNS[key]] ?? true
+    preferences[key] = pushSwitchOn(row as Record<string, unknown>, key)
   }
 
   return NextResponse.json({ preferences })

@@ -3,7 +3,7 @@ import http2 from 'node:http2'
 
 import { recordDeliveries, type Delivery, type DeliveryContext } from '@/lib/notifications/deliveries'
 import { NOTIFICATION_TYPES, type NotificationTypeKey } from '@/lib/notifications/registry'
-import { PUSH_CATEGORY_COLUMNS, type PushCategory } from './categories'
+import { PUSH_CATEGORY_COLUMNS, PUSH_OFF_UNTIL_ASKED, type PushCategory } from './categories'
 import { sendExpoPushNotification, type PushAttempt } from './expo-push'
 
 // =============================================================
@@ -256,19 +256,28 @@ function switchFor(kind: NotificationTypeKey): PushCategory {
   const spec = NOTIFICATION_TYPES[kind]
   if (!spec) throw new Error(`push: ${String(kind)} is not in the notification registry`)
   if (spec.status !== 'live') throw new Error(`push: ${kind} is ${spec.status}, not live`)
-  // News from SportPool is email only — push preferences have no switch for it (migration 179).
-  if (spec.category === 'NEWS') throw new Error(`push: ${kind} is News from SportPool, which is email only`)
   return spec.category
 }
 
 /**
- * Filter a list of user IDs down to those who haven't switched `category` off.
- * Users with no preferences row are treated as opted-in (defaults are all-true).
+ * Filter a list of user IDs down to those whose `category` switch is on.
+ * Users with no preferences row have every switch on, except one that is off
+ * until asked for (News, migration 230): that needs a row that says yes.
  */
 async function filterByCategoryOptIn(userIds: string[], category: PushCategory): Promise<string[]> {
   if (userIds.length === 0) return userIds
   const supabase = createAdminClient()
   const column = PUSH_CATEGORY_COLUMNS[category]
+  if (PUSH_OFF_UNTIL_ASKED.has(category)) {
+    const { data: asked, error } = await supabase
+      .from('push_notification_preferences')
+      .select(`user_id, ${column}`)
+      .in('user_id', userIds)
+      .eq(column, true)
+    if (error) throw new Error(`push: preference read failed: ${error.message}`)
+    const on = new Set(((asked ?? []) as unknown as Array<{ user_id: string }>).map((r) => r.user_id))
+    return userIds.filter((id) => on.has(id))
+  }
   // Find users who EXPLICITLY have the column set to false; everyone else
   // (including users with no row at all) gets the push.
   const { data: optedOut, error } = await supabase

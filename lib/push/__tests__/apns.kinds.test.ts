@@ -12,6 +12,7 @@ const state = vi.hoisted(() => ({
   optedOut: [] as Array<{ user_id: string }>,
   prefError: null as { message: string } | null,
   prefColumns: [] as string[],
+  prefValues: [] as unknown[],
   tokens: [] as Token[],
 }))
 
@@ -20,8 +21,8 @@ const thenable = (result: () => Result) => {
   const q = {
     select: () => q,
     in: () => q,
-    eq: (col: string) => {
-      if (col !== 'user_id') state.prefColumns.push(col)
+    eq: (col: string, value: unknown) => {
+      if (col !== 'user_id') { state.prefColumns.push(col); state.prefValues.push(value) }
       return q
     },
     then: (resolve: (r: Result) => unknown) => resolve(result()),
@@ -51,6 +52,7 @@ vi.mock('../expo-push', () => ({
 vi.mock('@/lib/notifications/deliveries', () => ({ recordDeliveries: vi.fn(async () => undefined) }))
 
 import { sendPushToUser, sendPushToUsers } from '../apns'
+import { PUSH_CATEGORIES, pushSwitchOn } from '../categories'
 import { sendExpoPushNotification } from '../expo-push'
 import { recordDeliveries } from '@/lib/notifications/deliveries'
 
@@ -67,6 +69,7 @@ beforeEach(() => {
   state.optedOut = []
   state.prefError = null
   state.prefColumns = []
+  state.prefValues = []
   state.tokens = [phone('tok-1', 'abc')]
 })
 
@@ -88,6 +91,32 @@ describe('the switch is the kind\'s', () => {
     state.optedOut = [{ user_id: 'u1' }]
     expect(await sendPushToUsers(['u1'], PUSH, 'pool_welcome')).toEqual({ sent: 0, total: 0 })
     expect(state.prefColumns).toEqual(['pool_activity'])
+  })
+})
+
+describe('News, which is off until it is switched on (migration 230)', () => {
+  // The fake answers a News read with whoever switched it ON: the code asks for true there
+  it('goes only to somebody who switched it on', async () => {
+    state.optedOut = [{ user_id: 'u2' }]
+    await sendPushToUsers(['u1', 'u2'], PUSH, 'sportpool_news_push')
+    expect(new Set(state.prefColumns)).toEqual(new Set(['news']))
+    expect(new Set(state.prefValues)).toEqual(new Set([true]))
+    expect(recorded.mock.calls.flatMap((c) => c[0]).map((r) => r.userId)).toEqual(['u2'])
+  })
+
+  it('no row means no', async () => {
+    expect(await sendPushToUser('u1', PUSH, 'sportpool_news_push')).toEqual({ sent: 0, total: 0 })
+    expect(pushed).not.toHaveBeenCalled()
+  })
+
+  it('a failed read sends nothing', async () => {
+    state.prefError = { message: 'connection reset' }
+    await expect(sendPushToUsers(['u1'], PUSH, 'sportpool_news_push')).rejects.toThrow('preference read failed')
+  })
+
+  it('every other switch still starts on', () => {
+    expect(PUSH_CATEGORIES.filter((c) => !pushSwitchOn(null, c))).toEqual(['NEWS'])
+    expect([pushSwitchOn({ news: true }, 'NEWS'), pushSwitchOn({ news: false }, 'NEWS'), pushSwitchOn({ community: false }, 'COMMUNITY')]).toEqual([true, false, false])
   })
 })
 

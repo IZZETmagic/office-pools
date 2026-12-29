@@ -198,6 +198,8 @@ export type BroadcastData = {
   next: StaffBanner[]
   /** Who an email would go to: every member, less whoever turned News off. */
   everyone: number
+  /** Who a notification would go to: members who switched News on in the app, and have a phone. */
+  phones: number
 }
 /** A message that has gone out. `at` is when it was sent, or when its banner first showed. */
 export type SentMessage = {
@@ -208,5 +210,7 @@ export type SentMessage = {
   banner: { showing: boolean; seen: number; closed: number } | null
   /** `sent: false`: nobody can say whether it went. Numbers are null when Resend didn't answer. */
   email: { sent: boolean; to: number; delivered: number | null; opened: number | null } | null
+  /** `sent: false`: it stopped part-way. `phones`: how many took it. */
+  push: { sent: boolean; to: number; phones: number | null } | null
 }
 export type SentPage = { rows: SentMessage[]; next: string | null }

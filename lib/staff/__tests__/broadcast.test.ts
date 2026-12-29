@@ -1,11 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const h = vi.hoisted(() => ({ create: vi.fn(), send: vi.fn(), get: vi.fn(), everyone: ['mia@example.com', 'leo@example.com'], topic: 't-news' as string | undefined }))
+const h = vi.hoisted(() => ({ create: vi.fn(), send: vi.fn(), get: vi.fn(), everyone: ['mia@example.com', 'leo@example.com'], topic: 't-news' as string | undefined, phones: ['mia'], push: vi.fn() }))
 vi.mock('@/lib/supabase/server', () => ({ createAdminClient: vi.fn(() => ({})) }))
 vi.mock('@/lib/email/resend', () => ({ getResendClient: () => ({ broadcasts: { create: h.create, send: h.send, get: h.get } }) }))
 vi.mock('@/lib/email/segments', () => ({ querySegment: async () => h.everyone.map((email) => ({ email, user_id: email })) }))
 vi.mock('@/lib/email/topics', () => ({ TOPICS: new Proxy({}, { get: (_t, k) => (k === 'NEWS' ? h.topic : undefined) }) }))
 vi.mock('@/lib/supabase/paginate', () => ({ fetchAllRows: async () => [{ user_id: 'leo@example.com' }] }))
+
+vi.mock('@/lib/push/news', () => ({ newsPhonePeople: async () => h.phones, pushNews: h.push }))
 
 import { fakeDb } from '@/lib/crews/__tests__/fakeDb'
 import { broadcastEmail } from '@/lib/email/broadcastEmail'
@@ -18,9 +20,10 @@ const hours = (n: number) => new Date(Date.now() + n * 3_600_000).toISOString()
 const BOTH = { id: ID, banner: true, email: true, title: 'Trophies are here', body: 'Every pool has trophies.', label: 'See yours', page: 'sportpool.io/pools', tone: 'news', until: hours(48), confirm: 'SEND' }
 const EMAIL = { ...BOTH, banner: false }
 const BANNER = { ...BOTH, email: false }
+const PUSH = { ...BOTH, banner: false, email: false, push: true, label: '' }
 
 function world(seed = {}, rules: Parameters<typeof fakeDb>[2] = {}, putFails?: { message: string; code?: string }) {
-  const db = fakeDb({ staff_log: [], site_banners: [], site_emails: [], ...seed }, {}, { unique: { site_emails: 'id' }, ...rules })
+  const db = fakeDb({ staff_log: [], site_banners: [], site_emails: [], site_pushes: [], ...seed }, {}, { unique: { site_emails: 'id', site_pushes: 'id' }, ...rules })
   const put = vi.fn()
   const admin = Object.assign(Object.create(db.client as object), {
     rpc: async (fn: string, args: Record<string, unknown>) => (fn === 'staff_put_banner' ? (put(args), { data: null, error: putFails ?? null }) : (db.client as never as { rpc: (...a: unknown[]) => unknown }).rpc(fn, args)),
@@ -35,6 +38,8 @@ beforeEach(() => {
   h.create.mockReset().mockResolvedValue({ data: { id: 'bc-1' }, error: null })
   h.send.mockReset().mockResolvedValue({ error: null })
   h.get.mockReset()
+  h.phones = ['mia']
+  h.push.mockReset().mockResolvedValue({ sent: 2, total: 2, finished: true })
   vi.spyOn(console, 'error').mockImplementation(() => {})
 })
 
@@ -122,6 +127,64 @@ describe('never twice', () => {
 
 const row = (id: string, more = {}) => ({ id, title: id, body: 'B', link_label: null, link_path: null, tone: 'news', shows_from: hours(-5), shows_until: hours(5), created_at: hours(-5), ended_at: null, ...more })
 
+describe('a phone notification', () => {
+  it('alone: to whoever switched it on, opening a page without a button’s words', async () => {
+    const w = world()
+    expect(await sendBroadcast(w.by, PUSH)).toEqual({ done: 'Notification sent' })
+    expect(h.push.mock.calls).toEqual([[['mia'], expect.objectContaining({ title: 'Trophies are here', body: 'Every pool has trophies.', path: '/pools' })]])
+    expect(w.tables.site_pushes).toEqual([expect.objectContaining({ id: ID, link_path: '/pools', recipient_count: 1, phone_count: 2, sent_at: expect.any(String) })])
+    expect([h.create.mock.calls, w.put.mock.calls]).toEqual([[], []])
+    expect(w.log()).toEqual(['Sent a broadcast by notification: “Trophies are here”'])
+  })
+  it('all three, under one id and one time', async () => {
+    const w = world()
+    expect(await sendBroadcast(w.by, { ...BOTH, push: true })).toEqual({ done: 'Email and notification sent and banner ready' })
+    expect(w.tables.site_pushes[0].created_at).toBe(w.tables.site_emails[0].created_at)
+    expect(w.put).toHaveBeenCalledWith(expect.objectContaining({ p_id: ID, p_at: w.tables.site_emails[0].created_at }))
+    expect(w.log()).toEqual(['Sent a broadcast by email, notification and banner: “Trophies are here”'])
+  })
+  it.each([['no confirmation', { ...PUSH, confirm: '' }], ['another site', { ...PUSH, page: 'https://evil.com' }]])('refuses %s', async (_n, asked) => {
+    await expect(sendBroadcast(world().by, asked)).rejects.toMatchObject({ status: 400 })
+    expect(h.push).not.toHaveBeenCalled()
+  })
+  it('not from anywhere but the live website, or with nobody to send to', async () => {
+    const w = world()
+    vi.stubEnv('VERCEL_ENV', 'preview')
+    await expect(sendBroadcast(w.by, PUSH)).rejects.toThrow('live website')
+    vi.stubEnv('VERCEL_ENV', 'production')
+    h.phones = []
+    await expect(sendBroadcast(w.by, { ...BOTH, push: true })).rejects.toThrow('Nobody has switched on')
+    expect([h.push.mock.calls, h.create.mock.calls, w.log()]).toEqual([[], [], []])
+  })
+  it('never twice, pressed together or later', async () => {
+    const w = world()
+    const two = await Promise.allSettled([sendBroadcast(w.by, PUSH), sendBroadcast(w.by, PUSH)])
+    expect(two.map((r) => r.status).sort()).toEqual(['fulfilled', 'rejected'])
+    await expect(sendBroadcast(w.by, PUSH)).rejects.toMatchObject({ status: 409 })
+    expect(h.push).toHaveBeenCalledTimes(1)
+  })
+  it('no phone was tried: nothing went, no banner, and it can be sent again', async () => {
+    const w = world()
+    h.push.mockResolvedValueOnce({ sent: 0, total: 0, finished: false })
+    await expect(sendBroadcast(w.by, { ...PUSH, banner: true, label: 'Go' })).rejects.toThrow('Nothing was sent')
+    expect([w.tables.site_pushes, w.put.mock.calls]).toEqual([[], []])
+    expect(await sendBroadcast(w.by, PUSH)).toEqual({ done: 'Notification sent' })
+  })
+  it('stopped part-way: says so, and can’t go again', async () => {
+    const w = world()
+    h.push.mockResolvedValueOnce({ sent: 50, total: 52, finished: false })
+    expect(await sendBroadcast(w.by, PUSH)).toEqual({ done: 'Notification sent', but: 'The notification stopped part-way.' })
+    expect(w.tables.site_pushes).toEqual([expect.objectContaining({ phone_count: 50, sent_at: null })])
+    await expect(sendBroadcast(w.by, PUSH)).rejects.toMatchObject({ status: 409 })
+  })
+  it('the email went and the notification didn’t: says both, and the banner still goes up', async () => {
+    const w = world()
+    h.push.mockResolvedValueOnce({ sent: 0, total: 0, finished: true })
+    expect(await sendBroadcast(w.by, { ...BOTH, push: true })).toEqual({ done: 'Email sent and banner ready', but: 'The notification didn’t go.' })
+    expect(w.put).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe('changing and taking down', () => {
   it('changes one that’s up', async () => {
     const w = world({ site_banners: [row(ID)] })
@@ -146,7 +209,7 @@ describe('reading', () => {
       users: [{ email: 'a' }, { email: 'b' }, { email: null }], notification_preferences: [{ category: 'NEWS', channel: 'email', enabled: false }],
     })
     const got = await readBroadcast(w.admin)
-    expect([got.showing?.id, got.next.map((b) => b.id), got.everyone]).toEqual(['now', ['later'], 1])
+    expect([got.showing?.id, got.next.map((b) => b.id), got.everyone, got.phones]).toEqual(['now', ['later'], 1, 1])
   })
   it('one row for a message sent both ways; none for a banner nobody could have seen', async () => {
     vi.stubEnv('RESEND_API_KEY', 'made-up')
@@ -155,11 +218,13 @@ describe('reading', () => {
     const db = fakeDb({
       site_banners: [row('both', { created_at: at }), row('booked', { shows_from: hours(5), created_at: hours(-1) }), row('called-off', { shows_from: hours(5), ended_at: hours(-1), created_at: hours(-2) })],
       site_emails: [{ id: 'both', title: 'both', created_at: at, recipient_count: 100, broadcast_id: 'bc-1', sent_at: at }, { id: 'lost', title: 'lost', created_at: hours(-9), recipient_count: 100, broadcast_id: 'bc-2', sent_at: null }],
+      site_pushes: [{ id: 'both', title: 'both', created_at: at, recipient_count: 8, phone_count: 9, sent_at: at }, { id: 'half', title: 'half', created_at: hours(-10), recipient_count: 80, phone_count: null, sent_at: null }],
     }, { staff_banner_reach: [{ banner_id: 'both', seen: 12, closed: 3 }] })
     const page = await readSent(db.client, null)
     expect(page.rows).toEqual([
-      { id: 'both', at, when: at, title: 'both', banner: { showing: true, seen: 12, closed: 3 }, email: { sent: true, to: 100, delivered: 90, opened: 40 } },
-      expect.objectContaining({ id: 'lost', banner: null, email: { sent: false, to: 100, delivered: null, opened: null } }),
+      { id: 'both', at, when: at, title: 'both', banner: { showing: true, seen: 12, closed: 3 }, email: { sent: true, to: 100, delivered: 90, opened: 40 }, push: { sent: true, to: 8, phones: 9 } },
+      expect.objectContaining({ id: 'lost', banner: null, email: { sent: false, to: 100, delivered: null, opened: null }, push: null }),
+      expect.objectContaining({ id: 'half', banner: null, email: null, push: { sent: false, to: 80, phones: null } }),
     ])
     asked.mockRejectedValue(new Error('offline'))
     expect((await readSent(db.client, null)).rows[0].email).toMatchObject({ delivered: null, opened: null })

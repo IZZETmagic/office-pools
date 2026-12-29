@@ -151,12 +151,13 @@ const SHOWING: BroadcastData = {
   showing: { id: 'b1', title: 'Picks close early this week', body: 'Matchweek 19 closes Wednesday, 19:30.', link: { label: 'Make my picks', path: '/pools' }, tone: 'news', from: ago(4), until: ago(-58) },
   next: [{ id: 'b2', title: 'Short break on Sunday night', body: 'SportPool is off for 20 minutes from 23:00.', link: null, tone: 'problem', from: ago(-120), until: ago(-126) }],
   everyone: 4102,
+  phones: 38,
 }
 const SENT: SentMessage[] = [
-  { id: 'b1', at: ago(4), when: ago(4), title: 'Picks close early this week', banner: { showing: true, seen: 412, closed: 37 }, email: null },
-  { id: 'e1', at: ago(170), when: ago(170), title: 'New: Customize Design', banner: null, email: { sent: true, to: 4090, delivered: 4031, opened: 1962 } },
-  { id: 'e2', at: ago(400), when: ago(400), title: 'League pools are open for Serie A, La Liga and the Bundesliga', banner: { showing: false, seen: 2210, closed: 804 }, email: { sent: true, to: 3980, delivered: null, opened: null } },
-  { id: 'e3', at: ago(700), when: ago(700), title: 'Trophies are here', banner: null, email: { sent: false, to: 3975, delivered: null, opened: null } },
+  { id: 'b1', at: ago(4), when: ago(4), title: 'Picks close early this week', banner: { showing: true, seen: 412, closed: 37 }, email: null, push: null },
+  { id: 'e1', at: ago(170), when: ago(170), title: 'New: Customize Design', banner: null, email: { sent: true, to: 4090, delivered: 4031, opened: 1962 }, push: { sent: true, to: 36, phones: 41 } },
+  { id: 'e2', at: ago(400), when: ago(400), title: 'League pools are open for Serie A, La Liga and the Bundesliga', banner: { showing: false, seen: 2210, closed: 804 }, email: { sent: true, to: 3980, delivered: null, opened: null }, push: null },
+  { id: 'e3', at: ago(700), when: ago(700), title: 'Trophies are here', banner: null, email: { sent: false, to: 3975, delivered: null, opened: null }, push: { sent: false, to: 30, phones: 12 } },
 ]
 
 function answer(path: string): unknown {
@@ -235,8 +236,8 @@ export const madeUpApi: StaffApi = {
       const at = new Date().toISOString()
       const m = { id: String(body.id), title: String(body.title) }
       if (body.banner) SHOWING.showing = { ...m, body: String(body.body), link: null, tone: body.tone as 'news', from: at, until: String(body.until) }
-      SENT.unshift({ ...m, at, when: at, banner: body.banner ? { showing: true, seen: 0, closed: 0 } : null, email: body.email ? { sent: true, to: 4102, delivered: 0, opened: 0 } : null })
-      return { done: body.email ? 'Email sent' : 'The banner is up' }
+      SENT.unshift({ ...m, at, when: at, banner: body.banner ? { showing: true, seen: 0, closed: 0 } : null, email: body.email ? { sent: true, to: 4102, delivered: 0, opened: 0 } : null, push: body.push ? { sent: true, to: 38, phones: 43 } : null })
+      return { done: body.email ? 'Email sent' : body.push ? 'Notification sent' : 'The banner is up' }
     }
     if (body.do === 'down' && path.endsWith('b1')) SHOWING.showing = null
     return body.why === 'half' ? { done: 'Pool archived', but: 'Its members weren’t told.' } : { done: 'Done' }

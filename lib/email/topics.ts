@@ -5,7 +5,7 @@ export const TOPICS = {
   LEADERBOARD: process.env.RESEND_TOPIC_LEADERBOARD!,
   ADMIN: process.env.RESEND_TOPIC_ADMIN!,
   COMMUNITY: process.env.RESEND_TOPIC_COMMUNITY!,
-  // News from SportPool (migration 179, 2026-10-07). Email only.
+  // News from SportPool (migration 179, 2026-10-07). Its phone switch is separate (230).
   NEWS: process.env.RESEND_TOPIC_NEWS!,
 } as const
 

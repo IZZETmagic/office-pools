@@ -38,7 +38,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { sendKeyedEmail } from '@/lib/email/send'
 import { sendPushToUser } from '@/lib/push/apns'
-import { PUSH_CATEGORY_COLUMNS } from '@/lib/push/categories'
+import { PUSH_CATEGORIES, pushSwitchOn } from '@/lib/push/categories'
 import type { NotificationCategory, NotificationTypeKey } from './registry'
 
 export type Channel = 'email' | 'push'
@@ -442,19 +442,18 @@ function defaultDeps(admin: SupabaseClient): DispatchDeps {
         emailOffBy.set(r.user_id, (emailOffBy.get(r.user_id) ?? new Set()).add(r.category))
       }
       // push_notification_preferences is one boolean column per category; a
-      // missing row, or a column that is not false, means on.
+      // missing row means each switch's default (on, but for News).
+      const pushOff = (row: Record<string, unknown> | null) => new Set<string>(PUSH_CATEGORIES.filter((c) => !pushSwitchOn(row, c)))
       const pushOffBy = new Map<string, Set<string>>()
       for (const r of (pushPrefs.data ?? []) as Array<Record<string, unknown> & { user_id: string }>) {
-        const off = new Set<string>()
-        for (const [category, column] of Object.entries(PUSH_CATEGORY_COLUMNS)) if (r[column] === false) off.add(category)
-        pushOffBy.set(r.user_id, off)
+        pushOffBy.set(r.user_id, pushOff(r))
       }
       const withDevice = new Set(((devices.data ?? []) as Array<{ user_id: string }>).map((d) => d.user_id))
       for (const u of (users.data ?? []) as Array<{ user_id: string; email: string | null }>) {
         out.set(u.user_id, {
           address: u.email,
           emailOff: emailOffBy.get(u.user_id) ?? new Set(),
-          pushOff: pushOffBy.get(u.user_id) ?? new Set(),
+          pushOff: pushOffBy.get(u.user_id) ?? pushOff(null),
           hasDevice: withDevice.has(u.user_id),
         })
       }

@@ -23,11 +23,10 @@
 import type { PushCategory } from '@/lib/push/categories'
 
 /**
- * The switches — the same eight as notification_preferences. Seven are shared by
- * every channel; NEWS (migration 179, "News from SportPool") is email only: push
- * preferences have no column for it, and the database refuses a NEWS kind with push.
+ * The switches — the same eight as notification_preferences. NEWS ("News from SportPool")
+ * starts on for email (migration 179) and off for phones (230), so it has a kind for each.
  */
-export type NotificationCategory = PushCategory | 'NEWS'
+export type NotificationCategory = PushCategory
 
 /** How the registry scopes a notice: by game mode, never by competition. */
 export const GAME_MODES = [
@@ -114,6 +113,7 @@ export const NOTIFICATION_TYPES = {
   pool_size_nudge: { category: 'POOL_ACTIVITY', status: 'live', title: 'Ideas for your pool' },
   predictions_reminder: { category: 'PREDICTIONS', status: 'live', title: 'Prediction reminder' },
   sportpool_news: { category: 'NEWS', status: 'live', title: 'News from SportPool' },
+  sportpool_news_push: { category: 'NEWS', status: 'live', title: 'SportPool news' },
   // Customize Design (migration 218): once per pool, when its public page turns on
   public_page_on: { category: 'POOL_ACTIVITY', status: 'live', title: 'Public page' },
   // Planned — N7. Written down so they pass the gate while being designed.

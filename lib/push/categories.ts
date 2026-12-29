@@ -7,8 +7,9 @@
 // is push-only (no equivalent email blast for badges / level-ups / streaks).
 //
 // Stored as boolean columns in the `push_notification_preferences` table.
-// Default for all is `true` so newly-registered users receive every push
-// until they explicitly opt out.
+// Default for all but NEWS is `true` so newly-registered users receive every
+// push until they explicitly opt out. NEWS (migration 230) is the other way
+// round: nobody gets it until they switch it on.
 
 export const PUSH_CATEGORIES = [
   'POOL_ACTIVITY',
@@ -18,6 +19,7 @@ export const PUSH_CATEGORIES = [
   'ADMIN',
   'COMMUNITY',
   'GAMIFICATION',
+  'NEWS',
 ] as const
 
 export type PushCategory = (typeof PUSH_CATEGORIES)[number]
@@ -31,6 +33,16 @@ export const PUSH_CATEGORY_COLUMNS: Record<PushCategory, string> = {
   ADMIN: 'admin',
   COMMUNITY: 'community',
   GAMIFICATION: 'gamification',
+  NEWS: 'news',
+}
+
+/** Off until the member switches it on, so no row, or no answer, means off. Every other switch starts on. */
+export const PUSH_OFF_UNTIL_ASKED: ReadonlySet<PushCategory> = new Set<PushCategory>(['NEWS'])
+
+/** Whether a switch is on, from a member's row in push_notification_preferences (null: they have none). */
+export function pushSwitchOn(row: Record<string, unknown> | null, category: PushCategory): boolean {
+  const said = row?.[PUSH_CATEGORY_COLUMNS[category]]
+  return typeof said === 'boolean' ? said : !PUSH_OFF_UNTIL_ASKED.has(category)
 }
 
 export const PUSH_CATEGORY_LABELS: Record<
@@ -64,5 +76,9 @@ export const PUSH_CATEGORY_LABELS: Record<
   GAMIFICATION: {
     name: 'Achievements',
     description: 'Badges, level-ups, streaks, matchday MVP',
+  },
+  NEWS: {
+    name: 'News from SportPool',
+    description: 'What’s new at SportPool, now and then',
   },
 }
