@@ -62,7 +62,7 @@ function Checked({ h }: { h: HealthData }) {
                       two(e.what, e.where),
                       numberWords(e.times),
                       <span key="l" className="sm:whitespace-nowrap">{whenWords(e.last)}</span>,
-                      e.handled ? <Badge key="h" variant="green">Handled</Badge> : boss ? <Button key="h" size="sm" variant="gray" onClick={() => setAsking({ id: e.id, what: e.what })}>Mark handled</Button> : <Badge key="h" variant="yellow">New</Badge>,
+                      e.handled ? <Badge key="h" variant="green">Handled</Badge> : boss ? <Button key="h" size="sm" variant="gray" className="whitespace-nowrap" onClick={() => setAsking({ id: e.id, what: e.what })}>Mark handled</Button> : <Badge key="h" variant="yellow">New</Badge>,
                     ],
                   }))}
                 />
