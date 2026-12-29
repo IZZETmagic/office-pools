@@ -61,27 +61,7 @@ export function resetPasswordAuthTemplate(): { subject: string; html: string } {
   }
 }
 
-/**
- * Authentication → Emails → Magic link or OTP. Only the staff portal's sign-in sends it
- * (`lib/staff/signIn.ts`); players sign in with a password. No link: the portal only takes the code.
- */
-export function staffSignInAuthTemplate(): { subject: string; html: string } {
-  return {
-    subject: 'Your SportPool staff sign-in code',
-    html: brandedTemplate({
-      preheader: 'Your SportPool staff sign-in code.',
-      heading: 'Staff sign-in',
-      body:
-        paragraph('Enter this code on the staff sign-in page.', { marginBottom: 20 }) +
-        statBlock({ label: 'Your code', value: RESET_CODE_DISPLAY, sub: 'Works once, for an hour', variant: 'info' }) +
-        paragraph('If you didn’t ask for this, don’t share the code with anyone.', { marginBottom: 0 }),
-      footer: 'none',
-    }),
-  }
-}
-
 /** Every dashboard template this file owns, by the name the render script takes. */
 export const SUPABASE_AUTH_TEMPLATES = {
   'reset-password': resetPasswordAuthTemplate,
-  'staff-sign-in': staffSignInAuthTemplate,
 } as const

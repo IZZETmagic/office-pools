@@ -44,14 +44,14 @@
 
 ## Result (28 Dec 2026)
 
-Built and committed on `claude/staff-portal`. **Not pushed. 227 applied to the live database 28 Dec 2026 (Ryan's yes). One staff account.**
+Built and committed on `claude/staff-portal`. **227 applied to the live database 28 Dec 2026 (Ryan's yes). One staff account.**
 
 - Read against the live data, changing nothing: 41 pools of every game, 76 entries, 25 people. No failures; totals and places agree between pool and entry pages; 63 weeks compared with their deadlines, none shown early.
 - That check found a bug the tests couldn't: two links join `pools` and `crews`, so the pool read must name one (`crews!crew_id`).
 - After 227: `staff_search` works on live data (under 0.25 s), and signed-out callers are refused on all three tables and the search.
 - Not tried yet, because they need a staff account: a real sign-in, and the log being written.
 
-Before it can go live: Ryan pastes the sign-in email into Supabase (`staff-sign-in` in `lib/email/supabaseAuthTemplates.ts`), and says yes to a push. The first super admin was added 28 Dec 2026.
+Live 28 Dec 2026 (`87dd5773`). The sign-in code goes out through Resend (`lib/staff/codeEmail.ts`), so nothing is pasted into Supabase (Ryan). The first super admin was added 28 Dec 2026.
 
 ## If a super admin loses their authenticator
 

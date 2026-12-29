@@ -1,7 +1,8 @@
 import 'server-only'
-import { createClient as createPlainClient } from '@supabase/supabase-js'
 import { after } from 'next/server'
+import { sendInternalEmail } from '@/lib/email/send'
 import { createAdminClient } from '@/lib/supabase/server'
+import { emailCode } from './codeEmail'
 import { isOnStaffList, readStaffSession, STAFF_EMAIL, type GateInput, type Staff } from './gate'
 import { logStaff } from './log'
 import { createStaffClient } from './session'
@@ -93,13 +94,9 @@ export async function realDeps(): Promise<SignInDeps> {
       return !!data
     },
     sendCode(email) {
-      after(async () => {
-        const plain = createPlainClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
-          auth: { persistSession: false, autoRefreshToken: false, flowType: 'implicit' },
-        })
-        const { error } = await plain.auth.signInWithOtp({ email, options: { shouldCreateUser: false } })
-        if (error) console.error('[staff] sign-in code not sent:', error.message)
-      })
+      after(() =>
+        emailCode(admin, sendInternalEmail, email).catch((e: Error) => console.error('[staff] sign-in code not sent:', e.message)),
+      )
     },
     async checkEmailCode(email, code) {
       const { error } = await client.auth.verifyOtp({ email, token: code, type: 'email' })

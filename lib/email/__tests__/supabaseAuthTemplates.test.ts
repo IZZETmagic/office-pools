@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { RESET_CODE_LENGTH, formatResetCode } from '../../passwordReset'
-import { RESET_CODE_DISPLAY, resetPasswordAuthTemplate, staffSignInAuthTemplate } from '../supabaseAuthTemplates'
+import { RESET_CODE_DISPLAY, resetPasswordAuthTemplate } from '../supabaseAuthTemplates'
 
 // =============================================================
 // The reset email survives being pasted into Supabase
@@ -49,16 +49,5 @@ describe('reset password template', () => {
   it('keeps a plain subject, with no code in it to show on a lock screen', () => {
     expect(subject).toBe('Reset your SportPool password')
     expect(subject).not.toContain('{{')
-  })
-})
-
-describe('staff sign-in template', () => {
-  const staff = staffSignInAuthTemplate()
-  it('is the code and nothing to click', () => {
-    expect(renderLikeSupabase(staff.html, '482039')).toContain('482-039')
-    expect(staff.html).not.toMatch(/ConfirmationURL|TokenHash/)
-    expect(staff.html.match(/\{\{[^}]*\}\}/g)).toEqual(html.match(/\{\{[^}]*\}\}/g))
-    expect(staff.html.split('{{').length - 1).toBe(2)
-    expect(staff.subject).not.toContain('{{')
   })
 })
