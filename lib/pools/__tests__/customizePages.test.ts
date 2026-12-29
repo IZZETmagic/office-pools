@@ -92,9 +92,11 @@ describe('landing pages are open to pool admins (opened 2026-12-20, once steps 7
   it('the save route refuses a pool admin before it checks anything else', () => {
     const route = read('app/api/pools/[pool_id]/design/route.ts')
     const patch = route.slice(route.indexOf('export async function PATCH'))
-    const gate = patch.indexOf('touchesLanding(body) && !canEditLanding({ isSuperAdmin })')
+    expect(patch).toContain('saveDesign(admin, pool, body, { isSuperAdmin,')
+    const save = read('lib/pools/saveDesign.ts')
+    const gate = save.indexOf('touchesLanding(body) && !canEditLanding({ isSuperAdmin: who.isSuperAdmin })')
     expect(gate).toBeGreaterThan(-1)
-    expect(gate).toBeLessThan(patch.indexOf('validateDesignPatch('))
+    expect(gate).toBeLessThan(save.indexOf('= validateDesignPatch('))
     // The address check (GET ?slug=) is gated the same way.
     expect(route.slice(route.indexOf('export async function GET'), route.indexOf('export async function PATCH'))).toContain('canEditLanding(')
   })

@@ -34,7 +34,8 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-const ROUTE = join(process.cwd(), 'app/api/account/delete/route.ts')
+// The deletion moved out of the route on 2026-12-28, so staff run the same one.
+const ROUTE = join(process.cwd(), 'lib/account/deleteAccount.ts')
 
 /** The ownership query itself, not the paragraph that explains it. */
 const GUARD = `.eq('admin_user_id'`
@@ -64,7 +65,7 @@ describe('account deletion checks pool ownership before it deletes anything', ()
     const guard = src.indexOf(GUARD)
     const firstDelete = src.indexOf('.delete()')
     const between = src.slice(guard, firstDelete)
-    expect(between, 'the guard must RETURN 400, not merely observe').toContain('status: 400')
+    expect(between, 'the guard must RETURN 400, not merely observe').toMatch(/return \{[^}]*status: 400/)
   })
 
   it('a failed ownership query does not read as "owns nothing"', () => {
@@ -75,6 +76,10 @@ describe('account deletion checks pool ownership before it deletes anything', ()
     const guard = src.indexOf(GUARD)
     const before = src.slice(Math.max(0, guard - 400), guard)
     expect(before, 'the ownership read must destructure its error').toMatch(/error:\s*\w+Err/)
+  })
+
+  it('is what the route runs', () => {
+    expect(readFileSync(join(process.cwd(), 'app/api/account/delete/route.ts'), 'utf8')).toContain('await deleteAccount(')
   })
 })
 
@@ -105,10 +110,10 @@ describe('account deletion takes the member off the email list', () => {
 
   it('a Resend failure is logged, never returned', () => {
     const call = src.indexOf(CALL)
-    const success = src.indexOf('return NextResponse.json({ deleted: true', call)
+    const success = src.indexOf('return { ok: true }', call)
     expect(success, 'the success response still follows the Resend call').toBeGreaterThan(call)
     const between = src.slice(call, success)
-    expect(between, 'nothing between the Resend call and the success response may return').not.toMatch(/return\s+NextResponse/)
+    expect(between, 'nothing between the Resend call and the success response may return').not.toMatch(/\breturn\b/)
   })
 
   it('the address is read before the users row it lives on is deleted', () => {

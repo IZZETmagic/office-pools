@@ -1,10 +1,9 @@
 import { NextRequest, NextResponse, after } from 'next/server'
 import { requireAuth } from '@/lib/auth'
 import { createAdminClient } from '@/lib/supabase/server'
-import { recalculatePool } from '@/lib/scoring'
 import { dispatch } from '@/lib/notifications/outbox'
 import { COMPOSERS } from '@/lib/notifications/composers'
-import { queueMemberRemoved } from '@/lib/pools/adminNotices'
+import { removePlayer } from '@/lib/pools/removePlayer'
 
 // =============================================================
 // DELETE /api/pools/:pool_id/members/:member_id — N4, 2026-10-07
@@ -46,21 +45,10 @@ export async function DELETE(
     return NextResponse.json({ error: 'Only a player can be removed. Demote them to player first.' }, { status: 400 })
   }
 
-  const { error: deleteError } = await admin.from('pool_members').delete().eq('member_id', member_id).eq('pool_id', pool_id)
-  if (deleteError) return NextResponse.json({ error: deleteError.message }, { status: 500 })
-
-  // Rescore, so the leaderboard the others see stops including them. Non-fatal, as in /leave: the
-  // member HAS been removed, and saying otherwise would be wrong.
-  const recalc = await recalculatePool({ poolId: pool_id })
-  if (!recalc.success) console.error(`[remove-member] rescore after removal failed for pool ${pool_id}:`, recalc.error)
-
-  // Tell them — once, from what the database now shows. Non-fatal too: the removal stands.
-  let queued: number[] = []
-  try {
-    queued = await queueMemberRemoved(admin, { poolId: pool_id, userId: target.user_id, actorId: userData.user_id })
-  } catch (err) {
-    console.error('[remove-member] notice not queued:', err instanceof Error ? err.message : err)
-  }
+  const { error: removeError, queued } = await removePlayer(admin, {
+    poolId: pool_id, memberId: member_id, userId: target.user_id, actorId: userData.user_id,
+  })
+  if (removeError) return NextResponse.json({ error: removeError }, { status: 500 })
   if (queued.length > 0) {
     after(() => dispatch(createAdminClient(), COMPOSERS, { ids: queued }).then(
       () => undefined,

@@ -42,7 +42,7 @@ describe('the routes (source guards)', () => {
   })
 
   it('a taken-down page can’t be switched back on by its admin', () => {
-    expect(src('app/api/pools/[pool_id]/design/route.ts')).toMatch(/from\('landing_takedowns'\)[\s\S]{0,200}taken down by SportPool/)
+    expect(src('lib/pools/saveDesign.ts')).toMatch(/from\('landing_takedowns'\)[\s\S]{0,200}taken down by SportPool/)
   })
 
   it('every reader of a page brings its take-down along', () => {
