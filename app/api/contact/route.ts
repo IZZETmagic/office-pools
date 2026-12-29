@@ -102,6 +102,8 @@ async function handlePOST(request: NextRequest) {
 
     const result = await sendInternalEmail({
       to: 'support@sportpool.io',
+      // The email comes from notifications@, so without this Reply would write to ourselves.
+      reply_to: email,
       subject: emailSubject,
       html,
       text:

@@ -168,7 +168,8 @@ async function deliverOne(
     text: text || subject,
     ...(topicId ? { topicId } : {}),
     ...(tags ? { tags } : {}),
-    ...(reply_to ? { reply_to: Array.isArray(reply_to) ? reply_to : [reply_to] } : {}),
+    // `replyTo` is the only spelling Resend's client reads; it drops `reply_to` without an error.
+    ...(reply_to ? { replyTo: Array.isArray(reply_to) ? reply_to : [reply_to] } : {}),
     ...(headers ? { headers } : {}),
   }
 
