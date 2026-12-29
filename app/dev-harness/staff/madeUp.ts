@@ -1,4 +1,5 @@
 import { Refused, type StaffApi } from '@/components/staff/data'
+import { centsFrom, monthOf, type FinanceData } from '@/lib/staff/finance'
 import type { BroadcastData, EntryData, HomeData, LogRow, MemberPage, MemberRow, MessageRow, Mode, PersonData, PersonLite, PickRow, PicksNow, Place, PoolData, PoolDesign, PoolLite, Report, SentMessage } from '@/lib/staff/types'
 
 // ⚠ EVERY PERSON, POOL, EMAIL AND NUMBER HERE IS MADE UP. This repository is public.
@@ -160,6 +161,55 @@ const SENT: SentMessage[] = [
   { id: 'e3', at: ago(700), when: ago(700), title: 'Trophies are here', banner: null, email: { sent: false, to: 3975, delivered: null, opened: null }, push: { sent: false, to: 30, phones: 12 } },
 ]
 
+// Finance, kept while the page is open
+const TODAY = new Date().toISOString().slice(0, 10)
+const back = (months: number, day: string) => { const d = new Date(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - months); return `${d.toISOString().slice(0, 8)}${day}` }
+const paid = (cents: number, currency = 'USD', dollars = cents) => ({ amount: cents, currency, usd: dollars, what: null })
+const FINANCE: FinanceData = {
+  today: TODAY,
+  groups: [{ key: 'sales', name: 'Sales', kind: 'sales' }, { key: 'off', name: 'Taken off sales', kind: 'off' }, { key: 'running', name: 'Running SportPool', kind: 'cost' }, { key: 'business', name: 'The business', kind: 'cost' }, { key: 'marketing', name: 'Marketing', kind: 'cost' }],
+  lines: [['plus', 'sales', 'Pool Plus', 'plus'], ['max', 'sales', 'Pool Max', 'max'], ['fee', 'off', 'Paddle’s fee', 'paddle_fee'], ['db', 'running', 'Database', 'entries'], ['data', 'running', 'Match data', 'entries'], ['mail', 'running', 'A supplier with a rather long name · emails', 'entries'], ['store', 'business', 'App store', 'entries'], ['flyers', 'marketing', 'Flyers', 'entries']]
+    .map(([id, group, name, source]) => ({ id, group, name, source })),
+  bills: [
+    { id: 'b-db', line: 'db', every: 'month', from: back(7, '04'), until: null, files: [{ id: 'f1', name: 'invoice-0042.pdf', month: back(1, '01') }, { id: 'f2', name: 'IMG_2210.jpg', month: back(2, '01') }], ...paid(4400), what: 'Pro' },
+    { id: 'b-mail', line: 'mail', every: 'month', from: back(6, '12'), until: back(2, '12'), files: [], ...paid(1500, 'EUR', 1630) },
+    { id: 'b-store', line: 'store', every: 'year', from: back(5, '20'), until: null, files: [], ...paid(12000) },
+  ],
+  entries: [
+    { id: 'e-data', line: 'data', on: back(4, '03'), months: 3, campaign: null, file: { id: 'f3', name: 'match-data.pdf', month: null }, ...paid(9000), what: 'Three months' },
+    { id: 'e-data2', line: 'data', on: back(1, '03'), months: 1, campaign: null, file: null, ...paid(3200) },
+    { id: 'e-fly', line: 'flyers', on: back(1, '14'), months: 1, campaign: 'Launch week', file: null, ...paid(9500, 'BMD'), what: '500 flyers' },
+  ],
+  actuals: [{ id: 'a-fee', line: 'fee', month: back(1, '01'), file: null, ...paid(1285) }],
+  sales: [{ source: 'plus', month: back(2, '01'), cents: 11400, others: 0 }, { source: 'plus', month: back(1, '01'), cents: 17100, others: 1 }, { source: 'max', month: back(1, '01'), cents: 9800, others: 0 }, { source: 'plus', month: back(0, '01'), cents: 26600, others: 0 }],
+}
+const without = <T extends { id: string }>(rows: T[], id: unknown) => rows.filter((r) => r.id !== id)
+function doFinance(action: string, b: Record<string, unknown>) {
+  const f = FINANCE
+  if (b.what === 'no') throw new Refused('stopped', 'That line isn’t there any more.')
+  const amount = centsFrom(b.amount) ?? 0
+  const money = { amount, currency: String(b.currency), usd: b.currency === 'USD' || b.currency === 'BMD' ? amount : centsFrom(b.usd) ?? 0, what: (b.what as string) || null }
+  const id = String(b.id ?? crypto.randomUUID())
+  const file = b.file ? { id: String(b.file), name: 'invoice.pdf', month: null } : null
+  let line = String(b.line)
+  if (action === 'add-line' || line === 'new') {
+    const group = b.group === 'new' ? `g${f.groups.length}` : String(b.group)
+    if (b.group === 'new') f.groups.push({ key: group, name: String(b.groupName), kind: b.kind as 'cost' })
+    f.lines.push({ id: (line = crypto.randomUUID()), group, name: String(b.lineName), source: 'entries' })
+  }
+  if (action === 'entry') f.entries = [{ id, line, on: String(b.on), months: Number(b.months), campaign: (b.campaign as string) || null, ...money, file: file ?? f.entries.find((e) => e.id === id)?.file ?? null }, ...without(f.entries, id)]
+  if (action === 'bill' || (action === 'add-line' && b.amount)) f.bills = [{ id, line, every: b.every as 'month', from: String(b.from), until: (b.until as string) || null, ...money, files: f.bills.find((x) => x.id === id)?.files ?? (file ? [{ ...file, month: monthOf(String(b.from)) }] : []) }, ...without(f.bills, id)]
+  if (action === 'actual') f.actuals = [{ id, line, month: String(b.month), ...money, file }, ...f.actuals.filter((a) => a.id !== id && !(a.line === line && a.month === b.month))]
+  if (action === 'invoice') f.bills = f.bills.map((x) => (x.id === b.bill ? { ...x, files: [{ ...file!, month: String(b.month) }, ...x.files] } : x))
+  if (action === 'remove-invoice') f.bills = f.bills.map((x) => ({ ...x, files: without(x.files, id) }))
+  if (action === 'line') f.lines = f.lines.map((l) => (l.id === id ? { ...l, name: String(b.lineName), group: String(b.group) } : l))
+  if (action === 'remove-line') f.lines = without(f.lines, id)
+  if (action === 'delete-entry') f.entries = without(f.entries, id)
+  if (action === 'delete-bill') f.bills = without(f.bills, id)
+  if (action === 'delete-actual') f.actuals = without(f.actuals, id)
+  return { done: 'Saved' }
+}
+
 function answer(path: string): unknown {
   const url = new URL(path, 'http://made.up')
   const [, kind, id, part] = url.pathname.split('/')
@@ -175,6 +225,7 @@ function answer(path: string): unknown {
     return { rows: (url.searchParams.get('show') === 'done' ? DONE : REPORTS).filter((r) => !pool || r.pool?.id === pool), next: null }
   }
   if (kind === 'broadcast') return id === 'sent' ? { rows: SENT, next: null } : { ...SHOWING }
+  if (kind === 'finance') return id === 'file' ? { url: '/apple-touch-icon.png' } : structuredClone(FINANCE)
   if (kind === 'entry') return entryFor(id, url.searchParams.get('week'))
   if (kind === 'person') {
     const p = PEOPLE.find((x) => x.id === id)
@@ -229,6 +280,7 @@ export const madeUpApi: StaffApi = {
       REPORTS.shift()
       throw new Refused('stopped', 'Somebody has already dealt with this.')
     }
+    if (path.startsWith('/finance/do/')) return doFinance(path.slice(12), body)
     const at = REPORTS.findIndex((r) => path === `/reports/${r.id}` || path === `/pool/${r.id}/page`)
     if (at >= 0) DONE.unshift({ ...REPORTS.splice(at, 1)[0], now: body.decision === 'fine' ? 'fine' : 'gone' })
     if (path === '/broadcast') {
@@ -241,5 +293,11 @@ export const madeUpApi: StaffApi = {
     }
     if (body.do === 'down' && path.endsWith('b1')) SHOWING.showing = null
     return body.why === 'half' ? { done: 'Pool archived', but: 'Its members weren’t told.' } : { done: 'Done' }
+  },
+  // Goes nowhere. One called "no" is refused.
+  upload: async (file) => {
+    await new Promise((r) => setTimeout(r, 900))
+    if (file.name.startsWith('no')) throw new Refused('stopped', 'That didn’t upload. Try again.')
+    return { id: crypto.randomUUID(), name: file.name }
   },
 }

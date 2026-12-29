@@ -9,6 +9,7 @@ import { Broadcast } from './Broadcast'
 import { liveApi, Refused, StaffContext, type StaffApi } from './data'
 import { DesignPages } from './DesignPages'
 import { Entry } from './Entry'
+import { Finance } from './Finance'
 import { Home } from './Home'
 import { Person } from './Person'
 import { Pool } from './Pool'
@@ -91,6 +92,7 @@ export function StaffApp({ api = liveApi, base = '/staff' }: { api?: StaffApi; b
             : kind === 'activity' ? <Activity />
             : kind === 'reports' ? <Reports />
             : kind === 'broadcast' ? <Broadcast />
+            : kind === 'finance' ? <Finance />
             : kind === 'pool' && id && tab === 'customize' ? <DesignPages key={id} id={id} part={part} />
             : kind === 'person' && id ? <Person key={id} id={id} tab={tab} />
             : kind === 'entry' && id ? <Entry key={id} id={id} />

@@ -12,6 +12,8 @@ export type StaffApi = {
   signOut: () => Promise<void>
   /** Do something: `/pool/<id>/do/code` … Answers with what to say. */
   act: (path: string, body: Record<string, unknown>) => Promise<{ done: string; but?: string }>
+  /** Puts an invoice in the private store. It isn't kept with anything until something is saved with its id. */
+  upload: (file: File) => Promise<{ id: string; name: string }>
 }
 
 /** A call the server refused. `reason` is the gate's word for it, or not_found / failed. */
@@ -34,12 +36,24 @@ async function call<T>(path: string, body?: unknown): Promise<T> {
   return answer as T
 }
 
+/** Straight to storage: our own server takes no more than 4.5 MB. The address takes this one file. */
+async function upload(file: File): Promise<{ id: string; name: string }> {
+  const { id, name, url } = await call<{ id: string; name: string; url: string }>('/finance/file', { name: file.name, type: file.type, size: file.size })
+  const body = new FormData()
+  body.append('cacheControl', '3600')
+  body.append('', file)
+  const res = await fetch(url, { method: 'PUT', body })
+  if (!res.ok) throw new Refused('stopped', 'That didn’t upload. Try again.')
+  return { id, name }
+}
+
 export const liveApi: StaffApi = {
   load: (path) => call(path),
   search: (q) => call('/search', { q }),
   signIn: (body) => call('/sign-in', body),
   signOut: () => call('/sign-out', {}),
   act: (path, body) => call(path, body),
+  upload,
 }
 
 type Context = {

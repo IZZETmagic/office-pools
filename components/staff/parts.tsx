@@ -15,11 +15,14 @@ import { StaffLink, usePages, type Loaded } from './data'
 export const link = 'font-bold text-primary-text hover:underline'
 const focus = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-600/40'
 
-export function PageHead({ title, sub }: { title: string; sub?: string }) {
+export function PageHead({ title, sub, children }: { title: string; sub?: string; /** Buttons. */ children?: ReactNode }) {
   return (
-    <header>
-      <h1 className="t-page-title text-ink">{title}</h1>
-      {sub && <p className="text-13 text-muted">{sub}</p>}
+    <header className="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 className="t-page-title text-ink">{title}</h1>
+        {sub && <p className="text-13 text-muted">{sub}</p>}
+      </div>
+      {children && <div className="flex flex-wrap gap-2">{children}</div>}
     </header>
   )
 }
