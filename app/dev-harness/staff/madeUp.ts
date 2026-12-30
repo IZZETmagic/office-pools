@@ -230,7 +230,7 @@ function answer(path: string): unknown {
   }
   if (kind === 'broadcast') return id === 'sent' ? { rows: SENT, next: null } : { ...SHOWING }
   if (kind === 'finance') return id === 'file' ? { url: '/apple-touch-icon.png' } : structuredClone(FINANCE)
-  if (kind === 'health') return readable(HEALTH, Date.now())
+  if (kind === 'health') return readable(HEALTH, Date.now(), undefined, EMAIL_CHANGES)
   if (kind === 'dashboard') return dashboardFor(url.searchParams.get('period'))
   if (kind === 'staff') return structuredClone(TEAM)
   if (kind === 'entry') return entryFor(id, url.searchParams.get('week'))
@@ -280,6 +280,7 @@ const HEALTH: HealthRaw = {
   ],
   open_errors: 2, size: { database: 1_114_000_000, pictures: 2_091_796 },
 }
+const EMAIL_CHANGES = [{ user_id: 'u1', username: 'priya_n', taken: true }, { user_id: 'u2', username: 'marcus_b', taken: false }]
 const TEAM: TeamMember[] = [
   { id: 's1', name: 'Alex Reed', email: 'alex@sportpool.io', role: 'super_admin', active: true, last: ago(0), me: true },
   { id: 's2', name: 'Sam Ortiz', email: 'sam@sportpool.io', role: 'support', active: true, last: ago(4), me: false },

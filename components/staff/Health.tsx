@@ -100,6 +100,12 @@ function Checked({ h }: { h: HealthData }) {
             <Panel title="Slowest, 24 hours">
               {h.slow.length ? <Rows>{h.slow.map((s) => <Row key={s.call} title={s.call} sub={`${count(s.times, 'call')} · usually ${secondsWords(s.usual)}`} end={<span className="font-bold text-ink">{secondsWords(s.slow)}</span>} />)}</Rows> : <Empty>Nothing yet</Empty>}
             </Panel>
+            <Panel title="Email changes">
+              <Facts>
+                <Fact label="Waiting">{numberWords(h.emails.waiting)}</Fact>
+              </Facts>
+              {h.emails.taken.length > 0 && <Rows>{h.emails.taken.map((t) => <Row key={t.id} to={`/person/${t.id}`} title={t.name} sub="New email is on another account" />)}</Rows>}
+            </Panel>
             <Panel title="Size">
               <Facts>
                 <Fact label="Database">{sizeWords(h.size.database)}</Fact>

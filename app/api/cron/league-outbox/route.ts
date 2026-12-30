@@ -4,6 +4,7 @@ import { refuseWithoutJobKey } from '@/lib/jobKey'
 import { invalidatePoolCache } from '@/lib/poolData'
 import { sendLeagueNotice } from '@/lib/league/notify'
 import { cronJob } from '@/lib/errors/report'
+import { followEmailChanges } from '@/lib/account/emailChanges'
 
 export const dynamic = 'force-dynamic'
 // A fixture event is a cache invalidation and takes milliseconds; a matchweek
@@ -103,6 +104,17 @@ async function handle(request: NextRequest) {
   const refused = refuseWithoutJobKey(request)
   if (refused) return refused
   const admin = createAdminClient()
+  const started = Date.now()
+  try {
+    return await drain(admin)
+  } finally {
+    // Profiles follow a changed sign-in email (236). Here because this runs every two minutes; after the
+    // notices, whatever they answered, and not at all if they took most of the minute. It never throws.
+    if (Date.now() - started < 30_000) await followEmailChanges(admin)
+  }
+}
+
+async function drain(admin: ReturnType<typeof createAdminClient>) {
 
   // Kill switch — disabled only if explicitly false, so an absent row is on.
   // Matches shadow-materialize so operations has one habit, not two.

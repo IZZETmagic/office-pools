@@ -46,6 +46,11 @@ describe('what needs looking at', () => {
     expect(h.look).toEqual(['2 jobs to check'])
     expect(h.jobs.filter((j) => j.every === 'Switched off').map((j) => j.name)).toEqual(['Matchweek notices', 'Delivery receipts'])
   })
+  it('an email change only when it can’t finish by itself', () => {
+    const h = readable(raw(), NOW, undefined, [{ user_id: 'a', username: 'ana', taken: false }, { user_id: 'b', username: 'ben', taken: true }])
+    expect(h.emails).toEqual({ waiting: 1, taken: [{ id: 'b', name: 'ben' }] })
+    expect(h.look).toEqual(['1 email change to check'])
+  })
   it('counts the rest', () => {
     expect(readable(raw({ unscored: 1, stuck: 2, open_errors: 3 }), NOW).look).toEqual(['1 match not scored', '2 notifications waiting', '3 errors'])
   })

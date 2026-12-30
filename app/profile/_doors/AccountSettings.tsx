@@ -191,6 +191,8 @@ function AccountSettingsTab({
   const [username, setUsername] = useState(profile.username)
   const [fullName, setFullName] = useState(profile.full_name ?? '')
   const [email, setEmail] = useState(profile.email)
+  /** Asked for, not yet confirmed. The profile keeps the old one until the link is opened. */
+  const [emailToConfirm, setEmailToConfirm] = useState<string | null>(null)
   const [profileSaving, setProfileSaving] = useState(false)
   const [profileError, setProfileError] = useState<string | null>(null)
   const [usernameStatus, setUsernameStatus] = useState<'idle' | 'checking' | 'available' | 'taken'>('idle')
@@ -265,7 +267,8 @@ function AccountSettingsTab({
           email,
         })
         if (emailError) throw emailError
-        showToast('Profile updated! A verification email has been sent to your new address.', 'success')
+        setEmailToConfirm(email)
+        showToast(`Check ${email} to confirm.`, 'success')
       } else {
         showToast('Profile updated successfully!', 'success')
       }
@@ -393,18 +396,16 @@ function AccountSettingsTab({
             />
           </FormField>
 
-          <FormField label="Email" helperText={profileEditing ? "Email changes require verification" : undefined}>
+          <FormField label="Email" helperText={profileEditing && emailChanged ? "We'll send a link to confirm it" : undefined}>
             <Input
               type="email"
-              value={email}
+              value={profileEditing ? email : profile.email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="your@email.com"
               disabled={!profileEditing}
             />
-            {profileEditing && emailChanged && (
-              <p className="text-xs text-amber-text mt-1">
-                You will need to verify your new email address.
-              </p>
+            {!profileEditing && emailToConfirm && emailToConfirm !== profile.email && (
+              <p className="text-xs text-amber-text mt-1 [overflow-wrap:anywhere]">Check {emailToConfirm} to confirm.</p>
             )}
           </FormField>
 
@@ -437,7 +438,11 @@ function AccountSettingsTab({
             </div>
           ) : (
             <div className="flex justify-end pt-1">
-              <Button variant="outline" size="sm" onClick={() => setProfileEditing(true)}>
+              <Button variant="outline" size="sm" onClick={() => {
+                // The profile may have caught up with a confirmed change since this page opened
+                setEmail(profile.email)
+                setProfileEditing(true)
+              }}>
                 Edit Profile
               </Button>
             </div>

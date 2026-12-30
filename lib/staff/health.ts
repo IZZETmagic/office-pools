@@ -15,6 +15,7 @@ export type HealthRaw = {
   open_errors: number
   size: { database: number; pictures: number }
 }
+type EmailChanges = Array<{ user_id: string; username: string; taken: boolean }>
 export type HealthData = {
   checked: string
   /** The headline: what needs looking at. Empty is all well. */
@@ -29,6 +30,8 @@ export type HealthData = {
   competitions: HealthRaw['competitions']
   slow: HealthRaw['slow']
   errors: Array<HealthRaw['errors'][number] & { where: string }>
+  /** Accounts whose profile hasn't followed their sign-in email. `taken`: another account has the new one. */
+  emails: { waiting: number; taken: Array<{ id: string; name: string }> }
   size: HealthRaw['size']
 }
 
@@ -93,8 +96,9 @@ export function whyNotDelivered(why: string | null): { what: string; handled: bo
 
 const n = (count: number, one: string, many = `${one}s`) => `${count.toLocaleString('en-GB')} ${count === 1 ? one : many}`
 
-export function readable(raw: HealthRaw, now: number, clean: (words: string) => string = (w) => w): HealthData {
+export function readable(raw: HealthRaw, now: number, clean: (words: string) => string = (w) => w, changes: EmailChanges = []): HealthData {
   const { sync } = raw
+  const taken = changes.filter((c) => c.taken).map((c) => ({ id: c.user_id, name: c.username }))
   const state = !sync.on ? 'paused' : !sync.last || now - Date.parse(sync.last) > 5 * 60_000 ? 'late' : 'working'
   const jobs = raw.jobs
     .filter((j) => j.on)
@@ -117,6 +121,7 @@ export function readable(raw: HealthRaw, now: number, clean: (words: string) => 
       raw.stuck ? `${n(raw.stuck, 'notification')} waiting` : null,
       bad ? `${n(bad, 'job')} to check` : null,
       raw.open_errors ? n(raw.open_errors, 'error') : null,
+      taken.length ? `${n(taken.length, 'email change')} to check` : null,
     ].filter((x) => x !== null),
     match: { state, at: sync.last, since: state === 'paused' ? sync.changed : null, problems: sync.problems, left: sync.left },
     unscored: raw.unscored,
@@ -128,6 +133,7 @@ export function readable(raw: HealthRaw, now: number, clean: (words: string) => 
     competitions: raw.competitions,
     slow: raw.slow,
     errors: raw.errors.map((e) => ({ ...e, where: JOBS[e.place] ?? e.place })),
+    emails: { waiting: changes.length - taken.length, taken },
     size: raw.size,
   }
 }
