@@ -784,13 +784,19 @@ async function theShuffle() {
 async function nobodyToBeat() {
   head('11. No opponent, or one who left, is a bye — not a win and not a draw (100, 134, 237)')
 
-  const week = (await duelsOf(POOL_ODD)).filter((d) => d.matchweek_number === 1)
+  // Not matchweek 1: the seal (section 8) closed it, which settled every Showdown pool in the
+  // season while everybody was still in, and a settled duel is never settled again.
+  const odd = await duelsOf(POOL_ODD)
+  eq('matchweek 1 settled before anybody left',
+     odd.filter((d) => d.matchweek_number === 1).every((d) => d.settled_at !== null), true)
+  const week = odd.filter((d) => d.matchweek_number === 2)
+  eq('…and matchweek 2 has not settled yet', week.length === 3 && week.every((d) => d.settled_at === null), true)
   const bye = week.find((d) => d.entry_b === null)!
   const [left, played] = week.filter((d) => d.entry_b !== null)
   await must('somebody leaves', admin.from('pool_entries')
     .update({ retired_at: new Date().toISOString(), retired_reason: 'left' })
     .eq('entry_id', left.entry_b!).select('entry_id'))
-  await must('settle odd', admin.rpc('league_score_duels', { p_pool_id: POOL_ODD, p_matchweek_number: 1 }))
+  await must('settle odd', admin.rpc('league_score_duels', { p_pool_id: POOL_ODD, p_matchweek_number: 2 }))
 
   const after = new Map((await duelsOf(POOL_ODD)).map((d) => [d.duel_id, d]))
   const says = (d: Duel) => { const x = after.get(d.duel_id)!; return `${x.points_a}/${x.points_b} ${x.result}` }
