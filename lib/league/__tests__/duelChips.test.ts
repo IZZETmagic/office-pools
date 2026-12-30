@@ -420,20 +420,20 @@ describe('the admin’s switch', () => {
 describe('after the switch is pressed', () => {
   const now = { from: 21, locked: false, next: 21 }
   it('turned, and members told', () => {
-    expect(chipsTurned({ ok: true, told: true, chips: now })).toEqual({ close: true, say: null })
+    expect(chipsTurned({ ok: true, told: true, chips: now })).toBeNull()
   })
   it('turned, but members could not be told: the same press tells them', () => {
-    expect(chipsTurned({ ok: true, told: false, chips: now })).toEqual({ close: false, say: 'Saved. Members could not be told. Try again.' })
+    expect(chipsTurned({ ok: true, told: false, chips: now })).toBe('Saved. Members could not be told. Try again.')
   })
   it('too late: the card says so, and there is nothing left to press', () => {
-    expect(chipsTurned({ ok: false, chips: { from: 21, locked: true, next: 22 } })).toEqual({ close: true, say: null })
-    expect(chipsTurned({ ok: false, chips: { from: null, locked: false, next: null } })).toEqual({ close: true, say: null })
+    expect(chipsTurned({ ok: false, chips: { from: 21, locked: true, next: 22 } })).toBeNull()
+    expect(chipsTurned({ ok: false, chips: { from: null, locked: false, next: null } })).toBeNull()
   })
   it('anything else can be tried again', () => {
-    const again = { close: false, say: 'Could not change chips. Try again.' }
-    expect(chipsTurned({ ok: false, chips: now })).toEqual(again)
-    expect(chipsTurned({})).toEqual(again)
-    expect(chipsTurned(null)).toEqual(again)
+    const again = 'Could not change chips. Try again.'
+    expect(chipsTurned({ ok: false, chips: now })).toBe(again)
+    expect(chipsTurned({})).toBe(again)
+    expect(chipsTurned(null)).toBe(again)
   })
 })
 

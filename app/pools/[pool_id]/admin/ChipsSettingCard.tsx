@@ -57,7 +57,7 @@ export function ChipsSettingCard({ poolId, from, onChange }: {
     }
     // The Duel tab and the rules read the pool's chips from the server.
     if (answer?.ok) router.refresh()
-    return chipsTurned(answer).say
+    return chipsTurned(answer)
   }
 
   const on = state ? chipsSwitch(state).on : from !== null

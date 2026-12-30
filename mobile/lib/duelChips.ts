@@ -105,13 +105,13 @@ export function chipsSwitch(s: ChipsSwitch): { on: boolean; disabled: boolean; l
 /** The answer to pressing it: `PATCH /api/pools/:id/chips`. */
 export type ChipsAnswer = { ok?: boolean; told?: boolean; chips?: ChipsSwitch | null };
 
-/** Whether the confirm sheet is finished with, and anything the admin has to hear. Null is no answer at all. */
-export function chipsTurned(a: ChipsAnswer | null): { close: boolean; say: string | null } {
+/** What keeps the confirm sheet open, or null when it is finished with. An answer of null is no answer at all. */
+export function chipsTurned(a: ChipsAnswer | null): string | null {
   // Pressing again is what tells them: the switch stays where it is and the notice is queued again.
-  if (a?.ok) return a.told ? { close: true, say: null } : { close: false, say: 'Saved. Members could not be told. Try again.' };
+  if (a?.ok) return a.told ? null : 'Saved. Members could not be told. Try again.';
   // Too late, or no matchweek left. The card now says which, and its switch is off limits.
-  if (a?.chips && chipsSwitch(a.chips).disabled) return { close: true, say: null };
-  return { close: false, say: 'Could not change chips. Try again.' };
+  if (a?.chips && chipsSwitch(a.chips).disabled) return null;
+  return 'Could not change chips. Try again.';
 }
 
 /**
