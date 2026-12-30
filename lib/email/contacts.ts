@@ -2,34 +2,42 @@ import { getResendClient } from './resend'
 
 /**
  * Make sure a member is a Resend contact in the "General" segment — the list a Broadcast goes
- * to (RESEND_AUDIENCE_ID; Resend turned audiences into segments, keeping the ids).
+ * to (RESEND_AUDIENCE_ID; Resend turned audiences into segments, keeping the ids). Safe to repeat.
  *
- * Contacts are global in Resend now, and the audience calls this used are deprecated (N4,
- * 2026-10-07). So: create the contact already in the segment; if it exists, add it to the
- * segment instead. Idempotent — a member already there makes both a harmless no-op.
+ * ⚠ TWO STEPS: the contact, then the segment. Creating it already in the segment was refused live
+ *   ("The `id` must be a valid UUID", seen 30 Dec 2026), so new members never reached the list.
+ * ⚠ One that exists is never created again: whatever its owner unsubscribed from stays that way.
+ *
+ * Never throws into the request that called it.
  */
 export async function syncContactToResend(params: {
   email: string
   firstName?: string
   lastName?: string
 }) {
-  const resend = getResendClient()
-  const segmentId = process.env.RESEND_AUDIENCE_ID
+  const segmentId = process.env.RESEND_AUDIENCE_ID?.trim()
   if (!segmentId) {
     console.error('[Resend] Missing RESEND_AUDIENCE_ID (the General segment)')
     return
   }
 
   try {
-    const { error } = await resend.contacts.create({
-      email: params.email,
-      firstName: params.firstName || undefined,
-      lastName: params.lastName || undefined,
-      segments: [{ id: segmentId }],
-    })
-    if (!error) return
-    // Most often the contact already exists — then it is the segment membership that matters.
-    const added = await resend.contacts.segments.add({ email: params.email, segmentId })
+    const { contacts } = getResendClient()
+    const { email } = params
+    const found = await contacts.get({ email })
+    if (found.error && found.error.name !== 'not_found') {
+      console.error('[Resend] Contact not read:', found.error.message)
+      return
+    }
+    if (!found.data) {
+      const made = await contacts.create({ email, firstName: params.firstName || undefined, lastName: params.lastName || undefined })
+      // Two requests at once: the other one made it, and the segment below is what matters
+      if (made.error && !/already/i.test(made.error.message)) {
+        console.error('[Resend] Contact not created:', made.error.message)
+        return
+      }
+    }
+    const added = await contacts.segments.add({ email, segmentId })
     if (added.error && !/already/i.test(added.error.message)) {
       console.error('[Resend] Contact not added to General:', added.error.message)
     }

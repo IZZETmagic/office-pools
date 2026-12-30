@@ -1,6 +1,6 @@
-// syncContactToResend (lib/email/contacts.ts), N4. Pinned: a new member is created as a contact
-// already in the General segment — the list a Broadcast goes to; an existing contact is added to
-// that segment instead; and nothing here throws into the request that called it.
+// syncContactToResend (lib/email/contacts.ts), N4. Pinned: a new member is created as a contact and
+// THEN added to the General segment, the list a Broadcast goes to (both at once is refused live, 30 Dec
+// 2026); an existing contact is only added; and nothing here throws into the request that called it.
 //
 // removeContactFromResend, second full review R11-02. Pinned: it deletes the WHOLE contact by
 // email (no deprecated audienceId), an address Resend never saw is not an error, and a failure
@@ -8,12 +8,13 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const resend = vi.hoisted(() => ({ create: vi.fn(), add: vi.fn(), remove: vi.fn() }))
-vi.mock('../resend', () => ({ getResendClient: () => ({ contacts: { create: resend.create, remove: resend.remove, segments: { add: resend.add } } }) }))
+const resend = vi.hoisted(() => ({ get: vi.fn(), create: vi.fn(), add: vi.fn(), remove: vi.fn() }))
+vi.mock('../resend', () => ({ getResendClient: () => ({ contacts: { get: resend.get, create: resend.create, remove: resend.remove, segments: { add: resend.add } } }) }))
 
 import { removeContactFromResend, syncContactToResend } from '../contacts'
 
 beforeEach(() => {
+  resend.get.mockReset()
   resend.create.mockReset()
   resend.add.mockReset()
   resend.remove.mockReset()
@@ -22,22 +23,46 @@ beforeEach(() => {
 })
 
 describe('syncContactToResend', () => {
-  it('creates a new contact already in General', async () => {
-    resend.create.mockResolvedValue({ data: { id: 'c1' }, error: null })
+  const nobody = { data: null, error: { name: 'not_found', message: 'Contact not found' } }
+  const fine = { data: { id: 'c1' }, error: null }
+  // As the live one answers
+  const refusesLists = async (p: object) => ('segments' in p || 'topics' in p ? { data: null, error: { name: 'validation_error', message: 'The `id` must be a valid UUID.' } } : fine)
+
+  it('a new member: created, then added to General', async () => {
+    resend.get.mockResolvedValue(nobody)
+    resend.create.mockImplementation(refusesLists)
+    resend.add.mockResolvedValue(fine)
     await syncContactToResend({ email: 'mia@example.com', firstName: 'Mia' })
-    expect(resend.create).toHaveBeenCalledWith(expect.objectContaining({ email: 'mia@example.com', segments: [{ id: 'seg-general' }] }))
-    expect(resend.add).not.toHaveBeenCalled()
+    expect(resend.create).toHaveBeenCalledWith({ email: 'mia@example.com', firstName: 'Mia', lastName: undefined })
+    expect(resend.add).toHaveBeenCalledWith({ email: 'mia@example.com', segmentId: 'seg-general' })
+    expect(resend.create.mock.invocationCallOrder[0]).toBeLessThan(resend.add.mock.invocationCallOrder[0])
+    expect(console.error).not.toHaveBeenCalled()
   })
 
-  it('an existing contact is added to General instead', async () => {
-    resend.create.mockResolvedValue({ data: null, error: { name: 'validation_error', message: 'Contact already exists' } })
-    resend.add.mockResolvedValue({ data: { id: 'seg-general' }, error: null })
+  it('an existing contact is only added, so an unsubscribe can’t be undone', async () => {
+    resend.get.mockResolvedValue({ data: { id: 'c1', unsubscribed: true }, error: null })
+    resend.add.mockResolvedValue(fine)
     await syncContactToResend({ email: 'mia@example.com' })
-    expect(resend.add).toHaveBeenCalledWith({ email: 'mia@example.com', segmentId: 'seg-general' })
+    expect(resend.create).not.toHaveBeenCalled()
+    expect(resend.add).toHaveBeenCalledOnce()
+  })
+
+  it('made by another request a moment ago: still added', async () => {
+    resend.get.mockResolvedValue(nobody)
+    resend.create.mockResolvedValue({ data: null, error: { name: 'validation_error', message: 'Contact already exists' } })
+    resend.add.mockResolvedValue(fine)
+    await syncContactToResend({ email: 'mia@example.com' })
+    expect(resend.add).toHaveBeenCalledOnce()
+  })
+
+  it('couldn’t tell whether it exists: creates nothing', async () => {
+    resend.get.mockResolvedValue({ data: null, error: { name: 'rate_limit_exceeded', message: 'Too many requests' } })
+    await syncContactToResend({ email: 'mia@example.com' })
+    expect([resend.create.mock.calls.length, resend.add.mock.calls.length]).toEqual([0, 0])
   })
 
   it('never throws into its caller', async () => {
-    resend.create.mockRejectedValue(new Error('network down'))
+    resend.get.mockRejectedValue(new Error('network down'))
     await expect(syncContactToResend({ email: 'mia@example.com' })).resolves.toBeUndefined()
   })
 })
