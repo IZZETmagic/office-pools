@@ -198,6 +198,8 @@ export type BroadcastData = {
   next: StaffBanner[]
   /** Who an email would go to: every member, less whoever turned News off. */
   everyone: number
+  /** Who an important notice would go to: every member. */
+  members: number
   /** Who a notification would go to: members who switched News on in the app, and have a phone. */
   phones: number
 }

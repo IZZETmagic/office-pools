@@ -154,6 +154,7 @@ const SHOWING: BroadcastData = {
   showing: { id: 'b1', title: 'Picks close early this week', body: 'Matchweek 19 closes Wednesday, 19:30.', link: { label: 'Make my picks', path: '/pools' }, tone: 'news', from: ago(4), until: ago(-58) },
   next: [{ id: 'b2', title: 'Short break on Sunday night', body: 'SportPool is off for 20 minutes from 23:00.', link: null, tone: 'problem', from: ago(-120), until: ago(-126) }],
   everyone: 4102,
+  members: 4138,
   phones: 38,
 }
 const SENT: SentMessage[] = [

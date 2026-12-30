@@ -15,6 +15,10 @@ import { act, idIn, whyFrom, words, type Asked, type By, type Done } from './run
 // =============================================================
 // ⚠ EVERYONE, OR NOBODY (Ryan, 2026-10-07 and 2026-12-28). There is no smaller group to choose.
 //
+// ⚠ AN IMPORTANT NOTICE (Ryan, 2026-12-29) is for the Terms, privacy or accounts. Its email goes to
+// everyone, News switched off or not: only unsubscribing from all our email stops it (180). It changes
+// the email alone; a notification still only goes to whoever switched News on.
+//
 // ⚠ A notification only goes to members who switched News on in the app: it starts off (230).
 //
 // ⚠ AN EMAIL OR A NOTIFICATION GOES ONCE. Its id comes from the page and is written to site_emails or
@@ -65,7 +69,9 @@ export async function sendBroadcast({ admin, staff }: Who, asked: Asked): Promis
   const banner = asked.banner === true
   const email = asked.email === true
   const push = asked.push === true
+  const important = asked.important === true
   if (!banner && !email && !push) throw new Stop('Choose how to send it.')
+  if (important && !email) throw new Stop('An important notice goes by email.')
   if (asked.to !== undefined && asked.to !== 'everyone') throw new Stop('A broadcast goes to everyone.')
   const m = messageFrom(asked, banner || email)
 
@@ -83,9 +89,9 @@ export async function sendBroadcast({ admin, staff }: Who, asked: Asked): Promis
   if ((email || push) && !isPublicProduction()) throw new Stop('Emails and notifications only go from the live website.')
   let to = 0
   if (email) {
-    const blocked = cantSend(true)
+    const blocked = cantSend(!important)
     if (blocked) throw new Stop(blocked)
-    to = (await everyoneWithEmail(admin, true)).length
+    to = (await everyoneWithEmail(admin, !important)).length
     if (to === 0) throw new Stop('There’s nobody to send to.')
   }
   const people = push ? await newsPhonePeople(admin) : []
@@ -100,8 +106,8 @@ export async function sendBroadcast({ admin, staff }: Who, asked: Asked): Promis
 
   const ways = [email && 'email', push && 'notification', banner && 'banner'].filter(Boolean)
   const as = ways.length > 1 ? `${ways.slice(0, -1).join(', ')} and ${ways.at(-1)}` : ways[0]
-  return act(admin, { staff, kind: 'broadcast', summary: `Sent a broadcast by ${as}: “${m.title}”` }, async () => {
-    if (email) await emailEveryone(admin, { id, at: now, by: staff.account_id, m, to })
+  return act(admin, { staff, kind: 'broadcast', summary: `Sent ${important ? 'an important notice' : 'a broadcast'} by ${as}: “${m.title}”` }, async () => {
+    if (email) await emailEveryone(admin, { id, at: now, by: staff.account_id, m, to, important })
     let missed: string | null = null
     if (push) {
       try {
@@ -152,7 +158,7 @@ async function notify(admin: SupabaseClient, p: { id: string; at: Date; by: stri
   return sent === 0 ? 'No phone took the notification.' : null
 }
 
-async function emailEveryone(admin: SupabaseClient, e: { id: string; at: Date; by: string; m: Message; to: number }): Promise<void> {
+async function emailEveryone(admin: SupabaseClient, e: { id: string; at: Date; by: string; m: Message; to: number; important: boolean }): Promise<void> {
   const { error } = await admin.from('site_emails').insert({
     id: e.id, title: e.m.title, body: e.m.body, link_label: e.m.link?.label ?? null, link_path: e.m.link?.path ?? null,
     created_at: e.at.toISOString(), created_by: e.by, recipient_count: e.to,
@@ -160,7 +166,7 @@ async function emailEveryone(admin: SupabaseClient, e: { id: string; at: Date; b
   if (error?.code === '23505') throw new Stop(ALREADY, 409)
   if (error) throw new Error(`site email: ${error.message}`)
 
-  const result = await sendToEveryone({ name: `${e.m.title} [Everyone]`, subject: e.m.title, html: broadcastEmail(e.m), isNews: true })
+  const result = await sendToEveryone({ name: `${e.m.title} [Everyone${e.important ? ' · important notice' : ''}]`, subject: e.m.title, html: broadcastEmail(e.m), isNews: !e.important })
   if (!result.ok) console.error(`[staff] email ${result.step}:`, result.error)
   const went = result.ok ? 'yes' : result.step === 'create' ? 'no' : await didItGo(result.id, result.error)
   if (went === 'no') {

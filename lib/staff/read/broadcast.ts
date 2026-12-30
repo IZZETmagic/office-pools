@@ -31,6 +31,7 @@ export async function readBroadcast(admin: SupabaseClient, now = new Date()): Pr
     showing: banners.find(isOn) ?? null,
     next: banners.filter((b) => !isOn(b)),
     everyone: Math.max(0, (members.count ?? 0) - (off.count ?? 0)),
+    members: members.count ?? 0,
     phones: phones.length,
   }
 }

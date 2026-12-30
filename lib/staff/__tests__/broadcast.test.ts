@@ -88,6 +88,34 @@ describe('sending', () => {
   })
 })
 
+describe('an important notice', () => {
+  it('reaches people who turned News off, with no topic for Resend to skip them by', async () => {
+    const w = world()
+    h.topic = undefined // it doesn't need one
+    await sendBroadcast(w.by, { ...EMAIL, important: true })
+    expect(h.create).toHaveBeenCalledTimes(1)
+    expect(h.create.mock.calls[0][0]).not.toHaveProperty('topicId')
+    expect(h.create.mock.calls[0][0]).toMatchObject({ segmentId: 'seg-general', html: expect.stringContaining('RESEND_UNSUBSCRIBE_URL') })
+    expect(w.tables.site_emails[0].recipient_count).toBe(2)
+    expect(w.log()).toEqual(['Sent an important notice by email: “Trophies are here”'])
+  })
+  it('needs SEND typed, an email, and only counts when it is plainly asked for', async () => {
+    const w = world()
+    await expect(sendBroadcast(w.by, { ...EMAIL, important: true, confirm: '' })).rejects.toThrow('Type SEND')
+    await expect(sendBroadcast(w.by, { ...BANNER, important: true })).rejects.toThrow('goes by email')
+    await expect(sendBroadcast(w.by, { ...PUSH, important: true })).rejects.toThrow('goes by email')
+    expect(h.create).not.toHaveBeenCalled()
+    await sendBroadcast(w.by, { ...EMAIL, important: 'yes' })
+    expect(h.create.mock.calls[0][0]).toMatchObject({ topicId: 't-news' })
+  })
+  it('never twice', async () => {
+    const w = world()
+    await sendBroadcast(w.by, { ...EMAIL, important: true })
+    await expect(sendBroadcast(w.by, { ...EMAIL, important: true })).rejects.toMatchObject({ status: 409 })
+    expect(h.send).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe('never twice', () => {
   it('the same message again is refused, together or one after the other', async () => {
     const w = world()
@@ -214,7 +242,7 @@ describe('reading', () => {
       users: [{ email: 'a' }, { email: 'b' }, { email: null }], notification_preferences: [{ category: 'NEWS', channel: 'email', enabled: false }],
     })
     const got = await readBroadcast(w.admin)
-    expect([got.showing?.id, got.next.map((b) => b.id), got.everyone, got.phones]).toEqual(['now', ['later'], 1, 1])
+    expect([got.showing?.id, got.next.map((b) => b.id), got.everyone, got.members, got.phones]).toEqual(['now', ['later'], 1, 2, 1])
   })
   it('one row for a message sent both ways; none for a banner nobody could have seen', async () => {
     vi.stubEnv('RESEND_API_KEY', 'made-up')

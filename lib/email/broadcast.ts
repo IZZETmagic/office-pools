@@ -9,7 +9,7 @@ import { TOPICS } from './topics'
 // One email to everyone, through Resend Broadcasts
 // =============================================================
 // Used by /staff's Broadcast and the older /api/admin/broadcast. Why it is everyone only, why News
-// carries a topic and a policy update doesn't: see the note on that route.
+// carries a topic and an important notice (a policy update) doesn't: see the note on that route.
 //
 // ⚠ Neither function checks for a repeat. The caller spends a one-time key BEFORE sendToEveryone.
 // =============================================================

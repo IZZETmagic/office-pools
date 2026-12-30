@@ -158,6 +158,7 @@ function Compose({ data }: { data: BroadcastData }) {
   const [banner, setBanner] = useState(true)
   const [email, setEmail] = useState(false)
   const [push, setPush] = useState(false)
+  const [important, setImportant] = useState(false)
   const [from, setFrom] = useState<{ day: string; time: string } | null>(null)
   const [show, setShow] = useState<Way>('banner')
   // When Review was pressed, or null: what “now” means in the pop-up
@@ -198,6 +199,12 @@ function Compose({ data }: { data: BroadcastData }) {
                 {tick('Notification', push, setPush, 'bell.fill', 'push', data.phones === 0 ? '0 people' : undefined)}
               </div>
             </fieldset>
+            {email && (
+              <Group label="Kind of email">
+                <Pills label="Kind of email" options={[{ key: 'news', label: 'News' }, { key: 'important', label: 'Important notice' }]} value={important ? 'important' : 'news'} onPick={(k) => setImportant(k === 'important')} />
+                {important && <span className="text-sm text-muted">For Terms, privacy or account changes. Goes to people who turned News off too.</span>}
+              </Group>
+            )}
             <MessageFields t={t} onChange={setT} button={button || !push} />
             {banner && (
               <>
@@ -230,12 +237,12 @@ function Compose({ data }: { data: BroadcastData }) {
     />
     {review !== null && (
       <Ask
-        title={email ? 'Send this to everyone?' : push ? 'Send this notification?' : from ? 'Book this banner?' : 'Put this banner up?'}
+        title={email ? (important ? 'Send this important notice?' : 'Send this to everyone?') : push ? 'Send this notification?' : from ? 'Book this banner?' : 'Put this banner up?'}
         sub={t.title.trim()}
         warning={problem ?? undefined}
         button={goes ? 'Send' : from ? 'Book it' : 'Put it up'}
         path="/broadcast"
-        body={{ ...sent(t), id, banner, email, push, to: 'everyone', ...(from && { from: starts?.toISOString() }), ...(goes && { confirm: 'SEND' }) }}
+        body={{ ...sent(t), id, banner, email, push, important: email && important, to: 'everyone', ...(from && { from: starts?.toISOString() }), ...(goes && { confirm: 'SEND' }) }}
         ready={!goes || typedBack('SEND', typed)}
         why={null}
         onClose={() => setReview(null)}
@@ -245,6 +252,7 @@ function Compose({ data }: { data: BroadcastData }) {
           setBanner(true)
           setEmail(false)
           setPush(false)
+          setImportant(false)
           setFrom(null)
           setShow('banner')
         }}
@@ -252,7 +260,7 @@ function Compose({ data }: { data: BroadcastData }) {
         <dl className="divide-y divide-border-subtle">
           {banner && until && <Fact label="Banner">{starts ? whenWords(starts.toISOString()) : 'Now'} to {whenWords(until.toISOString())}</Fact>}
           {replaces.length > 0 && <Fact label="Replaces">{replaces.join(', ')}</Fact>}
-          {email && <Fact label="Email">Now, to {count(data.everyone, 'person', 'people')}</Fact>}
+          {email && <Fact label={important ? 'Important notice' : 'Email'}>Now, to {count(important ? data.members : data.everyone, 'person', 'people')}</Fact>}
           {push && <Fact label="Notification">Now, to {count(data.phones, 'person', 'people')}</Fact>}
           {link ? <Fact label="Button opens">{SITE.replace('https://', '')}{link.path}</Fact> : !button && sitePage(t.page) && <Fact label="Opens">{SITE.replace('https://', '')}{sitePage(t.page)}</Fact>}
         </dl>
