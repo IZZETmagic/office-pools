@@ -38,6 +38,8 @@ export const DUEL_TIE = 250
 export const DUEL_BYE = 250
 /** Lose. */
 export const DUEL_LOSS = 0
+/** Win with Double Stakes. A draw or a loss with it pays nothing. */
+export const DUEL_STAKES_WIN = 1000
 
 /** What the engine stored when the duel settled (migration 237). */
 export type StoredDuelResult = 'a' | 'b' | 'draw' | 'none'

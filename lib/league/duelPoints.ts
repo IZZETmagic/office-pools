@@ -1,7 +1,7 @@
 /**
  * What a Showdown duel is worth.
  *
- * ⚠ SQL OWNS THESE NUMBERS. `league_score_duels` (migration 237) writes them
+ * ⚠ SQL OWNS THESE NUMBERS. `league_score_duels` (migration 238) writes them
  * into `league_duels.points_a/points_b`, and `league_finalize_ranks` adds the
  * sum to `total_points`. Nothing here computes a score: the values are here for
  * the screens that state the rules, and `resultOf` reads who won.
@@ -36,6 +36,8 @@ export const DUEL_TIE = 250
 export const DUEL_BYE = 250
 /** Lose. */
 export const DUEL_LOSS = 0
+/** Win with Double Stakes. A draw or a loss with it pays nothing. */
+export const DUEL_STAKES_WIN = 1000
 
 /** What the engine stored when the duel settled (migration 237). */
 export type StoredDuelResult = 'a' | 'b' | 'draw' | 'none'

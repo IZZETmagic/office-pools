@@ -61,7 +61,7 @@ const side = (h: number, a: number) => (h > a ? 'home' : h < a ? 'away' : 'draw'
 const BIG = ['33-40', '529-541', '489-505', '157-165', '81-85']
 
 async function main() {
-  const [pools, seasons, entries, weeks, fixtures, clubs, picks, scores, duels, history, held, judged] = await Promise.all([
+  const [pools, seasons, entries, weeks, fixtures, clubs, picks, scores, duels, history, held, judged, chips] = await Promise.all([
     read('pools', 'pool_id, league_mode, league_depth, league_start_matchweek, league_season_id, created_at', ['pool_id']),
     read('league_seasons', 'season_id, club_count, matchweek_count', ['season_id']),
     read('pool_entries', 'entry_id, pool_id, member_id, retired_at', ['entry_id']),
@@ -74,7 +74,10 @@ async function main() {
     read('league_entry_rank_history', 'entry_id, pool_id, matchweek_number, rank', ['entry_id', 'matchweek_number']),
     read('league_trophies', 'entry_id, pool_id, trophy, occasion, matchweek_number', ['entry_id', 'trophy', 'occasion']),
     read('league_trophy_weeks', 'pool_id, matchweek_number, judged_at', ['pool_id', 'matchweek_number']),
+    read('league_duel_chips', 'chip_id, entry_id, matchweek_number, chip, returned_at', ['chip_id']),
   ])
+  // Won Ugly is for winning with your own picks (238).
+  const tookTheRoom = new Set(chips.filter((c) => c.chip === 'room' && !c.returned_at).map((c) => `${c.entry_id}|${c.matchweek_number}`))
 
   const clubNo = new Map(clubs.map((c) => [c.club_id, c.external_club_id as number]))
   const pickOf = new Map(picks.map((p) => [`${p.entry_id}|${p.fixture_id}`, p]))
@@ -245,7 +248,7 @@ async function main() {
           if (won) {
             s.beaten.add(foe)
             if (s.lastTime.get(foe) === 'lost') give(id, 'payback')
-            if (s.before.length >= 3 && t.pts <= Math.min(...s.before)) give(id, 'won_ugly')
+            if (s.before.length >= 3 && t.pts <= Math.min(...s.before) && !tookTheRoom.has(`${id}|${n}`)) give(id, 'won_ugly')
             if (four && before?.first === foe) give(id, 'giant_slayer')
             if (t.right - of(foe).right >= 4) give(id, 'knockout')
             if (ids.length >= 6 && ids.length <= 18 && ids.every((o) => o === id || s.beaten.has(o))) give(id, 'clean_sweep', 'season')

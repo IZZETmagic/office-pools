@@ -18,7 +18,7 @@
 //   · in an odd pool everybody gets the same number of byes
 //
 // Then the scoring: 500 / 250 / 0 added to accuracy (121), who won stored beside
-// it (237), and — the one that
+// it (237), what the three chips do to it (238), and — the one that
 // would silently break another mode — that a Pick'em pool's cascade is
 // UNCHANGED by it.
 //
@@ -51,7 +51,7 @@ import { resolve } from 'path'
 
 import { createClient as createSupabaseClient } from '@supabase/supabase-js'
 import { createAdminClient } from '../lib/supabase/server'
-import { DUEL_WIN, DUEL_TIE, DUEL_LOSS } from '../lib/league/duelPoints'
+import { DUEL_WIN, DUEL_TIE, DUEL_LOSS, DUEL_STAKES_WIN } from '../lib/league/duelPoints'
 
 const admin = createAdminClient()
 
@@ -135,6 +135,15 @@ const duelsOf = (poolId: string) =>
   must('duels', admin.from('league_duels')
     .select('duel_id, matchweek_number, entry_a, entry_b, points_a, points_b, accuracy_a, accuracy_b, result, settled_at')
     .eq('pool_id', poolId).order('matchweek_number')) as Promise<Duel[]>
+
+/** What an entry's picks were worth in a matchweek, which has one match here. */
+const give = (entry: string, mw: number, pts: number) =>
+  must(`score ${entry}`, admin.from('league_match_scores').insert({
+    entry_id: entry, fixture_id: FIX(mw), pool_id: POOL_EVEN,
+    matchweek_number: mw, fixture_number: mw, kicked_off_at: new Date().toISOString(),
+    actual_home_score: 1, actual_away_score: 0, predicted_outcome: 'home',
+    score_type: 'winner', base_points: pts, total_points: pts,
+  }).select('entry_id'))
 
 async function generate(poolId: string) {
   const { data, error } = await admin.rpc('league_generate_duel_schedule', { p_pool_id: poolId })
@@ -308,14 +317,7 @@ async function scoring() {
     [mw1[1].entry_a, 200], [mw1[1].entry_b!, 100],
     [mw1[2].entry_a, 5], [mw1[2].entry_b!, 5],
   ]
-  for (const [entry, pts] of plan) {
-    await must(`score ${entry}`, admin.from('league_match_scores').insert({
-      entry_id: entry, fixture_id: FIX(1), pool_id: POOL_EVEN,
-      matchweek_number: 1, fixture_number: 1, kicked_off_at: new Date().toISOString(),
-      actual_home_score: 1, actual_away_score: 0, predicted_outcome: 'home',
-      score_type: 'winner', base_points: pts, total_points: pts,
-    }).select('entry_id'))
-  }
+  for (const [entry, pts] of plan) await give(entry, 1, pts)
 
   const res = await must('settle', admin.rpc('league_score_duels', {
     p_pool_id: POOL_EVEN, p_matchweek_number: 1,
@@ -805,6 +807,86 @@ async function nobodyToBeat() {
   eq('two who scored nothing drew', says(played), '250/250 draw')
 }
 
+async function theThreeChips() {
+  head('12. The three chips: what they do, when they are refused, when they come back (238)')
+  note('every case is in scripts/sql/showdown/238_test.sql; this is the same functions on the live tables')
+
+  const owner = (await must('u', admin.from('pool_members')
+    .select('user_id').eq('member_id', MEM(1))) as Array<{ user_id: string }>)[0].user_id
+  const playChip = async (d: Duel, entry: string, chip: string, match: number | null = null, user = owner) => {
+    const r = await must(`play ${chip}`, admin.rpc('league_play_duel_chip', {
+      p_duel_id: d.duel_id, p_entry_id: entry, p_user_id: user, p_chip: chip, p_fixture_number: match,
+    })) as unknown as { ok: boolean; reason?: string }
+    return r.ok ? 'ok' : r.reason
+  }
+  const chipOf = async (d: Duel, entry: string) => (await must('chip', admin.from('league_duel_chips')
+    .select('chip, returned_reason, effect').eq('duel_id', d.duel_id).eq('entry_id', entry)) as
+    Array<{ chip: string; returned_reason: string | null; effect: number | null }>)
+    .map((c) => `${c.chip} ${c.returned_reason ?? c.effect}`).join(', ')
+  const chipsFrom = (mw: number | null) => must('switch', admin.from('pools')
+    .update({ league_chips_from: mw }).eq('pool_id', POOL_EVEN).select('pool_id'))
+
+  // Weeks 11 and 12 are still to come, and in the same half.
+  const all = (await duelsOf(POOL_EVEN)).filter((d) => d.entry_b !== null && d.settled_at === null)
+  const [won, called, roomed] = all.filter((d) => d.matchweek_number === 11)
+  const next = all.filter((d) => d.matchweek_number === 12)
+
+  eq('off: nothing can be played', await playChip(won, won.entry_a, 'stakes'), 'chips_off')
+  await chipsFrom(12)
+  eq('on from matchweek 12: not yet in 11', await playChip(won, won.entry_a, 'stakes'), 'not_started')
+  await chipsFrom(1)
+  eq('before the reveal', await playChip(won, won.entry_a, 'stakes'), 'sealed')
+  await must('drawn', admin.from('league_duels').update({ drawn_at: at(-HOUR) })
+    .eq('pool_id', POOL_EVEN).in('matchweek_number', [11, 12]).select('duel_id'))
+  eq('somebody else\'s entry', await playChip(won, won.entry_a, 'stakes', null, E(1)), 'not_your_entry')
+  eq('one person holds every entry here, and the room needs four', await playChip(won, won.entry_a, 'room'), 'needs_four')
+  eq('a Call-Out with no match', await playChip(won, won.entry_a, 'call'), 'pick_a_match')
+  eq('…or one from another matchweek', await playChip(won, won.entry_a, 'call', 12), 'wrong_match')
+  eq('Double Stakes', await playChip(won, won.entry_a, 'stakes'), 'ok')
+  eq('…sent twice is still one', await playChip(won, won.entry_a, 'stakes'), 'ok')
+  eq('a second chip that matchweek', await playChip(won, won.entry_a, 'call', 11), 'already_played')
+  const again = next.find((d) => d.entry_a === won.entry_a || d.entry_b === won.entry_a)
+  if (again) eq('the same chip again in the half', await playChip(again, won.entry_a, 'stakes'), 'used_this_half')
+  eq('The Call-Out', await playChip(called, called.entry_a, 'call', 11), 'ok')
+  eq('their opponent cannot call the same match', await playChip(called, called.entry_b!, 'call', 11), 'match_taken')
+  await must('take the room', admin.from('league_duel_chips').insert({
+    duel_id: roomed.duel_id, pool_id: POOL_EVEN, matchweek_number: 11, half: 2, entry_id: roomed.entry_a, chip: 'room',
+  }).select('chip_id'))
+
+  // Picks: 30–20, 100–0 with that match called, and the room (20) against 10.
+  for (const [entry, pts] of [[won.entry_a, 30], [won.entry_b!, 20], [called.entry_a, 100], [called.entry_b!, 0],
+                              [roomed.entry_a, 0], [roomed.entry_b!, 10]] as Array<[string, number]>) await give(entry, 11, pts)
+  const live = new Map((await must('live', admin.rpc('league_duel_scores', { p_pool_id: POOL_EVEN, p_matchweek: 11 })) as unknown as
+    Array<{ duel_id: string; score_a: number; score_b: number | null }>).map((s) => [s.duel_id, `${s.score_a}-${s.score_b}`]))
+  eq('Double Stakes changes no score', live.get(won.duel_id), '30-20')
+  eq('a called match counts double', live.get(called.duel_id), '200-0')
+  // 0, 0, 10, 20, 30, 100: the middle is 15.
+  eq('the room\'s score stands in for their picks', live.get(roomed.duel_id), '15-10')
+
+  await must('settle', admin.rpc('league_score_duels', { p_pool_id: POOL_EVEN, p_matchweek_number: 11 }))
+  const after = new Map((await duelsOf(POOL_EVEN)).map((d) => [d.duel_id, d]))
+  const says = (d: Duel) => { const x = after.get(d.duel_id)!; return `${x.accuracy_a}-${x.accuracy_b} ${x.points_a}/${x.points_b} ${x.result}` }
+  eq('a win with Double Stakes', says(won), `30-20 ${DUEL_STAKES_WIN}/${DUEL_LOSS} a`)
+  eq('…and the chip remembers what it paid', await chipOf(won, won.entry_a), `stakes ${DUEL_STAKES_WIN}`)
+  eq('the called match never got a result, so it counted once', says(called), `100-0 ${DUEL_WIN}/${DUEL_LOSS} a`)
+  eq('…and the chip came back', await chipOf(called, called.entry_a), 'call no_result')
+  eq('the room won it', says(roomed), `15-10 ${DUEL_WIN}/${DUEL_LOSS} a`)
+  eq('…and the chip remembers the score it used', await chipOf(roomed, roomed.entry_a), 'room 15')
+
+  // Whoever had the Call-Out back can call again, against somebody who then leaves.
+  const second = next.find((d) => d.entry_a === called.entry_a || d.entry_b === called.entry_a)
+  if (!second) { note('that member has no opponent in matchweek 12, so the last three were not tried'); return }
+  const foe = second.entry_a === called.entry_a ? second.entry_b! : second.entry_a
+  eq('a chip that came back can be played again', await playChip(second, called.entry_a, 'call', 12), 'ok')
+  await must('they leave', admin.from('pool_entries')
+    .update({ retired_at: new Date().toISOString(), retired_reason: 'left' }).eq('entry_id', foe).select('entry_id'))
+  await must('return', admin.rpc('league_return_duel_chips', { p_pool_id: POOL_EVEN }))
+  eq('and comes back when the opponent leaves', await chipOf(second, called.entry_a), 'call opponent_left')
+  const third = next.find((d) => d.duel_id !== second.duel_id && d.duel_id !== again?.duel_id) ?? second
+  await setKickoff(12, HOUR / 2)
+  eq('once picks lock, nothing can be played', await playChip(third, third.entry_a, 'call', 12), 'closed')
+}
+
 async function teardown() {
   head('Teardown')
 
@@ -833,6 +915,7 @@ async function teardown() {
     ['pools', 'pool_id', POOL_GROW], ['league_duels', 'pool_id', POOL_GROW],
     ['league_seasons', 'season_id', SEASON], ['league_duels', 'pool_id', POOL_EVEN],
     ['league_fixtures', 'season_id', SEASON], ['users', 'email', SEAL_EMAIL],
+    ['league_duel_chips', 'pool_id', POOL_EVEN],
     ['tournaments', 'tournament_id', TOURNAMENT],
   ] as const) {
     const { count } = await admin.from(t).select('*', { count: 'exact', head: true }).eq(col, val)
@@ -843,7 +926,7 @@ async function teardown() {
 }
 
 ;(async () => {
-  console.log('\n  SHOWDOWN — migrations 083-085, 116-121, 164-165, 237')
+  console.log('\n  SHOWDOWN — migrations 083-085, 116-121, 164-165, 237-238')
   console.log('  ' + '='.repeat(68))
   try {
     await setup()
@@ -857,6 +940,7 @@ async function teardown() {
     await theShuffle()
     await neverInThePast()
     await nobodyToBeat()
+    await theThreeChips()
   } catch (err) {
     bad('threw', err instanceof Error ? err.message : String(err))
   } finally {

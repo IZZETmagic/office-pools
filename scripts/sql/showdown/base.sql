@@ -4,17 +4,28 @@
 CREATE ROLE anon;
 CREATE ROLE authenticated;
 CREATE ROLE service_role BYPASSRLS;
+-- As in production: whatever a migration makes is open to everybody until the migration closes it.
+GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO anon, authenticated, service_role;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO anon, authenticated, service_role;
 
 -- Who is asking. A test sets it with: SET test.uid = '…'
 CREATE SCHEMA auth;
 CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS
   $$ SELECT nullif(current_setting('test.uid', true), '')::uuid $$;
+GRANT USAGE ON SCHEMA auth TO anon, authenticated;
 
 -- Broadcasts are written down instead of sent.
 CREATE SCHEMA realtime;
 CREATE TABLE realtime.sent (payload jsonb, event text, topic text, private boolean);
 CREATE FUNCTION realtime.send(payload jsonb, event text, topic text, private boolean DEFAULT true) RETURNS void
   LANGUAGE sql AS $$ INSERT INTO realtime.sent VALUES (payload, event, topic, private) $$;
+
+-- Jobs are listed, never run.
+CREATE SCHEMA cron;
+CREATE TABLE cron.job (jobname text PRIMARY KEY, schedule text, command text);
+CREATE FUNCTION cron.schedule(n text, s text, c text) RETURNS void LANGUAGE sql AS $$ INSERT INTO cron.job VALUES (n, s, c) $$;
+CREATE FUNCTION cron.unschedule(n text) RETURNS void LANGUAGE sql AS $$ DELETE FROM cron.job WHERE jobname = n $$;
 
 CREATE TABLE users (
   user_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

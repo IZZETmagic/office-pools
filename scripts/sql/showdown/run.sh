@@ -64,11 +64,25 @@ sql -f "$here/base.sql"
   fn 134 league_score_duels
   fn 224 league_entry_form
   fn 225 league_trophies_won
+  fn 164 league_showdown_first_matchweek_for
+  fn 165 league_showdown_plays_matchweek
+  fn 165 league_showdown_first_matchweek
+  fn 164 league_duel_reveals_at
+  fn 164 league_duel_is_revealed
   echo "REVOKE ALL ON ALL FUNCTIONS IN SCHEMA public FROM PUBLIC, anon, authenticated;"
   echo "GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO service_role;"
 } >"$work/functions.sql"
 sql -f "$work/functions.sql"
 export OLD_FUNCTIONS="$work/functions.sql"
+{ fn 237 league_score_duels; fn 237 league_entry_form; fn 237 league_trophies_won; } >"$work/functions_237.sql"
+export FUNCTIONS_237="$work/functions_237.sql"
+# Who can see a duel, as production has it.
+{
+  echo "ALTER TABLE league_duels ENABLE ROW LEVEL SECURITY;"
+  awk '/^CREATE POLICY "Members see duels once they are drawn"/ {on=1} on {print} on && /;$/ {exit}' "$migrations"/164_*.sql
+  echo "GRANT EXECUTE ON FUNCTION league_duel_is_revealed(uuid, integer) TO anon, authenticated;"
+} >"$work/policy.sql"
+sql -f "$work/policy.sql"
 
 for n in "$@"; do
   file="$(find "$migrations" -name "${n}_*.sql")"

@@ -16,35 +16,37 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync, readdirSync } from 'fs'
 import { resolve } from 'path'
 
-import { DUEL_WIN, DUEL_TIE, DUEL_BYE, DUEL_LOSS, resultOf } from '../duelPoints'
+import { DUEL_WIN, DUEL_TIE, DUEL_BYE, DUEL_LOSS, DUEL_STAKES_WIN, resultOf } from '../duelPoints'
 
 // ⚠ TWO FILES, because the authority MOVED. 121 set the values and the ranker's
-// ORDER BY; 237 last redefined `league_score_duels`, to store who won beside what
-// each side was paid. Pointing the whole file at 121 would leave this guard
+// ORDER BY; 238 last redefined `league_score_duels`, to pay a Double Stakes. Pointing the whole file at 121 would leave this guard
 // green while pinning a definition production no longer runs — the same stale-
 // invariant trap the soft-delete guard fell into.
 const MIGRATION = '121_a_duel_is_worth_half_a_perfect_week.sql'
 const sql = readFileSync(resolve(process.cwd(), 'lib/migrations', MIGRATION), 'utf8')
 
 /** Wherever `league_score_duels` is defined LAST. Update both if it moves again. */
-const DUEL_ENGINE = '237_a_duel_keeps_who_won.sql'
+const DUEL_ENGINE = '238_three_chips.sql'
 const duelSql = readFileSync(resolve(process.cwd(), 'lib/migrations', DUEL_ENGINE), 'utf8')
+/** Where the stored result, and the list of what it can be, came from. */
+const resultSql = readFileSync(resolve(process.cwd(), 'lib/migrations', '237_a_duel_keeps_who_won.sql'), 'utf8')
 
 /**
  * The `points_a` CASE from `league_score_duels`, which is the authority.
  *
- *     points_a = CASE WHEN acc.b IS NULL THEN 250
- *                     WHEN acc.a > acc.b THEN 500
- *                     WHEN acc.a = acc.b THEN 250
+ *     points_a = CASE WHEN acc.a_gone THEN 0
+ *                     WHEN acc.b IS NULL OR acc.b_gone THEN 250
+ *                     WHEN acc.a > acc.b THEN CASE WHEN acc.stakes_a THEN 1000 ELSE 500 END
+ *                     WHEN acc.a = acc.b THEN CASE WHEN acc.stakes_a THEN 0 ELSE 250 END
  *                     ELSE 0 END,
  */
-function pointsACase(): { bye: number; win: number; tie: number; loss: number } | null {
+function pointsACase(): { bye: number; win: number; tie: number; loss: number; stakesWin: number; stakesTie: number } | null {
   // `acc.b IS NULL OR acc.b_gone` — no opponent, or an opponent who left. Both
   // are a bye, which is the whole point of 134.
   const m = duelSql.match(
-    /points_a = CASE WHEN acc\.a_gone THEN \d+\s*\n\s*WHEN acc\.b IS NULL OR acc\.b_gone THEN (\d+)\s*\n\s*WHEN acc\.a > acc\.b THEN (\d+)\s*\n\s*WHEN acc\.a = acc\.b THEN (\d+)\s*\n\s*ELSE (\d+) END/,
+    /points_a = CASE WHEN acc\.a_gone THEN \d+\s*\n\s*WHEN acc\.b IS NULL OR acc\.b_gone THEN (\d+)\s*\n\s*WHEN acc\.a > acc\.b THEN CASE WHEN acc\.stakes_a THEN (\d+) ELSE (\d+) END\s*\n\s*WHEN acc\.a = acc\.b THEN CASE WHEN acc\.stakes_a THEN (\d+) ELSE (\d+) END\s*\n\s*ELSE (\d+) END/,
   )
-  return m ? { bye: +m[1], win: +m[2], tie: +m[3], loss: +m[4] } : null
+  return m ? { bye: +m[1], stakesWin: +m[2], win: +m[3], stakesTie: +m[4], tie: +m[5], loss: +m[6] } : null
 }
 
 describe('duel point values match league_score_duels', () => {
@@ -58,6 +60,8 @@ describe('duel point values match league_score_duels', () => {
   it('a tie is what the engine writes for a tie', () => expect(DUEL_TIE).toBe(c!.tie))
   it('a bye is what the engine writes for a bye', () => expect(DUEL_BYE).toBe(c!.bye))
   it('a loss is what the engine writes for a loss', () => expect(DUEL_LOSS).toBe(c!.loss))
+  it('a win with Double Stakes is what the engine writes for one', () => expect(DUEL_STAKES_WIN).toBe(c!.stakesWin))
+  it('a draw with Double Stakes pays what a loss does', () => expect(c!.stakesTie).toBe(DUEL_LOSS))
 
   it('a bye is worth exactly a tie, so nothing may tell them apart by value', () => {
     // Migration 100: "no opponent, so no defeat". If these ever diverge, every
@@ -85,7 +89,7 @@ describe('resultOf', () => {
   })
 
   it('reads every value the engine stores', () => {
-    const stored = duelSql.match(/duel_result_ck CHECK \(result IN \(([^)]*)\)\)/)
+    const stored = resultSql.match(/duel_result_ck CHECK \(result IN \(([^)]*)\)\)/)
     expect(stored, 'the list of results was not found in the migration').not.toBeNull()
     expect(stored![1].match(/'(\w+)'/g)).toEqual(["'a'", "'b'", "'draw'", "'none'"])
   })
@@ -122,7 +126,7 @@ describe('nothing works out who won from the points', () => {
     ['calls duelResult, which is gone', /\bduelResult\(/],
     ['compares one side\u2019s points with the other\u2019s', new RegExp(`${COL}${OP}${COL}`)],
     ['compares a side\u2019s points with a number', new RegExp(`${COL}${OP}\\d|\\d${OP}${COL}`)],
-    ['compares with a payout', /(?:===?|!==?|>=?|<=?)\s*DUEL_(?:WIN|TIE|BYE|LOSS)\b|\bDUEL_(?:WIN|TIE|BYE|LOSS)\s*(?:===?|!==?|>=?|<=?)/],
+    ['compares with a payout', /(?:===?|!==?|>=?|<=?)\s*DUEL_(?:WIN|TIE|BYE|LOSS|STAKES_WIN)\b|\bDUEL_(?:WIN|TIE|BYE|LOSS|STAKES_WIN)\s*(?:===?|!==?|>=?|<=?)/],
   ]
   const broken = (src: string) => RULES.filter(([, re]) => re.test(code(src))).map(([why]) => why)
 
@@ -216,6 +220,7 @@ describe('the phone agrees with the engine about what a duel is worth', () => {
     ['DUEL_TIE', 'tie'],
     ['DUEL_BYE', 'bye'],
     ['DUEL_LOSS', 'loss'],
+    ['DUEL_STAKES_WIN', 'stakesWin'],
   ] as const)('mobile %s matches the engine', (name, key) => {
     expect(constant(name), `${name} is missing from the mobile copy`).not.toBeNull()
     expect(constant(name)).toBe(c![key])
@@ -226,6 +231,7 @@ describe('the phone agrees with the engine about what a duel is worth', () => {
     expect(constant('DUEL_TIE')).toBe(DUEL_TIE)
     expect(constant('DUEL_BYE')).toBe(DUEL_BYE)
     expect(constant('DUEL_LOSS')).toBe(DUEL_LOSS)
+    expect(constant('DUEL_STAKES_WIN')).toBe(DUEL_STAKES_WIN)
   })
 
   it('the phone\u2019s resultOf is the website\u2019s, letter for letter', () => {
