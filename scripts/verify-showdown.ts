@@ -17,7 +17,8 @@
 //   · over multiple cycles no opponent count differs by more than one
 //   · in an odd pool everybody gets the same number of byes
 //
-// Then the scoring: 500 / 250 / 0 added to accuracy (121), and — the one that
+// Then the scoring: 500 / 250 / 0 added to accuracy (121), who won stored beside
+// it (237), and — the one that
 // would silently break another mode — that a Pick'em pool's cascade is
 // UNCHANGED by it.
 //
@@ -117,6 +118,7 @@ type Duel = {
   entry_a: string; entry_b: string | null
   points_a: number | null; points_b: number | null
   accuracy_a: number | null; accuracy_b: number | null
+  result: string | null
   settled_at: string | null
 }
 /** A pairing's identity regardless of side; a bye is `entry|BYE`. UUIDs contain '-', so not that. */
@@ -131,7 +133,7 @@ const sameInstant = (a: string | null, b: string | null) =>
 
 const duelsOf = (poolId: string) =>
   must('duels', admin.from('league_duels')
-    .select('duel_id, matchweek_number, entry_a, entry_b, points_a, points_b, accuracy_a, accuracy_b, settled_at')
+    .select('duel_id, matchweek_number, entry_a, entry_b, points_a, points_b, accuracy_a, accuracy_b, result, settled_at')
     .eq('pool_id', poolId).order('matchweek_number')) as Promise<Duel[]>
 
 async function generate(poolId: string) {
@@ -331,6 +333,10 @@ async function scoring() {
   eq('equal accuracy is a draw', d3.points_a, DUEL_TIE)
   eq('…for both', d3.points_b, DUEL_TIE)
   eq('the accuracy that decided it is recorded', d1.accuracy_a, 10)
+  eq('the narrow win is stored as a win for the first name (237)', d1.result, 'a')
+  eq('…and the draw as a draw', d3.result, 'draw')
+  const unplayed = (await duelsOf(POOL_EVEN)).filter((d) => d.matchweek_number === 2)
+  eq('a duel still to come has no result', unplayed.every((d) => d.result === null), true)
 
   // Matchweek 1 is now a played week — kicked off and locked, as it would be in
   // production before anything could settle it. Every later section reads it
@@ -775,6 +781,24 @@ async function theShuffle() {
   note('same pairs, same byes, same counts — only which week they land in moved')
 }
 
+async function nobodyToBeat() {
+  head('11. No opponent, or one who left, is a bye — not a win and not a draw (100, 134, 237)')
+
+  const week = (await duelsOf(POOL_ODD)).filter((d) => d.matchweek_number === 1)
+  const bye = week.find((d) => d.entry_b === null)!
+  const [left, played] = week.filter((d) => d.entry_b !== null)
+  await must('somebody leaves', admin.from('pool_entries')
+    .update({ retired_at: new Date().toISOString(), retired_reason: 'left' })
+    .eq('entry_id', left.entry_b!).select('entry_id'))
+  await must('settle odd', admin.rpc('league_score_duels', { p_pool_id: POOL_ODD, p_matchweek_number: 1 }))
+
+  const after = new Map((await duelsOf(POOL_ODD)).map((d) => [d.duel_id, d]))
+  const says = (d: Duel) => { const x = after.get(d.duel_id)!; return `${x.points_a}/${x.points_b} ${x.result}` }
+  eq('a bye pays 250 and nobody won it', says(bye), '250/null none')
+  eq('an opponent who left is the same', says(left), '250/0 none')
+  eq('two who scored nothing drew', says(played), '250/250 draw')
+}
+
 async function teardown() {
   head('Teardown')
 
@@ -813,7 +837,7 @@ async function teardown() {
 }
 
 ;(async () => {
-  console.log('\n  SHOWDOWN — migrations 083-085, 116-121, 164-165')
+  console.log('\n  SHOWDOWN — migrations 083-085, 116-121, 164-165, 237')
   console.log('  ' + '='.repeat(68))
   try {
     await setup()
@@ -826,6 +850,7 @@ async function teardown() {
     await theSeal()
     await theShuffle()
     await neverInThePast()
+    await nobodyToBeat()
   } catch (err) {
     bad('threw', err instanceof Error ? err.message : String(err))
   } finally {

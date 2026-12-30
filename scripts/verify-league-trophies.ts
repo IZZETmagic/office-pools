@@ -70,7 +70,7 @@ async function main() {
     read('league_clubs', 'club_id, external_club_id', ['club_id']),
     read('league_predictions', 'entry_id, fixture_id, predicted_home_score, predicted_away_score, predicted_outcome', ['entry_id', 'fixture_id']),
     read('league_match_scores', 'entry_id, fixture_id, pool_id, matchweek_number, total_points', ['entry_id', 'fixture_id']),
-    read('league_duels', 'pool_id, matchweek_number, entry_a, entry_b, points_a, points_b, settled_at', ['duel_id']),
+    read('league_duels', 'pool_id, matchweek_number, entry_a, entry_b, result, settled_at', ['duel_id']),
     read('league_entry_rank_history', 'entry_id, pool_id, matchweek_number, rank', ['entry_id', 'matchweek_number']),
     read('league_trophies', 'entry_id, pool_id, trophy, occasion, matchweek_number', ['entry_id', 'trophy', 'occasion']),
     read('league_trophy_weeks', 'pool_id, matchweek_number, judged_at', ['pool_id', 'matchweek_number']),
@@ -229,20 +229,20 @@ async function main() {
 
       // The duels, before this week's places are taken in: a Giant Slayer beat whoever WAS top.
       for (const d of duelsIn.get(pool.pool_id) ?? []) {
-        if (d.matchweek_number !== n || !d.settled_at || !d.entry_b) continue
-        for (const [id, foe, mine, theirs] of [
-          [d.entry_a, d.entry_b, d.points_a, d.points_b], [d.entry_b, d.entry_a, d.points_b, d.points_a],
+        if (d.matchweek_number !== n || !d.settled_at || d.result === 'none') continue
+        for (const [id, foe, won, lost] of [
+          [d.entry_a, d.entry_b, d.result === 'a', d.result === 'b'], [d.entry_b, d.entry_a, d.result === 'b', d.result === 'a'],
         ]) {
           const s = me.get(id)
           if (!s) continue
           const t = of(id)
-          if (mine < theirs) s.unbeaten = 0
-          else if (mine > theirs || t.picked > 0) {
+          if (lost) s.unbeaten = 0
+          else if (won || t.picked > 0) {
             s.unbeaten++
             if (s.unbeaten === 5) give(id, 'unbeaten')
             if (s.unbeaten === 10) give(id, 'invincible')
           }
-          if (mine > theirs) {
+          if (won) {
             s.beaten.add(foe)
             if (s.lastTime.get(foe) === 'lost') give(id, 'payback')
             if (s.before.length >= 3 && t.pts <= Math.min(...s.before)) give(id, 'won_ugly')
@@ -250,7 +250,7 @@ async function main() {
             if (t.right - of(foe).right >= 4) give(id, 'knockout')
             if (ids.length >= 6 && ids.length <= 18 && ids.every((o) => o === id || s.beaten.has(o))) give(id, 'clean_sweep', 'season')
           }
-          if (mine !== theirs || t.picked > 0) s.lastTime.set(foe, mine < theirs ? 'lost' : mine > theirs ? 'won' : 'level')
+          if (won || lost || t.picked > 0) s.lastTime.set(foe, lost ? 'lost' : won ? 'won' : 'level')
         }
       }
       for (const id of ids) if (of(id).picked) me.get(id)!.before.push(of(id).pts)
