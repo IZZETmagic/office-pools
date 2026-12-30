@@ -21,6 +21,7 @@ import { composeMemberRemoved, composePointsAdjusted, composePoolArchived, compo
 import { composeChatMention, composeChatMessage } from '@/lib/banter/chatNotices'
 import { composePoolCountdown, composePoolCountdownAdmin } from '@/lib/pools/countdown'
 import { composePublicPageOn } from '@/lib/pools/publicPage'
+import { composeChipsOff, composeChipsOn } from '@/lib/pools/chipsNotice'
 import type { Composed, Composer, OutboxRow } from './outbox'
 
 /**
@@ -106,6 +107,9 @@ export const COMPOSERS: Partial<Record<string, Composer>> = {
   member_removed: composeMemberRemoved,
   // Customize Design (218): a pool's public page turned on — queued by the design route.
   public_page_on: composePublicPageOn,
+  // Showdown chips (239): the pool's admin turned them on or off — queued by the chips route.
+  chips_on: composeChipsOn,
+  chips_off: composeChipsOff,
   // Chat (N3, 2026-10-06) — built from the stored message, never from a request.
   chat_message: composeChatMessage,
   chat_mention: composeChatMention,

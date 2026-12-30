@@ -62,6 +62,9 @@ export const NOTIFICATION_TYPES = {
   matchweek_opened: { category: 'PREDICTIONS', status: 'live', title: 'New matchweek' },
   lock_reminder: { category: 'PREDICTIONS', status: 'live', title: 'Pick reminder' },
   matchweek_completed: { category: 'MATCH_RESULTS', status: 'live', title: 'Matchweek results' },
+  // League — Showdown chips (migration 239)
+  chips_on: { category: 'PREDICTIONS', status: 'live', title: 'Chips turned on' },
+  chips_off: { category: 'PREDICTIONS', status: 'live', title: 'Chips turned off' },
   // League — Last Man Standing (migration 174)
   lms_pick_open: { category: 'PREDICTIONS', status: 'live', title: 'Last Man Standing pick' },
   lms_pick_reminder: { category: 'PREDICTIONS', status: 'live', title: 'Last Man Standing reminder' },

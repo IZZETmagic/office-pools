@@ -26,6 +26,7 @@ import {
   standingsTable,
   statBlock,
 } from './components'
+import { CHIP_NAMES, CHIP_ORDER, halfOf } from '@/lib/league/duelChips'
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://sportpool.io'
 
@@ -1490,6 +1491,58 @@ export function leagueTableDeadlineMovedTemplate(params: {
       `,
       ctaText: hasUnfiledEntry ? 'Order your table' : 'Review your table',
       ctaUrl: `${poolUrl}?tab=predictions`,
+    }),
+  }
+}
+
+// Showdown chips (migration 239): an admin turned them on, or off again before they started.
+export function chipsOnTemplate(params: {
+  userName: string
+  poolName: string
+  matchweek: number
+  /** The season's last matchweek. Chips renew after half of it. Null when it could not be read. */
+  lastMatchweek: number | null
+  poolUrl: string
+}): { subject: string; html: string } {
+  const { matchweek, lastMatchweek, poolUrl } = params
+  const poolName = escapeHtml(params.poolName)
+  const howLong = lastMatchweek !== null && halfOf(matchweek, lastMatchweek) === 1
+    ? `, once each, and three new ones from Matchweek ${Math.floor(lastMatchweek / 2) + 1}`
+    : ', once each before the season ends'
+  return {
+    subject: `Chips start at Matchweek ${matchweek} in ${params.poolName}`,
+    html: brandedTemplate({
+      preheader: 'Three chips to play on your duels.',
+      heading: `Chips start at Matchweek ${matchweek}`,
+      body: `
+        ${greeting(escapeHtml(params.userName))}
+        ${paragraph(`The admin of <strong>${poolName}</strong> has turned on chips. From Matchweek ${matchweek} everyone has three to play on their duels${howLong}.`)}
+        <p style="margin:0 0 16px;text-align:center">${CHIP_ORDER.map((chip) => `<img src="${APP_URL}/chips/${chip}-email.png" width="72" height="72" alt="${CHIP_NAMES[chip]}" style="display:inline-block;margin:0 6px">`).join('')}</p>
+        ${callout('info', [
+          calloutLine('info', '<strong>Double Stakes</strong>: 1,000 if you win, 0 if you draw or lose.'),
+          calloutLine('info', '<strong>Take the Room</strong>: your duel score is the pool’s middle score.'),
+          calloutLine('info', '<strong>The Call-Out</strong>: name one match. It counts double if you and your opponent score differently on it.', { marginBottom: 0 }),
+        ].join(''))}
+        ${paragraph('One per matchweek, activated before picks lock. You don’t have to use any, and your picks score the same as always.', { marginBottom: 0 })}
+      `,
+      ctaText: 'See your chips',
+      ctaUrl: poolUrl,
+    }),
+  }
+}
+
+export function chipsOffTemplate(params: { userName: string; poolName: string; poolUrl: string }): { subject: string; html: string } {
+  return {
+    subject: `Chips are off in ${params.poolName}`,
+    html: brandedTemplate({
+      preheader: 'Duels stay as they were.',
+      heading: 'Chips are off',
+      body: `
+        ${greeting(escapeHtml(params.userName))}
+        ${paragraph(`The admin of <strong>${escapeHtml(params.poolName)}</strong> has turned chips off before they started. Duels stay as they were.`, { marginBottom: 0 })}
+      `,
+      ctaText: 'Open the pool',
+      ctaUrl: params.poolUrl,
     }),
   }
 }

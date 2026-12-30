@@ -419,6 +419,9 @@ export async function POST(request: NextRequest) {
       // ⬅ 143. Immutable from here (trg_league_mode_immutable), because it is
       // the matchweek members were told the pool begins.
       league_start_matchweek: resolvedStartMatchweek,
+      // ⬅ 238. A new Showdown pool has chips from its first duel. ⚠ `league_chips_set_at` stays null: nobody
+      // turned them on, so nobody is told the rules changed.
+      league_chips_from: resolvedLeagueMode === 'showdown' ? resolvedStartMatchweek : null,
       admin_user_id: userData.user_id,
       prediction_deadline: resolvedDeadline,
       prediction_mode: resolvedMode,

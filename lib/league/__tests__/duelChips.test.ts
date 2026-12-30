@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  callable, callMarks, chipButton, chipCard, chipOn, chipResults, chipsVisible, facing, halfOf, picksClosed, playedLines,
+  callable, callMarks, chipButton, chipCard, chipOn, chipResults, chipsRules, chipsSwitch, chipsVisible, facing, halfOf, picksClosed, playedLines,
   refusalLine, takenMatch, timerTo, tookRoom, totalLines,
   type ChipKey, type DuelSideScore, type PlayedChip, type PoolChips,
 } from '../duelChips'
@@ -398,5 +398,36 @@ describe('noticing the moment picks lock', () => {
   })
   it('never longer than a timer can hold: a longer one fires at once, over and over', () => {
     expect(timerTo(AT, at - 60 * 86_400_000, at - 60 * 86_400_000)).toBe(2 ** 31 - 1)
+  })
+})
+
+describe('the admin’s switch', () => {
+  it('is off until a matchweek has been chosen', () => {
+    expect(chipsSwitch({ from: null, locked: false, next: 21 })).toEqual({ on: false, disabled: false, line: 'Off' })
+  })
+  it('can be undone until the first draw with chips has opened', () => {
+    expect(chipsSwitch({ from: 21, locked: false, next: 21 })).toEqual({ on: true, disabled: false, line: 'Start at Matchweek 21' })
+    expect(chipsSwitch({ from: 18, locked: true, next: 22 })).toEqual({ on: true, disabled: true, line: 'On for the season' })
+  })
+  it('cannot be turned on with no matchweek left to start at', () => {
+    expect(chipsSwitch({ from: null, locked: false, next: null })).toEqual({ on: false, disabled: true, line: 'Off' })
+  })
+  it('can still be undone when the matchweek it starts at is the last', () => {
+    expect(chipsSwitch({ from: 38, locked: false, next: null }).disabled).toBe(false)
+  })
+})
+
+describe('when chips can be played, in the rules', () => {
+  it('names the real halves of the season', () => {
+    expect(chipsRules(1, 38)).toBe('One of each per half of the season: Matchweeks 1 to 19, then 20 to 38. Unused chips don’t carry over.')
+    expect(chipsRules(1, 34)).toContain('Matchweeks 1 to 17, then 18 to 34.')
+  })
+  it('starts where this pool’s chips start', () => {
+    expect(chipsRules(5, 38)).toContain('Matchweeks 5 to 19, then 20 to 38.')
+    expect(chipsRules(19, 38)).toContain('Matchweek 19, then 20 to 38.')
+  })
+  it('promises one set, not two, when they start in the second half', () => {
+    expect(chipsRules(21, 38)).toBe('One of each for Matchweeks 21 to 38.')
+    expect(chipsRules(38, 38)).toBe('One of each for Matchweek 38.')
   })
 })

@@ -43,7 +43,21 @@ CREATE TABLE pools (
   league_season_id uuid REFERENCES league_seasons,
   league_depth text,
   league_mode text,
-  league_start_matchweek integer
+  league_start_matchweek integer,
+  archived_at timestamptz
+);
+-- With production's checks: a notice cannot exist without a sentence that says how it works.
+CREATE TABLE notification_types (
+  type_key text PRIMARY KEY CHECK (type_key ~ '^[a-z][a-z0-9_]{2,47}$'),
+  category text NOT NULL CHECK (category IN ('POOL_ACTIVITY', 'PREDICTIONS', 'MATCH_RESULTS', 'LEADERBOARD', 'ADMIN', 'COMMUNITY', 'GAMIFICATION', 'NEWS')),
+  modes text[] CHECK (modes IS NULL OR (cardinality(modes) > 0 AND modes <@ ARRAY['full_tournament', 'progressive', 'bracket_picker', 'pickem', 'showdown', 'last_man_standing', 'table'])),
+  channels text[] NOT NULL CHECK (cardinality(channels) > 0 AND channels <@ ARRAY['email', 'push', 'inapp']),
+  is_transactional boolean NOT NULL DEFAULT false,
+  expires text NOT NULL CHECK (expires IN ('at_deadline', 'after_window', 'never')),
+  expiry_window interval,
+  status text NOT NULL DEFAULT 'live' CHECK (status IN ('live', 'planned', 'retired')),
+  disclosure_sentence text NOT NULL CHECK (char_length(btrim(disclosure_sentence)) BETWEEN 20 AND 200),
+  CHECK ((expires = 'after_window') = (expiry_window IS NOT NULL))
 );
 CREATE TABLE pool_members (
   member_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

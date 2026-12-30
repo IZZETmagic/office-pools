@@ -20,6 +20,17 @@ export const CHIP_EFFECTS: Record<ChipKey, string> = {
   call: 'Name one match. Whoever scores more on it gets those points again. If you score the same, nothing happens.',
 };
 
+/** The same three in the Scoring Rules, where there is room for what happens around them. */
+export const CHIP_RULES: Record<ChipKey, string> = {
+  stakes: 'Win and you get 1,000 instead of 500. Draw or lose and you get nothing. Your opponent’s points don’t change.',
+  room: 'Your score in the duel is the pool’s middle score that week. Your own picks still count for your season. Needs four members.',
+  call: 'Name one match. Whoever scores more on it gets those points again in the duel. If you score the same, nothing happens.',
+};
+export const CHIP_LIMITS =
+  'One chip per matchweek, activated before picks lock. It can’t be taken back, and the whole pool can see it.';
+export const CHIP_RETURNS =
+  'You get a chip back if your opponent leaves, if they make no picks (except Take the Room), or if the match you called out is moved.';
+
 /** Take the Room compares you with the pool, so it needs this many in it. */
 const ROOM_MEMBERS = 4;
 
@@ -65,6 +76,30 @@ export type DuelScore = { a: DuelSideScore; b: DuelSideScore | null };
 /** Which half of the season a matchweek is in. The same sum as `league_season_half`. */
 export function halfOf(matchweek: number, lastMatchweek: number): 1 | 2 {
   return matchweek * 2 <= lastMatchweek ? 1 : 2;
+}
+
+/** When chips can be played, for the Scoring Rules: this pool's own matchweeks. */
+export function chipsRules(startsAt: number, lastMatchweek: number): string {
+  const weeks = (from: number, to: number) => (from === to ? `Matchweek ${from}` : `Matchweeks ${from} to ${to}`);
+  if (halfOf(startsAt, lastMatchweek) === 2) return `One of each for ${weeks(startsAt, lastMatchweek)}.`;
+  const half = Math.floor(lastMatchweek / 2);
+  return `One of each per half of the season: ${weeks(startsAt, half)}, then ${half + 1} to ${lastMatchweek}. Unused chips don’t carry over.`;
+}
+
+/** An admin's switch, as the database reads it (`league_pool_chips`, migration 239). */
+export type ChipsSwitch = {
+  /** The first matchweek with chips, or null while they are off. */
+  from: number | null;
+  /** A draw with chips has opened, so they are on for the season. */
+  locked: boolean;
+  /** Where they would start if they were turned on now, or null when no matchweek is left. */
+  next: number | null;
+};
+
+/** What the Settings card says about it. */
+export function chipsSwitch(s: ChipsSwitch): { on: boolean; disabled: boolean; line: string } {
+  if (s.from === null) return { on: false, disabled: s.next === null, line: 'Off' };
+  return { on: true, disabled: s.locked, line: s.locked ? 'On for the season' : `Start at Matchweek ${s.from}` };
 }
 
 /**
