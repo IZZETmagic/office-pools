@@ -24,11 +24,11 @@
 --   7. Won Ugly is for your own picks, not the room's.          (last defined in 237)
 --   8. A job, every minute: chips that come back.
 --
--- NOT APPLIED. Just before applying, md5(prosrc) in production must be
+-- APPLIED 2026-12-30 20:48 UTC. Just before applying, md5(prosrc) in production was
 --     league_score_duels   0bc98b0cba865749c5de7874addaf422
 --     league_entry_form    64a3fd7271337a7d2d1a093ae53b5359
 --     league_trophies_won  f4650281fd239424d77532b4c25db3df
--- Apply it before the website that reads it. The website that is live now does not mind it.
+-- It went in before the website that reads it.
 --
 -- Tests: bash scripts/sql/showdown/run.sh 237 238
 --

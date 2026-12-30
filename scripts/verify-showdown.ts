@@ -29,6 +29,10 @@
 //
 //   npx tsx scripts/verify-showdown.ts
 //
+// ⚠ START IT JUST AFTER AN EVEN MINUTE, NEVER NEAR THE TOP OF AN HOUR. It settles matchweeks in pools that belong
+// to a real person, and `league-outbox` (every two minutes) and `league-notices` (hourly) send what they find.
+// It takes about twenty seconds and leaves nothing behind.
+//
 // Exits 1 on any failure. Scratch season, torn down in a `finally`.
 // =============================================================
 
@@ -510,10 +514,16 @@ async function neverInThePast() {
 
   // A season with nothing open left schedules nothing rather than falling back
   // to matchweek 1.
+  // ⚠ LOCKED FOR ONE CALL, THEN PUT BACK. Later sections need open weeks, and while a real match is being played
+  // the live sync settles any matchweek whose window looks closed, this season's too.
+  const locks = (await must('locks', admin.from('league_matchweeks')
+    .select('matchweek_id, lock_at').eq('season_id', SEASON))) as Array<{ matchweek_id: string; lock_at: string }>
   await must('lock all', admin.from('league_matchweeks')
     .update({ lock_at: at(-HOUR) })
     .eq('season_id', SEASON).select('matchweek_id'))
   const none = await generate(POOL_ODD)
+  await Promise.all(locks.map((w) => must('unlock', admin.from('league_matchweeks')
+    .update({ lock_at: w.lock_at }).eq('matchweek_id', w.matchweek_id).select('matchweek_id'))))
   eq('a finished season schedules nothing', none.skipped, 'no open matchweek left')
 }
 
