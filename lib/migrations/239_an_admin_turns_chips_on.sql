@@ -89,7 +89,8 @@ BEGIN
   END IF;
 
   -- One admin at a time. Everything below is read after the wait.
-  SELECT p.league_mode AS mode, p.archived_at, p.league_chips_from AS chips_from, p.league_chips_set_at AS set_at
+  SELECT p.league_mode AS mode, p.archived_at, p.league_chips_from AS chips_from,
+         p.league_chips_set_at AS set_at, p.league_chips_set_by AS set_by
     INTO v_pool FROM pools p WHERE p.pool_id = p_pool_id FOR NO KEY UPDATE;
   IF NOT FOUND OR v_pool.mode IS DISTINCT FROM 'showdown' THEN
     RETURN jsonb_build_object('ok', false, 'reason', 'not_showdown');
@@ -98,9 +99,11 @@ BEGIN
     RETURN jsonb_build_object('ok', false, 'reason', 'archived');
   END IF;
 
-  -- Already so: a second tap, or another admin got there first. Nobody is told twice.
+  -- Already so: a second tap, or another admin got there first. It answers with that change, so that the caller
+  -- can finish telling members about it.
   IF p_on = (v_pool.chips_from IS NOT NULL) THEN
-    RETURN jsonb_build_object('ok', true, 'from', v_pool.chips_from, 'changed', false, 'set_at', v_pool.set_at);
+    RETURN jsonb_build_object('ok', true, 'from', v_pool.chips_from, 'changed', false,
+                              'set_at', v_pool.set_at, 'set_by', v_pool.set_by);
   END IF;
 
   v_state := league_pool_chips(p_pool_id);
@@ -118,13 +121,14 @@ BEGIN
      SET league_chips_from = v_from, league_chips_set_at = clock_timestamp(), league_chips_set_by = p_user_id
    WHERE pool_id = p_pool_id
   RETURNING league_chips_set_at INTO v_at;
-  RETURN jsonb_build_object('ok', true, 'from', v_from, 'changed', true, 'set_at', v_at);
+  RETURN jsonb_build_object('ok', true, 'from', v_from, 'changed', true, 'set_at', v_at, 'set_by', p_user_id);
 END;
 $fn$;
 
 COMMENT ON FUNCTION public.league_set_pool_chips(uuid, boolean, uuid) IS
-  'Turns a Showdown pool''s chips on or off: {ok:true, from, changed, set_at} or {ok:false, reason}, where reason is '
-  'started, no_matchweek_left, not_showdown or archived. Asking for what is already so is ok, with changed false. '
+  'Turns a Showdown pool''s chips on or off: {ok:true, from, changed, set_at, set_by} or {ok:false, reason}, where '
+  'reason is started, no_matchweek_left, not_showdown or archived. Asking for what is already so is ok, with changed '
+  'false and the change that made it so. '
   '⚠ It does not check who is asking: the route must have proved p_user_id is an admin of the pool. Service role only. '
   'Migration 239.';
 

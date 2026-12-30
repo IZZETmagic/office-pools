@@ -56,6 +56,11 @@ describe('who is told', () => {
     expect(new Set(sent().map((n) => n.dedupKey)).size).toBe(3)
   })
 
+  it('is good for 48 hours from the change, however late it is queued', async () => {
+    await queueChipsNotice(world(), { poolId: 'p1', actorId: 'boss', on: true, setAt: ON_AT })
+    expect(sent().map((n) => n.eventAt)).toEqual([ON_AT, ON_AT])
+  })
+
   it('says nothing in a pool with nobody else in it', async () => {
     await queueChipsNotice(world({ members: ['boss'] }), { poolId: 'p1', actorId: 'boss', on: true, setAt: ON_AT })
     expect(sent()).toEqual([])

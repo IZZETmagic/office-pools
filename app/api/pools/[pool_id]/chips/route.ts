@@ -61,13 +61,18 @@ async function handlePATCH(req: NextRequest, { params }: Params) {
     console.error(`[pools/chips] pool ${pool_id} could not be set:`, error.message)
     return NextResponse.json({ error: 'Could not change chips' }, { status: 500 })
   }
-  const answer = data as { ok: true; changed: boolean; set_at: string } | { ok: false; reason: string }
+  const answer = data as
+    | { ok: true; changed: boolean; set_at: string | null; set_by: string | null }
+    | { ok: false; reason: string }
 
+  if (answer.ok && answer.changed) invalidatePoolCache(pool_id)
   let told = true
-  if (answer.ok && answer.changed) {
-    invalidatePoolCache(pool_id)
+  // ⚠ ALSO WHEN NOTHING CHANGED: the first answer may have been lost, or its notice may have failed, and pressing
+  // again is how an admin finishes the job. The queue drops whoever already has this change's notice. No date and
+  // no admin means chips came with the pool, or that admin's account is gone: there is nothing to tell.
+  if (answer.ok && answer.set_at && answer.set_by) {
     try {
-      sendQueued(await queueChipsNotice(who.admin, { poolId: pool_id, actorId: who.userId, on, setAt: answer.set_at }))
+      sendQueued(await queueChipsNotice(who.admin, { poolId: pool_id, actorId: answer.set_by, on, setAt: answer.set_at }))
     } catch (err) {
       // The switch moved; only the news of it failed. Said, not undone.
       console.error(`[pools/chips] pool ${pool_id}: members could not be told:`, err)

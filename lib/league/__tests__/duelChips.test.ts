@@ -422,8 +422,8 @@ describe('after the switch is pressed', () => {
   it('turned, and members told', () => {
     expect(chipsTurned({ ok: true, told: true, chips: now })).toEqual({ close: true, say: null })
   })
-  it('turned, but members could not be told: the admin hears of it', () => {
-    expect(chipsTurned({ ok: true, told: false, chips: now })).toEqual({ close: true, say: 'Saved. Members could not be told.' })
+  it('turned, but members could not be told: the same press tells them', () => {
+    expect(chipsTurned({ ok: true, told: false, chips: now })).toEqual({ close: false, say: 'Saved. Members could not be told. Try again.' })
   })
   it('too late: the card says so, and there is nothing left to press', () => {
     expect(chipsTurned({ ok: false, chips: { from: 21, locked: true, next: 22 } })).toEqual({ close: true, say: null })

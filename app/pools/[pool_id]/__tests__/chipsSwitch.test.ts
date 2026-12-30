@@ -15,7 +15,7 @@ const row = (over: Partial<Parameters<typeof ChipsSwitchRow>[0]>) => renderToSta
   on: false, state: { from: null, locked: false, next: 21 }, failed: false, onPress: () => {}, ...over,
 }))
 const sheet = (turningOn: boolean) => renderToStaticMarkup(createElement(ChipsConfirmSheet, {
-  turningOn, matchweek: 21, onConfirm: async () => null, onClose: () => {},
+  startsAt: turningOn ? 21 : null, onConfirm: async () => null, onClose: () => {},
 }))
 
 describe('the switch', () => {

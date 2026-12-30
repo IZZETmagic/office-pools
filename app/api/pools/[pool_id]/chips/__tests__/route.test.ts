@@ -53,7 +53,7 @@ const get = async () => {
 
 beforeEach(() => {
   h.role = 'admin'
-  h.set = { ok: true, from: 21, changed: true, set_at: 'T1' }
+  h.set = { ok: true, from: 21, changed: true, set_at: 'T1', set_by: 'boss' }
   h.state = { ...STATE, from: 21 }
   h.rpc = []
   h.notice.mockClear().mockResolvedValue([7, 8])
@@ -93,14 +93,26 @@ describe('turning it', () => {
   })
 
   it('off is told too', async () => {
-    h.set = { ok: true, from: null, changed: true, set_at: 'T2' }
+    h.set = { ok: true, from: null, changed: true, set_at: 'T2', set_by: 'boss' }
     await patch({ on: false })
     expect(h.notice.mock.calls[0][1]).toEqual({ poolId: 'p1', actorId: 'boss', on: false, setAt: 'T2' })
   })
 
-  it('asking for what is already so tells nobody', async () => {
-    h.set = { ok: true, from: 21, changed: false, set_at: 'T1' }
-    expect((await patch({ on: true })).status).toBe(200)
+  // The first answer may have been lost, or its notice may have failed. The queue drops whoever already has it.
+  it('asking for what is already so tells anybody the first try missed, as the same change', async () => {
+    h.set = { ok: true, from: 21, changed: false, set_at: 'T1', set_by: 'other-admin' }
+    expect((await patch({ on: true })).body.told).toBe(true)
+    expect(h.notice.mock.calls.map((c) => c[1])).toEqual([{ poolId: 'p1', actorId: 'other-admin', on: true, setAt: 'T1' }])
+    h.notice.mockRejectedValueOnce(new Error('queue still down'))
+    expect((await patch({ on: true })).body.told).toBe(false)
+  })
+
+  it.each([
+    ['chips since the pool was made', { set_at: null, set_by: null }],
+    ['an admin whose account is gone', { set_at: 'T1', set_by: null }],
+  ])('%s: there is no change to tell', async (_case, set) => {
+    h.set = { ok: true, from: 21, changed: false, ...set }
+    expect((await patch({ on: true })).body).toMatchObject({ ok: true, told: true })
     expect(h.notice).not.toHaveBeenCalled()
   })
 

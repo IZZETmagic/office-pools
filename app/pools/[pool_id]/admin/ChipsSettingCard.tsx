@@ -15,7 +15,6 @@ import { Card } from '@/components/ui/Card'
 import { DetailRow } from '@/components/ui/DetailCard'
 import { Icon } from '@/components/ui/Icon'
 import { Modal } from '@/components/ui/Modal'
-import { useToast } from '@/components/ui/Toast'
 import { CHIP_ORDER, chipsSwitch, chipsTurned, type ChipsAnswer, type ChipsSwitch } from '@/lib/league/duelChips'
 
 async function readSwitch(url: string): Promise<ChipsSwitch | null> {
@@ -30,7 +29,6 @@ export function ChipsSettingCard({ poolId, from, onChange }: {
   onChange: (from: number | null) => void
 }) {
   const router = useRouter()
-  const { showToast } = useToast()
   const [state, setState] = useState<ChipsSwitch | null>(null)
   const [failed, setFailed] = useState(false)
   const [asking, setAsking] = useState<'on' | 'off' | null>(null)
@@ -57,18 +55,14 @@ export function ChipsSettingCard({ poolId, from, onChange }: {
     } else {
       take(await readSwitch(url))
     }
-    const { close, say } = chipsTurned(answer)
-    if (!close) return say
-    if (say) showToast(say, 'error')
     // The Duel tab and the rules read the pool's chips from the server.
-    router.refresh()
-    return null
+    if (answer?.ok) router.refresh()
+    return chipsTurned(answer).say
   }
 
   const on = state ? chipsSwitch(state).on : from !== null
   // Read again as the sheet opened: if a draw has opened since, there is nothing left to ask.
   const askable = state !== null && !chipsSwitch(state).disabled
-  const matchweek = asking === 'on' ? state?.next : state?.from
   return (
     <>
       <Card padding="sm">
@@ -78,9 +72,9 @@ export function ChipsSettingCard({ poolId, from, onChange }: {
           void readSwitch(url).then(take)
         }} />
       </Card>
-      {asking && askable && matchweek != null && (
+      {asking && askable && (
         <ChipsConfirmSheet
-          turningOn={asking === 'on'} matchweek={matchweek}
+          startsAt={asking === 'on' ? state.next : null}
           onConfirm={() => turn(asking === 'on')} onClose={() => setAsking(null)}
         />
       )}
@@ -118,13 +112,14 @@ export function ChipsSwitchRow({ on, state, failed, onPress }: {
 }
 
 /** Asked before either change, because both are told to every member. */
-export function ChipsConfirmSheet({ turningOn, matchweek, onConfirm, onClose }: {
-  turningOn: boolean
-  matchweek: number
+export function ChipsConfirmSheet({ startsAt, onConfirm, onClose }: {
+  /** The matchweek they would start at. Null when this turns them off. */
+  startsAt: number | null
   /** Resolves to null when there is nothing left to ask, or to the line saying what went wrong. */
   onConfirm: () => Promise<string | null>
   onClose: () => void
 }) {
+  const turningOn = startsAt !== null
   const [waiting, setWaiting] = useState(false)
   const [wrong, setWrong] = useState<string | null>(null)
   const confirm = async () => {
@@ -137,8 +132,8 @@ export function ChipsConfirmSheet({ turningOn, matchweek, onConfirm, onClose }: 
   }
   const rows: Array<[string, string]> = [
     ...(turningOn ? [
-      ['Starts', `Matchweek ${matchweek}`],
-      ['Can be turned off until', `Matchweek ${matchweek}’s draw opens`],
+      ['Starts', `Matchweek ${startsAt}`],
+      ['Can be turned off until', `Matchweek ${startsAt}’s draw opens`],
     ] as Array<[string, string]> : []),
     ['Members told by', 'Push and email'],
   ]

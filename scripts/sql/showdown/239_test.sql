@@ -79,6 +79,8 @@ SELECT t.pool('both', 6, 'results', NULL);
 \! "$PSQL" -qXAt -c "BEGIN" -c "SELECT t.set_chips('both', true, 'a')" -c "SELECT pg_sleep(0.6)" -c "COMMIT" | tr -d '\n' > "$PGHOST/set.1" & sleep 0.2; "$PSQL" -qXAt -c "SELECT t.set_chips('both', true, 'b')" > "$PGHOST/set.2"; wait
 \set both `cat "$PGHOST/set.1"; echo " then $(cat "$PGHOST/set.2")"`
 SELECT t.eq('two admins at once: one change', :'both', 'ok 20 changed then ok 20 same');
+SELECT t.eq('and the second hears whose change it was', league_set_pool_chips(t.id('both'), true, t.id('user both/b'))->>'set_by', t.id('user both/a')::text);
+SELECT t.eq('a change is the caller''s own', league_set_pool_chips(t.id('both'), false, t.id('user both/b'))->>'set_by', t.id('user both/b')::text);
 
 -- ---------------------------------------------------------------- who may do it
 SET ROLE authenticated;

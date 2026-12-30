@@ -36,6 +36,8 @@ export async function queueChipsNotice(
     userId: user_id,
     poolId: a.poolId,
     dedupKey: `${type}:${a.poolId}:${a.setAt}:${user_id}`,
+    // Its 48 hours count from the change, not from the queueing: an old one queued again reaches nobody.
+    eventAt: a.setAt,
     payload: { setAt: a.setAt },
   })))
 }
