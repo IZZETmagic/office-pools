@@ -35,7 +35,7 @@ function live(chips: PoolChips) {
 function tab(chips: PoolChips) {
   const { duels, score, points } = live(chips)
   return renderToStaticMarkup(createElement(DuelsTab, {
-    poolId: 'mock', duels: [...HISTORY, ...duels], entryNames: NAMES, ownEntryIds: ['you'], openMatchweek: 21, inPlayMatchweek: 20,
+    poolId: 'mock', duels: [...HISTORY, ...duels], entryNames: NAMES, ownEntryIds: ['you'], openMatchweek: 21, inPlayMatchweek: 20, waitingMatchweeks: [],
     sealedMatchweek: 21, sealedOpensAtLatest: null, openFirstKickoff: null, entryPeople: PEOPLE, livePoints: points, perFixture: perFixture(N),
     fixtures: fixtures(N, true) as never, ownOutcomes: new Map(), ownPredictions: [], totals: TOTALS, form: FORM as never, duelPoints: DUEL_PTS,
     onGoToPicks() {}, layout: 'onepage', showContent: true, bandHeader: null, bandTabs: null, series: SERIES,
@@ -73,11 +73,12 @@ describe('the Duel tab, during the matches', () => {
 })
 
 describe('The Room', () => {
-  const room = (over: { settled?: boolean; inPlay: number | null; seen: string }) => {
+  const room = (over: { inPlay: number | null; waiting?: number[]; seen: string }) => {
     const chips = pool([CALL, chip('them', 'room'), chip('mia', 'stakes', { duelId: 'd2' })])
     const { duels, score } = live(chips)
     return renderToStaticMarkup(createElement(ShowdownRoom, {
       poolId: 'mock', duels, entryNames: NAMES, entryPeople: PEOPLE, ownEntryIds: ['you'], matches: [], inPlayMatchweek: over.inPlay,
+      waitingMatchweeks: over.waiting ?? [],
       openMatchweek: over.inPlay ? 21 : 20, unwatchedMatchweek: null, livePerFixture: perFixture(N), chips,
       revealSeen: new Map([['you', over.seen]]), liveDuelScores: score,
     }))
@@ -91,6 +92,9 @@ describe('The Room', () => {
     const html = room({ inPlay: null, seen: 'h19' })
     for (const name of ['The Call-Out', 'Take the Room', 'Double Stakes']) expect(html).not.toContain(name)
     expect(room({ inPlay: null, seen: 'd1' })).toContain('The Call-Out')
+  })
+  it('keeps the chips of a duel that was played and has not settled', () => {
+    expect(room({ inPlay: null, waiting: [20], seen: 'n21' })).toContain('The Call-Out')
   })
 })
 
