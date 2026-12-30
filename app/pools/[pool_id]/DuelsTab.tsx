@@ -146,8 +146,10 @@ type Props = {
    * "Coming up". Ryan caught the same conflation on the pools-list tile.
    */
   openMatchweek: number | null
-  /** The matchweek being played right now. Null between rounds. */
+  /** The matchweek being played right now. Null between rounds, and once only postponed matches are left. */
   inPlayMatchweek: number | null
+  /** That matchweek, while it waits to settle. The duel in focus is never this one. */
+  waitingMatchweek: number | null
   /**
    * The first matchweek still SEALED. Null at the end of the season.
    *
@@ -459,6 +461,7 @@ export default function DuelsTab({
   ownEntryIds,
   openMatchweek,
   inPlayMatchweek,
+  waitingMatchweek,
   sealedMatchweek,
   sealedOpensAtLatest,
   openFirstKickoff,
@@ -578,10 +581,10 @@ export default function DuelsTab({
    */
   const phase = useMemo(
     () => showdownPhase({
-      duels, ownEntryIds, sealedMatchweek, inPlayMatchweek,
+      duels, ownEntryIds, sealedMatchweek, inPlayMatchweek, waitingMatchweek,
       revealSeen, revealColumnMissing, recapSeenAt, seenOverride,
     }),
-    [duels, ownEntryIds, sealedMatchweek, inPlayMatchweek,
+    [duels, ownEntryIds, sealedMatchweek, inPlayMatchweek, waitingMatchweek,
      revealSeen, revealColumnMissing, recapSeenAt, seenOverride],
   )
   /** The duel in focus — the first UNSETTLED bout, falling back to the last result. */

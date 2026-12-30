@@ -197,6 +197,25 @@ export async function readMatchweekPoints(
   return { points, perFixture, error: null }
 }
 
+/**
+ * The matchweek whose games are over but which cannot settle yet, because a match was postponed.
+ *
+ * ⚠ ASKED OF THE DATABASE, never worked out here: `league_in_play_is_over` (185) is the one definition, and the
+ * notices wait on it too. It needs the admin client.
+ *
+ * Null when there is no next matchweek to move on to. A failed read is null as well: the pool stays on the matchweek
+ * it was on, which is wrong for a few days at worst, where moving on early would hide a duel being played.
+ */
+export async function readWaitingMatchweek(
+  admin: SupabaseClient,
+  season: { seasonId: string; inPlay: number | null; open: number | null },
+): Promise<number | null> {
+  if (season.inPlay === null || season.open === null) return null
+  const { data, error } = await admin.rpc('league_in_play_is_over', { p_season_id: season.seasonId })
+  if (error) console.error('[duels] league_in_play_is_over failed, staying on the matchweek:', error.message)
+  return data === true ? season.inPlay : null
+}
+
 export type EntryTotals = {
   totalPoints: number
   rank: number | null

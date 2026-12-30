@@ -4,7 +4,7 @@ import { matchweekNumber } from '@/lib/competitionRounds'
 import { requireAuth } from '@/lib/auth'
 import { createAdminClient } from '@/lib/supabase/server'
 import { readLeaguePoolView, readLeaguePredictions, deriveRoundSubmissions } from '@/lib/league/read'
-import { readEntryTotals, readPoolDuels } from '@/lib/league/duels'
+import { readEntryTotals, readPoolDuels, readWaitingMatchweek } from '@/lib/league/duels'
 import { getLeagueSeasonCached } from '@/lib/league/season'
 import { leagueModeInfo, type LeagueMode } from '@/lib/leagueModeInfo'
 
@@ -223,7 +223,11 @@ export async function GET(
     series: Array<{ matchweek_number: number; your_points: number; median_points: number }>
   }
   let showdown: DuelPayload | null = null
+  let waitingMatchweekNumber: number | null = null
   if (pool.league_mode === 'showdown') {
+    waitingMatchweekNumber = await readWaitingMatchweek(admin, {
+      seasonId: pool.league_season_id, inPlay: view.inPlayMatchweekNumber, open: view.openMatchweekNumber,
+    })
     const { duels, error: duelErr } = await readPoolDuels(supabase, pool_id)
     if (duelErr) {
       return NextResponse.json({ error: `duels: ${duelErr}` }, { status: 502 })
@@ -360,6 +364,13 @@ export async function GET(
       matchweekCount: view.matchweekCount,
       openMatchweekNumber: view.openMatchweekNumber,
       inPlayMatchweekNumber: view.inPlayMatchweekNumber,
+      /**
+       * Showdown only: the matchweek in play, once only postponed matches are left. It has not settled.
+       *
+       * ⚠ BESIDE `inPlayMatchweekNumber`, NOT INSTEAD OF IT. App versions from before this field would take a null
+       * there for a duel nobody has played yet, and show the old one as still to come.
+       */
+      waitingMatchweekNumber,
       sealedMatchweekNumber: view.sealedMatchweekNumber,
       sealedOpensAfterMatchweek: view.sealedOpensAfterMatchweek,
       /**

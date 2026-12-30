@@ -229,6 +229,8 @@ export type ShowdownData = {
   openMatchweek: number | null
   /** Being played right now. Null between rounds. */
   inPlayMatchweek: number | null
+  /** Played, but not settled: only postponed matches are left. The Duel tab has moved on from it. */
+  waitingMatchweek: number | null
   /**
    * The first matchweek whose duel is still SEALED, and when it opens.
    *
@@ -2068,6 +2070,7 @@ export function PoolDetail({
       ownEntryIds: showdownData?.ownEntryIds ?? [],
       sealedMatchweek: showdownData?.sealedMatchweek ?? null,
       inPlayMatchweek: showdownData?.inPlayMatchweek ?? null,
+      waitingMatchweek: showdownData?.waitingMatchweek ?? null,
       revealSeen: showdownData?.revealSeen ?? new Map(),
       revealColumnMissing: showdownData?.revealColumnMissing ?? false,
       recapSeenAt,
@@ -2560,6 +2563,7 @@ export function PoolDetail({
           ownEntryIds={showdownData.ownEntryIds}
           openMatchweek={showdownData.openMatchweek}
           inPlayMatchweek={showdownData.inPlayMatchweek}
+          waitingMatchweek={showdownData.waitingMatchweek}
           sealedMatchweek={showdownData.sealedMatchweek}
           sealedOpensAtLatest={showdownData.sealedOpensAtLatest}
           openFirstKickoff={showdownData.openFirstKickoff}
@@ -3218,6 +3222,7 @@ export function PoolDetail({
                 ownEntryIds={showdownData.ownEntryIds}
                 openMatchweek={showdownData.openMatchweek}
                 inPlayMatchweek={showdownData.inPlayMatchweek}
+                waitingMatchweek={showdownData.waitingMatchweek}
                 sealedMatchweek={showdownData.sealedMatchweek}
                 sealedOpensAtLatest={showdownData.sealedOpensAtLatest}
           openFirstKickoff={showdownData.openFirstKickoff}
@@ -3287,6 +3292,7 @@ export function PoolDetail({
                    rows the browser is holding. */
                 matches={matches}
                 inPlayMatchweek={showdownData.inPlayMatchweek}
+                waitingMatchweek={showdownData.waitingMatchweek}
                 /* Every week before the open one has locked — the Room shows a
                    rival's pick only for those (2026-10-09). */
                 openMatchweek={showdownData.openMatchweek}

@@ -75,9 +75,15 @@ export function settledLine(m: MyDuel): string | null {
   return m.result === 'lost' ? 'They took this one' : null
 }
 
-/** The duel in focus — the first UNSETTLED bout, falling back to the last result. */
-export function currentDuel(mine: MyDuel[]): MyDuel | null {
-  const unsettled = mine.find((m) => !m.duel.settled_at)
+/**
+ * The duel in focus — the first UNSETTLED bout, falling back to the last result.
+ *
+ * ⚠ NEVER THE MATCHWEEK THAT IS WAITING. A postponed match keeps its duels unsettled until the next matchweek locks
+ * (094). Leading with one until then hid the next walk-out, and the chips that wait for it, past the last moment
+ * either could be used.
+ */
+export function currentDuel(mine: MyDuel[], waitingMatchweek: number | null = null): MyDuel | null {
+  const unsettled = mine.find((m) => !m.duel.settled_at && m.matchweek !== waitingMatchweek)
   if (unsettled) return unsettled
   const settled = mine.filter((m) => m.duel.settled_at)
   if (settled.length === 0) return null
@@ -107,6 +113,8 @@ export type ShowdownPhaseInput = {
   sealedMatchweek: number | null
   /** The matchweek being played right now, from the server. Null between rounds. */
   inPlayMatchweek: number | null
+  /** Played, but not settled: only postponed matches are left. Null in any other week. */
+  waitingMatchweek: number | null
   /** entry_id → `pool_entries.last_reveal_seen_duel` (136), the viewer's own. */
   revealSeen: Map<string, string | null>
   /** Migration 136 is not deployed — suppress the walkout. */
@@ -130,7 +138,7 @@ export type ShowdownPhase = DuelPhaseResult & {
 
 export function showdownPhase(input: ShowdownPhaseInput): ShowdownPhase {
   const mine = orientDuels(input.duels, input.ownEntryIds)
-  const current = currentDuel(mine)
+  const current = currentDuel(mine, input.waitingMatchweek)
   const youEntry = current?.you.entry ?? null
 
   /**

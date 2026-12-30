@@ -18,4 +18,15 @@ describe('chips, joined up', () => {
   it('the page counts to the lock from the clock', () => {
     expect(src('app/pools/[pool_id]/useDuelChips.ts')).toContain('timerTo(at, now, Date.now())')
   })
+  it('a matchweek with only postponed matches left holds back neither the page nor the app', () => {
+    // The app gets a field of its own: older versions read inPlayMatchweekNumber and would show the old duel as unplayed.
+    const route = src('app/api/pools/[pool_id]/league/route.ts')
+    expect(route).toMatch(/league_mode === 'showdown'[\s\S]*readWaitingMatchweek\(admin/)
+    expect(route).toContain('inPlayMatchweekNumber: view.inPlayMatchweekNumber,')
+    expect(route).toContain('waitingMatchweekNumber,')
+    expect(src('app/pools/[pool_id]/page.tsx')).toMatch(/showdownData\.inPlayMatchweek = waiting === null \? view\.inPlayMatchweekNumber : null/)
+  })
+  it('The Room keeps the chips of a matchweek that is waiting', () => {
+    expect(src('app/pools/[pool_id]/ShowdownRoom.tsx')).toContain('inPlay: shown === inPlayMatchweek || shown === waitingMatchweek')
+  })
 })

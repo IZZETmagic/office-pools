@@ -41,6 +41,8 @@ import {
 const LAST = 38
 /** Finished matches in the scenes with one being played. */
 const PLAYED = 4
+/** Finished matches in the week before a postponed one's: all but it. */
+const WAITED = 9
 
 type Scene = {
   group: string
@@ -53,6 +55,8 @@ type Scene = {
   live?: boolean
   /** The draw is still sealed. */
   sealed?: boolean
+  /** The matchweek before it has one match left, postponed, so it has not settled. */
+  waiting?: boolean
   /** Drawn, but the walk-out has not been watched. */
   unwatched?: boolean
   bye?: boolean
@@ -86,10 +90,11 @@ const usedIn = (a: number, b: number) => ({
   ],
 })
 
-const BEFORE = 'Before picks close', DURING = 'During the matches', AFTER = 'Afterwards', ADMIN = 'The admin, and the rules'
+const BEFORE = 'Before picks close', WAITING = 'After a postponed match', DURING = 'During the matches', AFTER = 'Afterwards', ADMIN = 'The admin, and the rules'
 /** The pool's other duels, so *Elsewhere on the card* and The Room have chips on them too. */
 const OTHERS = [chip('mia', 'stakes', { duelId: 'd2' }), chip('quark', 'room', { duelId: 'd3' })]
 const YOUR_CALL = chip('you', 'call', { fixture: 194 })
+const LAST_WEEK = [YOUR_CALL, chip('them', 'room'), ...OTHERS]
 const SCENES: Record<string, Scene> = {
   before: { group: BEFORE, label: 'Three to use' },
   played: { group: BEFORE, label: 'You activated one', played: [chip('you', 'stakes')] },
@@ -104,6 +109,11 @@ const SCENES: Record<string, Scene> = {
   starts: { group: BEFORE, label: 'Not started yet', startsAt: 21 },
   small: { group: BEFORE, label: 'Three members', members: 3 },
   off: { group: BEFORE, label: 'A pool without chips', startsAt: null },
+  'wait-sealed': { group: WAITING, label: 'Next opponent still sealed', mw: 21, waiting: true, sealed: true, unwatched: true, played: LAST_WEEK },
+  'wait-drawn': { group: WAITING, label: 'Drawn, walk-out not watched', mw: 21, waiting: true, unwatched: true, opp: 'tommy', played: LAST_WEEK },
+  'wait-met': { group: WAITING, label: 'Opponent met', mw: 21, waiting: true, opp: 'tommy', played: LAST_WEEK },
+  'wait-room': { group: WAITING, label: 'The Room', mw: 21, waiting: true, opp: 'tommy', view: 'room', played: LAST_WEEK },
+  'wait-room-drawn': { group: WAITING, label: 'The Room, walk-out not watched', mw: 21, waiting: true, unwatched: true, opp: 'tommy', view: 'room', played: LAST_WEEK },
   'live-call': { group: DURING, label: 'You called a match', live: true, played: [YOUR_CALL, ...OTHERS] },
   'live-lost': { group: DURING, label: 'You called one they did better on', live: true, played: [chip('you', 'call', { fixture: 192 }), ...OTHERS] },
   'live-early': { group: DURING, label: 'You called one not played yet', live: true, played: [chip('you', 'call', { fixture: 196 }), ...OTHERS] },
@@ -137,8 +147,8 @@ const SCENES: Record<string, Scene> = {
 }
 
 /** What the pretend server holds. The page's own requests read and change it. */
-const server: { chips: PoolChips; refuse: string | null; picks: Picks; admin: ChipsSwitch } = {
-  chips: NO_CHIPS, refuse: null, picks: STORY.stakes, admin: { from: null, locked: false, next: 21 },
+const server: { chips: PoolChips; refuse: string | null; picks: Picks; admin: ChipsSwitch; week: unknown } = {
+  week: {}, chips: NO_CHIPS, refuse: null, picks: STORY.stakes, admin: { from: null, locked: false, next: 21 },
 }
 
 function answer(url: string, init?: RequestInit): unknown {
@@ -155,6 +165,7 @@ function answer(url: string, init?: RequestInit): unknown {
     const f = fixtures(0)
     return { matchweek: 20, locked: true, predictions: [], outcomes: Object.entries(server.picks).flatMap(([e, p]) => p.map((outcome, i) => ({ entry_id: e, match_id: f[i].id, outcome }))) }
   }
+  if (url.includes('/duel-live?matchweek=20')) return server.week
   if (!url.includes('/duel-chips')) return url.includes('/api/') ? {} : []
   if (init?.method !== 'POST') return server.chips
   const p = JSON.parse(String(init.body)) as { chip: ChipKey; duelId: string; fixtureNumber: number | null }
@@ -223,16 +234,25 @@ function Duel({ s, lockSeconds }: { s: Scene; lockSeconds: number | null }) {
   useEffect(() => { server.chips = first }, [first])
   const duelChips = useDuelChips('mock', first)
 
-  const drawn = week(mw, s.bye, s.opp)
+  const waiting = s.waiting ? mw - 1 : null
+  const before = waiting === null ? [] : week(waiting)
+  const drawn = week(mw, s.bye, s.opp).map((d) => (waiting === null ? d : { ...d, duel_id: `n${d.duel_id}` }))
   const f = fixtures(n, !!s.live, mw)
-  const duels = [...HISTORY.filter((h) => h.matchweek_number < mw && !s.settled), ...(s.settled ?? []), ...(s.sealed ? [] : drawn)]
+  const duels = [...HISTORY.filter((h) => h.matchweek_number < mw && !s.settled), ...(s.settled ?? []), ...before, ...(s.sealed ? [] : drawn)]
   const live = s.live && s.startsAt !== null ? duelScores(drawn, n, picks, duelChips.chips.played) : new Map()
   const points = s.live ? scores(PLAYED, picks) : new Map<string, number>()
   for (const d of drawn) {
     const got = live.get(d.duel_id)
     if (got) { points.set(d.entry_a, got.a.score); points.set(d.entry_b!, got.b.score) }
   }
-  const revealSeen = new Map([['you', s.unwatched ? 'h19' : 'd1']])
+  const old = duelScores(before, WAITED, picks, duelChips.chips.played)
+  // eslint-disable-next-line react-hooks/immutability -- as above
+  if (typeof window !== 'undefined') server.week = {
+    points: Object.fromEntries(before.flatMap((d) => [[d.entry_a, old.get(d.duel_id)!.a.score], [d.entry_b!, old.get(d.duel_id)!.b!.score]])),
+    perFixture: Object.fromEntries([...perFixture(WAITED, picks)].map(([e, m]) => [e, Object.fromEntries(m)])), duels: Object.fromEntries(old),
+  }
+  const seen = waiting === null ? ['h19', 'd1'] : ['d1', 'nd1']
+  const revealSeen = new Map([['you', s.unwatched ? seen[0] : seen[1]]])
   const own = new Map([
     ...picks.you.map((o, i) => [f[i].id, o] as const),
     ...Array.from({ length: 108 }, (_, i) => [`old${i}`, (['home', 'home', 'away', 'home', 'draw', 'away'] as const)[i % 6]] as const),
@@ -242,7 +262,7 @@ function Duel({ s, lockSeconds }: { s: Scene; lockSeconds: number | null }) {
       <DuelsTab
         poolId="mock" duels={duels}
         entryNames={NAMES} ownEntryIds={['you']}
-        openMatchweek={s.live ? mw + 1 : mw} inPlayMatchweek={s.live ? mw : null} sealedMatchweek={s.sealed ? mw : mw + 1}
+        openMatchweek={s.live ? mw + 1 : mw} inPlayMatchweek={s.live ? mw : null} waitingMatchweek={waiting} sealedMatchweek={s.sealed ? mw : mw + 1}
         sealedOpensAtLatest={s.sealed ? '2027-01-04T18:30:00Z' : null} openFirstKickoff={first.open ? new Date(Date.parse(first.open.lockAt) + 3_600_000).toISOString() : null}
         entryPeople={PEOPLE} livePoints={points} perFixture={s.live ? perFixture(n, picks) : new Map()} fixtures={f as never}
         ownOutcomes={own} ownPredictions={[]} totals={TOTALS} form={FORM as never} duelPoints={DUEL_PTS} onGoToPicks={() => {}}
@@ -254,8 +274,8 @@ function Duel({ s, lockSeconds }: { s: Scene; lockSeconds: number | null }) {
       {room && (
         <div className="px-4 sm:px-6 pt-5 pb-10">
           <ShowdownRoom
-            poolId="mock" duels={duels} entryNames={NAMES} entryPeople={PEOPLE} ownEntryIds={['you']} matches={seasonMatches()}
-            inPlayMatchweek={s.live ? mw : null} openMatchweek={s.live ? mw + 1 : mw} unwatchedMatchweek={null} livePerFixture={perFixture(n, picks)}
+            poolId="mock" duels={duels} entryNames={NAMES} entryPeople={PEOPLE} ownEntryIds={['you']} matches={seasonMatches(waiting !== null)}
+            inPlayMatchweek={s.live ? mw : null} waitingMatchweek={waiting} openMatchweek={s.live ? mw + 1 : mw} unwatchedMatchweek={waiting !== null && s.unwatched ? mw : null} livePerFixture={perFixture(n, picks)}
             chips={duelChips.chips} revealSeen={revealSeen} liveDuelScores={live}
           />
         </div>
@@ -264,8 +284,9 @@ function Duel({ s, lockSeconds }: { s: Scene; lockSeconds: number | null }) {
   )
 }
 
-function seasonMatches(): SeasonMatch[] {
-  return fixtures(PLAYED, true).map((f) => ({
+function seasonMatches(waited: boolean): SeasonMatch[] {
+  const list = waited ? fixtures(WAITED).map((f, i) => (i < WAITED ? f : { ...f, status: 'postponed' })) : fixtures(PLAYED, true)
+  return list.map((f) => ({
     match_id: f.id, match_number: f.number, round_number: 20, match_date: f.kickoffAt,
     home_team: { country_name: f.homeName, country_code: f.homeAbbr, flag_url: f.homeCrest },
     away_team: { country_name: f.awayName, country_code: f.awayAbbr, flag_url: f.awayCrest },

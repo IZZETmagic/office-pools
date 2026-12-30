@@ -122,6 +122,7 @@ describe('unwatchedMatchweek — what The Room must hold back', () => {
     ownEntryIds: ['me'],
     sealedMatchweek: 5,
     inPlayMatchweek: null,
+    waitingMatchweek: null,
     revealColumnMissing: false,
     recapSeenAt: '2026-09-01T00:00:00Z',
   }
@@ -187,5 +188,48 @@ describe('unwatchedMatchweek — what The Room must hold back', () => {
     })
     expect(phase.phase).toBe('revealable')
     expect(phase.matchweek).toBe(4)
+  })
+})
+
+// A matchweek with a postponed match does not settle until the next one locks (094). The tab led with it until
+// then, so the next walk-out, and the chips that wait for it, were never offered in time to use.
+describe('a matchweek with only postponed matches left', () => {
+  const settled = (n: number) => duel({ duel_id: `d${n}`, matchweek_number: n, settled_at: `2026-09-0${n}T00:00:00Z`, result: 'a' })
+  const base = {
+    ownEntryIds: ['me'],
+    inPlayMatchweek: null,
+    waitingMatchweek: 4,
+    revealColumnMissing: false,
+    recapSeenAt: '2026-09-03T00:00:00Z',
+    revealSeen: new Map([['me', 'd4']]),
+  }
+  const four = duel({ duel_id: 'd4', matchweek_number: 4 })
+  const five = duel({ duel_id: 'd5', matchweek_number: 5 })
+
+  it('counts down to the next draw, not back to the old duel', () => {
+    const phase = showdownPhase({ ...base, sealedMatchweek: 5, duels: [settled(3), four] })
+    expect(phase).toMatchObject({ phase: 'sealed', matchweek: 5 })
+  })
+
+  it('offers the next walk-out as soon as it is drawn', () => {
+    const phase = showdownPhase({ ...base, sealedMatchweek: 6, duels: [settled(3), four, five] })
+    expect(phase).toMatchObject({ phase: 'revealable', matchweek: 5 })
+    expect(phase.current?.duel.duel_id).toBe('d5')
+    // The Room keeps the old duel and holds back only the new one.
+    expect(unwatchedMatchweek(phase)).toBe(5)
+  })
+
+  it('shows the next opponent once the walk-out is watched', () => {
+    const phase = showdownPhase({ ...base, sealedMatchweek: 6, duels: [settled(3), four, five], revealSeen: new Map([['me', 'd5']]) })
+    expect(phase).toMatchObject({ phase: 'scouting', matchweek: 5, opponentVisible: true })
+  })
+
+  it('counts down in a pool whose first duel is the one waiting', () => {
+    expect(showdownPhase({ ...base, sealedMatchweek: 5, duels: [four] })).toMatchObject({ phase: 'sealed', matchweek: 5, current: null })
+  })
+
+  it('goes back to it if the match is put back on before the next lock', () => {
+    const phase = showdownPhase({ ...base, waitingMatchweek: null, inPlayMatchweek: 4, sealedMatchweek: 6, duels: [settled(3), four, five] })
+    expect(phase).toMatchObject({ phase: 'live', matchweek: 4 })
   })
 })

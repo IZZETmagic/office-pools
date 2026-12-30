@@ -356,6 +356,7 @@ export default async function PoolPage({
         ownEntryIds: (userEntries ?? []).map((e) => e.entry_id),
         openMatchweek: null,
         inPlayMatchweek: null,
+        waitingMatchweek: null,
         sealedMatchweek: null,
         sealedOpensAtLatest: null,
         openFirstKickoff: null,
@@ -671,7 +672,16 @@ export default async function PoolPage({
         const mw = view.openMatchweekNumber
         if (showdownData) {
           showdownData.openMatchweek = mw
-          showdownData.inPlayMatchweek = view.inPlayMatchweekNumber
+          // ⚠ ADMIN, not `supabase`: `league_in_play_is_over` and the score rows below are closed to members.
+          const { createAdminClient } = await import('@/lib/supabase/server')
+          const { readMatchweekPoints, readWaitingMatchweek } = await import('@/lib/league/duels')
+          const admin = createAdminClient()
+          const waiting = await readWaitingMatchweek(admin, {
+            seasonId: pool.league_season_id, inPlay: view.inPlayMatchweekNumber, open: mw,
+          })
+          showdownData.waitingMatchweek = waiting
+          // With only postponed matches left nothing is being played, and the tab moves on to the next matchweek.
+          showdownData.inPlayMatchweek = waiting === null ? view.inPlayMatchweekNumber : null
           // The sealed card's two facts. They cannot come off `duels` — the
           // rows for a sealed matchweek are not in the payload at all.
           showdownData.sealedMatchweek = view.sealedMatchweekNumber
@@ -708,20 +718,17 @@ export default async function PoolPage({
           // The RUNNING score of the duel being played. `league_duels` carries
           // accuracy only once the matchweek settles, so through the weekend it
           // has to come from the score rows themselves.
-          const liveMw = view.inPlayMatchweekNumber ?? view.openMatchweekNumber
+          const liveMw = showdownData.inPlayMatchweek ?? mw
           if (liveMw !== null) {
-            const { readMatchweekPoints } = await import('@/lib/league/duels')
             const { readDuelScores } = await import('@/lib/league/readDuelChips')
-            const { createAdminClient } = await import('@/lib/supabase/server')
-            // ⚠ ADMIN, not `supabase`. league_match_scores is deny-all by
-            // design (migration 050) and a user-scoped read returns zero rows
-            // with no error — a silently 0–0 duel card.
-            const admin = createAdminClient()
+            // ⚠ `admin` AGAIN. league_match_scores is deny-all by design
+            // (migration 050) and a user-scoped read returns zero rows with no
+            // error — a silently 0–0 duel card.
             const chipsFrom = pool.league_chips_from ?? null
             const [live, withChips] = await Promise.all([
               readMatchweekPoints(admin, pool_id, liveMw),
               // The same three conditions as /duel-live: chips on, and picks locked.
-              chipsFrom !== null && view.inPlayMatchweekNumber !== null && liveMw >= chipsFrom
+              chipsFrom !== null && showdownData.inPlayMatchweek !== null && liveMw >= chipsFrom
                 ? readDuelScores(admin, pool_id, liveMw)
                 : null,
             ])

@@ -85,6 +85,8 @@ type Props = {
   matches: SeasonMatch[]
   /** Being played right now. Null between rounds. */
   inPlayMatchweek: number | null
+  /** Played, but not settled: only postponed matches are left. */
+  waitingMatchweek: number | null
   /**
    * Open for picks — so every week BEFORE it has locked, and a rival's pick may
    * be shown for it. Null when nothing is open: everything shown has locked.
@@ -128,7 +130,7 @@ const EMPTY: WeekPoints = { perFixture: new Map(), points: new Map(), duels: new
 
 export function ShowdownRoom({
   poolId, duels, entryNames, entryPeople, ownEntryIds, matches,
-  inPlayMatchweek, openMatchweek, unwatchedMatchweek,
+  inPlayMatchweek, waitingMatchweek, openMatchweek, unwatchedMatchweek,
   livePerFixture, chips, revealSeen, liveDuelScores,
 }: Props) {
   /**
@@ -252,7 +254,9 @@ export function ShowdownRoom({
       // so.
       .catch((e) => console.error('[room] week points failed:', e))
       .finally(() => { inFlight.current.delete(shown) })
-    return () => { cancelled = true }
+    // ⚠ FORGET IT AS WELL. A cancelled answer is dropped, so a week still marked as on its way is never asked for again.
+    const asked = inFlight.current
+    return () => { cancelled = true; asked.delete(shown) }
   }, [poolId, shown, inPlayMatchweek, cache])
 
   const weekPoints: WeekPoints = shown === null
@@ -295,10 +299,12 @@ export function ShowdownRoom({
     if (!mine) return chips
     const entry = ownEntryIds.includes(mine.entry_a) ? mine.entry_a : mine.entry_b as string
     return chipsVisible({
-      duelId: mine.duel_id, settled: mine.settled_at !== null, inPlay: shown === inPlayMatchweek,
+      duelId: mine.duel_id, settled: mine.settled_at !== null,
+      // A waiting duel has been played too, and by now the walk-out they last watched may be the next one.
+      inPlay: shown === inPlayMatchweek || shown === waitingMatchweek,
       revealSeenDuel: revealSeen.get(entry) ?? null,
     }) ? chips : NO_CHIPS
-  }, [duels, shown, ownEntryIds, chips, inPlayMatchweek, revealSeen])
+  }, [duels, shown, ownEntryIds, chips, inPlayMatchweek, waitingMatchweek, revealSeen])
 
   const weekDuels = useMemo(
     () => duels
