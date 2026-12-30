@@ -86,7 +86,7 @@ export async function GET(
 
   const { data: pool } = await admin
     .from('pools')
-    .select('pool_id, pool_name, league_season_id, tournament_id, league_mode, league_depth, league_table_lock_at, league_start_matchweek')
+    .select('pool_id, pool_name, league_season_id, tournament_id, league_mode, league_depth, league_table_lock_at, league_start_matchweek, league_chips_from')
     .eq('pool_id', pool_id)
     .maybeSingle()
   if (!pool?.league_season_id) {
@@ -310,6 +310,8 @@ export async function GET(
       // one place decide what it means.
       league_depth: pool.league_depth ?? null,
       league_table_lock_at: pool.league_table_lock_at ?? null,
+      // Null in a pool without chips, so the app does not ask for the chips of a pool that has none.
+      league_chips_from: pool.league_chips_from ?? null,
       /**
        * What this mode asks of a player, in the product's own words.
        *

@@ -5,8 +5,8 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  callMarks, chipButton, chipCard, chipOn, chipResults, chipsVisible, facing, halfOf, picksClosed, playedLines,
-  refusalLine, takenMatch, tookRoom, totalLines,
+  callable, callMarks, chipButton, chipCard, chipOn, chipResults, chipsVisible, facing, halfOf, picksClosed, playedLines,
+  refusalLine, takenMatch, timerTo, tookRoom, totalLines,
   type ChipKey, type DuelSideScore, type PlayedChip, type PoolChips,
 } from '../duelChips'
 import { duelVerdict, type SheetRow } from '../duelSheet'
@@ -273,10 +273,17 @@ describe('activating a chip', () => {
     expect(refusalLine('match_taken', 'Sarah')).toBe('Sarah called it')
     expect(refusalLine('needs_four', 'Sarah')).toBe('Needs four members')
     expect(refusalLine('no_opponent', 'Sarah')).toBe('No opponent this week')
+    // Postponed since the sheet was opened.
+    expect(refusalLine('wrong_match', 'Sarah')).toBe('Choose another match')
+  })
+
+  it('offers only the matches the database would accept', () => {
+    const of = (status: string | null) => ({ number: 1, status })
+    expect(callable([of('scheduled'), of('postponed'), of('cancelled'), of('completed'), of(null)])).toEqual([of('scheduled')])
   })
 
   it('anything it has no line for is a try again', () => {
-    for (const r of ['sealed', 'wrong_match', 'used_this_half', 'nonsense', undefined]) {
+    for (const r of ['sealed', 'used_this_half', 'nonsense', undefined]) {
       expect(refusalLine(r, 'Sarah')).toBe('That didn’t work. Try again.')
     }
   })
@@ -300,13 +307,24 @@ describe('during the matches', () => {
     expect(marks.size).toBe(2)
   })
 
-  it('and what it was worth once it counts, whoever got the points', () => {
+  it('and what it was worth once it counts', () => {
     const marks = callMarks(duel([mine, hers], {
-      you: side({ call: 175, effect: 100, effectEntryId: YOU }),
-      them: side({ effect: 75, effectEntryId: YOU }),
+      you: side({ call: 100, effect: 100, effectEntryId: YOU }),
+      them: side({ call: 75, effect: 75, effectEntryId: SARAH }),
     }))
     expect(marks.get(194)).toBe('Your Call-Out +100')
     expect(marks.get(192)).toBe('Sarah’s Call-Out +75')
+  })
+
+  // "Your Call-Out +100" on its own reads as a hundred points for you.
+  it('says so when the points went to the other one', () => {
+    const lost = { you: side({ call: 75, effect: 100, effectEntryId: SARAH }), them: side({ call: 100, effect: 75, effectEntryId: YOU }) }
+    const marks = callMarks(duel([mine, hers], lost))
+    expect(marks.get(194)).toBe('Your Call-Out +100 to Sarah')
+    expect(marks.get(192)).toBe('Sarah’s Call-Out +75 to you')
+    const room = callMarks({ ...duel([mine, hers], lost), youName: 'Priya' })
+    expect(room.get(194)).toBe('Priya’s Call-Out +100 to Sarah')
+    expect(room.get(192)).toBe('Sarah’s Call-Out +75 to Priya')
   })
 
   it('a match that separated nobody only says who called it', () => {
@@ -360,5 +378,25 @@ describe('during the matches', () => {
     expect(totalLines({ you: side({}), them: side({}) })).toEqual([])
     expect(totalLines({ you: side({ room: 250 }), them: null })).toEqual([])
     expect(totalLines(null)).toEqual([])
+  })
+})
+
+describe('noticing the moment picks lock', () => {
+  const AT = '2027-01-09T14:00:00Z', at = Date.parse(AT)
+  it('waits for what is left', () => {
+    expect(timerTo(AT, at - 5000, at - 5000)).toBe(5000)
+  })
+  it('counts from the clock, not from when the page last looked: a page left open for days', () => {
+    expect(timerTo(AT, at - 3 * 86_400_000, at - 60_000)).toBe(60_000)
+  })
+  it('looks at once when it passed without being noticed', () => {
+    expect(timerTo(AT, at - 86_400_000, at + 1000)).toBe(0)
+  })
+  it('waits for nothing once it has been noticed, or when there is no lock', () => {
+    expect(timerTo(AT, at, at)).toBeNull()
+    expect(timerTo(null, at, at)).toBeNull()
+  })
+  it('never longer than a timer can hold: a longer one fires at once, over and over', () => {
+    expect(timerTo(AT, at - 60 * 86_400_000, at - 60 * 86_400_000)).toBe(2 ** 31 - 1)
   })
 })

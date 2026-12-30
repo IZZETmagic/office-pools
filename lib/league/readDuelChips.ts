@@ -93,8 +93,10 @@ export async function readDuelChips(
       .is('pool_entries.retired_at', null),
     readPlayed(client, poolId),
   ])
-  const fault = weeks.error?.message ?? members.error?.message ?? played.error
-  if (fault) return none(fault)
+  const fault = weeks.error ?? members.error ?? (played.error === null ? null : { message: played.error })
+  if (fault) return none(fault.message || 'no reason given')
+  // ⚠ A count that fails can come back with no error at all. Read as nought it would say "Needs four members".
+  if (members.count === null) return none('members: no count')
 
   const rows = (weeks.data ?? []) as MatchweekRow[]
   const openId = openMatchweekId(rows, Date.now(), pool.league_start_matchweek)
@@ -103,7 +105,7 @@ export async function readDuelChips(
     chips: {
       startsAt: pool.league_chips_from,
       lastMatchweek: season.matchweek_count,
-      memberCount: members.count ?? 0,
+      memberCount: members.count,
       open: open?.lock_at ? { matchweek: open.matchweek_number, lockAt: open.lock_at } : null,
       played: played.rows,
     },

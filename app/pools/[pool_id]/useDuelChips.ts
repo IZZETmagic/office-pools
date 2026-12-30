@@ -5,7 +5,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-import type { ChipKey, PoolChips } from '@/lib/league/duelChips'
+import { timerTo, type ChipKey, type PoolChips } from '@/lib/league/duelChips'
 
 export type ChipPlay = { duelId: string; entryId: string; chip: ChipKey; fixtureNumber: number | null }
 export type ChipAnswer = { ok: true } | { ok: false; reason?: string }
@@ -64,18 +64,14 @@ export function useDuelChips(poolId: string, fromServer: PoolChips): DuelChips {
   return { chips: held.chips, refresh, play }
 }
 
-/** The longest a browser timer can wait. A longer one fires at once. */
-const LONGEST_TIMER = 2 ** 31 - 1
-
 /** The time, brought up to date the moment `at` passes, so an open page notices picks lock. */
 export function useNowAt(at: string | null): number {
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
-    if (!at) return
-    const left = Date.parse(at) - now
-    if (left <= 0) return
+    const wait = timerTo(at, now, Date.now())
+    if (wait === null) return
     const tick = () => setNow(Date.now())
-    const timer = setTimeout(tick, Math.min(left, LONGEST_TIMER))
+    const timer = setTimeout(tick, wait)
     // A sleeping laptop stops its timers.
     document.addEventListener('visibilitychange', tick)
     return () => { clearTimeout(timer); document.removeEventListener('visibilitychange', tick) }

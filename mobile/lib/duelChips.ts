@@ -87,6 +87,20 @@ export function picksClosed(chips: PoolChips, matchweek: number, now: number): b
   return chips.open?.matchweek !== matchweek || Date.parse(chips.open.lockAt) <= now;
 }
 
+/** The longest a timer can wait. A longer one fires at once. */
+const LONGEST_TIMER = 2 ** 31 - 1;
+
+/**
+ * How long a screen waits before looking at the clock again, or null when it already knows `at` has passed.
+ *
+ * ⚠ COUNTED FROM THE CLOCK, NOT FROM `seen`, the time the screen last looked. A page left open is days behind
+ * by the time a new matchweek gives it a new lock, and would notice that one days late.
+ */
+export function timerTo(at: string | null, seen: number, clock: number): number | null {
+  if (at === null || seen >= Date.parse(at)) return null;
+  return Math.min(Math.max(Date.parse(at) - clock, 0), LONGEST_TIMER);
+}
+
 export type ChipTile = {
   chip: ChipKey;
   state: 'ready' | 'active' | 'used' | 'idle';
@@ -177,6 +191,11 @@ export function takenMatch(i: OnDuel): { fixture: number; by: string } | null {
   return c && c.fixture !== null ? { fixture: c.fixture, by: i.themName } : null;
 }
 
+/** The matches The Call-Out may name. One that is off is refused by the database, so it is not offered. */
+export function callable<T extends { status: string | null }>(matches: T[]): T[] {
+  return matches.filter((m) => m.status === 'scheduled');
+}
+
 /** The button in a chip's sheet. `match` is the one chosen for The Call-Out, as 'EVE v AST'. */
 export function chipButton(chip: ChipKey, i: { locked: boolean; match: string | null }): { label: string; ready: boolean } {
   if (i.locked || chip !== 'call') return { label: `Activate ${CHIP_NAMES[chip]}`, ready: !i.locked };
@@ -189,6 +208,7 @@ export function refusalLine(reason: string | undefined, takenBy: string): string
     case 'closed': return 'Picks are locked';
     case 'already_played': return 'One chip per matchweek';
     case 'match_taken': return `${takenBy} called it`;
+    case 'wrong_match': return 'Choose another match';
     case 'needs_four': return 'Needs four members';
     case 'no_opponent': return 'No opponent this week';
     default: return 'That didn’t work. Try again.';
@@ -219,22 +239,23 @@ export function facing(score: DuelScore | null | undefined, youAreA: boolean): F
 }
 
 /**
- * The marks on called-out matches, by match number: who called it, then what it was worth.
+ * The marks on called-out matches, by match number: who called it, then what it was worth, and to whom when
+ * that was not the one who called it.
  *
  * `youName` is for The Room, where every duel has two names and nobody is "you".
  */
 export function callMarks(i: OnDuel & { youName?: string; score: FacingScore | null }): Map<number, string> {
   const marks = new Map<number, string>();
-  const mark = (entryId: string | null, side: DuelSideScore | null, name: string | null) => {
+  const mark = (entryId: string | null, side: DuelSideScore | null, name: string | null, other: string) => {
     const c = onDuel(i, entryId).find((x) => x.chip === 'call' && x.returned === null);
     if (!c || c.fixture === null) return;
     const bonus = side?.effect ?? 0;
     marks.set(c.fixture, bonus > 0
-      ? `${name === null ? 'Your' : `${name}’s`} Call-Out +${bonus}`
+      ? `${name === null ? 'Your' : `${name}’s`} Call-Out +${bonus}${side?.effectEntryId === entryId ? '' : ` to ${other}`}`
       : `${name ?? 'You'} called it out`);
   };
-  mark(i.youEntry, i.score?.you ?? null, i.youName ?? null);
-  mark(i.themEntry, i.score?.them ?? null, i.themName);
+  mark(i.youEntry, i.score?.you ?? null, i.youName ?? null, i.themName);
+  mark(i.themEntry, i.score?.them ?? null, i.themName, i.youName ?? 'you');
   return marks;
 }
 

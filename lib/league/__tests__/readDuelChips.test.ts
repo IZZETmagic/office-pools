@@ -98,6 +98,14 @@ describe('a pool’s chips', () => {
     expect(chips.startsAt).toBeNull()
   })
 
+  // A count asks for no rows, so when it fails the database sends no words with it, and sometimes no error either.
+  it.each([{ error: { message: '' }, count: null }, { error: null, count: null }])('so is a member count that says nothing', async (answer) => {
+    const { client } = on([{ data: [] }], { pool_members: answer })
+    const { chips, error } = await readDuelChips(client, 'p1')
+    expect(error).toBeTruthy()
+    expect(chips.startsAt).toBeNull()
+  })
+
   it('no matchweek left to pick for', async () => {
     const { client } = on([{ data: [] }], { league_matchweeks: { data: [week(38, -2)] } })
     expect((await readDuelChips(client, 'p1')).chips.open).toBeNull()

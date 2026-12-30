@@ -100,7 +100,7 @@ import { Crest, DuelSide, DuelTotals, Scoreline, TeamSheetRows } from './TeamShe
 import { PlayedChips, YourChips } from './DuelChips'
 import { useNowAt, type DuelChips } from './useDuelChips'
 import {
-  callMarks, chipCard, chipOn, chipsVisible, facing, picksClosed, playedLines, refusalLine, takenMatch, tookRoom,
+  callable, callMarks, chipCard, chipOn, chipsVisible, facing, picksClosed, playedLines, refusalLine, takenMatch, tookRoom,
   totalLines, type ChipKey, type DuelScore,
 } from '@/lib/league/duelChips'
 import { buildSheet, duelVerdict, remainingFixtures as countRemaining, sheetSummary as summariseSheet,
@@ -1513,7 +1513,7 @@ export default function DuelsTab({
       <YourChips
         card={yourChips}
         lockAt={chips.open?.lockAt ?? null}
-        fixtures={fixtures}
+        fixtures={callable(fixtures)}
         taken={pickDuel && takenMatch(onDuel(pickDuel))}
         onOpen={() => { void duelChips.refresh() }}
         onActivate={activateChip}
