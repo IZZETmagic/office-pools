@@ -177,6 +177,20 @@ describe('remainingFixtures / anyFixtureLive', () => {
     expect(remainingFixtures(rows)).toBe(1);
   });
 
+  it('does not wait for a finished match neither of them picked', () => {
+    // Nobody is scored on a match they left blank, so it never gets a score row.
+    const rows = buildSheet({
+      fixtures: [fixture(1), fixture(2, { homeScoreFt: 1, awayScoreFt: 0, isCompletedFt: true })],
+      live: new Map(),
+      mine: new Map([[1, 100]]),
+      theirs: new Map(),
+      label: () => null,
+      youEntry: YOU,
+      themEntry: THEM,
+    });
+    expect(remainingFixtures(rows)).toBe(0);
+  });
+
   it('is not live merely because the matchweek is in progress', () => {
     // Sunday morning: matchweek open, nothing being played.
     const rows = buildSheet({

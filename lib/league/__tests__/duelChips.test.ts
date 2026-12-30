@@ -1,0 +1,237 @@
+// What the chip screens say (lib/league/duelChips.ts). The season is 38 matchweeks, twelve members, chips on
+// since Matchweek 1, and the opponent is Sarah. The database decides whether a chip may be played; these
+// decide what a member reads about it.
+
+import { describe, expect, it } from 'vitest'
+
+import {
+  chipCard, chipResults, chipsVisible, halfOf, picksClosed, playedLines,
+  type ChipKey, type PlayedChip, type PoolChips,
+} from '../duelChips'
+import { duelVerdict, type SheetRow } from '../duelSheet'
+import type { DuelResult } from '../duelPoints'
+
+const LOCK = Date.parse('2027-01-02T11:30:00Z')
+const YOU = 'e-you'
+const SARAH = 'e-sarah'
+
+const played = (over: Partial<PlayedChip>): PlayedChip => ({
+  chipId: `c-${over.entryId ?? YOU}-${over.chip ?? 'stakes'}-${over.matchweek ?? 20}`,
+  duelId: `d${over.matchweek ?? 20}`, matchweek: 20, half: 2, entryId: YOU, chip: 'stakes',
+  fixture: null, fixtureLabel: null, returned: null, effect: null, effectEntryId: null, ...over,
+})
+
+type Used = { mw: number; result: DuelResult; points: number }
+type Base = {
+  matchweek?: number; last?: number; startsAt?: number | null; members?: number; now?: number; met?: boolean
+  duel?: null; opponentId?: string | null; active?: ChipKey; activeIn?: Partial<Record<ChipKey, number>>
+  used?: Partial<Record<ChipKey, Used>>; more?: PlayedChip[]
+}
+
+function base(o: Base = {}): Parameters<typeof chipCard>[0] {
+  const matchweek = o.matchweek ?? 20
+  const last = o.last ?? 38
+  const mine = (chip: ChipKey, mw: number) => played({
+    chip, matchweek: mw, half: halfOf(mw, last), fixture: chip === 'call' ? 194 : null,
+    fixtureLabel: chip === 'call' ? 'EVE v AST' : null,
+  })
+  const used = Object.entries(o.used ?? {}) as Array<[ChipKey, Used]>
+  return {
+    chips: {
+      startsAt: o.startsAt === undefined ? 1 : o.startsAt, lastMatchweek: last, memberCount: o.members ?? 12,
+      open: { matchweek, lockAt: new Date(LOCK).toISOString() },
+      played: [
+        ...(o.active ? [mine(o.active, matchweek)] : []),
+        ...Object.entries(o.activeIn ?? {}).map(([chip, mw]) => mine(chip as ChipKey, mw)),
+        ...used.map(([chip, u]) => mine(chip, u.mw)),
+        ...(o.more ?? []),
+      ],
+    },
+    entryId: YOU, matchweek, now: o.now ?? LOCK - 3_600_000, met: o.met ?? true,
+    duel: o.duel === null ? null : { duelId: `d${matchweek}`, opponentId: o.opponentId === undefined ? SARAH : o.opponentId },
+    outcome: (duelId) => {
+      const u = used.find(([, x]) => `d${x.mw}` === duelId)?.[1]
+      return u ? { result: u.result, points: u.points } : null
+    },
+  }
+}
+
+describe('Your chips', () => {
+  it('three left, all ready', () => {
+    const c = chipCard(base({ matchweek: 20 }))!
+    expect(c.meta).toBe('3 left · to MW38')
+    expect(c.warn).toBe(false)
+    expect(c.tiles.map((x) => x.chip)).toEqual(['stakes', 'room', 'call'])
+    expect(c.tiles.map((x) => x.state)).toEqual(['ready', 'ready', 'ready'])
+    expect(c.tiles.every((x) => x.why === null)).toBe(true)
+  })
+
+  it('one active: the other two wait for the next matchweek', () => {
+    const c = chipCard(base({ matchweek: 20, active: 'stakes' }))!
+    expect(c.meta).toBe('2 left · to MW38')
+    expect(c.tiles.map((x) => x.state)).toEqual(['active', 'idle', 'idle'])
+    expect(c.tiles[0].why).toEqual({ label: 'Active this matchweek' })
+    expect(c.tiles[1].why).toEqual({ label: 'One chip per matchweek', value: 'Double Stakes is active' })
+  })
+
+  it('names the match on an active Call-Out', () => {
+    expect(chipCard(base({ active: 'call' }))!.tiles[2].why).toEqual({ label: 'Active this matchweek', value: 'EVE v AST' })
+  })
+
+  it('last week’s chip, still undecided, does not use up this week', () => {
+    const c = chipCard(base({ matchweek: 21, activeIn: { stakes: 20 } }))!
+    expect(c.meta).toBe('2 left · to MW38')
+    expect(c.tiles.map((x) => x.state)).toEqual(['used', 'ready', 'ready'])
+    expect(c.tiles[0].why).toEqual({ label: 'Used in Matchweek 20' })
+  })
+
+  it('halves', () => {
+    expect(chipCard(base({ matchweek: 19 }))!.meta).toBe('3 left · last week')
+    expect(chipCard(base({ matchweek: 19 }))!.warn).toBe(true)
+    expect(chipCard(base({ matchweek: 38 }))!.meta).toBe('3 left · last week')
+    expect(chipCard(base({ matchweek: 17, last: 34 }))!.meta).toBe('3 left · last week')
+    expect(chipCard(base({ matchweek: 18, last: 34 }))!.meta).toBe('3 left · to MW34')
+    expect(chipCard(base({ matchweek: 5 }))!.meta).toBe('3 left · to MW19')
+  })
+
+  it('a chip used in the first half is there again in the second', () => {
+    expect(chipCard(base({ matchweek: 27, used: { stakes: { mw: 4, result: 'won', points: 1000 } } }))!.tiles[0].state).toBe('ready')
+  })
+
+  it('a used chip says what it did', () => {
+    const c = chipCard(base({ matchweek: 27, used: { stakes: { mw: 22, result: 'won', points: 1000 }, room: { mw: 25, result: 'lost', points: 0 } } }))!
+    expect(c.meta).toBe('1 left · to MW38')
+    expect(c.tiles[0]).toEqual({ chip: 'stakes', state: 'used', why: { label: 'Used in Matchweek 22', value: 'Won, +1,000' } })
+    expect(c.tiles[1].why).toEqual({ label: 'Used in Matchweek 25', value: 'Lost, +0' })
+    expect(chipCard(base({ matchweek: 27, used: { stakes: { mw: 22, result: 'tied', points: 0 } } }))!.tiles[0].why)
+      .toEqual({ label: 'Used in Matchweek 22', value: 'Drew, +0' })
+  })
+
+  it('a chip that came back can be used again, and only your own count', () => {
+    const c = chipCard(base({ more: [
+      played({ chip: 'stakes', matchweek: 20, returned: 'match_moved' }),
+      played({ chip: 'room', matchweek: 20, entryId: SARAH }),
+    ] }))!
+    expect(c.meta).toBe('3 left · to MW38')
+    expect(c.tiles.map((x) => x.state)).toEqual(['ready', 'ready', 'ready'])
+  })
+
+  it('not started, hidden, no opponent, small pool, off, closed', () => {
+    const why = (o: Base, i = 0) => chipCard(base(o))!.tiles[i].why
+    expect(chipCard(base({ startsAt: 21, matchweek: 20 }))!.meta).toBe('Start at Matchweek 21')
+    expect(why({ startsAt: 21, matchweek: 20 })).toEqual({ label: 'Start at Matchweek 21' })
+    expect(why({ duel: null })).toEqual({ label: 'Your opponent is still hidden' })
+    expect(why({ met: false })).toEqual({ label: 'Your opponent is still hidden' })
+    expect(why({ opponentId: null })).toEqual({ label: 'No opponent this week' })
+    expect(why({ members: 3 }, 0)).toBeNull()
+    expect(why({ members: 3 }, 1)).toEqual({ label: 'Needs four members' })
+    expect(chipCard(base({ startsAt: null }))).toBeNull()
+    expect(chipCard(base({ now: LOCK - 1 }))).not.toBeNull()
+    expect(chipCard(base({ now: LOCK }))).toBeNull()
+    expect(chipCard(base({ now: LOCK + 1 }))).toBeNull()
+  })
+
+  it('an opponent you have not met is not given away as nobody', () => {
+    // A bye is news too: before the walk-out, both read the same.
+    expect(chipCard(base({ met: false, opponentId: null }))!.tiles[0].why).toEqual({ label: 'Your opponent is still hidden' })
+  })
+
+  it('a used chip still says so while the next opponent is hidden', () => {
+    const c = chipCard(base({ duel: null, matchweek: 27, used: { stakes: { mw: 22, result: 'won', points: 1000 } } }))!
+    expect(c.tiles.map((x) => x.state)).toEqual(['used', 'idle', 'idle'])
+  })
+})
+
+describe('picks closing', () => {
+  const chips = base().chips
+  it('is the moment picks lock, and any week but the open one is closed', () => {
+    expect(picksClosed(chips, 20, LOCK - 1)).toBe(false)
+    expect(picksClosed(chips, 20, LOCK)).toBe(true)
+    expect(picksClosed(chips, 19, LOCK - 1)).toBe(true)
+    expect(picksClosed({ ...chips, open: null }, 20, LOCK - 1)).toBe(true)
+  })
+})
+
+describe('who may see a chip', () => {
+  it('an unwatched walk-out hides chips even while a recap is pending', () => {
+    expect(chipsVisible({ duelId: 'd2', settled: false, inPlay: false, revealSeenDuel: 'd1' })).toBe(false)
+    expect(chipsVisible({ duelId: 'd2', settled: false, inPlay: false, revealSeenDuel: null })).toBe(false)
+    expect(chipsVisible({ duelId: 'd2', settled: false, inPlay: false, revealSeenDuel: 'd2' })).toBe(true)
+    expect(chipsVisible({ duelId: 'd2', settled: false, inPlay: true, revealSeenDuel: 'd1' })).toBe(true)
+    expect(chipsVisible({ duelId: 'd2', settled: true, inPlay: false, revealSeenDuel: 'd1' })).toBe(true)
+  })
+})
+
+const on = (...list: PlayedChip[]) => ({
+  chips: { ...base().chips, played: list } as PoolChips,
+  duelId: 'd20', youEntry: YOU, themEntry: SARAH, themName: 'Sarah',
+})
+const theirs = (over: Partial<PlayedChip>) => played({ entryId: SARAH, ...over })
+const call = { chip: 'call' as const, fixture: 194, fixtureLabel: 'EVE v AST' }
+
+describe('who played what', () => {
+  it('only the opponent’s before picks close, both once they have', () => {
+    const both = on(theirs({}), played(call))
+    expect(playedLines({ ...both, closed: false })).toEqual([{ who: 'Sarah', chip: 'stakes', value: '1,000 or 0' }])
+    expect(playedLines({ ...both, closed: true })).toEqual([
+      { who: 'You', chip: 'call', value: 'EVE v AST' },
+      { who: 'Sarah', chip: 'stakes', value: '1,000 or 0' },
+    ])
+  })
+  it('Take the Room has nothing to add', () => {
+    expect(playedLines({ ...on(theirs({ chip: 'room' })), closed: false })).toEqual([{ who: 'Sarah', chip: 'room', value: null }])
+  })
+  it('a chip that came back says so once picks have closed, unless another was played instead', () => {
+    const back = theirs({ ...call, returned: 'match_moved' })
+    expect(playedLines({ ...on(back), closed: false })).toEqual([])
+    expect(playedLines({ ...on(back), closed: true })).toEqual([{ who: 'Sarah', chip: 'call', value: 'Came back' }])
+    expect(playedLines({ ...on(back, theirs({ chip: 'room' })), closed: true })).toEqual([{ who: 'Sarah', chip: 'room', value: null }])
+  })
+  it('leaves other duels alone', () => {
+    expect(playedLines({ ...on(theirs({ duelId: 'd21' })), closed: true })).toEqual([])
+  })
+})
+
+describe('what each chip did', () => {
+  const done = (over: Partial<PlayedChip>) => chipResults(on(played(over)))
+  it('Double Stakes', () => {
+    expect(done({ effect: 1000 })).toEqual([{ chip: 'stakes', label: 'Your Double Stakes', value: '1,000' }])
+    expect(done({ effect: 0 })[0].value).toBe('0')
+    expect(chipResults(on(theirs({ effect: 0 })))[0].label).toBe('Sarah’s Double Stakes')
+  })
+  it('The Call-Out', () => {
+    expect(chipResults(on(theirs({ ...call, effect: 0 })))).toEqual([{ chip: 'call', label: 'Sarah’s Call-Out, EVE v AST', value: 'No change' }])
+    expect(chipResults(on(theirs({ ...call, effect: 100, effectEntryId: YOU })))[0].value).toBe('+100 to you')
+    expect(done({ ...call, effect: 100, effectEntryId: SARAH })).toEqual([{ chip: 'call', label: 'Your Call-Out, EVE v AST', value: '+100 to Sarah' }])
+  })
+  it('Take the Room', () => {
+    expect(done({ chip: 'room', effect: 250 })).toEqual([{ chip: 'room', label: 'You took the room', value: '250' }])
+    expect(chipResults(on(theirs({ chip: 'room', effect: 250 })))[0].label).toBe('Sarah took the room')
+  })
+  it('one that came back', () => {
+    expect(done({ returned: 'opponent_no_picks' })).toEqual([{ chip: 'stakes', label: 'Your Double Stakes', value: 'Came back' }])
+  })
+  it('yours first, and nothing for one that has not settled', () => {
+    expect(chipResults(on(theirs({ effect: 0 }), played({ chip: 'room', effect: 250 }))).map((r) => r.label))
+      .toEqual(['You took the room', 'Sarah’s Double Stakes'])
+    expect(done({})).toEqual([])
+  })
+})
+
+describe('a called match still to play can swing double', () => {
+  const LEFT = 194
+  const row = (number: number, scored: boolean, mine = 0, theirsPts = 0) =>
+    ({ number, scored, mine, theirs: theirsPts } as SheetRow)
+  const oneLeft = [row(191, true, 100, 0), row(192, true, 100, 100), row(LEFT, false)]
+  it('so a lead that was safe is not', () => {
+    expect(duelVerdict(oneLeft, 350, 200)).toMatchObject({ safe: true })
+    expect(duelVerdict(oneLeft, 350, 200, { called: [LEFT], room: false })).toMatchObject({ safe: false, deciders: 1 })
+    expect(duelVerdict(oneLeft, 450, 200, { called: [LEFT], room: false })).toMatchObject({ safe: true })
+  })
+  it('one already played cannot swing again', () => {
+    expect(duelVerdict(oneLeft, 350, 200, { called: [191], room: false })).toMatchObject({ safe: true })
+  })
+  it('nothing is said when somebody took the room', () => {
+    expect(duelVerdict(oneLeft, 350, 200, { called: [], room: true })).toBeNull()
+  })
+})

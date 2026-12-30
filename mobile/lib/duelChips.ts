@@ -1,0 +1,191 @@
+// What a screen says about Showdown's three chips. PURE. ⚠ THE APP'S COPY.
+//
+// `lib/league/duelChips.ts` is the original: edit that one, then copy everything from its first import down.
+// `lib/league/__tests__/duelChipsMirror.guard.test.ts` fails when the two part company.
+
+import { type DuelResult } from './duelPoints';
+
+export type ChipKey = 'stakes' | 'room' | 'call';
+/** The order they are always shown in. */
+export const CHIP_ORDER: ChipKey[] = ['stakes', 'room', 'call'];
+export const CHIP_NAMES: Record<ChipKey, string> = {
+  stakes: 'Double Stakes',
+  room: 'Take the Room',
+  call: 'The Call-Out',
+};
+/** What each one does, for its sheet. */
+export const CHIP_EFFECTS: Record<ChipKey, string> = {
+  stakes: 'Win and you get 1,000 instead of 500. Draw or lose and you get nothing.',
+  room: 'Your score in this duel is the pool’s middle score. Your own picks still count for your season, so make them too.',
+  call: 'Name one match. Whoever scores more on it gets those points again. If you score the same, nothing happens.',
+};
+
+/** Take the Room compares you with the pool, so it needs this many in it. */
+const ROOM_MEMBERS = 4;
+
+export type PlayedChip = {
+  chipId: string;
+  duelId: string;
+  matchweek: number;
+  half: 1 | 2;
+  entryId: string;
+  chip: ChipKey;
+  /** The called-out match: its number in the matchweek, and 'EVE v AST'. */
+  fixture: number | null;
+  fixtureLabel: string | null;
+  returned: 'opponent_left' | 'match_moved' | 'opponent_no_picks' | 'no_result' | null;
+  /** What it did: points paid, the room's score, or bonus points and who got them. Null until the duel settles. */
+  effect: number | null;
+  effectEntryId: string | null;
+};
+
+export type PoolChips = {
+  /** The first matchweek with chips, or null in a pool without them. */
+  startsAt: number | null;
+  lastMatchweek: number;
+  memberCount: number;
+  /** The matchweek being picked, and the moment its picks lock. */
+  open: { matchweek: number; lockAt: string } | null;
+  played: PlayedChip[];
+};
+
+export const NO_CHIPS: PoolChips = { startsAt: null, lastMatchweek: 0, memberCount: 0, open: null, played: [] };
+
+/** One side of a duel, as the database works it out during the matches and settles it afterwards. */
+export type DuelSideScore = {
+  picks: number;
+  room: number | null;
+  call: number;
+  score: number;
+  effect: number | null;
+  effectEntryId: string | null;
+};
+export type DuelScore = { a: DuelSideScore; b: DuelSideScore | null };
+
+/** Which half of the season a matchweek is in. The same sum as `league_season_half`. */
+export function halfOf(matchweek: number, lastMatchweek: number): 1 | 2 {
+  return matchweek * 2 <= lastMatchweek ? 1 : 2;
+}
+
+/**
+ * May this member see the chips in a duel?
+ *
+ * ⚠ ASKED OF THE DUEL, NEVER OF `opponentVisible`. With last week's recap still unread that one says yes about
+ * this week's opponent too, and a chip would then give away a walk-out nobody has watched.
+ */
+export function chipsVisible(i: {
+  duelId: string;
+  settled: boolean;
+  inPlay: boolean;
+  revealSeenDuel: string | null;
+}): boolean {
+  return i.settled || i.inPlay || i.revealSeenDuel === i.duelId;
+}
+
+/** Have picks closed for this matchweek? Only the open matchweek can still be picked. */
+export function picksClosed(chips: PoolChips, matchweek: number, now: number): boolean {
+  return chips.open?.matchweek !== matchweek || Date.parse(chips.open.lockAt) <= now;
+}
+
+export type ChipTile = {
+  chip: ChipKey;
+  state: 'ready' | 'active' | 'used' | 'idle';
+  /** The line its sheet shows instead of the button. Null when it can be activated. */
+  why: { label: string; value?: string } | null;
+};
+
+const points = (n: number) => n.toLocaleString('en-GB');
+const RESULT_WORDS: Record<DuelResult, string> = { won: 'Won', tied: 'Drew', lost: 'Lost' };
+
+/** The *Your chips* card, or null when it is not on the page: a pool without chips, or picks have closed. */
+export function chipCard(i: {
+  chips: PoolChips;
+  entryId: string;
+  matchweek: number;
+  now: number;
+  /** Has the member watched this matchweek's walk-out? */
+  met: boolean;
+  /** Null while the draw is sealed. */
+  duel: { duelId: string; opponentId: string | null } | null;
+  /** How a duel of theirs ended and what it paid, or null before it settles. */
+  outcome: (duelId: string) => { result: DuelResult | 'none'; points: number } | null;
+}): { meta: string; warn: boolean; tiles: ChipTile[] } | null {
+  const { chips, matchweek } = i;
+  if (chips.startsAt === null || picksClosed(chips, matchweek, i.now)) return null;
+
+  if (matchweek < chips.startsAt) {
+    const label = `Start at Matchweek ${chips.startsAt}`;
+    return { meta: label, warn: false, tiles: CHIP_ORDER.map((chip) => ({ chip, state: 'idle', why: { label } })) };
+  }
+
+  const half = halfOf(matchweek, chips.lastMatchweek);
+  const end = half === 1 ? Math.floor(chips.lastMatchweek / 2) : chips.lastMatchweek;
+  const mine = chips.played.filter((c) => c.entryId === i.entryId && c.half === half && c.returned === null);
+  const active = mine.find((c) => c.matchweek === matchweek);
+
+  const blocked = (chip: ChipKey): ChipTile['why'] => {
+    if (active) return { label: 'One chip per matchweek', value: `${CHIP_NAMES[active.chip]} is active` };
+    // ⚠ Before "no opponent": that is news too, and the walk-out is where they hear it.
+    if (!i.duel || !i.met) return { label: 'Your opponent is still hidden' };
+    if (i.duel.opponentId === null) return { label: 'No opponent this week' };
+    if (chip === 'room' && chips.memberCount < ROOM_MEMBERS) return { label: 'Needs four members' };
+    return null;
+  };
+
+  const tiles = CHIP_ORDER.map((chip): ChipTile => {
+    const played = mine.find((c) => c.chip === chip);
+    if (played && played === active) {
+      const label = 'Active this matchweek';
+      return { chip, state: 'active', why: played.fixtureLabel ? { label, value: played.fixtureLabel } : { label } };
+    }
+    if (played) {
+      const label = `Used in Matchweek ${played.matchweek}`;
+      const o = i.outcome(played.duelId);
+      const value = o && o.result !== 'none' ? `${RESULT_WORDS[o.result]}, +${points(o.points)}` : null;
+      return { chip, state: 'used', why: value ? { label, value } : { label } };
+    }
+    const why = blocked(chip);
+    return { chip, state: why ? 'idle' : 'ready', why };
+  });
+
+  const warn = matchweek === end;
+  return { meta: `${CHIP_ORDER.length - mine.length} left · ${warn ? 'last week' : `to MW${end}`}`, warn, tiles };
+}
+
+type OnDuel = { chips: PoolChips; duelId: string; youEntry: string; themEntry: string | null; themName: string };
+
+/** The chips on this duel, yours first. */
+const onDuel = (i: OnDuel, entryId: string | null) =>
+  i.chips.played.filter((c) => c.duelId === i.duelId && c.entryId === entryId);
+
+/** Who played what: only the opponent's until picks close, then both. */
+export function playedLines(i: OnDuel & { closed: boolean }): { who: string; chip: ChipKey; value: string | null }[] {
+  const line = (who: string, entryId: string | null) => {
+    const theirs = onDuel(i, entryId);
+    // One that came back may have been followed by another. The one still played is the one that matters.
+    const c = theirs.find((x) => x.returned === null) ?? (i.closed ? theirs[0] : undefined);
+    if (!c) return [];
+    const value = c.returned ? 'Came back' : c.chip === 'stakes' ? '1,000 or 0' : c.fixtureLabel;
+    return [{ who, chip: c.chip, value }];
+  };
+  return [...(i.closed ? line('You', i.youEntry) : []), ...line(i.themName, i.themEntry)];
+}
+
+/** What each chip did, for the recap and the duel page. */
+export function chipResults(i: OnDuel): { chip: ChipKey; label: string; value: string }[] {
+  const lines = (entryId: string | null, who: string, whose: string) =>
+    onDuel(i, entryId).flatMap((c) => {
+      if (c.returned === null && c.effect === null) return [];
+      const label =
+        c.chip === 'stakes' ? `${whose} Double Stakes`
+          : c.chip === 'room' ? `${who} took the room`
+            : `${whose} Call-Out${c.fixtureLabel ? `, ${c.fixtureLabel}` : ''}`;
+      const value =
+        c.returned !== null ? 'Came back'
+          : c.chip !== 'call' ? points(c.effect ?? 0)
+            : !c.effect ? 'No change'
+              : `+${points(c.effect)} to ${c.effectEntryId === i.youEntry ? 'you' : i.themName}`;
+      return [{ chip: c.chip, label, value }];
+    });
+  return [...lines(i.youEntry, 'You', 'Your'), ...lines(i.themEntry, i.themName, `${i.themName}’s`)];
+}

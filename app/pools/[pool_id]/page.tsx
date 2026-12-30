@@ -199,10 +199,15 @@ export default async function PoolPage({
       // itself, which is the divergence ShowdownCardFacts warns about.
       const { readEntryTotals } = await import('@/lib/league/duels')
       const { createAdminClient: adminForTotals } = await import('@/lib/supabase/server')
-      const [{ duels, error: duelErr }, totalsRes] = await Promise.all([
+      const { NO_CHIPS } = await import('@/lib/league/duelChips')
+      const { readDuelChips } = await import('@/lib/league/readDuelChips')
+      const [{ duels, error: duelErr }, totalsRes, chipsRes] = await Promise.all([
         readPoolDuels(supabase, pool_id),
         readEntryTotals(adminForTotals(), pool_id),
+        // The pool row already says whether there are any, so a pool without chips reads nothing.
+        pool.league_chips_from != null ? readDuelChips(supabase, pool_id) : { chips: NO_CHIPS, error: null },
       ])
+      if (chipsRes.error) console.error('[pool page] chips failed:', chipsRes.error)
       if (duelErr) console.error('[pool page] duels failed:', duelErr)
       if (totalsRes.error) console.error('[pool page] entry totals failed:', totalsRes.error)
 
@@ -338,7 +343,9 @@ export default async function PoolPage({
         duels,
         entryNames,
         entryPeople,
+        chips: chipsRes.chips,
         livePoints: new Map(),
+        duelScores: new Map(),
         perFixture: new Map(),
         fixtures: [],
         totals: totalsRes.totals,
@@ -700,13 +707,25 @@ export default async function PoolPage({
           const liveMw = view.inPlayMatchweekNumber ?? view.openMatchweekNumber
           if (liveMw !== null) {
             const { readMatchweekPoints } = await import('@/lib/league/duels')
+            const { readDuelScores } = await import('@/lib/league/readDuelChips')
             const { createAdminClient } = await import('@/lib/supabase/server')
             // ⚠ ADMIN, not `supabase`. league_match_scores is deny-all by
             // design (migration 050) and a user-scoped read returns zero rows
             // with no error — a silently 0–0 duel card.
-            const live = await readMatchweekPoints(createAdminClient(), pool_id, liveMw)
+            const admin = createAdminClient()
+            const chipsFrom = pool.league_chips_from ?? null
+            const [live, withChips] = await Promise.all([
+              readMatchweekPoints(admin, pool_id, liveMw),
+              // The same three conditions as /duel-live: chips on, and picks locked.
+              chipsFrom !== null && view.inPlayMatchweekNumber !== null && liveMw >= chipsFrom
+                ? readDuelScores(admin, pool_id, liveMw)
+                : null,
+            ])
             if (live.error) console.error('[pool page] live duel points failed:', live.error)
-            showdownData.livePoints = live.points
+            if (withChips?.error) console.error('[pool page] duel scores failed:', withChips.error)
+            // The duel score, chips counted, for anyone in a duel.
+            showdownData.livePoints = new Map([...live.points, ...(withChips?.byEntry ?? [])])
+            showdownData.duelScores = withChips?.scores ?? new Map()
             showdownData.perFixture = live.perFixture
             // ⚠ EVERY FIXTURE OF THE MATCHWEEK, not only the scored ones.
             // The breakdown used to list what had score rows — nine of ten —

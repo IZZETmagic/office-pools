@@ -248,10 +248,17 @@ export function pickMissed(row: SheetRow, side: 'you' | 'them'): boolean {
   return (side === 'you' ? row.mine : row.theirs) === 0;
 }
 
-/** How many fixtures the engine has not scored yet. */
+/**
+ * How many fixtures can still change the duel.
+ *
+ * ⚠ A finished match with no score row is not one of them. Nobody is scored on a
+ * match they left blank, so one that BOTH left blank never gets a row, and the
+ * card would say "1 game left" for the rest of the matchweek.
+ */
 export function remainingFixtures(rows: SheetRow[]): number {
-  return rows.filter((r) => !r.scored).length;
+  return rows.filter(stillToCome).length;
 }
+const stillToCome = (r: SheetRow) => !r.scored && !r.isCompleted;
 
 /**
  * Is a match being played AT THIS MOMENT — as opposed to the matchweek merely
@@ -299,19 +306,25 @@ export type Verdict =
  * nothing here is told which it is sitting over. If the lead is bigger than
  * everything still to come, it is over: a knockout, called while the last game
  * is still to be played.
+ *
+ * `chips` is what has been played on this duel. A called-out match still to come
+ * can count double, so it holds twice as much. When either side took the room
+ * nothing is said: their score is the pool's, and no fixture here decides it.
  */
 export function duelVerdict(
   rows: SheetRow[],
   youPoints: number,
   themPoints: number,
+  chips?: { called: number[]; room: boolean },
 ): Verdict | null {
-  if (rows.length === 0) return null;
+  if (rows.length === 0 || chips?.room) return null;
   const maxPerFixture = Math.max(...rows.map((r) => Math.max(r.mine, r.theirs)), 0);
   if (maxPerFixture === 0) return null;
 
   const remaining = remainingFixtures(rows);
   const lead = Math.abs(youPoints - themPoints);
-  if (lead > remaining * maxPerFixture) {
+  const doubled = rows.filter((r) => stillToCome(r) && chips?.called.includes(r.number)).length;
+  if (lead > (remaining + doubled) * maxPerFixture) {
     return { safe: true, leader: youPoints > themPoints ? 'you' : 'them', lead };
   }
   return { safe: false, lead, deciders: remaining };

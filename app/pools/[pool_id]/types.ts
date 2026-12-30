@@ -65,6 +65,8 @@ export type PoolData = {
    * 143 has.
    */
   league_start_matchweek: number | null
+  /** `pools.league_chips_from` (238): the first matchweek with Showdown chips. Null is a pool without them. */
+  league_chips_from?: number | null
   prediction_deadline: string | null
   prediction_mode: 'full_tournament' | 'progressive' | 'bracket_picker'
   created_at: string

@@ -43,6 +43,7 @@ import { LeagueFormPane } from './LeagueFormPane'
 import SurvivorTab from './SurvivorTab'
 import type { LmsRound, LmsSurvivor, LmsPick } from '@/lib/league/lms'
 import type { DuelRow } from '@/lib/league/duels'
+import type { DuelScore, PoolChips } from '@/lib/league/duelChips'
 import type { SeasonClub, TableBreakdownRow } from '@/lib/league/table'
 import { usesRounds } from '@/lib/competitionRounds'
 import BracketPickerFlow from '@/components/predictions/BracketPickerFlow'
@@ -260,8 +261,14 @@ export type ShowdownData = {
    *
    * ⚠ `league_duels.accuracy_a/_b` are NULL until the matchweek settles, so they
    * cannot drive a live card. These come from `league_match_scores`.
+   *
+   * With chips on, anyone in a duel has their DUEL score here, chips counted.
    */
   livePoints: Map<string, number>
+  /** duel_id → how both sides got to that score. Empty in a pool without chips. */
+  duelScores: Map<string, DuelScore>
+  /** The pool's chips and who has played what. `NO_CHIPS` in a pool without them. */
+  chips: PoolChips
   /** entry_id → fixture_number → points, for the fixture-by-fixture breakdown. */
   perFixture: Map<string, Map<number, number>>
   /** Every fixture of the live matchweek, scored or not. */

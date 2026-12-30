@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server'
 import { requireAuth } from '@/lib/auth'
 import { createAdminClient } from '@/lib/supabase/server'
 import { readMatchweekPoints } from '@/lib/league/duels'
+import { readDuelScores } from '@/lib/league/readDuelChips'
 
 // /api/pools/:pool_id/duel-live — the numbers on the duel card that MOVE.
 //
@@ -39,6 +40,11 @@ import { readMatchweekPoints } from '@/lib/league/duels'
 // Safe to accept as a parameter because match SCORES are not what the reveal
 // gate protects. It withholds who you are PLAYING; what people scored in a
 // past week is already on the team sheet, and a future week has no scores.
+//
+// ⚠ `points` IS THE DUEL SCORE for anyone in a duel, chips counted, so an app that knows nothing about chips
+// shows the right header. `perFixture` stays what each member's own picks earned, match by match. A pool
+// without chips skips that read, and so does a week whose picks are open: a chip is played before they lock,
+// and this route takes any matchweek it is handed.
 export const dynamic = 'force-dynamic'
 
 export async function GET(
@@ -65,7 +71,7 @@ export async function GET(
 
   const { data: pool } = await admin
     .from('pools')
-    .select('pool_id, league_season_id, league_mode')
+    .select('pool_id, league_season_id, league_mode, league_chips_from')
     .eq('pool_id', pool_id)
     .maybeSingle()
   if (!pool?.league_season_id || pool.league_mode !== 'showdown') {
@@ -78,15 +84,21 @@ export async function GET(
     return NextResponse.json({ error: 'matchweek required' }, { status: 400 })
   }
 
-  const { points, perFixture, error } = await readMatchweekPoints(admin, pool_id, inPlay)
-  if (error) console.error('[duel-live] matchweek points failed:', error)
-
   const { data: mw } = await admin
     .from('league_matchweeks')
-    .select('matchweek_id')
+    .select('matchweek_id, lock_at')
     .eq('season_id', pool.league_season_id)
     .eq('matchweek_number', inPlay)
     .maybeSingle()
+
+  const locked = !!mw?.lock_at && Date.parse(mw.lock_at) <= Date.now()
+  const withChips = locked && pool.league_chips_from !== null && inPlay >= pool.league_chips_from
+  const [{ points, perFixture, error }, duelScores] = await Promise.all([
+    readMatchweekPoints(admin, pool_id, inPlay),
+    withChips ? readDuelScores(admin, pool_id, inPlay) : null,
+  ])
+  if (error) console.error('[duel-live] matchweek points failed:', error)
+  if (duelScores?.error) console.error('[duel-live] duel scores failed:', duelScores.error)
 
   type FixtureRow = {
     fixture_number: number
@@ -117,7 +129,8 @@ export async function GET(
     // Maps do not survive JSON, so both go over as plain objects and the client
     // rebuilds them. Ten entries and ten fixtures — small enough that shape
     // matters less than it looking like what it replaces.
-    points: Object.fromEntries(points),
+    points: Object.fromEntries([...points, ...(duelScores?.byEntry ?? [])]),
+    duels: Object.fromEntries(duelScores?.scores ?? []),
     perFixture: Object.fromEntries(
       [...perFixture].map(([entryId, byFixture]) => [entryId, Object.fromEntries(byFixture)]),
     ),

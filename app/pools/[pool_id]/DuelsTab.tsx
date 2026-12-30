@@ -97,7 +97,7 @@ import type { MatchweekFixture } from './PoolDetail'
 import { ShowdownBand } from './ShowdownBand'
 import { bandDuel } from '@/lib/league/bandDuel'
 import { Crest, DuelSide, Scoreline, TeamSheetRows } from './TeamSheet'
-import { buildSheet, sheetSummary as summariseSheet,
+import { buildSheet, duelVerdict, remainingFixtures as countRemaining, sheetSummary as summariseSheet,
          type SheetFixture, type SheetLive } from '@/lib/league/duelSheet'
 
 // -------------------------------------------------------------
@@ -903,38 +903,6 @@ export default function DuelsTab({
   }, [youEntry, totals, duelPoints])
 
   /**
-   * Fixtures in the live matchweek with no score row yet.
-   *
-   * Derived from the BEST-covered entry rather than a fixture count, because
-   * this component is never given the fixtures. Everyone in a pool is scored on
-   * the same list, so the entry with the most rows has seen everything that has
-   * been played — and a matchweek is ten fixtures in every league we run.
-   */
-  /**
-   * The fixture-by-fixture breakdown of the live duel.
-   *
-   * Only the matchweek being played — every later one is sealed and has no
-   * score rows to break down. In kickoff order, as `matchweekFixtures` hands
-   * them over; the score rows join on `fixture_number`, not on position.
-   */
-  /**
-   * Fixtures in the live matchweek with no score row yet.
-   *
-   * Counted from the real fixture list. It used to be
-   * `10 - (rows the best-covered entry has)`, which assumed every league plays
-   * ten a matchweek — true of the Premier League and wrong for a division of
-   * eighteen, and only ever used to write "1 game still to play".
-   */
-  const remainingFixturesRaw = useMemo(() => {
-    if (inPlayMatchweek === null || fixtures.length === 0) return null
-    const scored = new Set<number>()
-    for (const byFixture of perFixture.values()) {
-      for (const n of byFixture.keys()) scored.add(n)
-    }
-    return fixtures.filter((f) => !scored.has(f.number)).length
-  }, [inPlayMatchweek, fixtures, perFixture])
-
-  /**
    * One member's pick for one fixture, as a short label.
    *
    * Depth-agnostic on purpose, the same way the duel engine is: a Results pool
@@ -1016,6 +984,13 @@ export default function DuelsTab({
     [fixtures],
   )
 
+  /**
+   * The fixture-by-fixture breakdown of the live duel.
+   *
+   * Only the matchweek being played — every later one is sealed and has no
+   * score rows to break down. In kickoff order, as `matchweekFixtures` hands
+   * them over; the score rows join on `fixture_number`, not on position.
+   */
   const breakdown = useMemo(() => {
     if (!inPlay || !inPlay.them || inPlayMatchweek === null) return []
     return buildSheet({
@@ -1029,15 +1004,6 @@ export default function DuelsTab({
     })
   }, [inPlay, inPlayMatchweek, perFixture, sheetFixtures, sheetLive, pickLabel])
 
-  /**
-   * Is the live duel already decided?
-   *
-   * A fixture is worth at most `maxPerFixture` — taken from what has actually
-   * been paid out rather than assumed, because Results and Scores depths price
-   * differently and this component is never told which it is sitting over. If
-   * the lead is bigger than everything still to come, it is over: a knockout,
-   * called while the last game is still to be played.
-   */
   /** True once the gate has released at least one of the two sides' picks. */
   const anyPicksRevealed = useMemo(
     () => breakdown.some((b) => b.myPick !== null || b.theirPick !== null),
@@ -1056,22 +1022,19 @@ export default function DuelsTab({
     [breakdown],
   )
 
-  const verdict = useMemo(() => {
-    if (!inPlay || !inPlay.them || breakdown.length === 0 || remainingFixturesRaw === null) return null
-    const you = livePoints.get(inPlay.you.entry) ?? 0
-    const them = livePoints.get(inPlay.them.entry) ?? 0
-    const maxPerFixture = Math.max(...breakdown.map((b) => Math.max(b.mine, b.theirs)), 0)
-    if (maxPerFixture === 0) return null
-    const stillAvailable = remainingFixturesRaw * maxPerFixture
-    const lead = Math.abs(you - them)
-    if (lead > stillAvailable) {
-      return { safe: true, leader: you > them ? 'you' : 'them' as const, lead }
-    }
-    // The games that can still change it — the honest "what decides this".
-    return { safe: false, leader: null, lead, deciders: remainingFixturesRaw }
-  }, [inPlay, breakdown, livePoints, remainingFixturesRaw])
+  /**
+   * Is the live duel already decided? The module's, so the phone's sentence and
+   * this one cannot differ.
+   */
+  const verdict = useMemo(
+    () => (inPlay?.them
+      ? duelVerdict(breakdown, livePoints.get(inPlay.you.entry) ?? 0, livePoints.get(inPlay.them.entry) ?? 0)
+      : null),
+    [inPlay, breakdown, livePoints],
+  )
 
-  const remainingFixtures = remainingFixturesRaw
+  /** Null when there is no opponent, and so no sheet to count on. */
+  const remainingFixtures = breakdown.length > 0 ? countRemaining(breakdown) : null
 
   /**
    * ⚠⚠ THE HEADER DOES NOT CHOOSE. `duelPhase` decides the phase, in an order that is the whole
