@@ -100,6 +100,7 @@ const SCENES: Record<string, Scene> = {
   small: { group: BEFORE, label: 'Three members', members: 3 },
   off: { group: BEFORE, label: 'A pool without chips', startsAt: null },
   'live-call': { group: DURING, label: 'You called a match', live: true, played: [YOUR_CALL, ...OTHERS] },
+  'live-lost': { group: DURING, label: 'You called one they did better on', live: true, played: [chip('you', 'call', { fixture: 192 }), ...OTHERS] },
   'live-early': { group: DURING, label: 'You called one not played yet', live: true, played: [chip('you', 'call', { fixture: 196 }), ...OTHERS] },
   'live-room': { group: DURING, label: 'You took the room', live: true, played: [chip('you', 'room'), ...OTHERS] },
   'live-both': { group: DURING, label: 'Both played one', live: true, played: [YOUR_CALL, chip('them', 'room'), ...OTHERS] },
