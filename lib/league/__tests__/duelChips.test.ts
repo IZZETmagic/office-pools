@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  chipCard, chipResults, chipsVisible, halfOf, picksClosed, playedLines,
+  chipButton, chipCard, chipResults, chipsVisible, halfOf, picksClosed, playedLines, refusalLine, takenMatch,
   type ChipKey, type PlayedChip, type PoolChips,
 } from '../duelChips'
 import { duelVerdict, type SheetRow } from '../duelSheet'
@@ -233,5 +233,50 @@ describe('a called match still to play can swing double', () => {
   })
   it('nothing is said when somebody took the room', () => {
     expect(duelVerdict(oneLeft, 350, 200, { called: [], room: true })).toBeNull()
+  })
+})
+
+describe('activating a chip', () => {
+  const duel = (list: PlayedChip[]) => ({
+    chips: { ...base().chips, played: list }, duelId: 'd20', youEntry: YOU, themEntry: SARAH, themName: 'Sarah',
+  })
+
+  it('the button names what it is about to do', () => {
+    expect(chipButton('stakes', { locked: false, match: null })).toEqual({ label: 'Activate Double Stakes', ready: true })
+    expect(chipButton('room', { locked: false, match: null })).toEqual({ label: 'Activate Take the Room', ready: true })
+  })
+
+  it('The Call-Out waits for a match', () => {
+    expect(chipButton('call', { locked: false, match: null })).toEqual({ label: 'Choose a match', ready: false })
+    expect(chipButton('call', { locked: false, match: 'EVE v AST' })).toEqual({ label: 'Activate on EVE v AST', ready: true })
+  })
+
+  it('nothing can be activated once picks lock', () => {
+    expect(chipButton('stakes', { locked: true, match: null })).toEqual({ label: 'Activate Double Stakes', ready: false })
+    expect(chipButton('call', { locked: true, match: 'EVE v AST' })).toEqual({ label: 'Activate The Call-Out', ready: false })
+  })
+
+  it('the match your opponent called is theirs', () => {
+    expect(takenMatch(duel([played({ entryId: SARAH, chip: 'call', fixture: 194 })]))).toEqual({ fixture: 194, by: 'Sarah' })
+  })
+
+  it('a call that came back leaves its match free, and so does yours', () => {
+    expect(takenMatch(duel([played({ entryId: SARAH, chip: 'call', fixture: 194, returned: 'match_moved' })]))).toBeNull()
+    expect(takenMatch(duel([played({ entryId: YOU, chip: 'call', fixture: 194 })]))).toBeNull()
+    expect(takenMatch(duel([played({ entryId: SARAH, chip: 'stakes' })]))).toBeNull()
+  })
+
+  it('says why it was refused', () => {
+    expect(refusalLine('closed', 'Sarah')).toBe('Picks are locked')
+    expect(refusalLine('already_played', 'Sarah')).toBe('One chip per matchweek')
+    expect(refusalLine('match_taken', 'Sarah')).toBe('Sarah called it')
+    expect(refusalLine('needs_four', 'Sarah')).toBe('Needs four members')
+    expect(refusalLine('no_opponent', 'Sarah')).toBe('No opponent this week')
+  })
+
+  it('anything it has no line for is a try again', () => {
+    for (const r of ['sealed', 'wrong_match', 'used_this_half', 'nonsense', undefined]) {
+      expect(refusalLine(r, 'Sarah')).toBe('That didn’t work. Try again.')
+    }
   })
 })

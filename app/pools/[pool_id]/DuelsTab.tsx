@@ -97,6 +97,9 @@ import type { MatchweekFixture } from './PoolDetail'
 import { ShowdownBand } from './ShowdownBand'
 import { bandDuel } from '@/lib/league/bandDuel'
 import { Crest, DuelSide, Scoreline, TeamSheetRows } from './TeamSheet'
+import { PlayedChips, YourChips } from './DuelChips'
+import { useNowAt, type DuelChips } from './useDuelChips'
+import { chipCard, chipsVisible, picksClosed, playedLines, refusalLine, takenMatch, type ChipKey } from '@/lib/league/duelChips'
 import { buildSheet, duelVerdict, remainingFixtures as countRemaining, sheetSummary as summariseSheet,
          type SheetFixture, type SheetLive } from '@/lib/league/duelSheet'
 
@@ -254,6 +257,8 @@ type Props = {
   revealColumnMissing: boolean
   /** `pool_entries.last_recap_seen_at` (122), as the CLIENT currently believes it. */
   recapSeenAt: string | null
+  /** The pool's chips, and the way to play one. Empty in a pool without them. */
+  duelChips: DuelChips
 }
 
 /** What a settled duel was, for the form guide. A bye is its own thing. */
@@ -470,6 +475,7 @@ export default function DuelsTab({
   revealSeen,
   revealColumnMissing,
   recapSeenAt,
+  duelChips,
 }: Props) {
   const own = useMemo(() => new Set(ownEntryIds), [ownEntryIds])
 
@@ -714,6 +720,57 @@ export default function DuelsTab({
         if (error) console.error('[reveal] marking seen failed:', error.message)
       })
   }, [current, revealColumnMissing])
+
+  // ---- Chips ----------------------------------------------------------------
+  const { chips } = duelChips
+  // An open page notices the moment picks lock: the card goes, and who played what is said for both.
+  const now = useNowAt(chips.open?.lockAt ?? null)
+
+  /** ⚠ Asked of the DUEL, never of `opponentVisible`: see `chipsVisible`. */
+  const chipsShown = useCallback((m: MyDuel) => chipsVisible({
+    duelId: m.duel.duel_id,
+    settled: m.duel.settled_at !== null,
+    inPlay: m.matchweek === inPlayMatchweek,
+    revealSeenDuel: seenOverride ?? revealSeen.get(m.you.entry) ?? null,
+  }), [inPlayMatchweek, seenOverride, revealSeen])
+
+  const onDuel = (m: MyDuel) => ({
+    chips, duelId: m.duel.duel_id, youEntry: m.you.entry, themEntry: m.them?.entry ?? null,
+    themName: m.them ? entryNames.get(m.them.entry) ?? 'Unknown' : '',
+  })
+
+  /** Who played what on the duel in focus. A finished one says it in the recap instead. */
+  const chipLines = current && !current.duel.settled_at && chipsShown(current)
+    ? playedLines({ ...onDuel(current), closed: picksClosed(chips, current.matchweek, now) })
+    : []
+
+  /**
+   * *Your chips*, for the matchweek being picked.
+   *
+   * ⚠ THE PAGE'S OPEN MATCHWEEK, NOT THE CHIPS LIST'S. When picks lock the list moves on to the next one, and
+   * following it would put next week's card up while this week's matches are about to start.
+   */
+  const pickDuel = openMatchweek === null ? null : mine.find((m) => m.matchweek === openMatchweek) ?? null
+  const chipEntry = pickDuel?.you.entry ?? ownEntryIds[0] ?? null
+  const yourChips = inPlayMatchweek === null && openMatchweek !== null && chipEntry
+    ? chipCard({
+        chips, entryId: chipEntry, matchweek: openMatchweek, now,
+        met: pickDuel !== null && chipsShown(pickDuel),
+        duel: pickDuel && { duelId: pickDuel.duel.duel_id, opponentId: pickDuel.them?.entry ?? null },
+        outcome: (duelId) => {
+          const m = mine.find((x) => x.duel.duel_id === duelId)
+          return m?.result ? { result: m.result, points: m.you.points ?? 0 } : null
+        },
+      })
+    : null
+
+  const activateChip = async (chip: ChipKey, fixtureNumber: number | null) => {
+    if (!pickDuel) return refusalLine(undefined, '')
+    const answer = await duelChips.play({
+      duelId: pickDuel.duel.duel_id, entryId: pickDuel.you.entry, chip, fixtureNumber,
+    })
+    return answer.ok ? null : refusalLine(answer.reason, onDuel(pickDuel).themName)
+  }
 
   const router = useRouter()
   /**
@@ -1184,6 +1241,7 @@ export default function DuelsTab({
           That is what lets one-page get a rail without the live layout moving a
           pixel, and without reordering a line of JSX. */}
       <div className={layout === 'onepage' ? 'space-y-4 md:space-y-5 min-w-0' : 'space-y-4'}>
+      <PlayedChips lines={chipLines} />
       {/* ⚠ ONE-PAGE: the band stands in for the two cards below it and nothing
           else changes. It takes DuelPanel's props verbatim — every number is
           already computed for the card, and a band that derived its own would
@@ -1436,6 +1494,15 @@ export default function DuelsTab({
           )}
         </Card>
       )}
+
+      <YourChips
+        card={yourChips}
+        lockAt={chips.open?.lockAt ?? null}
+        fixtures={fixtures}
+        taken={pickDuel && takenMatch(onDuel(pickDuel))}
+        onOpen={() => { void duelChips.refresh() }}
+        onActivate={activateChip}
+      />
 
       {/* WHAT IT WILL BE DECIDED ON — the matchweek you are picking, during the
           wait. ⚠ Picks are OPEN the whole time the opponent is sealed; that is

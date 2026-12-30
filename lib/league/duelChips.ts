@@ -175,6 +175,30 @@ export function playedLines(i: OnDuel & { closed: boolean }): { who: string; chi
   return [...(i.closed ? line('You', i.youEntry) : []), ...line(i.themName, i.themEntry)];
 }
 
+/** The match the opponent has called out in this duel. Nobody else can call it, so its row says whose it is. */
+export function takenMatch(i: OnDuel): { fixture: number; by: string } | null {
+  const c = onDuel(i, i.themEntry).find((x) => x.chip === 'call' && x.returned === null);
+  return c && c.fixture !== null ? { fixture: c.fixture, by: i.themName } : null;
+}
+
+/** The button in a chip's sheet. `match` is the one chosen for The Call-Out, as 'EVE v AST'. */
+export function chipButton(chip: ChipKey, i: { locked: boolean; match: string | null }): { label: string; ready: boolean } {
+  if (i.locked || chip !== 'call') return { label: `Activate ${CHIP_NAMES[chip]}`, ready: !i.locked };
+  return i.match ? { label: `Activate on ${i.match}`, ready: true } : { label: 'Choose a match', ready: false };
+}
+
+/** What the sheet says when the database turns a chip down. `takenBy` is the opponent. */
+export function refusalLine(reason: string | undefined, takenBy: string): string {
+  switch (reason) {
+    case 'closed': return 'Picks are locked';
+    case 'already_played': return 'One chip per matchweek';
+    case 'match_taken': return `${takenBy} called it`;
+    case 'needs_four': return 'Needs four members';
+    case 'no_opponent': return 'No opponent this week';
+    default: return 'That didn’t work. Try again.';
+  }
+}
+
 /** What each chip did, for the recap and the duel page. */
 export function chipResults(i: OnDuel): { chip: ChipKey; label: string; value: string }[] {
   const lines = (entryId: string | null, who: string, whose: string) =>

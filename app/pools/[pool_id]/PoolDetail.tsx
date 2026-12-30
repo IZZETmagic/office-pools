@@ -43,7 +43,8 @@ import { LeagueFormPane } from './LeagueFormPane'
 import SurvivorTab from './SurvivorTab'
 import type { LmsRound, LmsSurvivor, LmsPick } from '@/lib/league/lms'
 import type { DuelRow } from '@/lib/league/duels'
-import type { DuelScore, PoolChips } from '@/lib/league/duelChips'
+import { NO_CHIPS, type DuelScore, type PoolChips } from '@/lib/league/duelChips'
+import { useDuelChips } from './useDuelChips'
 import type { SeasonClub, TableBreakdownRow } from '@/lib/league/table'
 import { usesRounds } from '@/lib/competitionRounds'
 import BracketPickerFlow from '@/components/predictions/BracketPickerFlow'
@@ -1343,6 +1344,9 @@ export function PoolDetail({
     }
   }, [pool.pool_id, inPlayMw])
 
+  const duelChips = useDuelChips(pool.pool_id, showdownData?.chips ?? NO_CHIPS)
+  const refreshChips = duelChips.refresh
+
   const applyLive = useCallback(async () => {
     // Guard against out-of-order responses: a slow request that lands after a
     // newer one must not overwrite fresher numbers with staler ones.
@@ -1428,6 +1432,7 @@ export function PoolDetail({
     const supabase = createClient()
     let active = true
     let scoresTimer: ReturnType<typeof setTimeout> | null = null
+    let chipsTimer: ReturnType<typeof setTimeout> | null = null
 
     const channel = supabase
       .channel(`pool:${pool.pool_id}:leaderboard`, { config: { private: true } })
@@ -1454,6 +1459,15 @@ export function PoolDetail({
           void applyDuelLive()
         }, 1500 + Math.random() * 4000)
       })
+      // Somebody played a chip, or one came back (238). The message says only which matchweek, so the list is
+      // read again, with the same wait as above. The live score too: a chip that comes back changes it.
+      .on('broadcast', { event: 'duel_chip' }, () => {
+        if (chipsTimer) clearTimeout(chipsTimer)
+        chipsTimer = setTimeout(() => {
+          void refreshChips()
+          void applyDuelLive()
+        }, 1500 + Math.random() * 4000)
+      })
 
     // Without the JWT the private-channel policy won't authorize the topic and
     // no events arrive — silently. Subscribe only after setAuth resolves.
@@ -1464,9 +1478,10 @@ export function PoolDetail({
     return () => {
       active = false
       if (scoresTimer) clearTimeout(scoresTimer)
+      if (chipsTimer) clearTimeout(chipsTimer)
       supabase.removeChannel(channel)
     }
-  }, [pool.pool_id, applyLive, applyDuelLive])
+  }, [pool.pool_id, applyLive, applyDuelLive, refreshChips])
 
   // ---------------------------------------------------------------------------
   // Live fixtures for the Showdown duel card: ONE TOPIC PER SEASON.
@@ -2563,6 +2578,7 @@ export function PoolDetail({
           revealSeen={showdownData.revealSeen}
           revealColumnMissing={showdownData.revealColumnMissing}
           recapSeenAt={recapSeenAt}
+          duelChips={duelChips}
           form={leagueForm}
           duelPoints={showdownData.duelPoints}
           series={showdownData.series}
@@ -3235,6 +3251,7 @@ export function PoolDetail({
                 revealSeen={showdownData.revealSeen}
                 revealColumnMissing={showdownData.revealColumnMissing}
                 recapSeenAt={recapSeenAt}
+                duelChips={duelChips}
                 onGoToPicks={() => handleTabSwitch('predictions')}
                 layout={onePage ? 'onepage' : 'tabs'}
                 series={showdownData.series}
