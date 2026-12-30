@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { requireSuperAdmin } from '@/lib/auth'
+import { refuseWithoutJobKey } from '@/lib/jobKey'
 import { createAdminClient } from '@/lib/supabase/server'
 import { buildActualResultsMap } from '@/lib/bracketResolver'
 import { resolveAllR32Matches, GROUP_LETTERS, calculateGroupStandings, ROUND_MATCH_STAGES, ROUND_ORDER, ROUND_LABELS } from '@/lib/tournament'
@@ -18,27 +18,14 @@ import { roundOpenTemplate } from '@/lib/email/templates'
 // =============================================================
 // POST /api/admin/advance-teams
 // Advances teams to knockout matches based on completed results.
-// Auth: super admin session OR Bearer <CRON_SECRET> (used by the
+// Auth: Bearer <CRON_SECRET> only (used by the
 // api-football sync to fire the cascade after a status transition).
 // =============================================================
 export async function POST(request: NextRequest) {
-  const cronSecret = process.env.CRON_SECRET
-  const authHeader = request.headers.get('authorization')
-  const isCron = !!cronSecret && authHeader === `Bearer ${cronSecret}`
-
-  let supabase: SupabaseClient
-  let userId: string
-
-  if (isCron) {
-    supabase = createAdminClient()
-    userId = '00000000-0000-0000-0000-000000000000'
-  } else {
-    const auth = await requireSuperAdmin()
-    if (auth.error) return auth.error
-    supabase = auth.data.supabase
-    userId = auth.data.userData.user_id
-  }
-  const userData = { user_id: userId }
+  const refused = refuseWithoutJobKey(request)
+  if (refused) return refused
+  const supabase: SupabaseClient = createAdminClient()
+  const userData = { user_id: '00000000-0000-0000-0000-000000000000' }
 
   // 2. Parse request
   const { trigger, match_id } = await request.json()

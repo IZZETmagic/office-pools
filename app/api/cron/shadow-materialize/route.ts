@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/server'
-import { requireSuperAdmin } from '@/lib/auth'
+import { refuseWithoutJobKey } from '@/lib/jobKey'
 import { backfillResolvedBrackets, backfillBonusInputs, reconcileVersionedBrackets, reconcileStaleEntries } from '@/lib/scoring/shadowBrackets'
 
 export const dynamic = 'force-dynamic'
@@ -17,7 +17,7 @@ export const maxDuration = 300
 //
 // Each run: detect pools whose predictions changed since a watermark, then
 // re-materialize + re-score ONLY those pools. Nothing changed → cheap no-op.
-// Auth: Bearer <CRON_SECRET> (the shadow-materialize cron) or a super admin.
+// Auth: Bearer <CRON_SECRET> only.
 // =============================================================
 export async function GET(request: NextRequest) {
   return handle(request)
@@ -29,17 +29,9 @@ export async function POST(request: NextRequest) {
 const CAP = 40 // max pools per run — bursts spill to the next run (watermark not advanced)
 
 async function handle(request: NextRequest) {
-  const cronSecret = process.env.CRON_SECRET
-  const isCron = !!cronSecret && request.headers.get('authorization') === `Bearer ${cronSecret}`
-
-  let admin
-  if (!isCron) {
-    const auth = await requireSuperAdmin()
-    if (auth.error) return auth.error
-    admin = createAdminClient()
-  } else {
-    admin = createAdminClient()
-  }
+  const refused = refuseWithoutJobKey(request)
+  if (refused) return refused
+  const admin = createAdminClient()
 
   // Kill switch — disabled only if explicitly set false (absent = enabled).
   const { data: enabledRow } = await admin

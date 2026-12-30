@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/server'
-import { requireSuperAdmin } from '@/lib/auth'
+import { refuseWithoutJobKey } from '@/lib/jobKey'
 import {
   ApiFootballClient,
   getLastQuota,
@@ -44,20 +44,10 @@ async function handle(request: NextRequest) {
   const startedAt = new Date().toISOString()
   const errors: Array<{ stage: string; message: string; details?: unknown }> = []
 
-  // Auth: cron bearer or super admin
-  const cronSecret = process.env.CRON_SECRET
-  const authHeader = request.headers.get('authorization')
-  const isCron = !!cronSecret && authHeader === `Bearer ${cronSecret}`
-  let triggeredBy: 'cron' | 'admin' = 'cron'
-  let admin
-  if (!isCron) {
-    const auth = await requireSuperAdmin()
-    if (auth.error) return auth.error
-    triggeredBy = 'admin'
-    admin = createAdminClient()
-  } else {
-    admin = createAdminClient()
-  }
+  const refused = refuseWithoutJobKey(request)
+  if (refused) return refused
+  const triggeredBy = 'cron'
+  const admin = createAdminClient()
 
   // Kill switch
   const { data: setting } = await admin
@@ -359,7 +349,7 @@ async function handle(request: NextRequest) {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            authorization: `Bearer ${cronSecret ?? ''}`,
+            authorization: `Bearer ${process.env.CRON_SECRET ?? ''}`,
           },
           body: JSON.stringify({
             trigger: m.trigger,

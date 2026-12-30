@@ -33,14 +33,15 @@ export async function saveDesign(
   pool: Row,
   body: unknown,
   who: {
-    isSuperAdmin: boolean
+    /** /staff's Design tab. A pool's own admin leaves it out. */
+    staff?: boolean
     actorId: string
     /** Runs once the change is known to be good, before it's written. If it throws, nothing is saved. */
     before?: (update: Row) => Promise<void>
   },
 ): Promise<SaveDesignResult> {
   const poolId = pool.pool_id as string
-  if (touchesLanding(body) && !canEditLanding({ isSuperAdmin: who.isSuperAdmin })) return refuse(403, { body: 'Landing pages aren’t open yet.' })
+  if (touchesLanding(body) && !canEditLanding({ staff: who.staff })) return refuse(403, { body: 'Landing pages aren’t open yet.' })
 
   const base = logoBase()
   const currentLogo = (pool.brand_logo_url as string | null) ?? null

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/server'
-import { requireSuperAdmin } from '@/lib/auth'
+import { refuseWithoutJobKey } from '@/lib/jobKey'
 import { reconcileMatchSchedules } from '@/lib/integrations/apiFootball/reconcile'
 
 export const dynamic = 'force-dynamic'
@@ -12,7 +12,7 @@ export const dynamic = 'force-dynamic'
  * never `match_date`. Without this, a FIFA reschedule after seeding leaves a
  * stale kickoff in the DB that every user (in every timezone) sees wrong.
  *
- * Auth mirrors sync-fixtures: cron bearer token or super admin. Honors the
+ * Auth mirrors sync-fixtures: the job key only. Honors the
  * same `sync_enabled` kill switch. Pass `?dry=1` to preview without writing.
  */
 export async function GET(request: NextRequest) {
@@ -26,15 +26,9 @@ export async function POST(request: NextRequest) {
 async function handle(request: NextRequest) {
   const startedAt = new Date().toISOString()
 
-  const cronSecret = process.env.CRON_SECRET
-  const authHeader = request.headers.get('authorization')
-  const isCron = !!cronSecret && authHeader === `Bearer ${cronSecret}`
-  let triggeredBy: 'cron' | 'admin' = 'cron'
-  if (!isCron) {
-    const auth = await requireSuperAdmin()
-    if (auth.error) return auth.error
-    triggeredBy = 'admin'
-  }
+  const refused = refuseWithoutJobKey(request)
+  if (refused) return refused
+  const triggeredBy = 'cron'
   const admin = createAdminClient()
 
   // Same kill switch as the live sync.

@@ -48,7 +48,7 @@ export async function buildLeagueBulkResponse(
     seasonId: string
     predictionMode: string | null
     predictionDeadline: string | null
-    /** The viewer's membership; null only for a super admin viewing without joining. */
+    /** The viewer's membership. */
     memberId: string | null
     /** `bypassesRevealGate(...)` — the caller decides, as for the World Cup path. */
     seesEverything: boolean

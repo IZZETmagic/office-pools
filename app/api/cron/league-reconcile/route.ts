@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/server'
-import { requireSuperAdmin } from '@/lib/auth'
+import { refuseWithoutJobKey } from '@/lib/jobKey'
 import {
   reconcileLeagueSchedule,
   formatLeagueReconcileNote,
@@ -79,7 +79,7 @@ export const maxDuration = 60
 // `?dry=1` previews without writing — it reports what WOULD move and spends the
 // same one call.
 //
-// Auth: Bearer <CRON_SECRET>, or a super admin so it can be run by hand.
+// Auth: Bearer <CRON_SECRET> only.
 // =============================================================
 
 export const GET = cronJob('league-reconcile', handle)
@@ -87,13 +87,8 @@ export const POST = GET
 
 async function handle(request: NextRequest) {
   const startedAt = new Date().toISOString()
-  const cronSecret = process.env.CRON_SECRET
-  const isCron = !!cronSecret && request.headers.get('authorization') === `Bearer ${cronSecret}`
-
-  if (!isCron) {
-    const auth = await requireSuperAdmin()
-    if (auth.error) return auth.error
-  }
+  const refused = refuseWithoutJobKey(request)
+  if (refused) return refused
   const admin = createAdminClient()
 
   // Own kill switch, same shape as the other league crons: disabled only if
@@ -151,7 +146,7 @@ async function handle(request: NextRequest) {
   return NextResponse.json({
     ok: failed === 0,
     startedAt,
-    triggeredBy: isCron ? 'cron' : 'admin',
+    triggeredBy: 'cron',
     dryRun,
     seasons: results.length,
     results,

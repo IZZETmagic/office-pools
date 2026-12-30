@@ -138,10 +138,10 @@ async function handleGET(
   if (auth.error) return auth.error
   const { userData } = auth.data
 
-  // Caller can only fetch their own fixtures (super admins may inspect any) —
+  // Caller can only fetch their own fixtures —
   // the same guard `home-scoring` uses, and for the same reason: the read below
   // runs as the service role.
-  if (userData.user_id !== user_id && !userData.is_super_admin) {
+  if (userData.user_id !== user_id) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
   }
 

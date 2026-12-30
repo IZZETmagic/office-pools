@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/server'
-import { requireSuperAdmin } from '@/lib/auth'
+import { refuseWithoutJobKey } from '@/lib/jobKey'
 import { checkPushReceipts } from '@/lib/push/receipts'
 import { cronJob } from '@/lib/errors/report'
 
@@ -14,7 +14,7 @@ export const maxDuration = 60
 // removes the tokens Expo reports as DeviceNotRegistered (lib/push/receipts.ts).
 // Every 15 minutes, scheduled by migration 178. Sends nothing.
 //
-// Auth: Bearer <CRON_SECRET>, or a super admin so it can be run by hand.
+// Auth: Bearer <CRON_SECRET> only.
 // Kill switch: sync_settings 'push_receipts_enabled' = false skips the run —
 // an absent row is enabled, as with the other crons.
 // =============================================================
@@ -23,12 +23,8 @@ export const GET = cronJob('push-receipts', handle)
 export const POST = GET
 
 async function handle(request: NextRequest) {
-  const cronSecret = process.env.CRON_SECRET
-  const isCron = !!cronSecret && request.headers.get('authorization') === `Bearer ${cronSecret}`
-  if (!isCron) {
-    const auth = await requireSuperAdmin()
-    if (auth.error) return auth.error
-  }
+  const refused = refuseWithoutJobKey(request)
+  if (refused) return refused
 
   const admin = createAdminClient()
   const { data: enabledRow } = await admin

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { requireSuperAdmin } from '@/lib/auth'
+import { refuseWithoutJobKey } from '@/lib/jobKey'
 import { withPerfLogging } from '@/lib/api-perf'
 import { firePredictReminders } from '@/lib/push/time-based'
 
@@ -14,14 +14,8 @@ import { firePredictReminders } from '@/lib/push/time-based'
 // =============================================================
 
 async function handle(request: NextRequest) {
-  const cronSecret = process.env.CRON_SECRET
-  const authHeader = request.headers.get('authorization')
-  const isCron = !!cronSecret && authHeader === `Bearer ${cronSecret}`
-
-  if (!isCron) {
-    const auth = await requireSuperAdmin()
-    if (auth.error) return auth.error
-  }
+  const refused = refuseWithoutJobKey(request)
+  if (refused) return refused
 
   const result = await firePredictReminders()
   return NextResponse.json({ ok: true, ...result })

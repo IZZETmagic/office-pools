@@ -477,13 +477,14 @@ export function closestReadable(hex: string | null | undefined): string | null {
 /**
  * Pool admins turn their pool's landing page on, and set its address and prizes. Opened 2026-12-20
  * (Ryan: "Yes") once build plan steps 7–9 were all live — a page for every game, the share preview,
- * report and take-down — as the plan's Order required. Super admins always could. Set false to close
+ * report and take-down — as the plan's Order required. Staff always can. Set false to close
  * them again; nothing else needs to change (the route, the pages and the app all read canEditLanding).
  */
 export const LANDING_PAGES_OPEN = true
 
-export function canEditLanding(who: { isSuperAdmin: boolean }): boolean {
-  return LANDING_PAGES_OPEN || who.isSuperAdmin
+/** `staff` is /staff's Design tab, never a player's account. */
+export function canEditLanding({ staff = false }: { staff?: boolean } = {}): boolean {
+  return LANDING_PAGES_OPEN || staff
 }
 
 /**
@@ -577,8 +578,8 @@ export function resolveDesign(pool: DesignFields, league?: number | null): Resol
  * Who may change a pool's design. Free for every pool admin for now (Ryan, 2026-12-20); when it moves
  * onto a plan, the plan check goes here and nowhere else — and pools that already have a design keep it.
  */
-export function canCustomize(who: { role: string | null | undefined; isSuperAdmin: boolean }): boolean {
-  return who.isSuperAdmin || who.role === 'admin'
+export function canCustomize(who: { role: string | null | undefined }): boolean {
+  return who.role === 'admin'
 }
 
 // ── web address ─────────────────────────────────────────────────────────────────────────────────

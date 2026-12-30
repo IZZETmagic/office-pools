@@ -1,8 +1,8 @@
 // GET /api/pools/:pool_id/matchweek-picks?matchweek=N — one matchweek's picks, through the
 // same reveal gate as /bulk. Pinned: a locked week shows everyone's picks for THAT week and
 // no other; an open week shows only your own, to members AND to the league pool's admin
-// (who plays the pool, so does not bypass the gate); a super admin who has not joined sees
-// everything; Results-depth taps are gated exactly like scorelines; retired entries are out;
+// (who plays the pool, so does not bypass the gate); a super admin who has not joined is a
+// stranger; Results-depth taps are gated exactly like scorelines; retired entries are out;
 // and the door is the same as /bulk's (403 for a stranger, 404 for a World Cup pool).
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -122,13 +122,10 @@ describe('an open matchweek', () => {
     expect(body.outcomes).toEqual([])
   })
 
-  it('shows everything to a super admin who has not joined the pool', async () => {
+  it('refuses a super admin who has not joined the pool, like anyone else', async () => {
     h.caller = 'support'
     h.superAdmin = true
-    const { status, body } = await read('2')
-    expect(status).toBe(200)
-    expect(who(body.predictions)).toEqual(['e-ada:f2a', 'e-mia:f2a'])
-    expect(who(body.outcomes)).toEqual(['e-zed:f2a'])
+    expect((await read('2')).status).toBe(403)
   })
 })
 

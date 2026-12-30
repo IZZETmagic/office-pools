@@ -63,9 +63,8 @@ const LOCKED_ROUND_STATES = new Set(['locked', 'in_progress', 'completed'])
  * so in Showdown they could read their own opponent's picks the night before
  * the duel (DDWRW6SU, matchweek 6: all twelve sheets, a day early).
  *
- * A super admin viewing a pool they have NOT joined keeps full read — they are
- * not playing it, and support work needs the whole entry. World Cup pools keep
- * the admin rule unchanged.
+ * World Cup pools keep the admin rule unchanged. Nobody outside the pool gets
+ * this far; staff see picks in /staff, and only once they're revealed.
  *
  * The entry's OWNER is not this function's question: own picks are always
  * readable, and both callers handle that before asking.
@@ -73,9 +72,7 @@ const LOCKED_ROUND_STATES = new Set(['locked', 'in_progress', 'completed'])
 export function bypassesRevealGate(caller: {
   isLeague: boolean
   isPoolAdmin: boolean
-  isSuperAdminViewing: boolean
 }): boolean {
-  if (caller.isSuperAdminViewing) return true
   return caller.isPoolAdmin && !caller.isLeague
 }
 

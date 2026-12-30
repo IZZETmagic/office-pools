@@ -3,8 +3,8 @@
 // entries list and the admin's "View predictions" read an entry (recommendation 4, step 2), so
 // its door and its gate are pinned here: a rival's World Cup entry only after the deadline; your
 // own at any time; a World Cup pool's admin in full; a league entry one LOCKED matchweek at a
-// time, taps included, for the league admin too; a super admin who has not joined in full (as
-// /bulk allowed); a stranger not at all.
+// time, taps included, for the league admin too; a stranger not at all, super admin or
+// not.
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { NextRequest } from 'next/server'
@@ -139,16 +139,12 @@ describe('a league entry', () => {
 })
 
 describe('the door', () => {
-  it('lets a super admin who has not joined read the whole entry, as /bulk did', async () => {
+  it('refuses a super admin who has not joined, like anyone else', async () => {
     h.caller = 'support'
     h.superAdmin = true
     h.db = seed(FUTURE)
-    const wc = await read('wc', 'w-zed')
-    expect(wc.status).toBe(200)
-    expect(ids(wc.body.predictions)).toEqual(['m1', 'm2'])
-    const lg = await read('lg', 'l-zed')
-    expect(ids(lg.body.predictions)).toEqual(['f1'])
-    expect(lg.body.outcomes).toEqual([{ match_id: 'f2', outcome: 'draw' }])
+    expect((await read('wc', 'w-zed')).status).toBe(403)
+    expect((await read('lg', 'l-zed')).status).toBe(403)
   })
 
   it('refuses someone who is not in the pool, and not as "locked"', async () => {

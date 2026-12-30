@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { requireSuperAdmin } from '@/lib/auth'
+import { refuseWithoutJobKey } from '@/lib/jobKey'
 import { withPerfLogging } from '@/lib/api-perf'
 import { sendPushToUser } from '@/lib/push/apns'
 import type { NotificationTypeKey } from '@/lib/notifications/registry'
@@ -7,11 +7,11 @@ import type { NotificationTypeKey } from '@/lib/notifications/registry'
 // =============================================================
 // POST /api/debug/push-test
 //
-// Super-admin-only endpoint that fires sample versions of every push
-// type to the *caller's* device tokens, so you can preview the on-device
-// look without waiting for real matches/deadlines/etc.
+// Fires sample versions of every push type at one person's devices, so you
+// can preview the on-device look without waiting for real matches/deadlines/etc.
+// Auth: Bearer <CRON_SECRET> only.
 //
-// Body: { type?: string }   — omit or pass "all" to fire one of every
+// Body: { target_user_id: string, type?: string }   — omit or pass "all" to fire one of every
 //                              sample with a 600ms delay between them
 //                              so iOS renders them as separate banners.
 //
@@ -263,11 +263,9 @@ const SAMPLES: Sample[] = [
 ]
 
 async function handle(request: NextRequest) {
-  // Two auth paths:
-  //  1. Super-admin session (default) — sends to the caller's own tokens.
-  //  2. Cron Bearer secret + body.target_user_id — lets ops trigger a push
-  //     for any user via Supabase MCP / pg_net without needing a user
-  //     session token. Same secret used by the cron jobs.
+  const refused = refuseWithoutJobKey(request)
+  if (refused) return refused
+
   let body: { type?: string; target_user_id?: string } = {}
   try {
     body = await request.json()
@@ -275,18 +273,8 @@ async function handle(request: NextRequest) {
     /* empty body is fine — defaults to "all" */
   }
 
-  const cronSecret = process.env.CRON_SECRET
-  const authHeader = request.headers.get('authorization')
-  const isCron = !!cronSecret && authHeader === `Bearer ${cronSecret}`
-
-  let targetUserId: string
-  if (isCron && body.target_user_id) {
-    targetUserId = body.target_user_id
-  } else {
-    const auth = await requireSuperAdmin()
-    if (auth.error) return auth.error
-    targetUserId = auth.data.userData.user_id
-  }
+  const targetUserId = body.target_user_id
+  if (!targetUserId) return NextResponse.json({ error: 'target_user_id required' }, { status: 400 })
 
   const requested = body.type && body.type !== 'all' ? body.type : null
 
@@ -328,7 +316,6 @@ async function handle(request: NextRequest) {
   return NextResponse.json({
     ok: true,
     user_id: targetUserId,
-    auth: isCron ? 'cron' : 'super_admin',
     requested: requested ?? 'all',
     results,
     note: 'Each sample is filtered by its kind\'s switch. If sent=0 and total=0, the user either has no registered token for that bundle, or switched that kind\'s switch off in Profile.',

@@ -55,7 +55,7 @@ export function DesignedPoolHeader({
   folded: boolean
   /** The top row's right-hand side: the desktop links, the phone menu. */
   nav: ReactNode
-  /** Under the big block: the notices (super admin, archived) and the tab row. */
+  /** Under the big block: the archived notice and the tab row. */
   below: ReactNode
 }) {
   const rootRef = useRef<HTMLDivElement>(null)

@@ -11,7 +11,7 @@ import { checkAddress, saveDesign } from '@/lib/pools/saveDesign'
 // Landing pages: `canEditLanding` decides who may turn a page on or set its address, prizes or
 // description. Open to pool admins since 2026-12-20 (steps 7–9 live); a save from anyone else is refused.
 //
-// Customize Design, step 1. Pool admins (free for now) and super admins. Every value is checked by
+// Customize Design, step 1. Pool admins (free for now). Every value is checked by
 // `validateDesignPatch`, then written with the service role — migration 217 refuses the design
 // columns to any end-user role, so this route is the only way in for a pool admin.
 //
@@ -27,20 +27,20 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
   const asked = request.nextUrl.searchParams.get('slug')
   if (asked !== null) {
-    if (!canEditLanding({ isSuperAdmin: access.isSuperAdmin })) {
+    if (!canEditLanding()) {
       return NextResponse.json({ error: 'Landing pages aren’t open yet.' }, { status: 403 })
     }
     return NextResponse.json(await checkAddress(access.admin, pool_id, asked))
   }
 
-  return NextResponse.json({ design: access.pool, landingAllowed: canEditLanding({ isSuperAdmin: access.isSuperAdmin }) })
+  return NextResponse.json({ design: access.pool, landingAllowed: canEditLanding() })
 }
 
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ pool_id: string }> }) {
   const { pool_id } = await params
   const access = await designAccess(pool_id)
   if (!access.ok) return access.response
-  const { admin, pool, userId, isSuperAdmin } = access
+  const { admin, pool, userId } = access
 
   let body: unknown
   try {
@@ -49,7 +49,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     return NextResponse.json({ errors: { body: 'Nothing to save.' } }, { status: 400 })
   }
 
-  const result = await saveDesign(admin, pool, body, { isSuperAdmin, actorId: userId })
+  const result = await saveDesign(admin, pool, body, { actorId: userId })
   if (!result.ok) return NextResponse.json(result.body, { status: result.status })
 
   await admin.from('admin_audit_log').insert({

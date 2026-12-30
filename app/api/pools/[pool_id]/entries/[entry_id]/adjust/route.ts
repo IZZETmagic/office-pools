@@ -22,8 +22,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
   const { data: caller, error } = await admin.from('pool_members').select('role').eq('pool_id', pool_id).eq('user_id', userData.user_id).maybeSingle()
   if (error) return NextResponse.json({ error: 'Something went wrong. Try again.' }, { status: 500 })
-  // A super admin opens any pool as its admin (`isAdmin` in the pool's page.tsx)
-  if (caller?.role !== 'admin' && !userData.is_super_admin) return NextResponse.json({ error: 'Admin access required' }, { status: 403 })
+  if (caller?.role !== 'admin') return NextResponse.json({ error: 'Admin access required' }, { status: 403 })
 
   const body = ((await request.json().catch(() => null)) ?? {}) as { amount?: unknown; reason?: unknown; key?: unknown }
   const reason = typeof body.reason === 'string' ? body.reason.trim() : ''

@@ -70,9 +70,10 @@ describe('a pool admin adjusts points', () => {
       h.caller = who
       expect((await ask(good, pool)).status).toBe(status)
     }
+    // Being a super admin makes no difference
+    h.caller = 'zoe'; h.superAdmin = true
+    expect((await ask(good, 'p1')).status).toBe(403)
     expect(db.tables.point_adjustments).toEqual([])
-    h.superAdmin = true
-    expect((await ask(good)).status).toBe(200)
   })
 
   it('refuses Last Man Standing, no reason, and a number that isn’t one', async () => {

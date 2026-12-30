@@ -764,7 +764,7 @@ export default function DuelsTab({
    * ⚠ `soft` (L=0.70), not the raw stop, for the same reason the duel card's
    * corners use it: at a fixed alpha the ten palette colours differ enough in
    * lightness that a peach glow shouts and an indigo one vanishes. Falls back
-   * to slate for a viewer with no entry — a super admin looking in.
+   * to slate for a viewer with no entry — an admin who only runs the pool.
    */
   /**
    * The two things a member can look at while the opponent is sealed: how far

@@ -85,7 +85,7 @@ async function main() {
 
   for (const m of members ?? []) {
     const own = (allOwned ?? []).filter((e) => e.member_id === m.member_id).map((e) => e.entry_id as string)
-    const seesEverything = bypassesRevealGate({ isLeague: true, isPoolAdmin: m.role === 'admin', isSuperAdminViewing: false })
+    const seesEverything = bypassesRevealGate({ isLeague: true, isPoolAdmin: m.role === 'admin' })
     const gate = <T extends { entry_id: string; match_id: string }>(r: T[]) =>
       gatePoolPredictions({ predictions: r, ownEntryIds: own, isAdmin: seesEverything, reveal, matchStageById: ctx.stageById })
     const oldScores = gate(all.predictions)

@@ -475,7 +475,6 @@ type PoolDetailProps = {
   isPastDeadline: boolean
   psoEnabled: boolean
   userEntries: EntryData[]
-  isSuperAdminViewing?: boolean
   hasSeenHowToPlay: boolean
   roundStates?: PoolRoundState[]
   /** League pools only: 'results' swaps the score steppers for one tap per fixture. */
@@ -543,7 +542,6 @@ export function PoolDetail({
   isPastDeadline,
   psoEnabled,
   userEntries,
-  isSuperAdminViewing,
   hasSeenHowToPlay,
   roundStates = [],
   leagueDepth = null,
@@ -675,7 +673,7 @@ export function PoolDetail({
 
   const isAdminTab = ADMIN_TABS.some(t => t.key === activeTab) || activeTab === 'rounds' || activeTab === 'fees'
 
-  // Mark how-to-play as seen on first visit (non-blocking, skip for super admin non-member)
+  // Mark how-to-play as seen on first visit (non-blocking)
   useEffect(() => {
     if (!hasSeenHowToPlay && memberId && !isDemoPool) {
       const supabase = createClient()
@@ -864,8 +862,8 @@ export function PoolDetail({
   const lastSavedAt = activeEntry?.predictions_last_saved_at ?? null
   const predictionsLocked = activeEntry?.predictions_locked ?? false
 
-  const canAddEntry = !isSuperAdminViewing && pool.max_entries_per_user > entries.length && !isPastDeadline
-  const canDeleteEntry = !isSuperAdminViewing && entries.length > 1 && activeEntry && !activeEntry.has_submitted_predictions && !isPastDeadline
+  const canAddEntry = pool.max_entries_per_user > entries.length && !isPastDeadline
+  const canDeleteEntry = entries.length > 1 && activeEntry && !activeEntry.has_submitted_predictions && !isPastDeadline
 
   // Rename active entry
   const handleRenameEntry = async () => {
@@ -1865,7 +1863,7 @@ export function PoolDetail({
                 // Pick'em and Showdown have their OWN Form tab (LeagueFormPane, 224), not the World
                 // Cup's: that one reads XP and stats no league pool ever has. Table mode and Last Man
                 // Standing drop the tab above, and a league pool with no game stored drops it here. So
-                // does a viewer with no entry (a super admin looking in): it is only ever your own form.
+                // does a viewer with no entry (an admin who only runs the pool): it is only ever your own form.
                 if (t.key === 'analytics' && !showsLeagueForm) return []
                 if (t.key === 'results') return [t, { key: 'standings' as Tab, label: 'Table' }]
                 return [t]
@@ -2290,9 +2288,7 @@ export function PoolDetail({
 
   /**
    * The branded header used to hard-code Dashboard / Pools / Profile in two
-   * places, a copy of AppHeader's list frozen at the time it was written. It
-   * missed the Admin link a super admin gets everywhere else, so branding a pool
-   * quietly removed a capability from the people who need it most.
+   * places, a copy of AppHeader's list frozen at the time it was written.
    *
    * Same shape as AppHeader's navLinks, derived once here.
    */
@@ -2405,18 +2401,6 @@ export function PoolDetail({
       it: that header is fixed to the top of the screen, so anything above it would cover it. */
   const notices = (
     <>
-      {/* Super Admin viewing banner */}
-      {isSuperAdminViewing && (
-        <div className="bg-warning-500/12 border-b border-warning-500/25">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-2 flex items-center gap-2">
-            <Icon name="exclamationmark.triangle.fill" size={16} weight="semibold" className="text-warning-800 shrink-0" />
-            <span className="text-xs sm:text-sm font-medium text-warning-800">
-              Viewing as Super Admin — You are not a member of this pool
-            </span>
-          </div>
-        </div>
-      )}
-
       {/* Archived banner — says why the admin tabs are missing, rather than
           leaving an admin to wonder where Settings went. */}
       {isArchived && (
@@ -3367,7 +3351,7 @@ export function PoolDetail({
                 userEntries={entries}
                 roundStates={roundStates}
                 isPastDeadline={isPastDeadline}
-                onLeavePool={isSuperAdminViewing ? undefined : () => setShowLeaveModal(true)}
+                onLeavePool={() => setShowLeaveModal(true)}
                 leaveDisabledReason={
                   isSoleAdmin ? 'Promote another admin or archive the pool to leave' : null
                 }

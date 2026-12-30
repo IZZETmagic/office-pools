@@ -4,7 +4,7 @@ import { NextResponse } from 'next/server'
 type AuthResult = {
   supabase: Awaited<ReturnType<typeof createClient>>
   user: { id: string; email?: string }
-  userData: { user_id: string; is_super_admin?: boolean }
+  userData: { user_id: string }
 }
 
 type AuthError = NextResponse
@@ -27,7 +27,7 @@ export async function requireAuth(): Promise<
 
   const { data: userData } = await supabase
     .from('users')
-    .select('user_id, is_super_admin')
+    .select('user_id')
     .eq('auth_user_id', user.id)
     .single()
 
@@ -36,23 +36,4 @@ export async function requireAuth(): Promise<
   }
 
   return { data: { supabase, user, userData }, error: null }
-}
-
-/**
- * Authenticate and verify the user is a super admin.
- */
-export async function requireSuperAdmin(): Promise<
-  { data: AuthResult; error: null } | { data: null; error: AuthError }
-> {
-  const result = await requireAuth()
-  if (result.error) return result
-
-  if (!result.data.userData.is_super_admin) {
-    return {
-      data: null,
-      error: NextResponse.json({ error: 'Super admin required' }, { status: 403 }),
-    }
-  }
-
-  return result
 }

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/server'
-import { requireSuperAdmin } from '@/lib/auth'
+import { refuseWithoutJobKey } from '@/lib/jobKey'
 import { invalidatePoolCache } from '@/lib/poolData'
 import { sendLeagueNotice } from '@/lib/league/notify'
 import { cronJob } from '@/lib/errors/report'
@@ -24,7 +24,7 @@ export const maxDuration = 60
 // LOCKED, which PostgREST cannot express: without it two overlapping runs claim
 // the same rows and do the same work twice.
 //
-// Auth: Bearer <CRON_SECRET>, or a super admin so it can be run by hand.
+// Auth: Bearer <CRON_SECRET> only.
 //
 // ============================================================
 // WHAT THIS DELIBERATELY DOES NOT DO YET
@@ -100,16 +100,8 @@ type ClaimedEvent = {
 }
 
 async function handle(request: NextRequest) {
-  const cronSecret = process.env.CRON_SECRET
-  const isCron = !!cronSecret && request.headers.get('authorization') === `Bearer ${cronSecret}`
-
-  if (!isCron) {
-    // requireSuperAdmin is USER-scoped, not service-role — it authenticates the
-    // caller and does not hand back a privileged client. The admin client is
-    // created separately either way.
-    const auth = await requireSuperAdmin()
-    if (auth.error) return auth.error
-  }
+  const refused = refuseWithoutJobKey(request)
+  if (refused) return refused
   const admin = createAdminClient()
 
   // Kill switch — disabled only if explicitly false, so an absent row is on.

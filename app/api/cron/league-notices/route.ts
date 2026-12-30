@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/server'
-import { requireSuperAdmin } from '@/lib/auth'
+import { refuseWithoutJobKey } from '@/lib/jobKey'
 import { queueLeagueReminders } from '@/lib/league/lmsNotices'
 import { queuePoolCountdowns } from '@/lib/pools/countdown'
 import { cronJob } from '@/lib/errors/report'
@@ -67,20 +67,15 @@ export const maxDuration = 60
 // `cron.job` table — every working web-route job here reads
 // `vault.decrypted_secrets` where name = 'sync_cron_secret'.
 //
-// Auth: Bearer <CRON_SECRET>, or a super admin so it can be run by hand.
+// Auth: Bearer <CRON_SECRET> only.
 // =============================================================
 
 export const GET = cronJob('league-notices', handle)
 export const POST = GET
 
 async function handle(request: NextRequest) {
-  const cronSecret = process.env.CRON_SECRET
-  const isCron = !!cronSecret && request.headers.get('authorization') === `Bearer ${cronSecret}`
-
-  if (!isCron) {
-    const auth = await requireSuperAdmin()
-    if (auth.error) return auth.error
-  }
+  const refused = refuseWithoutJobKey(request)
+  if (refused) return refused
   const admin = createAdminClient()
 
   // Kill switch, same shape as the other league crons: disabled only if

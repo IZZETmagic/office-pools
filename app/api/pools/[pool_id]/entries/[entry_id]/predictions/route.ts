@@ -57,24 +57,19 @@ async function handleGET(
   if (auth.error) return auth.error
   const { supabase, userData } = auth.data
 
-  // 2. Caller must be a member of the pool, or a super admin viewing it.
+  // 2. Caller must be a member of the pool.
   const { data: membership } = await supabase
     .from('pool_members')
     .select('member_id, role')
     .eq('pool_id', pool_id)
     .eq('user_id', userData.user_id)
     .maybeSingle()
-  const isSuperAdminViewing = !membership && userData.is_super_admin === true
-  if (!membership && !isSuperAdminViewing) {
+  if (!membership) {
     return NextResponse.json({ error: 'Not a member of this pool' }, { status: 403 })
   }
-  // A super admin who has not joined is not in the pool's member policies, so
-  // their reads of the pool, the entry and its owner go through the service
-  // client — after the door above, as every other read here does.
-  const reader = isSuperAdminViewing ? createAdminClient() : supabase
 
   // 3. Pool — mode + deadline drive the reveal gate.
-  const { data: pool } = await reader
+  const { data: pool } = await supabase
     .from('pools')
     .select('pool_id, tournament_id, prediction_mode, prediction_deadline, league_season_id')
     .eq('pool_id', pool_id)
@@ -83,14 +78,14 @@ async function handleGET(
 
   // 4. Entry must exist and belong to a member of THIS pool. Grab the owner's
   //    profile for the "whose entry" header both clients render.
-  const { data: entry } = await reader
+  const { data: entry } = await supabase
     .from('pool_entries')
     .select('entry_id, member_id, entry_name, entry_number')
     .eq('entry_id', entry_id)
     .single()
   if (!entry) return NextResponse.json({ error: 'Entry not found' }, { status: 404 })
 
-  const { data: entryMember } = await reader
+  const { data: entryMember } = await supabase
     .from('pool_members')
     .select('member_id, role, user_id, users(user_id, username, full_name)')
     .eq('member_id', entry.member_id)
@@ -107,8 +102,8 @@ async function handleGET(
     }
   ).users
 
-  const isOwnEntry = membership !== null && entry.member_id === membership.member_id
-  const isPoolAdmin = membership?.role === 'admin'
+  const isOwnEntry = entry.member_id === membership.member_id
+  const isPoolAdmin = membership.role === 'admin'
 
   // 5. Reveal gate. The owner bypasses it, and so does a World Cup pool's
   //    admin; every other caller only sees scopes that are locked pool-wide.
@@ -137,7 +132,7 @@ async function handleGET(
 
   const seesEverything =
     isOwnEntry ||
-    bypassesRevealGate({ isLeague: leagueSeasonId !== null, isPoolAdmin, isSuperAdminViewing })
+    bypassesRevealGate({ isLeague: leagueSeasonId !== null, isPoolAdmin })
 
   const reveal: RevealResult =
     seesEverything

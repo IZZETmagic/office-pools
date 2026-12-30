@@ -23,42 +23,28 @@ async function handlePOST(
   if (auth.error) return auth.error
   const { supabase, userData } = auth.data
 
-  const isSuperAdmin = userData.is_super_admin === true
-
   const body = await request.json()
-  const { action, deadline, override: overrideRaw, notify } = body as {
+  const { action, deadline } = body as {
     action: 'open' | 'close' | 'complete' | 'extend_deadline'
     deadline?: string
-    override?: boolean
-    notify?: boolean
   }
 
-  // A super-admin override lets a super admin force a round's state (e.g. to undo
-  // an accidental "complete"), bypassing the normal gating. Only honoured for
-  // actual super admins; ordinary pool admins must satisfy the usual rules.
-  const override = isSuperAdmin && overrideRaw === true
+  // Verify admin role
+  const { data: membership } = await supabase
+    .from('pool_members')
+    .select('member_id, role')
+    .eq('pool_id', pool_id)
+    .eq('user_id', userData.user_id)
+    .single()
 
-  // Verify admin role. Super admins are allowed through even if they are not a
-  // member of the pool, so they can fix any pool from the Super Admin dashboard.
-  if (!isSuperAdmin) {
-    const { data: membership } = await supabase
-      .from('pool_members')
-      .select('member_id, role')
-      .eq('pool_id', pool_id)
-      .eq('user_id', userData.user_id)
-      .single()
-
-    if (!membership || membership.role !== 'admin') {
-      return NextResponse.json({ error: 'Admin access required' }, { status: 403 })
-    }
+  if (!membership || membership.role !== 'admin') {
+    return NextResponse.json({ error: 'Admin access required' }, { status: 403 })
   }
 
-  // Super admins act through the service-role client so RLS doesn't block them
-  // on pools they aren't a member of. Pool admins keep their RLS-scoped client.
-  const db = isSuperAdmin ? createAdminClient() : supabase
+  // The admin's own client: the database checks the role again on every write.
+  const db = supabase
 
-  // Verify pool is progressive (round states — and this override — only apply to
-  // progressive pools).
+  // Verify pool is progressive (round states only apply to progressive pools).
   const { data: pool } = await db
     .from('pools')
     .select('prediction_mode, pool_name, tournament_id')
@@ -86,36 +72,31 @@ async function handlePOST(
 
   switch (action) {
     case 'open': {
-      // A super-admin override skips the normal gating (round must be 'locked'
-      // and all knockout teams assigned). A deadline is still required so the
-      // round can't be left open indefinitely.
-      if (!override) {
-        if (roundState.state !== 'locked') {
-          return NextResponse.json({ error: `Cannot open round in '${roundState.state}' state` }, { status: 400 })
-        }
+      if (roundState.state !== 'locked') {
+        return NextResponse.json({ error: `Cannot open round in '${roundState.state}' state` }, { status: 400 })
+      }
 
-        // For knockout rounds, verify all teams are assigned. Skipped for a
-        // league matchweek: its teams are named by the schedule from the day
-        // the season is published, so there is nothing to wait for — and the
-        // stage lookup would return no fixtures, making the guard pass or fail
-        // for the wrong reason.
-        if (round_key !== 'group' && !isMatchweekKey(round_key)) {
-          // Guarded by !isMatchweekKey above, so this is a bracket key.
-          const stages = ROUND_MATCH_STAGES[round_key as BracketRoundKey] ?? []
-          const { data: roundMatches } = await db
-            .from('matches')
-            .select('match_id, home_team_id, away_team_id')
-            .eq('tournament_id', pool.tournament_id)
-            .in('stage', stages)
+      // For knockout rounds, verify all teams are assigned. Skipped for a
+      // league matchweek: its teams are named by the schedule from the day
+      // the season is published, so there is nothing to wait for — and the
+      // stage lookup would return no fixtures, making the guard pass or fail
+      // for the wrong reason.
+      if (round_key !== 'group' && !isMatchweekKey(round_key)) {
+        // Guarded by !isMatchweekKey above, so this is a bracket key.
+        const stages = ROUND_MATCH_STAGES[round_key as BracketRoundKey] ?? []
+        const { data: roundMatches } = await db
+          .from('matches')
+          .select('match_id, home_team_id, away_team_id')
+          .eq('tournament_id', pool.tournament_id)
+          .in('stage', stages)
 
-          const unassigned = (roundMatches ?? []).filter(
-            m => !m.home_team_id || !m.away_team_id
-          )
-          if (unassigned.length > 0) {
-            return NextResponse.json({
-              error: `Cannot open round: ${unassigned.length} match(es) don't have teams assigned yet`,
-            }, { status: 400 })
-          }
+        const unassigned = (roundMatches ?? []).filter(
+          m => !m.home_team_id || !m.away_team_id
+        )
+        if (unassigned.length > 0) {
+          return NextResponse.json({
+            error: `Cannot open round: ${unassigned.length} match(es) don't have teams assigned yet`,
+          }, { status: 400 })
         }
       }
 
@@ -129,31 +110,24 @@ async function handlePOST(
         deadline,
         opened_at: now,
         opened_by: userData.user_id,
-        // When overriding a closed/completed round back to open, clear the
-        // terminal timestamps so the row stays consistent.
-        ...(override ? { completed_at: null, closed_at: null } : {}),
       }
       break
     }
 
     case 'close': {
-      // A super-admin override can close (lock) a round from any state.
-      if (!override && roundState.state !== 'open') {
+      if (roundState.state !== 'open') {
         return NextResponse.json({ error: `Cannot close round in '${roundState.state}' state` }, { status: 400 })
       }
       updateData = {
         ...updateData,
         state: 'locked',
         closed_at: now,
-        // Clear a terminal "completed" stamp if we're overriding back to locked.
-        ...(override ? { completed_at: null } : {}),
       }
       break
     }
 
     case 'complete': {
-      // A super-admin override can mark a round complete from any state.
-      if (!override && roundState.state !== 'in_progress' && roundState.state !== 'open') {
+      if (roundState.state !== 'in_progress' && roundState.state !== 'open') {
         return NextResponse.json({ error: `Cannot complete round in '${roundState.state}' state` }, { status: 400 })
       }
       updateData = {
@@ -165,8 +139,7 @@ async function handlePOST(
     }
 
     case 'extend_deadline': {
-      // A super-admin override can change the deadline regardless of state.
-      if (!override && roundState.state !== 'open' && roundState.state !== 'in_progress') {
+      if (roundState.state !== 'open' && roundState.state !== 'in_progress') {
         return NextResponse.json({ error: `Cannot extend deadline for round in '${roundState.state}' state` }, { status: 400 })
       }
       if (!deadline) {
@@ -193,26 +166,8 @@ async function handlePOST(
     return NextResponse.json({ error: updateError.message }, { status: 500 })
   }
 
-  // Record super-admin overrides in the audit trail for traceability.
-  if (override) {
-    await db.from('admin_audit_log').insert({
-      action: `round_state_override_${action}`,
-      performed_by: userData.user_id,
-      pool_id,
-      details: {
-        round_key,
-        previous_state: roundState.state,
-        new_state: updateData.state ?? roundState.state,
-        new_deadline: deadline ?? null,
-        notified: action === 'open' && notify === true,
-      },
-      summary: `Super-admin override: ${action} ${round_key} for pool ${pool.pool_name}`,
-    })
-  }
-
-  // Send notifications for round open. For a super-admin override we stay silent
-  // by default (it's usually a fix, not a fresh round) unless notify is set.
-  if (action === 'open' && (!override || notify === true)) {
+  // Send notifications for round open
+  if (action === 'open') {
     sendRoundOpenNotifications(pool_id, pool.pool_name, round_key, deadline!).catch(console.error)
   }
 

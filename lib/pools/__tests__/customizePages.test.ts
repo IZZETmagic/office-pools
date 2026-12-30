@@ -64,10 +64,10 @@ describe('"Closest that works"', () => {
 })
 
 describe('landing pages are open to pool admins (opened 2026-12-20, once steps 7–9 were live)', () => {
-  it('is open: pool admins and super admins can edit a landing page', () => {
+  it('is open: pool admins and staff can edit a landing page', () => {
     expect(LANDING_PAGES_OPEN).toBe(true)
-    expect(canEditLanding({ isSuperAdmin: false })).toBe(true)
-    expect(canEditLanding({ isSuperAdmin: true })).toBe(true)
+    expect(canEditLanding()).toBe(true)
+    expect(canEditLanding({ staff: true })).toBe(true)
   })
 
   it('opened only once report and take-down existed', () => {
@@ -92,9 +92,9 @@ describe('landing pages are open to pool admins (opened 2026-12-20, once steps 7
   it('the save route refuses a pool admin before it checks anything else', () => {
     const route = read('app/api/pools/[pool_id]/design/route.ts')
     const patch = route.slice(route.indexOf('export async function PATCH'))
-    expect(patch).toContain('saveDesign(admin, pool, body, { isSuperAdmin,')
+    expect(patch).toContain('saveDesign(admin, pool, body, { actorId: userId })')
     const save = read('lib/pools/saveDesign.ts')
-    const gate = save.indexOf('touchesLanding(body) && !canEditLanding({ isSuperAdmin: who.isSuperAdmin })')
+    const gate = save.indexOf('touchesLanding(body) && !canEditLanding({ staff: who.staff })')
     expect(gate).toBeGreaterThan(-1)
     expect(gate).toBeLessThan(save.indexOf('= validateDesignPatch('))
     // The address check (GET ?slug=) is gated the same way.

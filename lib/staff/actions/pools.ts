@@ -93,7 +93,7 @@ export async function changeDesign({ admin, staff, why }: By, poolId: string, pa
   const row = await designRow(admin, poolId)
   if (row.archived_at) throw new Stop('This pool is archived.')
   const saved = await saveDesign(admin, row, patch, {
-    isSuperAdmin: true,
+    staff: true,
     actorId: staff.account_id,
     before: () => logStaff(admin, { staff, kind: 'design', summary: 'Changed a pool’s design', why, poolId }),
   })

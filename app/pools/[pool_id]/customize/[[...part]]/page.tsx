@@ -15,9 +15,9 @@ import { createAdminClient, createClient } from '@/lib/supabase/server'
 // /pools/[id]/customize            the menu (phones); Logo and name opened beside it (desktop)
 // /pools/[id]/customize/look       Logo and name
 // /pools/[id]/customize/colours    Colours
-// /pools/[id]/customize/landing    Landing page (`canEditLanding`: pool admins and super admins)
+// /pools/[id]/customize/landing    Landing page (`canEditLanding`)
 //
-// Reached from the Customize Design card in the pool's Settings tab. Pool admins and super admins
+// Reached from the Customize Design card in the pool's Settings tab. Pool admins
 // (`canCustomize` — free for now; a plan check drops in there). Saves go through
 // PATCH /api/pools/[id]/design, which checks everything again.
 // =============================================================
@@ -37,9 +37,8 @@ export default async function Page({
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect(`/login?redirectTo=${encodeURIComponent(`/pools/${pool_id}/customize`)}`)
-  const { data: userData } = await supabase.from('users').select('user_id, is_super_admin').eq('auth_user_id', user.id).single()
+  const { data: userData } = await supabase.from('users').select('user_id').eq('auth_user_id', user.id).single()
   if (!userData) redirect('/login')
-  const isSuperAdmin = !!userData.is_super_admin
 
   const admin = createAdminClient()
   const [{ data: membership }, { data: pool }, { count: memberCount }] = await Promise.all([
@@ -53,9 +52,9 @@ export default async function Page({
   ])
   if (!pool) notFound()
   const row = pool as unknown as Record<string, unknown>
-  if (!canCustomize({ role: membership?.role, isSuperAdmin }) || row.archived_at) redirect(`/pools/${pool_id}`)
+  if (!canCustomize({ role: membership?.role }) || row.archived_at) redirect(`/pools/${pool_id}`)
 
-  const landingAllowed = canEditLanding({ isSuperAdmin })
+  const landingAllowed = canEditLanding()
   if (key === 'landing' && !landingAllowed) redirect(`/pools/${pool_id}/customize`)
 
   return (
@@ -77,8 +76,8 @@ export default async function Page({
 }
 
 /**
- * The viewer's own card for this pool, so the preview shows real numbers. A super admin who isn't a
- * member has no card; they get one with the pool's name, game and competition (so the league logo and
+ * The viewer's own card for this pool, so the preview shows real numbers. If it can't be
+ * read they get one with the pool's name, game and competition (so the league logo and
  * colour still stand in for an unset logo or colour) and no numbers.
  */
 async function previewCard(

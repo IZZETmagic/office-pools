@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { requireSuperAdmin } from '@/lib/auth'
+import { refuseWithoutJobKey } from '@/lib/jobKey'
 import { withPerfLogging } from '@/lib/api-perf'
 import { firePendingDeadlineWarnings } from '@/lib/push/deadline-warnings'
 
@@ -12,18 +12,12 @@ import { firePendingDeadlineWarnings } from '@/lib/push/deadline-warnings'
 // window (24h → 6h → 1h).
 //
 // Auth: same pattern as /api/cron/sync-fixtures — Bearer CRON_SECRET for
-// the cron caller, super-admin for manual triggers from the admin panel.
+// the cron caller, and nobody else.
 // =============================================================
 
 async function handle(request: NextRequest) {
-  const cronSecret = process.env.CRON_SECRET
-  const authHeader = request.headers.get('authorization')
-  const isCron = !!cronSecret && authHeader === `Bearer ${cronSecret}`
-
-  if (!isCron) {
-    const auth = await requireSuperAdmin()
-    if (auth.error) return auth.error
-  }
+  const refused = refuseWithoutJobKey(request)
+  if (refused) return refused
 
   const result = await firePendingDeadlineWarnings()
   return NextResponse.json({ ok: true, ...result })

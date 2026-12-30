@@ -15,7 +15,6 @@ export type SegmentKey =
   | 'past_predictors'
   | 'past_predictors_non_admin'
   | 'recent_signups'
-  | 'super_admins'
   | 'bracket_fix_affected'
 
 export const SEGMENTS: Record<SegmentKey, { label: string; description: string }> = {
@@ -70,10 +69,6 @@ export const SEGMENTS: Record<SegmentKey, { label: string; description: string }
   recent_signups: {
     label: 'Recent Signups',
     description: 'Joined in the last 14 days',
-  },
-  super_admins: {
-    label: 'Super Admins',
-    description: 'Internal / test emails only',
   },
   bracket_fix_affected: {
     label: 'Bracket Fix — Affected Entries',
@@ -278,12 +273,6 @@ export async function querySegment(
       const fourteenDaysAgo = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString()
       return fetchAll<SegmentUserRow>((from, to) =>
         usersQuery(supabase).gte('created_at', fourteenDaysAgo).range(from, to)
-      )
-    }
-
-    case 'super_admins': {
-      return fetchAll<SegmentUserRow>((from, to) =>
-        usersQuery(supabase).eq('is_super_admin', true).range(from, to)
       )
     }
 

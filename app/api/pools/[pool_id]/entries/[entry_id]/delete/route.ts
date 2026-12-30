@@ -7,7 +7,7 @@ import { retireEntries } from '@/lib/entries/retire'
 //
 // Delete a single pool_entries row. Invariants:
 //
-//   1. **Authorized actor**: super admin, pool admin of this pool, or
+//   1. **Authorized actor**: pool admin of this pool, or
 //      the entry's owner. Anyone else gets 403.
 //   2. **Non-admin target must keep ≥1 entry**: the rule is about the
 //      target member's role, not the actor's. Pool admins can be
@@ -50,11 +50,10 @@ export async function POST(
     return NextResponse.json({ error: 'Entry not found' }, { status: 404 })
   }
 
-  // Authorize actor: super admin > pool admin of this pool > entry owner.
+  // Authorize actor: pool admin of this pool > entry owner.
   const isOwner = membership.user_id === userData.user_id
-  const isSuperAdmin = userData.is_super_admin === true
   let isPoolAdmin = false
-  if (!isOwner && !isSuperAdmin) {
+  if (!isOwner) {
     const { data: actorMembership } = await adminClient
       .from('pool_members')
       .select('role')
@@ -63,7 +62,7 @@ export async function POST(
       .maybeSingle()
     isPoolAdmin = actorMembership?.role === 'admin'
   }
-  if (!isOwner && !isSuperAdmin && !isPoolAdmin) {
+  if (!isOwner && !isPoolAdmin) {
     return NextResponse.json(
       { error: "You can't delete someone else's entry" },
       { status: 403 },

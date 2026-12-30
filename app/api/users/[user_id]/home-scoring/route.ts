@@ -170,8 +170,8 @@ async function handleGET(
   if (auth.error) return auth.error
   const { userData } = auth.data
 
-  // Caller can only fetch their own summary (super admins may inspect any).
-  if (userData.user_id !== user_id && !userData.is_super_admin) {
+  // Caller can only fetch their own summary.
+  if (userData.user_id !== user_id) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
   }
 

@@ -124,18 +124,13 @@ describe('the reveal gate, unchanged', () => {
     expect(who(body.outcomes)).toEqual(['e-zed:f1a'])
   })
 
-  it('shows everything to a super admin who has not joined the pool', async () => {
+  it('refuses a super admin who has not joined the pool, like anyone else', async () => {
     h.caller = 'support'
     h.superAdmin = true
-    const { status, body } = await read()
-    expect(status).toBe(200)
-    expect(who(body.predictions)).toEqual(['e-ada:f1a', 'e-ada:f2a', 'e-mia:f1a', 'e-mia:f2a'])
-    expect(who(body.outcomes)).toEqual(['e-zed:f1a', 'e-zed:f2a'])
+    expect((await read()).status).toBe(403)
   })
 
   it('leaves out a retired entry, from picks and from scores', async () => {
-    h.caller = 'support'
-    h.superAdmin = true
     const { body } = await read()
     expect(who(body.predictions).some((k) => k.startsWith('e-gone'))).toBe(false)
     expect(body.matchScores.map((s: { entry_id: string }) => s.entry_id)).toEqual(['e-mia'])

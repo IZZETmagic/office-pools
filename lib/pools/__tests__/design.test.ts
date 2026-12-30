@@ -59,10 +59,10 @@ describe('the one rule for "this pool has a design"', () => {
     expect(resolveDesign({ brand_name: null })).toBeNull()
   })
 
-  it('lets pool admins and super admins customize (free for now)', () => {
-    expect(canCustomize({ role: 'admin', isSuperAdmin: false })).toBe(true)
-    expect(canCustomize({ role: 'player', isSuperAdmin: false })).toBe(false)
-    expect(canCustomize({ role: null, isSuperAdmin: true })).toBe(true)
+  it('lets pool admins customize (free for now), and nobody else', () => {
+    expect(canCustomize({ role: 'admin' })).toBe(true)
+    expect(canCustomize({ role: 'player' })).toBe(false)
+    expect(canCustomize({ role: null })).toBe(false)
   })
 })
 

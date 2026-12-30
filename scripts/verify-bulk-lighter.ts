@@ -87,10 +87,9 @@ async function oldResponse(admin: Admin, pool: Pool, membership: Membership, isS
     allOutcomes = outcomes
   }
 
-  const seesEverything = bypassesRevealGate({
+  const seesEverything = isSuperAdminViewing || bypassesRevealGate({
     isLeague: leagueSeasonId !== null,
     isPoolAdmin: membership?.role === 'admin',
-    isSuperAdminViewing,
   })
   if (seesEverything) {
     return { predictions: allPredictions, matchScores, ...(leagueSeasonId ? { outcomes: allOutcomes } : {}) }
@@ -113,7 +112,7 @@ async function oldResponse(admin: Admin, pool: Pool, membership: Membership, isS
 
 // --- NEW ---------------------------------------------------------------------
 async function newResponse(admin: Admin, pool: Pool, membership: Membership, isSuperAdminViewing: boolean, now: Date) {
-  const seesEverything = bypassesRevealGate({ isLeague: true, isPoolAdmin: membership?.role === 'admin', isSuperAdminViewing })
+  const seesEverything = isSuperAdminViewing || bypassesRevealGate({ isLeague: true, isPoolAdmin: membership?.role === 'admin' })
   return buildLeagueBulkResponse(admin, {
     poolId: pool.pool_id,
     seasonId: pool.league_season_id,

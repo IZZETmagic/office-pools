@@ -113,7 +113,7 @@ async function handleGET(
   if (auth.error) return auth.error
   const { userData } = auth.data
 
-  if (userData.user_id !== user_id && !userData.is_super_admin) {
+  if (userData.user_id !== user_id) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
   }
 

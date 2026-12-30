@@ -36,12 +36,12 @@ export default async function PoolPage({
   // STEP 2: Look up user_id
   const { data: userData } = await supabase
     .from('users')
-    .select('user_id, is_super_admin')
+    .select('user_id')
     .eq('auth_user_id', user.id)
     .single()
   if (!userData) redirect('/dashboard')
 
-  // STEP 3: Membership (super admins can bypass)
+  // STEP 3: Members only
   const { data: membership } = await supabase
     .from('pool_members')
     .select('member_id, role, has_seen_how_to_play')
@@ -49,9 +49,8 @@ export default async function PoolPage({
     .eq('user_id', userData.user_id)
     .single()
 
-  const isSuperAdminViewing = !membership && userData.is_super_admin === true
-  if (!membership && !isSuperAdminViewing) redirect('/dashboard')
-  const isAdmin = isSuperAdminViewing ? true : membership!.role === 'admin'
+  if (!membership) redirect('/dashboard')
+  const isAdmin = membership.role === 'admin'
 
   // ---- SHARED PER-POOL (cacheable) ---------------------------------------
   const shared = await getPoolData(pool_id)
@@ -70,9 +69,7 @@ export default async function PoolPage({
   let teams = shared.teams
 
   // ---- PER-USER derivations on top of shared data ------------------------
-  const sharedCurrentMember = membership
-    ? sharedMembers.find((m) => m.member_id === membership.member_id)
-    : undefined
+  const sharedCurrentMember = sharedMembers.find((m) => m.member_id === membership.member_id)
   const sharedUserEntryIds = (sharedCurrentMember?.entries || []).map((e) => e.entry_id)
 
   // ⚠ "SAVED 3M AGO" IS READ FRESH, NOT FROM THE SHARED READ (item 9, step 6).
@@ -103,9 +100,7 @@ export default async function PoolPage({
             },
       )
     : sharedMembers
-  const currentMember = membership
-    ? members.find((m) => m.member_id === membership.member_id)
-    : undefined
+  const currentMember = members.find((m) => m.member_id === membership.member_id)
   const userEntries = currentMember?.entries || []
   const userEntryIds = userEntries.map((e) => e.entry_id)
   const defaultEntry = userEntries[0]
@@ -472,7 +467,7 @@ export default async function PoolPage({
         adminForLmsBoard(),
         pool_id,
         { league_season_id: pool.league_season_id, league_mode: pool.league_mode },
-        membership?.member_id ?? null,
+        membership.member_id,
       )
       if (lmsBoard.error) console.error('[pool page] lms leaderboard failed:', lmsBoard.error)
       lmsLeaderboard = lmsBoard.leaderboard
@@ -917,14 +912,13 @@ export default async function PoolPage({
       entryStats={entryStats}
       matchdayMVP={matchdayMVP}
       matchAccuracy={matchAccuracy}
-      memberId={membership?.member_id ?? null}
+      memberId={membership.member_id}
       currentUserId={userData.user_id}
       isAdmin={isAdmin}
       isPastDeadline={isPastDeadline}
       psoEnabled={psoEnabled}
       userEntries={userEntries}
-      isSuperAdminViewing={isSuperAdminViewing}
-      hasSeenHowToPlay={membership?.has_seen_how_to_play ?? true}
+      hasSeenHowToPlay={membership.has_seen_how_to_play ?? true}
       roundStates={roundStates}
       roundSubmissions={roundSubmissions}
       leagueDepth={pool.league_depth ?? null}

@@ -319,20 +319,16 @@ describe('computeReveal — league_pickem', () => {
 // ---------------------------------------------------------------------------
 describe('bypassesRevealGate', () => {
   it("refuses a league pool's admin — they play the pool", () => {
-    expect(bypassesRevealGate({ isLeague: true, isPoolAdmin: true, isSuperAdminViewing: false })).toBe(false)
+    expect(bypassesRevealGate({ isLeague: true, isPoolAdmin: true })).toBe(false)
   })
 
   it("keeps the World Cup admin rule", () => {
-    expect(bypassesRevealGate({ isLeague: false, isPoolAdmin: true, isSuperAdminViewing: false })).toBe(true)
+    expect(bypassesRevealGate({ isLeague: false, isPoolAdmin: true })).toBe(true)
   })
 
   it('refuses an ordinary member either way', () => {
-    expect(bypassesRevealGate({ isLeague: true, isPoolAdmin: false, isSuperAdminViewing: false })).toBe(false)
-    expect(bypassesRevealGate({ isLeague: false, isPoolAdmin: false, isSuperAdminViewing: false })).toBe(false)
-  })
-
-  it('lets a super admin who has NOT joined the pool read it whole', () => {
-    expect(bypassesRevealGate({ isLeague: true, isPoolAdmin: false, isSuperAdminViewing: true })).toBe(true)
+    expect(bypassesRevealGate({ isLeague: true, isPoolAdmin: false })).toBe(false)
+    expect(bypassesRevealGate({ isLeague: false, isPoolAdmin: false })).toBe(false)
   })
 
   it("end to end: a league admin's view of an open matchweek holds only their own picks", () => {
@@ -347,7 +343,7 @@ describe('bypassesRevealGate', () => {
         { entry_id: 'rival', match_id: 'fx6' },
       ],
       ownEntryIds: ['admin'],
-      isAdmin: bypassesRevealGate({ isLeague: true, isPoolAdmin: true, isSuperAdminViewing: false }),
+      isAdmin: bypassesRevealGate({ isLeague: true, isPoolAdmin: true }),
       reveal,
       matchStageById: new Map([['fx5', 'mw_5'], ['fx6', 'mw_6']]),
     })

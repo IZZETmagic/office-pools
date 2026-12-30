@@ -17,7 +17,7 @@ type PoolInfoTabProps = {
   isPastDeadline: boolean
   /**
    * Opens the leave-pool confirmation. Omitted when leaving is not on the
-   * table at all — a super admin looking at someone else's pool — in which
+   * table at all, in which
    * case the Danger Zone is not rendered.
    */
   onLeavePool?: () => void

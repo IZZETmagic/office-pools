@@ -15,8 +15,8 @@
 // can still change yourself. Your own picks are always yours.
 //
 // ⚠ A LEAGUE ADMIN DOES NOT BYPASS IT. The caller decides `seesEverything` with
-// `bypassesRevealGate`, which says no to a league pool's admin (they play the
-// pool) and yes only to a super admin looking at a pool they have not joined.
+// `bypassesRevealGate`, which says no to a league pool's admin: they play the
+// pool too.
 // =============================================================
 
 import type { SupabaseClient } from '@supabase/supabase-js'

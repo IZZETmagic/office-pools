@@ -37,9 +37,7 @@ async function handleGET(
   if (auth.error) return auth.error
   const { supabase, userData } = auth.data
 
-  // Membership — or a super admin viewing without joining, which is exactly what
-  // page.tsx allows for the page itself. Kept identical so a super admin does
-  // not get a half-rendered pool.
+  // Members only, the same door as the page itself.
   const { data: membership } = await supabase
     .from('pool_members')
     .select('member_id, role')
@@ -47,8 +45,7 @@ async function handleGET(
     .eq('user_id', userData.user_id)
     .maybeSingle()
 
-  const isSuperAdminViewing = !membership && userData.is_super_admin === true
-  if (!membership && !isSuperAdminViewing) {
+  if (!membership) {
     return NextResponse.json({ error: 'Not a member of this pool' }, { status: 403 })
   }
 
@@ -68,8 +65,7 @@ async function handleGET(
   const leagueSeasonId = (pool as { league_season_id?: string | null }).league_season_id ?? null
   const seesEverything = bypassesRevealGate({
     isLeague: leagueSeasonId !== null,
-    isPoolAdmin: membership?.role === 'admin',
-    isSuperAdminViewing,
+    isPoolAdmin: membership.role === 'admin',
   })
 
   // A league pool has its own path: one entries read, then everything together.

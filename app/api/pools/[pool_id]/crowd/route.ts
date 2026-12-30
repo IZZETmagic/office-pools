@@ -73,7 +73,7 @@ async function handleGET(
     .eq('user_id', userData.user_id)
     .maybeSingle()
 
-  if (!membership && userData.is_super_admin !== true) {
+  if (!membership) {
     return NextResponse.json({ error: 'Not a member of this pool' }, { status: 403 })
   }
 

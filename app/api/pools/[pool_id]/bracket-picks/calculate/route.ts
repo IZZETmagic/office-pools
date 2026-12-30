@@ -18,7 +18,7 @@ export const maxDuration = 60
 // =============================================================
 // POST /api/pools/:poolId/bracket-picks/calculate
 // Recalculates bracket picker points for all members in the pool.
-// Admin or super admin only.
+// Pool admin only.
 // =============================================================
 async function handlePOST(
   request: NextRequest,
@@ -31,19 +31,16 @@ async function handlePOST(
     if (auth.error) return auth.error
     const { supabase, userData } = auth.data
 
-    // 2. Check authorization (pool admin or super admin)
-    const isSuperAdmin = userData.is_super_admin === true
-    if (!isSuperAdmin) {
-      const { data: membership } = await supabase
-        .from('pool_members')
-        .select('role')
-        .eq('pool_id', pool_id)
-        .eq('user_id', userData.user_id)
-        .single()
+    // 2. Check authorization
+    const { data: membership } = await supabase
+      .from('pool_members')
+      .select('role')
+      .eq('pool_id', pool_id)
+      .eq('user_id', userData.user_id)
+      .single()
 
-      if (!membership || membership.role !== 'admin') {
-        return NextResponse.json({ error: 'Must be pool admin or super admin' }, { status: 403 })
-      }
+    if (!membership || membership.role !== 'admin') {
+      return NextResponse.json({ error: 'Must be pool admin' }, { status: 403 })
     }
 
     // Create admin client for reading all entries (bypasses RLS) and writing scores

@@ -15,11 +15,11 @@ export function logoBase(): string {
 }
 
 type Access =
-  | { ok: true; userId: string; isSuperAdmin: boolean; admin: ReturnType<typeof createAdminClient>; pool: Record<string, unknown> }
+  | { ok: true; userId: string; admin: ReturnType<typeof createAdminClient>; pool: Record<string, unknown> }
   | { ok: false; response: NextResponse }
 
 /**
- * The caller must be signed in and allowed to customize this pool (its admin, or a super admin),
+ * The caller must be signed in and allowed to customize this pool (its admin),
  * and the pool must not be archived. Reads use the service role: the design columns are the
  * server's to write (217), and the membership check below is what grants access.
  */
@@ -35,10 +35,10 @@ export async function designAccess(poolId: string): Promise<Access> {
   ])
   if (error) return { ok: false, response: NextResponse.json({ error: 'Could not read the pool.' }, { status: 500 }) }
   if (!pool) return { ok: false, response: NextResponse.json({ error: 'Pool not found.' }, { status: 404 }) }
-  if (!canCustomize({ role: membership?.role, isSuperAdmin: !!userData.is_super_admin })) {
+  if (!canCustomize({ role: membership?.role })) {
     return { ok: false, response: NextResponse.json({ error: 'Admin access required.' }, { status: 403 }) }
   }
   const row = pool as unknown as Record<string, unknown>
   if (row.archived_at) return { ok: false, response: NextResponse.json({ error: 'This pool is archived.' }, { status: 409 }) }
-  return { ok: true, userId: userData.user_id, isSuperAdmin: !!userData.is_super_admin, admin, pool: row }
+  return { ok: true, userId: userData.user_id, admin, pool: row }
 }

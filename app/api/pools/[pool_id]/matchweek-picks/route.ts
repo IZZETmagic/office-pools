@@ -46,8 +46,7 @@ async function handleGET(
     .eq('user_id', userData.user_id)
     .maybeSingle()
 
-  const isSuperAdminViewing = !membership && userData.is_super_admin === true
-  if (!membership && !isSuperAdminViewing) {
+  if (!membership) {
     return NextResponse.json({ error: 'Not a member of this pool' }, { status: 403 })
   }
 
@@ -67,14 +66,11 @@ async function handleGET(
   const seasonId = (pool as { league_season_id?: string | null }).league_season_id ?? null
   if (!seasonId) return NextResponse.json({ error: 'Not a league pool' }, { status: 404 })
 
-  let ownEntryIds: string[] = []
-  if (membership) {
-    const { data: ownEntries } = await admin
-      .from('pool_entries')
-      .select('entry_id')
-      .eq('member_id', (membership as { member_id: string }).member_id)
-    ownEntryIds = ((ownEntries ?? []) as Array<{ entry_id: string }>).map((e) => e.entry_id)
-  }
+  const { data: ownEntries } = await admin
+    .from('pool_entries')
+    .select('entry_id')
+    .eq('member_id', membership.member_id)
+  const ownEntryIds = ((ownEntries ?? []) as Array<{ entry_id: string }>).map((e) => e.entry_id)
 
   const { data, error } = await readMatchweekPicks(admin, {
     poolId: pool_id,
@@ -86,8 +82,7 @@ async function handleGET(
     ownEntryIds,
     seesEverything: bypassesRevealGate({
       isLeague: true,
-      isPoolAdmin: (membership as { role?: string } | null)?.role === 'admin',
-      isSuperAdminViewing,
+      isPoolAdmin: membership.role === 'admin',
     }),
     now: new Date(),
   })

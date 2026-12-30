@@ -17,7 +17,9 @@ type StaffLogRow = {
 }
 type OldLogRow = {
   id: string; performed_at: string; action: string; summary: string | null
-  performer: Link<Name & { is_super_admin: boolean | null }>; person: Link<Name>; pool: Link<{ pool_id: string; pool_name: string }>
+  /** Written by one of the two player accounts that ran the old admin (233). Never true for anything new. */
+  by_staff: boolean
+  performer: Link<Name>; person: Link<Name>; pool: Link<{ pool_id: string; pool_name: string }>
 }
 
 export type LogScope = { filter?: LogFilter; userId?: string; poolId?: string; before?: string | null; limit?: number }
@@ -49,15 +51,14 @@ async function staffLog(admin: SupabaseClient, s: LogScope): Promise<LogRow[]> {
 
 /** The old admin's log, which pool admins' own changes still go to. */
 async function oldLog(admin: SupabaseClient, s: LogScope): Promise<LogRow[]> {
-  const byPlayers = s.filter === 'staff' || s.filter === 'admins'
   let q = admin
     .from('admin_audit_log')
-    .select(`id, performed_at, action, summary,
-      performer:users!admin_audit_log_performed_by_fkey${byPlayers ? '!inner' : ''}(user_id, full_name, username, is_super_admin),
+    .select(`id, performed_at, action, summary, by_staff,
+      performer:users!admin_audit_log_performed_by_fkey(user_id, full_name, username),
       person:users!admin_audit_log_target_user_id_fkey(user_id, full_name, username), pool:pools(pool_id, pool_name)`)
   if (s.userId) q = q.or(`target_user_id.eq.${s.userId},performed_by.eq.${s.userId}`)
   if (s.poolId) q = q.eq('pool_id', s.poolId)
-  if (byPlayers) q = q.eq('performer.is_super_admin', s.filter === 'staff')
+  if (s.filter === 'staff' || s.filter === 'admins') q = q.eq('by_staff', s.filter === 'staff')
   if (s.filter === 'people') q = q.not('target_user_id', 'is', null)
   if (s.filter === 'pools') q = q.not('pool_id', 'is', null)
   if (s.before) q = q.lt('performed_at', s.before)
@@ -68,7 +69,7 @@ async function oldLog(admin: SupabaseClient, s: LogScope): Promise<LogRow[]> {
     const person = one(r.person)
     const pool = one(r.pool)
     return {
-      key: `a${r.id}`, at: r.performed_at, who: by?.is_super_admin ? 'staff' : 'admin', by: nameOf(by),
+      key: `a${r.id}`, at: r.performed_at, who: r.by_staff ? 'staff' : 'admin', by: nameOf(by),
       text: r.summary || r.action.replace(/_/g, ' '), why: null,
       person: person ? { id: person.user_id, name: nameOf(person)! } : null,
       pool: pool ? { id: pool.pool_id, name: pool.pool_name } : null,
