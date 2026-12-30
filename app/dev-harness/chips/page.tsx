@@ -114,6 +114,8 @@ const SCENES: Record<string, Scene> = {
   'wait-met': { group: WAITING, label: 'Opponent met', mw: 21, waiting: true, opp: 'tommy', played: LAST_WEEK },
   'wait-room': { group: WAITING, label: 'The Room', mw: 21, waiting: true, opp: 'tommy', view: 'room', played: LAST_WEEK },
   'wait-room-drawn': { group: WAITING, label: 'The Room, walk-out not watched', mw: 21, waiting: true, unwatched: true, opp: 'tommy', view: 'room', played: LAST_WEEK },
+  'wait-live': { group: WAITING, label: 'Next duel being played, the old one still waiting', mw: 21, waiting: true, live: true, opp: 'tommy', played: LAST_WEEK },
+  'wait-live-room': { group: WAITING, label: 'The Room, the old one still waiting', mw: 21, waiting: true, live: true, opp: 'tommy', view: 'room', played: LAST_WEEK },
   'live-call': { group: DURING, label: 'You called a match', live: true, played: [YOUR_CALL, ...OTHERS] },
   'live-lost': { group: DURING, label: 'You called one they did better on', live: true, played: [chip('you', 'call', { fixture: 192 }), ...OTHERS] },
   'live-early': { group: DURING, label: 'You called one not played yet', live: true, played: [chip('you', 'call', { fixture: 196 }), ...OTHERS] },
@@ -262,7 +264,7 @@ function Duel({ s, lockSeconds }: { s: Scene; lockSeconds: number | null }) {
       <DuelsTab
         poolId="mock" duels={duels}
         entryNames={NAMES} ownEntryIds={['you']}
-        openMatchweek={s.live ? mw + 1 : mw} inPlayMatchweek={s.live ? mw : null} waitingMatchweek={waiting} sealedMatchweek={s.sealed ? mw : mw + 1}
+        openMatchweek={s.live ? mw + 1 : mw} inPlayMatchweek={s.live ? mw : null} waitingMatchweeks={waiting === null ? [] : [waiting]} sealedMatchweek={s.sealed ? mw : mw + 1}
         sealedOpensAtLatest={s.sealed ? '2027-01-04T18:30:00Z' : null} openFirstKickoff={first.open ? new Date(Date.parse(first.open.lockAt) + 3_600_000).toISOString() : null}
         entryPeople={PEOPLE} livePoints={points} perFixture={s.live ? perFixture(n, picks) : new Map()} fixtures={f as never}
         ownOutcomes={own} ownPredictions={[]} totals={TOTALS} form={FORM as never} duelPoints={DUEL_PTS} onGoToPicks={() => {}}
@@ -275,7 +277,7 @@ function Duel({ s, lockSeconds }: { s: Scene; lockSeconds: number | null }) {
         <div className="px-4 sm:px-6 pt-5 pb-10">
           <ShowdownRoom
             poolId="mock" duels={duels} entryNames={NAMES} entryPeople={PEOPLE} ownEntryIds={['you']} matches={seasonMatches(waiting !== null)}
-            inPlayMatchweek={s.live ? mw : null} waitingMatchweek={waiting} openMatchweek={s.live ? mw + 1 : mw} unwatchedMatchweek={waiting !== null && s.unwatched ? mw : null} livePerFixture={perFixture(n, picks)}
+            inPlayMatchweek={s.live ? mw : null} waitingMatchweeks={waiting === null ? [] : [waiting]} openMatchweek={s.live ? mw + 1 : mw} unwatchedMatchweek={waiting !== null && s.unwatched ? mw : null} livePerFixture={perFixture(n, picks)}
             chips={duelChips.chips} revealSeen={revealSeen} liveDuelScores={live}
           />
         </div>

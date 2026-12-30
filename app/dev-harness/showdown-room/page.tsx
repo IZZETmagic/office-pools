@@ -119,7 +119,7 @@ export default function ShowdownRoomHarness() {
           ownEntryIds={['e1']}
           matches={matches}
           inPlayMatchweek={null}
-          waitingMatchweek={null}
+          waitingMatchweeks={[]}
           openMatchweek={6}
           unwatchedMatchweek={null}
           livePerFixture={new Map()}

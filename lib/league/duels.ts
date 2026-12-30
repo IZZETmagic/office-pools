@@ -14,6 +14,7 @@
 // =============================================================
 
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { matchweekNumber } from '@/lib/competitionRounds'
 import { resultOf, type StoredDuelResult } from './duelPoints'
 
 export type ScheduleResult = {
@@ -198,22 +199,48 @@ export async function readMatchweekPoints(
 }
 
 /**
- * The matchweek whose games are over but which cannot settle yet, because a match was postponed.
+ * The matchweeks a Showdown pool has played and moved on from, but which have not settled: a match was postponed.
  *
- * ⚠ ASKED OF THE DATABASE, never worked out here: `league_in_play_is_over` (185) is the one definition, and the
- * notices wait on it too. It needs the admin client.
+ * ⚠ OFTEN FOR WEEKS. The next matchweek's lock only ALLOWS one to settle (094). Nothing asks again until one of its
+ * own matches is touched, so the old duel can outlast several new ones, and must not lead any of them.
  *
- * Null when there is no next matchweek to move on to. A failed read is null as well: the pool stays on the matchweek
- * it was on, which is wrong for a few days at worst, where moving on early would hide a duel being played.
+ * Every unsettled matchweek that locked before the latest one is waiting. The latest is waiting too, once it has no
+ * game left to play. ⚠ THAT IS ASKED OF THE DATABASE, never worked out here: `league_in_play_is_over` (185) is the one
+ * definition, and the notices wait on it too. It needs the admin client. It does count a game as over three hours
+ * after its kickoff time, which suits a notice and not a duel, so a match still being played holds the page back.
+ *
+ * Never the latest one when there is no next matchweek to move on to, or when the read fails: the pool stays on it,
+ * which is wrong for a few days at worst, where moving on early would hide a duel being played.
  */
-export async function readWaitingMatchweek(
+export async function readWaitingMatchweeks(
   admin: SupabaseClient,
-  season: { seasonId: string; inPlay: number | null; open: number | null },
-): Promise<number | null> {
-  if (season.inPlay === null || season.open === null) return null
-  const { data, error } = await admin.rpc('league_in_play_is_over', { p_season_id: season.seasonId })
+  pool: {
+    seasonId: string
+    duels: Array<Pick<DuelRow, 'matchweek_number' | 'settled_at'>>
+    view: {
+      inPlayMatchweekNumber: number | null
+      openMatchweekNumber: number | null
+      roundStates: Array<{ round_key: string; deadline: string | null }>
+      matches: Array<{ round_number: number | null; status: string }>
+    }
+  },
+  now: number = Date.now(),
+): Promise<number[]> {
+  const { inPlayMatchweekNumber: inPlay, openMatchweekNumber: open, roundStates, matches } = pool.view
+
+  const unsettled = new Set(pool.duels.filter((d) => !d.settled_at).map((d) => d.matchweek_number))
+  const locked = roundStates
+    .map((r) => ({ number: matchweekNumber(r.round_key), at: r.deadline === null ? NaN : Date.parse(r.deadline) }))
+    .filter((w): w is { number: number; at: number } => w.number !== null && w.at <= now)
+    // ⚠ By lock time, as `inPlayMatchweekId` does: a round can be moved, so N is not always played before N+1.
+    .sort((a, b) => a.at - b.at || a.number - b.number)
+  const waiting = locked.slice(0, -1).map((w) => w.number).filter((n) => unsettled.has(n))
+
+  if (inPlay === null || open === null) return waiting
+  if (matches.some((m) => m.round_number === inPlay && m.status === 'live')) return waiting
+  const { data, error } = await admin.rpc('league_in_play_is_over', { p_season_id: pool.seasonId })
   if (error) console.error('[duels] league_in_play_is_over failed, staying on the matchweek:', error.message)
-  return data === true ? season.inPlay : null
+  return data === true ? [...waiting, inPlay] : waiting
 }
 
 export type EntryTotals = {

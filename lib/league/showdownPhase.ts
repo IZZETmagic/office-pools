@@ -78,12 +78,12 @@ export function settledLine(m: MyDuel): string | null {
 /**
  * The duel in focus — the first UNSETTLED bout, falling back to the last result.
  *
- * ⚠ NEVER THE MATCHWEEK THAT IS WAITING. A postponed match keeps its duels unsettled until the next matchweek locks
- * (094). Leading with one until then hid the next walk-out, and the chips that wait for it, past the last moment
- * either could be used.
+ * ⚠ NEVER A MATCHWEEK THAT IS WAITING (`readWaitingMatchweeks`). A postponed match keeps its duels unsettled past
+ * the next lock, often for weeks. Leading with one hid every walk-out after it, and the chips that wait for them, past
+ * the last moment either could be used.
  */
-export function currentDuel(mine: MyDuel[], waitingMatchweek: number | null = null): MyDuel | null {
-  const unsettled = mine.find((m) => !m.duel.settled_at && m.matchweek !== waitingMatchweek)
+export function currentDuel(mine: MyDuel[], waitingMatchweeks: number[] = []): MyDuel | null {
+  const unsettled = mine.find((m) => !m.duel.settled_at && !waitingMatchweeks.includes(m.matchweek))
   if (unsettled) return unsettled
   const settled = mine.filter((m) => m.duel.settled_at)
   if (settled.length === 0) return null
@@ -113,8 +113,8 @@ export type ShowdownPhaseInput = {
   sealedMatchweek: number | null
   /** The matchweek being played right now, from the server. Null between rounds. */
   inPlayMatchweek: number | null
-  /** Played, but not settled: only postponed matches are left. Null in any other week. */
-  waitingMatchweek: number | null
+  /** Played and moved on from, but not settled: a match was postponed. Usually none. */
+  waitingMatchweeks: number[]
   /** entry_id → `pool_entries.last_reveal_seen_duel` (136), the viewer's own. */
   revealSeen: Map<string, string | null>
   /** Migration 136 is not deployed — suppress the walkout. */
@@ -138,7 +138,7 @@ export type ShowdownPhase = DuelPhaseResult & {
 
 export function showdownPhase(input: ShowdownPhaseInput): ShowdownPhase {
   const mine = orientDuels(input.duels, input.ownEntryIds)
-  const current = currentDuel(mine, input.waitingMatchweek)
+  const current = currentDuel(mine, input.waitingMatchweeks)
   const youEntry = current?.you.entry ?? null
 
   /**

@@ -356,7 +356,7 @@ export default async function PoolPage({
         ownEntryIds: (userEntries ?? []).map((e) => e.entry_id),
         openMatchweek: null,
         inPlayMatchweek: null,
-        waitingMatchweek: null,
+        waitingMatchweeks: [],
         sealedMatchweek: null,
         sealedOpensAtLatest: null,
         openFirstKickoff: null,
@@ -674,14 +674,15 @@ export default async function PoolPage({
           showdownData.openMatchweek = mw
           // ⚠ ADMIN, not `supabase`: `league_in_play_is_over` and the score rows below are closed to members.
           const { createAdminClient } = await import('@/lib/supabase/server')
-          const { readMatchweekPoints, readWaitingMatchweek } = await import('@/lib/league/duels')
+          const { readMatchweekPoints, readWaitingMatchweeks } = await import('@/lib/league/duels')
           const admin = createAdminClient()
-          const waiting = await readWaitingMatchweek(admin, {
-            seasonId: pool.league_season_id, inPlay: view.inPlayMatchweekNumber, open: mw,
+          const waiting = await readWaitingMatchweeks(admin, {
+            seasonId: pool.league_season_id, duels: showdownData.duels, view,
           })
-          showdownData.waitingMatchweek = waiting
+          showdownData.waitingMatchweeks = waiting
           // With only postponed matches left nothing is being played, and the tab moves on to the next matchweek.
-          showdownData.inPlayMatchweek = waiting === null ? view.inPlayMatchweekNumber : null
+          const inPlay = view.inPlayMatchweekNumber
+          showdownData.inPlayMatchweek = inPlay !== null && waiting.includes(inPlay) ? null : inPlay
           // The sealed card's two facts. They cannot come off `duels` — the
           // rows for a sealed matchweek are not in the payload at all.
           showdownData.sealedMatchweek = view.sealedMatchweekNumber

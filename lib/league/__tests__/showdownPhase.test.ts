@@ -122,7 +122,7 @@ describe('unwatchedMatchweek — what The Room must hold back', () => {
     ownEntryIds: ['me'],
     sealedMatchweek: 5,
     inPlayMatchweek: null,
-    waitingMatchweek: null,
+    waitingMatchweeks: [],
     revealColumnMissing: false,
     recapSeenAt: '2026-09-01T00:00:00Z',
   }
@@ -191,14 +191,15 @@ describe('unwatchedMatchweek — what The Room must hold back', () => {
   })
 })
 
-// A matchweek with a postponed match does not settle until the next one locks (094). The tab led with it until
-// then, so the next walk-out, and the chips that wait for it, were never offered in time to use.
+// A matchweek with a postponed match cannot settle until the next one locks (094), and often waits weeks longer:
+// nothing asks again until one of its own matches is touched. The tab led with it all that time, so the next
+// walk-out, and the chips that wait for it, were never offered in time to use.
 describe('a matchweek with only postponed matches left', () => {
   const settled = (n: number) => duel({ duel_id: `d${n}`, matchweek_number: n, settled_at: `2026-09-0${n}T00:00:00Z`, result: 'a' })
   const base = {
     ownEntryIds: ['me'],
     inPlayMatchweek: null,
-    waitingMatchweek: 4,
+    waitingMatchweeks: [4],
     revealColumnMissing: false,
     recapSeenAt: '2026-09-03T00:00:00Z',
     revealSeen: new Map([['me', 'd4']]),
@@ -229,7 +230,28 @@ describe('a matchweek with only postponed matches left', () => {
   })
 
   it('goes back to it if the match is put back on before the next lock', () => {
-    const phase = showdownPhase({ ...base, waitingMatchweek: null, inPlayMatchweek: 4, sealedMatchweek: 6, duels: [settled(3), four, five] })
+    const phase = showdownPhase({ ...base, waitingMatchweeks: [], inPlayMatchweek: 4, sealedMatchweek: 6, duels: [settled(3), four, five] })
     expect(phase).toMatchObject({ phase: 'live', matchweek: 4 })
+  })
+
+  const watchedFive = { ...base, revealSeen: new Map([['me', 'd5']]) }
+
+  it('stays on the next duel once that one is being played, however long the old one waits', () => {
+    const phase = showdownPhase({ ...watchedFive, inPlayMatchweek: 5, sealedMatchweek: 6, duels: [settled(3), four, five] })
+    expect(phase).toMatchObject({ phase: 'live', matchweek: 5, opponentVisible: true })
+    expect(unwatchedMatchweek(phase)).toBeNull()
+  })
+
+  it('goes on to the draw after that, with the old one still waiting', () => {
+    const later = { ...watchedFive, recapSeenAt: '2026-09-05T00:00:00Z' }
+    expect(showdownPhase({ ...later, sealedMatchweek: 6, duels: [settled(3), four, settled(5)] }))
+      .toMatchObject({ phase: 'sealed', matchweek: 6 })
+    expect(showdownPhase({ ...later, sealedMatchweek: 7, duels: [settled(3), four, settled(5), duel({ duel_id: 'd6', matchweek_number: 6 })] }))
+      .toMatchObject({ phase: 'revealable', matchweek: 6 })
+  })
+
+  it('passes over every one that is waiting, not just the last', () => {
+    const phase = showdownPhase({ ...base, waitingMatchweeks: [4, 5], sealedMatchweek: 7, duels: [settled(3), four, five, duel({ duel_id: 'd6', matchweek_number: 6 })] })
+    expect(phase).toMatchObject({ phase: 'revealable', matchweek: 6 })
   })
 })

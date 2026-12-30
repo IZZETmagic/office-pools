@@ -85,8 +85,8 @@ type Props = {
   matches: SeasonMatch[]
   /** Being played right now. Null between rounds. */
   inPlayMatchweek: number | null
-  /** Played, but not settled: only postponed matches are left. */
-  waitingMatchweek: number | null
+  /** Played, but not settled: a match was postponed. Usually none. */
+  waitingMatchweeks: number[]
   /**
    * Open for picks — so every week BEFORE it has locked, and a rival's pick may
    * be shown for it. Null when nothing is open: everything shown has locked.
@@ -130,7 +130,7 @@ const EMPTY: WeekPoints = { perFixture: new Map(), points: new Map(), duels: new
 
 export function ShowdownRoom({
   poolId, duels, entryNames, entryPeople, ownEntryIds, matches,
-  inPlayMatchweek, waitingMatchweek, openMatchweek, unwatchedMatchweek,
+  inPlayMatchweek, waitingMatchweeks, openMatchweek, unwatchedMatchweek,
   livePerFixture, chips, revealSeen, liveDuelScores,
 }: Props) {
   /**
@@ -301,10 +301,10 @@ export function ShowdownRoom({
     return chipsVisible({
       duelId: mine.duel_id, settled: mine.settled_at !== null,
       // A waiting duel has been played too, and by now the walk-out they last watched may be the next one.
-      inPlay: shown === inPlayMatchweek || shown === waitingMatchweek,
+      inPlay: shown !== null && (shown === inPlayMatchweek || waitingMatchweeks.includes(shown)),
       revealSeenDuel: revealSeen.get(entry) ?? null,
     }) ? chips : NO_CHIPS
-  }, [duels, shown, ownEntryIds, chips, inPlayMatchweek, waitingMatchweek, revealSeen])
+  }, [duels, shown, ownEntryIds, chips, inPlayMatchweek, waitingMatchweeks, revealSeen])
 
   const weekDuels = useMemo(
     () => duels
