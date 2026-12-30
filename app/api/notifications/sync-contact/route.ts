@@ -1,3 +1,4 @@
+import { createAdminClient } from '@/lib/supabase/server'
 import { NextResponse } from 'next/server'
 import { requireAuth } from '@/lib/auth'
 import { syncContactToResend } from '@/lib/email/contacts'
@@ -10,9 +11,10 @@ import { syncContactToResend } from '@/lib/email/contacts'
 export async function POST() {
   const auth = await requireAuth()
   if (auth.error) return auth.error
-  const { supabase, userData } = auth.data
+  const { userData } = auth.data
 
-  const { data: user } = await supabase
+  // Emails are read with the server's client, their own included
+  const { data: user } = await createAdminClient()
     .from('users')
     .select('email, full_name, username')
     .eq('user_id', userData.user_id)

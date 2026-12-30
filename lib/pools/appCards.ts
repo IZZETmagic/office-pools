@@ -286,7 +286,8 @@ export async function readAppPoolCards(
   appUserId: string,
 ): Promise<AppPoolCards> {
   const [profileRes, membershipRes] = await Promise.all([
-    supabase
+    // Emails are read with the server's client, their own included
+    admin
       .from('users')
       .select('user_id, full_name, username, email, created_at')
       .eq('user_id', appUserId)

@@ -184,13 +184,18 @@ beforeEach(() => {
 
 describe('readAppPoolCards', () => {
   it('reads this member\'s pools, not archived, with the app\'s extras switched on', async () => {
-    const { client, calls } = fakeClient({
+    // The profile carries the email, so it's read with the server's client.
+    const { client: admin, calls: adminCalls } = fakeClient({
       users: () => ({ data: { user_id: 'me', full_name: 'Ryan S', username: 'ry', email: 'x@y.z', created_at: '2026-01-01' } }),
+    })
+    const { client, calls } = fakeClient({
       pool_members: () => ({ data: MEMBERSHIPS }),
       pool_messages: (c) => ({ count: c.filters.some((f) => f[0] === 'gt') ? 2 : 9 }),
     })
-    const out = await readAppPoolCards(client, {} as never, 'me')
+    const out = await readAppPoolCards(client, admin as never, 'me')
 
+    expect(adminCalls).toEqual([{ table: 'users', filters: [['eq', 'user_id', 'me']] }])
+    expect(calls.map((c) => c.table)).not.toContain('users')
     const membersRead = calls.find((c) => c.table === 'pool_members')!
     expect(membersRead.filters).toContainEqual(['eq', 'user_id', 'me'])
     expect(membersRead.filters).toContainEqual(['is', 'pools.archived_at', null])
@@ -224,21 +229,19 @@ describe('readAppPoolCards', () => {
 
   it('a member of no pools still gets their profile', async () => {
     readPoolCardsMock.mockResolvedValue([])
-    const { client } = fakeClient({
+    const { client: admin } = fakeClient({
       users: () => ({ data: { user_id: 'me', full_name: null, username: null, email: null, created_at: null } }),
-      pool_members: () => ({ data: [] }),
     })
-    const out = await readAppPoolCards(client, {} as never, 'me')
+    const { client } = fakeClient({ pool_members: () => ({ data: [] }) })
+    const out = await readAppPoolCards(client, admin as never, 'me')
     expect(out.profile.appUserId).toBe('me')
     expect(out.cards).toEqual([])
     expect(out.bestStreak).toBe(0)
   })
 
   it('a failed membership read fails loudly rather than showing no pools', async () => {
-    const { client } = fakeClient({
-      users: () => ({ data: { user_id: 'me' } }),
-      pool_members: () => ({ error: { message: 'boom' } }),
-    })
-    await expect(readAppPoolCards(client, {} as never, 'me')).rejects.toThrow(/memberships/)
+    const { client: admin } = fakeClient({ users: () => ({ data: { user_id: 'me' } }) })
+    const { client } = fakeClient({ pool_members: () => ({ error: { message: 'boom' } }) })
+    await expect(readAppPoolCards(client, admin as never, 'me')).rejects.toThrow(/memberships/)
   })
 })

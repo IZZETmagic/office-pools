@@ -125,7 +125,7 @@ async function handlePOST(
   // Send notification email to the entry owner (fire-and-forget)
   const entryOwnerUserId = (entry as any).pool_members?.user_id
   if (entryOwnerUserId) {
-    const { data: ownerData } = await supabase
+    const { data: ownerData } = await adminSupabase
       .from('users')
       .select('email, username, full_name')
       .eq('user_id', entryOwnerUserId)

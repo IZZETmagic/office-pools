@@ -1,3 +1,4 @@
+import { createAdminClient } from '@/lib/supabase/server'
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAuth } from '@/lib/auth'
 import { roundLabel } from '@/lib/competitionRounds'
@@ -35,7 +36,8 @@ async function handlePUT(
   const { supabase, userData } = auth.data
 
   // Fetch additional user fields needed for confirmation email
-  const { data: userProfile } = await supabase
+  // Emails are read with the server's client, their own included
+  const { data: userProfile } = await createAdminClient()
     .from('users')
     .select('email, username, full_name')
     .eq('user_id', userData.user_id)

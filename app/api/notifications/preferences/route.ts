@@ -76,10 +76,11 @@ async function handleGET() {
 async function handlePATCH(request: NextRequest) {
   const auth = await requireAuth()
   if (auth.error) return auth.error
-  const { supabase, userData: authUserData } = auth.data
+  const { userData: authUserData } = auth.data
 
   // Fetch profile needed for Resend contact sync + topics PATCH
-  const { data: userProfile } = await supabase
+  // Emails are read with the server's client, their own included
+  const { data: userProfile } = await createAdminClient()
     .from('users')
     .select('email, username, full_name')
     .eq('user_id', authUserData.user_id)

@@ -93,7 +93,7 @@ export async function POST(request: NextRequest) {
   if (!claimed || (claimed as unknown[]).length === 0) return refuse('members were already told about this deadline')
 
   // Get all pool members (excluding the admin who made the change)
-  const { data: members } = await supabase
+  const { data: members } = await admin
     .from('pool_members')
     .select('user_id, users!inner(email, username, full_name)')
     .eq('pool_id', pool_id)
