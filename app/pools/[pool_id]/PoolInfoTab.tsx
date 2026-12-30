@@ -123,6 +123,7 @@ export function PoolInfoTab({
     ? leagueModeInfo(
         (pool.league_mode ?? 'pickem') as LeagueMode,
         (pool.league_depth ?? null) as LeagueDepth,
+        pool.league_chips_from != null,
       )
     : POOL_MODE_INFO[pool.prediction_mode as PredictionMode] ?? POOL_MODE_INFO.full_tournament
 

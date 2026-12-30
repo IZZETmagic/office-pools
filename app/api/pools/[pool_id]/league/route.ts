@@ -327,7 +327,7 @@ export async function GET(
        * cannot be out of date with the web by construction.
        */
       modeInfo: pool.league_mode
-        ? leagueModeInfo(pool.league_mode as LeagueMode, pool.league_depth ?? null)
+        ? leagueModeInfo(pool.league_mode as LeagueMode, pool.league_depth ?? null, pool.league_chips_from != null)
         : null,
     },
     season: {

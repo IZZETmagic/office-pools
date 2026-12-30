@@ -478,7 +478,7 @@ async function leagueSection(admin: SupabaseClient, pool: Pool, kind: Exclude<La
         : null,
       results: last.length
         ? {
-            lead: `Matchweek ${lastMw} · winner first, with their picks points for the week`,
+            lead: `Matchweek ${lastMw} · winner first, with their duel scores`,
             rows: last.map((d) => duelResultRow({ ...d, entry_b: d.entry_b! }, (e) => nameByEntry.get(e) ?? 'Player')),
           }
         : null,

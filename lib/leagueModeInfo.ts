@@ -110,7 +110,12 @@ export type LeagueModeInfo = {
  * where you tap a winner and a pool where you call 3-1 are different games, and
  * a member arriving at Pool Info should be told which one they joined.
  */
-export function leagueModeInfo(mode: LeagueMode, depth: LeagueDepth): LeagueModeInfo {
+export function leagueModeInfo(
+  mode: LeagueMode,
+  depth: LeagueDepth,
+  /** Has this pool got Showdown chips? `pools.league_chips_from` is set (238). */
+  chips: boolean,
+): LeagueModeInfo {
   // ⚠ `!== 'results'`, NOT `=== 'scores'`. A pool created before migration 077
   // carries NULL depth and the ENGINE reads NULL as Scores, byte for byte (066).
   // The losing form made such a pool describe itself as Results while being
@@ -169,7 +174,8 @@ export function leagueModeInfo(mode: LeagueMode, depth: LeagueDepth): LeagueMode
           'each week and takes 250 — there was no opponent, so there was no defeat. There is ' +
           'one table: your duel points and your weekly scores are the same total. Joining ' +
           'after the season has started means fewer duels than the members who were there ' +
-          'from the start, and fewer points to show for them.',
+          'from the start, and fewer points to show for them.' +
+          (chips ? ' Each half of the season you also get three chips to play on your duels.' : ''),
         points: [
           // ⚠ THE DISCLOSURE GATE LIVES IN THIS SENTENCE. Migration 116 seals the
           // draw and reveals it a matchweek at a time; that passes gate 1 only

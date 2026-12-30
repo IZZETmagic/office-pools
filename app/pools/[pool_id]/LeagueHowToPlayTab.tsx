@@ -31,6 +31,8 @@ type Props = {
   maxEntries: number
   mode: LeagueMode
   depth: LeagueDepth
+  /** Has the pool got Showdown chips? */
+  chips: boolean
 }
 
 function Step({ number, title, children }: { number: number; title: string; children: React.ReactNode }) {
@@ -42,8 +44,8 @@ function Step({ number, title, children }: { number: number; title: string; chil
   )
 }
 
-export function LeagueHowToPlayTab({ poolName, maxEntries, mode, depth }: Props) {
-  const info = leagueModeInfo(mode, depth)
+export function LeagueHowToPlayTab({ poolName, maxEntries, mode, depth, chips }: Props) {
+  const info = leagueModeInfo(mode, depth, chips)
   const isTable = mode === 'table'
   const isLms = mode === 'last_man_standing'
   const isShowdown = mode === 'showdown'

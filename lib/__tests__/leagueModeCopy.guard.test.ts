@@ -130,7 +130,7 @@ describe('the sealed draw is described honestly', () => {
     // The RENDERED string, not the source: the description is assembled from
     // concatenated literals, so a source regex breaks on where the lines wrap.
     for (const depth of ['results', 'scores'] as const) {
-      const info = leagueModeInfo('showdown', depth)
+      const info = leagueModeInfo('showdown', depth, false)
       const all = [info.description, ...info.points].join(' ')
       // ⭐ Ryan's disclosure sentence (2026-10-04, migration 164), verbatim.
       // "Drawn when the pool is created" was this guard's REQUIRED phrase until
@@ -237,5 +237,30 @@ describe('the Showdown display treatment does not leak', () => {
          .split('\n').filter((l) => !l.trim().startsWith('*') && !l.trim().startsWith('//')).join('\n')
     expect(live(layout)).not.toMatch(/Anton/)
     expect(live(css)).not.toMatch(/--font-anton/)
+  })
+})
+
+// =============================================================
+// Showdown chips (238/239)
+// =============================================================
+// The game's description says a pool has chips when it has them, and does not when it has not. Every screen that
+// shows a pool's description has to say which, so forgetting to is caught here.
+describe('chips are described in the pools that have them', () => {
+  const LINE = 'Each half of the season you also get three chips to play on your duels.'
+
+  it('and in no others', () => {
+    for (const depth of ['results', 'scores'] as const) {
+      expect(leagueModeInfo('showdown', depth, true).description).toContain(LINE)
+      expect(leagueModeInfo('showdown', depth, false).description).not.toMatch(/chip/i)
+    }
+    for (const mode of ['pickem', 'last_man_standing', 'table'] as const) {
+      expect(leagueModeInfo(mode, null, true).description).not.toMatch(/chip/i)
+    }
+  })
+
+  it('both create-pool screens say so: a new Showdown pool has them', () => {
+    for (const path of ['components/pools/CreatePoolModal.tsx', 'mobile/lib/createPool.ts']) {
+      expect(readFileSync(resolve(root, path), 'utf8'), path).toContain(LINE)
+    }
   })
 })

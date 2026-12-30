@@ -7,6 +7,8 @@ import { DUEL_WIN, DUEL_TIE, DUEL_BYE, DUEL_LOSS } from '@/lib/league/duelPoints
 // exactly the drift that module exists to prevent.
 import { placeLadder } from '@/lib/league/tableSummary'
 import { formatNumber } from '@/lib/format'
+import { ChipArt } from '@/components/showdown/ChipArt'
+import { CHIP_LIMITS, CHIP_NAMES, CHIP_ORDER, CHIP_RETURNS, CHIP_RULES, chipsRules } from '@/lib/league/duelChips'
 
 // =============================================================
 // SCORING RULES — the league version
@@ -76,7 +78,12 @@ type Props = {
   table?: LeagueTablePrices | null
   /** Shown so "one club, once" has a denominator. */
   clubCount?: number | null
+  /** Showdown chips: null in a pool without them. */
+  chips?: ChipsSeason | null
 }
+
+/** The first matchweek with chips, and the season's last. */
+type ChipsSeason = { startsAt: number; lastMatchweek: number }
 
 function PointsRow({ label, value }: { label: string; value: number }) {
   return (
@@ -418,13 +425,37 @@ function TieBreakerCard({ mode, depth }: { mode: LeagueScoringMode; depth: Props
   )
 }
 
-export function LeagueScoringRulesTab({ mode, depth, prices, table, clubCount }: Props) {
+/** Showdown's three chips. This tab is where somebody goes to read the rules, so it has sentences. */
+export function ChipsRulesCard({ startsAt, lastMatchweek }: ChipsSeason) {
+  return (
+    <DetailCard title="Chips" className="mb-4">
+      <ul>
+        {CHIP_ORDER.map((chip) => (
+          <li key={chip} className="flex items-start gap-3 py-3">
+            <ChipArt chip={chip} size={48} />
+            <div className="min-w-0">
+              <p className="t-body font-bold text-ink">{CHIP_NAMES[chip]}</p>
+              <p className="t-body text-muted">{CHIP_RULES[chip]}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <p className="t-body text-muted mt-2 pt-3 border-t border-border-subtle">
+        {chipsRules(startsAt, lastMatchweek)} {CHIP_LIMITS}
+      </p>
+      <p className="t-body text-muted mt-3">{CHIP_RETURNS}</p>
+    </DetailCard>
+  )
+}
+
+export function LeagueScoringRulesTab({ mode, depth, prices, table, clubCount, chips = null }: Props) {
   const showFixtures = (mode === 'pickem' || mode === 'showdown') && depth !== null
 
   return (
     <div>
       {showFixtures && <FixtureCard depth={depth} prices={prices} />}
       {mode === 'showdown' && <DuelCard />}
+      {chips && <ChipsRulesCard {...chips} />}
       {mode === 'last_man_standing' && <SurvivalCard clubCount={clubCount} />}
       {mode === 'table' && table && <TableCard table={table} />}
 

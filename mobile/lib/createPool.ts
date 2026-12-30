@@ -325,7 +325,7 @@ export const LEAGUE_MODES: ModeOption<LeagueMode>[] = [
     label: 'Showdown',
     icon: 'arrow.triangle.merge',
     desc: () =>
-      'The same weekly picks, plus a head-to-head duel against one other member. 500 points for beating them, 250 for a tie, added to your picks. Opponents come from a round-robin of everyone in the pool, revealed one week at a time.',
+      'The same weekly picks, plus a head-to-head duel against one other member. 500 points for beating them, 250 for a tie, added to your picks. Opponents come from a round-robin of everyone in the pool, revealed one week at a time. Each half of the season you also get three chips to play on your duels.',
   },
   {
     value: 'last_man_standing',

@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import type { PoolData, MemberData } from '../types'
 import { Card } from '@/components/ui/Card'
+import { ChipsSettingCard } from './ChipsSettingCard'
 import { Button } from '@/components/ui/Button'
 import { Alert } from '@/components/ui/Alert'
 import { useToast } from '@/components/ui/Toast'
@@ -883,6 +884,7 @@ export function SettingsTab({ pool, setPool, members, currentUserId, onDirtyChan
     ? leagueModeInfo(
         (pool.league_mode ?? 'pickem') as LeagueMode,
         (pool.league_depth ?? null) as LeagueDepth,
+        pool.league_chips_from != null,
       )
     : POOL_MODE_INFO[pool.prediction_mode as PredictionMode] ?? POOL_MODE_INFO.full_tournament
 
@@ -1220,6 +1222,13 @@ export function SettingsTab({ pool, setPool, members, currentUserId, onDirtyChan
         </p>
       </Card>
 
+        {/* ── Chips ── Saves on its own, not with the page: see ChipsSettingCard. */}
+        {pool.league_mode === 'showdown' && (
+          <ChipsSettingCard
+            poolId={pool.pool_id} from={pool.league_chips_from ?? null}
+            onChange={(from) => setPool({ ...pool, league_chips_from: from })}
+          />
+        )}
 
         {/* ── Visibility ── */}
         <Card padding="sm">

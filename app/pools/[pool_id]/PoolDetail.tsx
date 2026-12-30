@@ -3425,6 +3425,8 @@ export function PoolDetail({
                     : null
                 }
                 clubCount={lmsData?.clubs.length ?? null}
+                chips={duelChips.chips.startsAt !== null
+                  ? { startsAt: duelChips.chips.startsAt, lastMatchweek: duelChips.chips.lastMatchweek } : null}
               />
             ) : (
               <ScoringRulesTab settings={settings} predictionMode={pool.prediction_mode as 'full_tournament' | 'progressive' | 'bracket_picker'} />
@@ -3668,6 +3670,7 @@ export function PoolDetail({
           predictionMode={pool.prediction_mode as 'full_tournament' | 'progressive' | 'bracket_picker'}
           leagueMode={isLeaguePool ? (leagueMode as LeagueMode | null) : null}
           leagueDepth={leagueDepth}
+          chips={pool.league_chips_from != null}
           onClose={() => setShowHowToPlayModal(false)}
         />
       )}

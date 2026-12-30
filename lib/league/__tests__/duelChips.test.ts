@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  callable, callMarks, chipButton, chipCard, chipOn, chipResults, chipsRules, chipsSwitch, chipsVisible, facing, halfOf, picksClosed, playedLines,
+  callable, callMarks, chipButton, chipCard, chipOn, chipResults, chipsRules, chipsSwitch, chipsTurned, chipsVisible, facing, halfOf, picksClosed, playedLines,
   refusalLine, takenMatch, timerTo, tookRoom, totalLines,
   type ChipKey, type DuelSideScore, type PlayedChip, type PoolChips,
 } from '../duelChips'
@@ -414,6 +414,26 @@ describe('the admin’s switch', () => {
   })
   it('can still be undone when the matchweek it starts at is the last', () => {
     expect(chipsSwitch({ from: 38, locked: false, next: null }).disabled).toBe(false)
+  })
+})
+
+describe('after the switch is pressed', () => {
+  const now = { from: 21, locked: false, next: 21 }
+  it('turned, and members told', () => {
+    expect(chipsTurned({ ok: true, told: true, chips: now })).toEqual({ close: true, say: null })
+  })
+  it('turned, but members could not be told: the admin hears of it', () => {
+    expect(chipsTurned({ ok: true, told: false, chips: now })).toEqual({ close: true, say: 'Saved. Members could not be told.' })
+  })
+  it('too late: the card says so, and there is nothing left to press', () => {
+    expect(chipsTurned({ ok: false, chips: { from: 21, locked: true, next: 22 } })).toEqual({ close: true, say: null })
+    expect(chipsTurned({ ok: false, chips: { from: null, locked: false, next: null } })).toEqual({ close: true, say: null })
+  })
+  it('anything else can be tried again', () => {
+    const again = { close: false, say: 'Could not change chips. Try again.' }
+    expect(chipsTurned({ ok: false, chips: now })).toEqual(again)
+    expect(chipsTurned({})).toEqual(again)
+    expect(chipsTurned(null)).toEqual(again)
   })
 })
 

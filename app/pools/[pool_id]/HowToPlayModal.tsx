@@ -20,6 +20,8 @@ type HowToPlayModalProps = {
    */
   leagueMode?: LeagueMode | null
   leagueDepth?: LeagueDepth
+  /** Has the pool got Showdown chips? */
+  chips?: boolean
   onClose: () => void
 }
 
@@ -30,6 +32,7 @@ export function HowToPlayModal({
   predictionMode,
   leagueMode = null,
   leagueDepth = null,
+  chips = false,
   onClose,
 }: HowToPlayModalProps) {
   return (
@@ -48,6 +51,7 @@ export function HowToPlayModal({
             maxEntries={maxEntries}
             mode={leagueMode}
             depth={leagueDepth}
+            chips={chips}
           />
         ) : (
           <HowToPlayTab

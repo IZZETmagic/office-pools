@@ -12,6 +12,7 @@
 //
 //   ?s=<scene>       which one
 //   &refuse=<reason> the database turns the next chip down: closed, already_played, match_taken, needs_four, error
+//                    or the admin's next change: started, untold (it worked, members not told), error
 //   &lock=<seconds>  picks lock that soon
 //   &light           light mode
 //   &bare            no scene picker and no movement, for screenshots
@@ -23,13 +24,15 @@ import { Suspense, useEffect, useMemo, useState } from 'react'
 import { ActivityRow } from '@/app/activity/cards'
 import { DuelRecapSheet } from '@/app/pools/[pool_id]/DuelRecapSheet'
 import DuelsTab from '@/app/pools/[pool_id]/DuelsTab'
+import { LeagueScoringRulesTab } from '@/app/pools/[pool_id]/LeagueScoringRulesTab'
 import { ShowdownRoom } from '@/app/pools/[pool_id]/ShowdownRoom'
+import { SettingsTab } from '@/app/pools/[pool_id]/admin/SettingsTab'
 import { DuelDecision } from '@/app/pools/[pool_id]/duel/[matchweek]/DuelDecision'
 import { useDuelChips } from '@/app/pools/[pool_id]/useDuelChips'
 import { AppHeader } from '@/components/ui/AppHeader'
 import { Icon } from '@/components/ui/Icon'
 import { buildChipStories, type ChipStoryChip, type ChipStoryDuel } from '@/lib/activity/chipStories'
-import { chipResults, halfOf, NO_CHIPS, tookRoom, type ChipKey, type PlayedChip, type PoolChips } from '@/lib/league/duelChips'
+import { chipResults, halfOf, NO_CHIPS, tookRoom, type ChipKey, type ChipsSwitch, type PlayedChip, type PoolChips } from '@/lib/league/duelChips'
 import type { SeasonMatch } from '@/lib/league/matchweekFixtures'
 import {
   DUEL_PTS, FORM, HISTORY, NAMES, PEOPLE, SERIES, STORY, TOTALS, done, duelScores, fixtures, perFixture, scores, week, type Picks,
@@ -59,7 +62,9 @@ type Scene = {
   /** Settled duels of yours this season, on top of HISTORY. */
   settled?: ReturnType<typeof done>[]
   /** The Room, or a finished duel: the sheet that opens once, and its page. */
-  view?: 'room' | 'recap' | 'page' | 'activity'
+  view?: 'room' | 'recap' | 'page' | 'activity' | 'settings' | 'rules'
+  /** The admin's switch. */
+  admin?: ChipsSwitch
   /** The finished duel. */
   end?: { you: number; them: number; paid: number }
 }
@@ -81,7 +86,7 @@ const usedIn = (a: number, b: number) => ({
   ],
 })
 
-const BEFORE = 'Before picks close', DURING = 'During the matches', AFTER = 'Afterwards'
+const BEFORE = 'Before picks close', DURING = 'During the matches', AFTER = 'Afterwards', ADMIN = 'The admin, and the rules'
 /** The pool's other duels, so *Elsewhere on the card* and The Room have chips on them too. */
 const OTHERS = [chip('mia', 'stakes', { duelId: 'd2' }), chip('quark', 'room', { duelId: 'd3' })]
 const YOUR_CALL = chip('you', 'call', { fixture: 194 })
@@ -122,12 +127,30 @@ const SCENES: Record<string, Scene> = {
   'duelpage-room': { group: AFTER, label: 'Duel page, took the room', view: 'page', end: { you: 250, them: 400, paid: 0 }, played: [chip('you', 'room', { effect: 250 })] },
   'duelpage-off': { group: AFTER, label: 'Duel page, a pool without chips', view: 'page', startsAt: null, end: { you: 500, them: 400, paid: 500 } },
   activity: { group: AFTER, label: 'Activity', view: 'activity' },
+  'admin-off': { group: ADMIN, label: 'Settings, off', view: 'settings', admin: { from: null, locked: false, next: 21 } },
+  'admin-on': { group: ADMIN, label: 'Settings, on', view: 'settings', admin: { from: 21, locked: false, next: 21 } },
+  'admin-season': { group: ADMIN, label: 'Settings, on for the season', view: 'settings', admin: { from: 1, locked: true, next: 21 } },
+  'admin-none': { group: ADMIN, label: 'Settings, no matchweek left', view: 'settings', admin: { from: null, locked: false, next: null } },
+  rules: { group: ADMIN, label: 'Scoring Rules', view: 'rules' },
+  'rules-late': { group: ADMIN, label: 'Scoring Rules, from Matchweek 21', view: 'rules', startsAt: 21 },
+  'rules-off': { group: ADMIN, label: 'Scoring Rules, a pool without chips', view: 'rules', startsAt: null },
 }
 
 /** What the pretend server holds. The page's own requests read and change it. */
-const server: { chips: PoolChips; refuse: string | null; picks: Picks } = { chips: NO_CHIPS, refuse: null, picks: STORY.stakes }
+const server: { chips: PoolChips; refuse: string | null; picks: Picks; admin: ChipsSwitch } = {
+  chips: NO_CHIPS, refuse: null, picks: STORY.stakes, admin: { from: null, locked: false, next: 21 },
+}
 
 function answer(url: string, init?: RequestInit): unknown {
+  if (url.endsWith('/chips')) {
+    if (init?.method !== 'PATCH') return server.admin
+    const { refuse } = server
+    server.refuse = null
+    if (refuse === 'started') server.admin = { from: 21, locked: true, next: 22 }
+    if (refuse && refuse !== 'untold') return { ok: false, reason: refuse, chips: refuse === 'error' ? null : server.admin }
+    server.admin = { ...server.admin, from: (JSON.parse(String(init.body)) as { on: boolean }).on ? server.admin.next : null }
+    return { ok: true, told: refuse !== 'untold', chips: server.admin }
+  }
   if (url.includes('/matchweek-picks')) {
     const f = fixtures(0)
     return { matchweek: 20, locked: true, predictions: [], outcomes: Object.entries(server.picks).flatMap(([e, p]) => p.map((outcome, i) => ({ entry_id: e, match_id: f[i].id, outcome }))) }
@@ -282,6 +305,33 @@ function Finished({ s }: { s: Scene }) {
   )
 }
 
+/** The admin's Settings tab, whole. Only its Chips card does anything here. */
+function Settings({ s }: { s: Scene }) {
+  const [pool, setPool] = useState(() => ({
+    pool_id: 'mock', pool_code: 'GRIEF1', pool_name: 'Monday Grief', description: null, status: 'open', accepting_members: true,
+    is_private: true, max_participants: 0, max_entries_per_user: 1, entry_fee: null, entry_fee_currency: 'GBP', archived_at: null,
+    prediction_mode: 'league_pickem', prediction_deadline: '2027-05-23T15:00:00Z', league_season_id: 'season', league_mode: 'showdown',
+    league_depth: 'results', league_table_lock_at: null, league_start_matchweek: 1, league_chips_from: s.admin!.from,
+    created_at: '2026-08-01T12:00:00Z', member_count: 8,
+  }) as never)
+  return (
+    <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
+      <SettingsTab pool={pool} setPool={setPool as never} members={[]} currentUserId="you" />
+    </main>
+  )
+}
+
+function Rules({ s }: { s: Scene }) {
+  return (
+    <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
+      <LeagueScoringRulesTab
+        mode="showdown" depth="results" prices={{ exact: 100, goalDifference: 75, result: 50 }}
+        chips={s.startsAt === null ? null : { startsAt: s.startsAt ?? 1, lastMatchweek: LAST }}
+      />
+    </main>
+  )
+}
+
 /** Every row Activity can say about chips, from the code that says it. */
 function Feed() {
   const [now] = useState(() => Date.now()), ago = (hours: number) => new Date(now - hours * 3_600_000).toISOString()
@@ -319,9 +369,10 @@ function Harness() {
     localStorage.setItem('sport-pool-color-mode', light ? 'light' : 'dark')
     document.documentElement.classList.toggle('dark', !light)
     server.refuse = refuse
+    if (s.admin) server.admin = s.admin
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the scenes read the clock, so they are drawn in the browser only
     setReady(true)
-  }, [light, refuse])
+  }, [light, refuse, s.admin])
   const groups = useMemo(() => [...new Set(Object.values(SCENES).map((x) => x.group))], [])
   if (!ready) return null
   return (
@@ -338,7 +389,7 @@ function Harness() {
           </select>
         </div>
       )}
-      {s.view === 'activity' ? <Feed /> : s.end ? <Finished key={id} s={s} /> : <Duel key={`${id}-${refuse}-${lock}`} s={s} lockSeconds={lock ? Number(lock) : null} />}
+      {s.view === 'activity' ? <Feed /> : s.view === 'settings' ? <Settings key={`${id}-${refuse}`} s={s} /> : s.view === 'rules' ? <Rules s={s} /> : s.end ? <Finished key={id} s={s} /> : <Duel key={`${id}-${refuse}-${lock}`} s={s} lockSeconds={lock ? Number(lock) : null} />}
     </div>
   )
 }
