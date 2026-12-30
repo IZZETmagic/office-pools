@@ -2,8 +2,8 @@
 // A bye is not a draw
 // =============================================================
 // `DUEL_BYE === DUEL_TIE === 250` by design (migration 121), so every one of
-// these is a test that the record is read STRUCTURALLY — `entry_b IS NULL` —
-// rather than by value. The web shipped the value version: a member with one
+// these is a test that the record is read from the STORED result (migration
+// 237) and never from what a side was paid. The web shipped the value version: a member with one
 // bye read "0W 0T 0L · 1 bye" in the card header and picked up a T in the table
 // three inches below it.
 
@@ -17,6 +17,7 @@ const duel = (over: Partial<DuelRow> & { duel_id: string; matchweek_number: numb
   entry_a: 'me', entry_b: 'them',
   points_a: null, points_b: null,
   accuracy_a: null, accuracy_b: null,
+  result: null,
   settled_at: null,
   ...over,
 } as DuelRow)
@@ -28,7 +29,7 @@ describe('buildDuelRecords', () => {
     const r = buildDuelRecords([
       duel({
         duel_id: 'd1', matchweek_number: 1, entry_b: null,
-        points_a: DUEL_BYE, settled_at: '2026-08-20T00:00:00Z',
+        points_a: DUEL_BYE, result: 'none', settled_at: '2026-08-20T00:00:00Z',
       }),
     ]).get('me')!
     expect(r.byes).toBe(1)
@@ -39,21 +40,39 @@ describe('buildDuelRecords', () => {
     expect(r.form).toEqual(['bye'])
   })
 
-  it('reads won / tied / lost off the points column, not a literal', () => {
-    // ⚠ A win has been 500 since 121. `headToHead()` survived that sweep still
-    // comparing against 3 and would have scored every meeting as a loss.
+  it('reads won / tied / lost off the stored result', () => {
     const rows = buildDuelRecords([
       duel({
-        duel_id: 'd1', matchweek_number: 1,
+        duel_id: 'd1', matchweek_number: 1, result: 'a',
         points_a: DUEL_WIN, points_b: DUEL_LOSS, settled_at: '2026-08-20T00:00:00Z',
       }),
       duel({
-        duel_id: 'd2', matchweek_number: 2,
+        duel_id: 'd2', matchweek_number: 2, result: 'draw',
         points_a: DUEL_TIE, points_b: DUEL_TIE, settled_at: '2026-08-27T00:00:00Z',
       }),
     ])
     expect(rows.get('me')).toMatchObject({ won: 1, tied: 1, lost: 0, byes: 0 })
     expect(rows.get('them')).toMatchObject({ won: 0, tied: 1, lost: 1, byes: 0 })
+  })
+
+  it('a draw that paid one side 0 is a draw for both', () => {
+    // Double Stakes: the side that played it gets nothing for a draw. Read off
+    // the points, that member "lost" and the other "tied" the same duel.
+    const r = buildDuelRecords([duel({
+      duel_id: 'd1', matchweek_number: 1, entry_a: 'A', entry_b: 'B', result: 'draw',
+      points_a: 0, points_b: 250, settled_at: '2026-08-20T00:00:00Z',
+    })])
+    expect(r.get('A')).toMatchObject({ tied: 1, lost: 0, duelPoints: 0, form: ['tied'] })
+    expect(r.get('B')).toMatchObject({ tied: 1, won: 0, duelPoints: 250, form: ['tied'] })
+  })
+
+  it('an opponent who left is a bye', () => {
+    const r = buildDuelRecords([duel({
+      duel_id: 'd1', matchweek_number: 1, entry_a: 'A', entry_b: 'B', result: 'none',
+      points_a: 250, points_b: 0, settled_at: '2026-08-20T00:00:00Z',
+    })])
+    expect(r.get('A')).toMatchObject({ byes: 1, tied: 0, won: 0, duelPoints: 250, form: ['bye'] })
+    expect(r.get('B')).toMatchObject({ byes: 1, tied: 0, lost: 0, form: ['bye'] })
   })
 
   it('orders form by settled_at, never by matchweek number', () => {
@@ -62,11 +81,11 @@ describe('buildDuelRecords', () => {
     // never happened in.
     const r = buildDuelRecords([
       duel({
-        duel_id: 'd9', matchweek_number: 9,
+        duel_id: 'd9', matchweek_number: 9, result: 'a',
         points_a: DUEL_WIN, points_b: DUEL_LOSS, settled_at: '2026-08-01T00:00:00Z',
       }),
       duel({
-        duel_id: 'd3', matchweek_number: 3,
+        duel_id: 'd3', matchweek_number: 3, result: 'b',
         points_a: DUEL_LOSS, points_b: DUEL_WIN, settled_at: '2026-09-01T00:00:00Z',
       }),
     ]).get('me')!
@@ -87,7 +106,7 @@ describe('buildDuelRecords', () => {
     // adding up the per-duel column would part company with the leaderboard.
     const rows = buildDuelRecords(
       [duel({
-        duel_id: 'd1', matchweek_number: 1,
+        duel_id: 'd1', matchweek_number: 1, result: 'a',
         points_a: DUEL_WIN, points_b: DUEL_LOSS, settled_at: '2026-08-20T00:00:00Z',
       })],
       new Map([['me', 1234]]),
@@ -105,6 +124,7 @@ describe('duelMovement', () => {
   ): DuelRow => duel({
     duel_id: id, matchweek_number: mw,
     entry_a: a, entry_b: b, points_a: pa, points_b: pb, settled_at: at,
+    result: b === null ? 'none' : pa === DUEL_WIN ? 'a' : pb === DUEL_WIN ? 'b' : 'draw',
   })
 
   it('measures against the board WITHOUT the last settled week', () => {

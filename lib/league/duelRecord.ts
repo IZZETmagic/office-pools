@@ -4,25 +4,15 @@
 // One owner for the duel record, because two surfaces now render it and they
 // were already disagreeing about the same member on the same card.
 //
-// ## ⚠⚠ A BYE IS `entry_b IS NULL`. IT IS NEVER READ OFF THE POINTS.
+// ## ⚠⚠ WHO WON IS STORED. IT IS NEVER READ OFF THE POINTS.
 //
-// `DUEL_BYE === DUEL_TIE === 250` by design (migration 121), so anything that
-// classifies a result by its value calls a bye a draw against an opponent who
-// never existed. `buildDuelTable` in `DuelsTab` did exactly that: it walked
-// `[entry_a, points_a]` and `[entry_b, points_b]`, and for a bye row `entry_b`
-// is null so only side A survived — with 250 points, which `duelResult` reads
-// back as `tied`.
+// `league_duels.result` (migration 237) says who won, and `resultOf` reads it
+// for one side. Classifying by value has been wrong three ways: a bye pays what
+// a draw pays, so byes were counted as draws against nobody; a win went from 3
+// to 500 and `headToHead()` kept comparing with 3; and with Double Stakes a
+// draw can pay 0, which by value is a defeat.
 //
-// The card above it counted byes correctly, so a member with one bye read
-// "0W 0T 0L, 1 bye" in the header and picked up a T in the table underneath.
-// Nothing errored; the two numbers simply were not the same number.
-//
-// ## ⚠ `duelResult`, NEVER A LITERAL
-//
-// A win has been 500 since migration 121. `headToHead()` survived that sweep
-// still comparing against 3 and would have scored every meeting as a LOSS for
-// everybody, silently. `duelPoints.ts` owns the values and its guard test reads
-// them out of the migration.
+// ⚠ `none` IS A BYE: no opponent, or one who had left by the time it settled.
 //
 // ## ⚠ THE ENGINE'S POINTS WIN WHERE THEY EXIST
 //
@@ -48,10 +38,10 @@
 // ⚠ NOTHING HERE MAY IMPORT REACT NATIVE, which is what keeps the copy inside
 // the root vitest runner's reach.
 
-import { duelResult } from './duelPoints'
+import { resultOf } from './duelPoints'
 import type { DuelRow } from './duels'
 
-/** One duel's outcome for one side. ⚠ `bye` is not a value `duelResult` returns. */
+/** One duel's outcome for one side. `bye` is a stored `none`: nobody to beat. */
 export type DuelFormResult = 'won' | 'tied' | 'lost' | 'bye'
 
 export type DuelRecord = {
@@ -115,25 +105,17 @@ export function buildDuelRecords(
     if (d.entry_b) ensure(d.entry_b)
     if (!d.settled_at) continue
 
-    // ⚠⚠ THE BYE BRANCH IS FIRST AND IS STRUCTURAL. `entry_b === null` is the
-    // only safe test; the points cannot tell a bye from a tie.
-    if (d.entry_b === null) {
-      const r = ensure(d.entry_a)
-      r.byes++
-      if (d.points_a !== null) summed.set(d.entry_a, (summed.get(d.entry_a) ?? 0) + d.points_a)
-      push(d.entry_a, d.settled_at, 'bye')
-      continue
-    }
-
-    for (const [e, p] of [[d.entry_a, d.points_a], [d.entry_b, d.points_b]] as const) {
-      if (p === null) continue
+    // ⚠⚠ THE STORED RESULT SAYS WHO WON, NEVER THE POINTS. A bye pays what a
+    // draw pays, and a draw can pay 0.
+    for (const [side, e, p] of [['a', d.entry_a, d.points_a], ['b', d.entry_b, d.points_b]] as const) {
+      if (e === null) continue
       const r = ensure(e)
-      summed.set(e, (summed.get(e) ?? 0) + p)
-      const o = duelResult(p)
-      if (o === 'won') r.won++
-      else if (o === 'tied') r.tied++
-      else r.lost++
-      push(e, d.settled_at, o ?? 'lost')
+      if (p !== null) summed.set(e, (summed.get(e) ?? 0) + p)
+      const o = resultOf(d.result, side)
+      if (o === null) continue
+      if (o === 'none') r.byes++
+      else r[o]++
+      push(e, d.settled_at, o === 'none' ? 'bye' : o)
     }
   }
 

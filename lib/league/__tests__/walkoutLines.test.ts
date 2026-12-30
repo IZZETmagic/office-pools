@@ -109,6 +109,7 @@ function duel(
     accuracy_b: null,
     points_a: pa,
     points_b: pb,
+    result: !day ? null : b === null ? 'none' : pa === W ? 'a' : pb === W ? 'b' : 'draw',
     settled_at: day ? `${day}T18:00:00Z` : null,
   }
 }
@@ -270,6 +271,18 @@ describe('line 1: who they are', () => {
 // ---- line 2 -------------------------------------------------------------------
 
 describe('line 2: how they are going', () => {
+  it('a week the opponent had left is not a meeting', () => {
+    const left = { ...duel(3, 'you', 'them', T, L, '2026-09-06'), result: 'none' as const }
+    expect(line2(input({ matchweek: 9, duels: [left] }))).not.toBe('rematch')
+  })
+
+  it('a draw that paid the viewer 0 is still a draw', () => {
+    const drawn = (pa: number) => ({ ...duel(3, 'you', 'them', pa, T, '2026-09-06'), result: 'draw' as const })
+    const at = (pa: number) => input({ matchweek: 9, duels: [drawn(pa)] })
+    expect(line2(at(0))).toBe('rematch')
+    expect(text(at(0), 1)).toBe(text(at(T), 1))
+  })
+
   it('leads with a rematch, told from the VIEWER\'s side', () => {
     const met = (you: number, them: number) =>
       input({ duels: [duel(2, 'them', 'you', them, you, '2026-08-23')], matchweek: 6 })

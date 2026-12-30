@@ -33,6 +33,8 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 
+import { resultOf, type DuelResult, type StoredDuelResult } from '@/lib/league/duelPoints'
+
 /** The columns of `league_duels` this needs. */
 export type DuelRow = {
   duel_id: string
@@ -44,6 +46,8 @@ export type DuelRow = {
   accuracy_b: number | null
   points_a: number | null
   points_b: number | null
+  /** Who won, stored at settlement. Read it with `resultOf`, never off the points. */
+  result: StoredDuelResult | null
   settled_at: string | null
 }
 
@@ -72,6 +76,8 @@ export type DuelRecapProps = {
   matchweek: number
   you: RecapSide
   them: RecapSide | null
+  /** Who won, from your side. `none` is a bye. */
+  result: DuelResult | 'none'
   points: number
 }
 
@@ -119,10 +125,9 @@ export function orient(
 /**
  * The viewer's half of a settled duel, in the composition's own terms.
  *
- * ⚠ `them === null` IS THE BYE, and it is read off `entry_b` rather than off
- * the points — DUEL_BYE equals DUEL_TIE, so the number cannot tell them apart.
- * A bye also only exists on side A: the generator never puts the empty slot in
- * `entry_b`'s place for the other member, because there is no other member.
+ * ⚠ `them === null` IS NOBODY TO BEAT: a bye, or an opponent who had left. Never
+ * read off the points, which are the same for a bye and a draw. A bye only
+ * exists on side A: there is no other member to have it.
  */
 export function toProps(
   duel: DuelRow,
@@ -134,7 +139,8 @@ export function toProps(
   const you = youIsA
     ? { ...sideA, score: duel.accuracy_a ?? 0 }
     : { ...sideB!, score: duel.accuracy_b ?? 0 }
-  const themSide = youIsA ? sideB : sideA
+  const result = resultOf(duel.result, youIsA ? 'a' : 'b') ?? 'none'
+  const themSide = result === 'none' ? null : youIsA ? sideB : sideA
   const themScore = youIsA ? duel.accuracy_b : duel.accuracy_a
 
   return {
@@ -142,6 +148,7 @@ export function toProps(
     matchweek: duel.matchweek_number,
     you,
     them: themSide ? { ...themSide, score: themScore ?? 0 } : null,
+    result,
     // ⚠ Read from the row the engine wrote. Never recomputed — see the register
     // in SPORTPOOL_PROGRAMME.md; a second place deciding what a duel paid is a
     // second scoring engine.
@@ -170,7 +177,7 @@ export async function buildDuelRecapProps(
 
   const { data: duelRow, error: duelErr } = await admin
     .from('league_duels')
-    .select('duel_id, pool_id, matchweek_number, entry_a, entry_b, accuracy_a, accuracy_b, points_a, points_b, settled_at')
+    .select('duel_id, pool_id, matchweek_number, entry_a, entry_b, accuracy_a, accuracy_b, points_a, points_b, result, settled_at')
     .eq('duel_id', duelId)
     .maybeSingle()
   if (duelErr) throw new Error(`duel ${duelId}: ${duelErr.message}`)

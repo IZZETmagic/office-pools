@@ -373,7 +373,7 @@ const LADDER_DUELS = [
   {
     duel_id: 'd1', matchweek_number: 1,
     entry_a: 'e-you', entry_b: 'e-them',
-    points_a: 500, points_b: 0,
+    points_a: 500, points_b: 0, result: 'a',
     accuracy_a: 400, accuracy_b: 300,
     settled_at: '2026-08-20T00:00:00Z',
   },
@@ -381,7 +381,7 @@ const LADDER_DUELS = [
   {
     duel_id: 'd2', matchweek_number: 2,
     entry_a: 'e-them', entry_b: null,
-    points_a: 250, points_b: null,
+    points_a: 250, points_b: null, result: 'none',
     accuracy_a: null, accuracy_b: null,
     settled_at: '2026-08-27T00:00:00Z',
   },

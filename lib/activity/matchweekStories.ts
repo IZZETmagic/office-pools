@@ -22,7 +22,7 @@
 // =============================================================
 
 import { shortClubName } from '@/lib/league/clubName'
-import { duelResult } from '@/lib/league/duelPoints'
+import { resultOf, type StoredDuelResult } from '@/lib/league/duelPoints'
 
 export type StoryMode = 'pickem' | 'showdown' | 'last_man_standing' | 'table'
 
@@ -69,6 +69,8 @@ export type DuelRow = {
   accuracy_b: number | null
   points_a: number | null
   points_b: number | null
+  /** Who won, stored at settlement. Read it with `resultOf`, never off the points. */
+  result: StoredDuelResult | null
   settled_at: string | null
 }
 
@@ -322,8 +324,10 @@ export function buildMatchweekStories(input: StoryInput): MatchweekStory[] {
           if (duel) {
             const mine = duel.entry_a === entry.entryId ? 'a' : 'b'
             const myPoints = mine === 'a' ? duel.points_a : duel.points_b
-            const oppEntry = mine === 'a' ? duel.entry_b : duel.entry_a
-            const outcome = oppEntry == null ? 'bye' : (duelResult(myPoints) ?? 'tied')
+            const result = resultOf(duel.result, mine)
+            // Nobody to beat: a bye, or an opponent who had left.
+            const oppEntry = result === 'none' ? null : mine === 'a' ? duel.entry_b : duel.entry_a
+            const outcome = oppEntry == null || result === 'none' ? 'bye' : (result ?? 'tied')
             const oppName = oppEntry ? (input.nameByEntry.get(oppEntry) ?? 'your opponent') : null
             meta.duel = {
               outcome,

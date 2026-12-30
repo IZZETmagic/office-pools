@@ -16,16 +16,14 @@
 // ## ⚠ WHAT IT MAY NOT DECIDE
 //
 // Nothing here computes a score, a winner or a payout. `points` arrives from
-// `league_duels.points_a`, which SQL wrote (migration 121), and the only
-// interpretation applied to it is `duelResult` from lib/league/duelPoints.ts —
-// the same function the web components use. A composition that did its own
-// arithmetic would be a second scoring engine that nobody registered.
+// `league_duels.points_a` and `result` from `league_duels.result`, which SQL
+// wrote (migration 237). A composition that did its own arithmetic would be a
+// second scoring engine that nobody registered.
 //
 // ## ⚠ THE BYE IS STRUCTURAL
 //
-// `them === null` is a bye. It cannot be read off the points: DUEL_BYE and
-// DUEL_TIE are both 250 by design, so `duelResult` calls a bye a tie. Check the
-// opponent first, every time.
+// `them === null` is a bye. It cannot be read off the points: a bye pays what a
+// draw pays. Check the opponent first, every time.
 //
 // ## ⚠ NUNITO THROUGHOUT — AND THAT IS DELIBERATE
 //
@@ -66,7 +64,7 @@ import {
   inkFromIndex,
 } from '../lib/design/avatarGradient'
 import { getInitials } from '../lib/design/initials'
-import { duelResult } from '../lib/league/duelPoints'
+import type { DuelResult } from '../lib/league/duelPoints'
 import { palette } from '../lib/design/tokens'
 
 import { FONT, MIDNIGHT, LOUD, CLAMP, hexA } from './theme'
@@ -94,6 +92,8 @@ export type DuelRecapProps = {
   you: DuelSide
   /** ⚠ NULL IS A BYE. See the header. */
   them: DuelSide | null
+  /** Who won, from your side, as the engine stored it. `none` is a bye. */
+  result: DuelResult | 'none'
   /** What the engine paid `you`. Read from the row, never recomputed. */
   points: number
 }
@@ -105,14 +105,14 @@ export const DuelRecap: React.FC<DuelRecapProps> = ({
   matchweek,
   you,
   them,
+  result,
   points,
 }) => {
   const frame = useCurrentFrame()
   const { fps } = useVideoConfig()
 
-  // ⚠ Structural, before the points are read.
-  const bye = them === null
-  const outcome = bye ? 'bye' : duelResult(points) ?? 'lost'
+  const bye = them === null || result === 'none'
+  const outcome = bye ? 'bye' : result
 
   const headline = bye
     ? 'No opponent this week'
@@ -294,7 +294,7 @@ export const DuelRecap: React.FC<DuelRecapProps> = ({
                     : palette.amber.dark,
             }}
           >
-            +{points} duel pts
+            +{points.toLocaleString('en-GB')} duel pts
           </div>
         </Interactive.Div>
       </AbsoluteFill>

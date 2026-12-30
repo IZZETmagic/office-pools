@@ -22,6 +22,7 @@
 // a header reading "Sealed · Opponent hidden".
 
 import { duelPhase, type DuelPhaseResult } from './duelPhase'
+import { resultOf, type DuelResult } from './duelPoints'
 import type { DuelRow } from './duels'
 
 /** One side of a duel, as the surfaces read it. */
@@ -31,7 +32,10 @@ export type Side = { entry: string; points: number | null; accuracy: number | nu
 export type MyDuel = {
   duel: DuelRow
   you: Side
+  /** ⚠ NULL IS NOBODY TO BEAT: a bye, or an opponent who had left when it settled. */
   them: Side | null
+  /** The viewer's own result, as the engine stored it. Null until it settles. */
+  result: DuelResult | 'none' | null
   matchweek: number
 }
 
@@ -54,12 +58,21 @@ export function orientDuels(duels: DuelRow[], ownEntryIds: string[]): MyDuel[] {
     const you: Side = iAmA
       ? { entry: d.entry_a, points: d.points_a, accuracy: d.accuracy_a }
       : { entry: d.entry_b as string, points: d.points_b, accuracy: d.accuracy_b }
-    const them: Side | null = iAmA
+    const them: Side | null = d.result === 'none' ? null : iAmA
       ? (d.entry_b ? { entry: d.entry_b, points: d.points_b, accuracy: d.accuracy_b } : null)
       : { entry: d.entry_a, points: d.points_a, accuracy: d.accuracy_a }
-    out.push({ duel: d, you, them, matchweek: d.matchweek_number })
+    out.push({ duel: d, you, them, result: resultOf(d.result, iAmA ? 'a' : 'b'), matchweek: d.matchweek_number })
   }
   return out.sort((a, b) => a.matchweek - b.matchweek)
+}
+
+/** The sentence under a finished duel. Prints what was paid, which a chip can change. */
+export function settledLine(m: MyDuel): string | null {
+  if (!m.duel.settled_at || !m.them) return null
+  const paid = (m.you.points ?? 0).toLocaleString('en-GB')
+  if (m.result === 'won') return `You won this duel — ${paid} points`
+  if (m.result === 'tied') return m.you.points === m.them.points ? `A tie — ${paid} each` : `A tie — ${paid} points`
+  return m.result === 'lost' ? 'They took this one' : null
 }
 
 /** The duel in focus — the first UNSETTLED bout, falling back to the last result. */

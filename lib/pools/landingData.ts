@@ -5,6 +5,7 @@ import {
   MODE_LABEL,
   entryLabel,
   gameCopy,
+  duelResultRow,
   lightSurfaceButton,
   plural,
   prizeList,
@@ -442,7 +443,7 @@ async function leagueSection(admin: SupabaseClient, pool: Pool, kind: Exclude<La
   if (kind === 'showdown') {
     const { data } = await admin
       .from('league_duels')
-      .select('duel_id, matchweek_number, entry_a, entry_b, accuracy_a, accuracy_b, points_a, points_b, settled_at, drawn_at')
+      .select('duel_id, matchweek_number, entry_a, entry_b, accuracy_a, accuracy_b, points_a, points_b, result, settled_at, drawn_at')
       .eq('pool_id', pool.pool_id)
       .not('drawn_at', 'is', null)
       .order('matchweek_number', { ascending: true })
@@ -458,7 +459,8 @@ async function leagueSection(admin: SupabaseClient, pool: Pool, kind: Exclude<La
     const fightMw = open.length ? Math.max(...open.map((d) => d.matchweek_number)) : null
     const fight = fightMw == null ? [] : open.filter((d) => d.matchweek_number === fightMw)
     // Last week's results: the latest settled matchweek.
-    const settled = duels.filter((d) => d.settled_at && d.entry_b)
+    // ⚠ `none` is nobody to beat: a bye, or an opponent who had left.
+    const settled = duels.filter((d) => d.settled_at && d.entry_b && d.result !== 'none')
     const lastMw = settled.length ? Math.max(...settled.map((d) => d.matchweek_number)) : null
     const last = lastMw == null ? [] : settled.filter((d) => d.matchweek_number === lastMw)
     const ladder = rankedRows(lb, ctx.hidden, (r) => r.total_points + r.duel_points, (r) => ({ record: rec(r.entry_id) })).slice(0, 12)
@@ -477,17 +479,7 @@ async function leagueSection(admin: SupabaseClient, pool: Pool, kind: Exclude<La
       results: last.length
         ? {
             lead: `Matchweek ${lastMw} · winner first, with their picks points for the week`,
-            rows: last.map((d) => {
-              const aWon = (d.points_a ?? 0) >= (d.points_b ?? 0)
-              const [w, l, wp, lp] = aWon ? [d.entry_a, d.entry_b!, d.accuracy_a, d.accuracy_b] : [d.entry_b!, d.entry_a, d.accuracy_b, d.accuracy_a]
-              return {
-                winner: nameByEntry.get(w) ?? 'Player',
-                loser: nameByEntry.get(l) ?? 'Player',
-                winnerPoints: wp ?? 0,
-                loserPoints: lp ?? 0,
-                tie: (d.points_a ?? 0) === (d.points_b ?? 0),
-              }
-            }),
+            rows: last.map((d) => duelResultRow({ ...d, entry_b: d.entry_b! }, (e) => nameByEntry.get(e) ?? 'Player')),
           }
         : null,
       ladder: { title: 'The ladder', lead: 'Picks points plus duel points', rows: ladder, foot: boardFoot(ladder.length, total), final: false },
@@ -652,7 +644,7 @@ export async function readTvBoard(admin: SupabaseClient, pool: Pool): Promise<Tv
   if (kind === 'showdown') {
     const { data } = await admin
       .from('league_duels')
-      .select('duel_id, matchweek_number, entry_a, entry_b, accuracy_a, accuracy_b, points_a, points_b, settled_at')
+      .select('duel_id, matchweek_number, entry_a, entry_b, accuracy_a, accuracy_b, points_a, points_b, result, settled_at')
       .eq('pool_id', pool.pool_id)
       .not('drawn_at', 'is', null)
     records = buildDuelRecords((data ?? []) as DuelRow[])

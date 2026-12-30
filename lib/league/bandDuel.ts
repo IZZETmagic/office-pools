@@ -8,11 +8,11 @@
 // member behind it, and a colour identifies someone as surely as their name does. With no id to look
 // up, neither the name, the face, the rank nor the colour can be drawn before the reveal.
 //
-// ⚠ A BYE IS `them === null`, NEVER READ OFF THE POINTS. `DUEL_BYE === DUEL_TIE === 250`, so a value
-// test calls it a draw against someone who never existed. And it is not the sealed corner: one is
-// nobody, the other is a person being held back.
+// ⚠ A BYE IS `them === null`, NEVER READ OFF THE POINTS: it pays what a draw pays, so a value test
+// calls it a draw against someone who never existed. And it is not the sealed corner: one is nobody,
+// the other is a person being held back.
 
-import { duelResult, type DuelResult } from './duelPoints'
+import type { DuelResult } from './duelPoints'
 import type { ShowdownPhase } from './showdownPhase'
 
 export type BandMiddle =
@@ -90,7 +90,7 @@ export function bandDuel(input: {
         kind: 'final',
         you: current.you.accuracy ?? 0,
         them: current.them.accuracy ?? 0,
-        result: duelResult(current.you.points),
+        result: current.result === 'none' ? null : current.result,
       },
     }
   }

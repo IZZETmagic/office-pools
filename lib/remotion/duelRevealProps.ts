@@ -29,7 +29,7 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 
-import { duelResult } from '@/lib/league/duelPoints'
+import { resultOf, type StoredDuelResult } from '@/lib/league/duelPoints'
 
 export type RevealPerson = {
   user_id: string
@@ -81,20 +81,19 @@ type DuelRow = {
 type SettledRow = {
   entry_a: string
   entry_b: string | null
-  points_a: number | null
-  points_b: number | null
+  result: StoredDuelResult | null
 }
 
 /**
  * A side's season so far.
  *
  * ⚠ THE RECORD IS DERIVED. `league_entry_totals` carries `duel_points` and
- * `final_rank` but no W/T/L columns, so it is counted from settled duels via
- * `duelResult` — never by re-deciding what a win is worth.
+ * `final_rank` but no W/T/L columns, so it is counted from the result each
+ * settled duel stored, never from what it paid.
  *
- * ⚠ Byes are skipped STRUCTURALLY, before the points are read. `DUEL_BYE`
- * equals `DUEL_TIE`, so counting one as a tie would inflate every record in an
- * odd-sized pool, where somebody sits out every week.
+ * ⚠ A stored `none` counts as nothing. It pays what a draw pays, so counting it
+ * as one would inflate every record in an odd-sized pool, where somebody sits
+ * out every week.
  */
 export function tallySeason(
   entryId: string,
@@ -107,8 +106,7 @@ export function tallySeason(
   for (const d of settled) {
     const isA = d.entry_a === entryId
     if (!isA && d.entry_b !== entryId) continue
-    if (isA && d.entry_b === null) continue // a bye: no opponent, not a tie
-    const r = duelResult((isA ? d.points_a : d.points_b) ?? null)
+    const r = resultOf(d.result, isA ? 'a' : 'b')
     if (r === 'won') won++
     else if (r === 'tied') tied++
     else if (r === 'lost') lost++
@@ -168,7 +166,7 @@ export async function buildDuelRevealProps(
   const [{ data: settledRows }, { data: pool }] = await Promise.all([
     admin
       .from('league_duels')
-      .select('entry_a, entry_b, points_a, points_b')
+      .select('entry_a, entry_b, result')
       .eq('pool_id', poolId)
       .not('settled_at', 'is', null),
     admin.from('pools').select('pool_name').eq('pool_id', poolId).maybeSingle(),

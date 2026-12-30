@@ -63,7 +63,7 @@ import {
   type AvatarInk,
 } from '@/lib/design/avatarGradient'
 import { buildSheet, sheetSummary, type SheetFixture, type SheetLive } from '@/lib/league/duelSheet'
-import { duelResult } from '@/lib/league/duelPoints'
+import { resultOf } from '@/lib/league/duelPoints'
 import type { DuelRow } from '@/lib/league/duels'
 import { matchweekFixtures, type SeasonMatch } from '@/lib/league/matchweekFixtures'
 import { Scoreline, TeamSheetRows } from './TeamSheet'
@@ -412,10 +412,8 @@ function DuelCard({
   picksRevealed: boolean
 }) {
   const settled = !!duel.settled_at
-  // ⚠ `duelResult` FROM SIDE A'S COLUMN, never a literal — a win has been 500
-  // since migration 121, and `headToHead` survived that sweep still comparing
-  // against 3, which scored every meeting as a loss for everybody, silently.
-  const aResult = settled && duel.entry_b ? duelResult(duel.points_a) : null
+  /** Side A's result, as the engine stored it. `none` is nobody to beat. */
+  const aResult = settled ? resultOf(duel.result, 'a') : null
 
   /**
    * The week's points so far, for a duel that has not settled.
@@ -436,8 +434,8 @@ function DuelCard({
 
   /**
    * ⚠ A SETTLED DUEL READS ITS STORED ACCURACIES, not the live map. That is the
-   * engine's own record of the week and it is what `duelResult` above was
-   * computed from; preferring a recomputed number would let the card and the
+   * engine's own record of the week and it is what the stored result was
+   * decided on; preferring a recomputed number would let the card and the
    * result disagree after a rescore.
    */
   const left = settled ? duel.accuracy_a ?? 0 : running.a
@@ -446,10 +444,9 @@ function DuelCard({
   /**
    * Who to bold, and who to fade.
    *
-   * ⚠ A SETTLED DUEL IS READ OFF THE POINTS COLUMN, NOT OFF THE SCORELINE.
-   * `points_a` is what the engine paid and `duelResult` is what turns it back
-   * into won/tied/lost; comparing the two accuracies again would be a second
-   * opinion about a result that already has one.
+   * ⚠ A SETTLED DUEL IS READ OFF THE STORED RESULT, NOT OFF THE SCORELINE.
+   * Comparing the two accuracies again would be a second opinion about a
+   * result that already has one.
    *
    * Only an UNSETTLED duel has no verdict to read, and there the running
    * scoreline is all there is.
@@ -506,10 +503,9 @@ function DuelCard({
           {/* Centred on the FACES, not on the column — the band sets its clock
               level with the avatars the same way. */}
           <div className="flex items-center justify-center" style={{ height: FACE }}>
-            {duel.entry_b === null ? (
-              // ⚠ A BYE IS STRUCTURAL — `entry_b IS NULL` — and is never read off
-              // the points. `DUEL_BYE === DUEL_TIE === 250`, so a value test calls
-              // it a draw against an opponent who never existed.
+            {duel.entry_b === null || aResult === 'none' ? (
+              // ⚠ Nobody to beat: no opponent, or one who had left. Never read off
+              // the points, which are what a draw pays.
               <span className="t-caption text-muted">bye</span>
             ) : (
               <Scoreline left={left} right={right} />

@@ -25,8 +25,8 @@
  * scripts/seed-league-ux-pools.ts; anything else is skipped. `--any` overrides
  * it for a local one-off — do not commit what that produces.
  *
- * ⚠ THE BYE IS STRUCTURAL. `entry_b` null means no opponent, and it must be
- * carried through as `them: null` — a bye pays DUEL_BYE which IS DUEL_TIE, so
+ * ⚠ A STORED `none` IS NOBODY TO BEAT — a bye, or an opponent who had left — and
+ * it must be carried through as `them: null`. It pays what a draw pays, so
  * anything reading the points would call it a tie. See lib/league/duelPoints.ts.
  */
 
@@ -49,7 +49,7 @@ for (const line of envContent.split('\n')) {
 
 import { createClient } from '@supabase/supabase-js'
 
-import { duelResult } from '../lib/league/duelPoints'
+import { resultOf, type StoredDuelResult } from '../lib/league/duelPoints'
 
 const REVEAL = process.argv.includes('--reveal')
 const OUT = resolve(
@@ -82,6 +82,7 @@ type DuelRow = {
   accuracy_b: number | null
   points_a: number | null
   points_b: number | null
+  result: StoredDuelResult | null
   settled_at: string | null
 }
 
@@ -150,18 +151,15 @@ async function seasonFor(entryId: string, poolId: string) {
 
   const { data: past, error } = await db
     .from('league_duels')
-    .select('entry_a, entry_b, points_a, points_b')
+    .select('entry_a, entry_b, result')
     .eq('pool_id', poolId)
     .not('settled_at', 'is', null)
     .or(`entry_a.eq.${entryId},entry_b.eq.${entryId}`)
   if (error) throw new Error(`record ${entryId}: ${error.message}`)
 
   let won = 0, tied = 0, lost = 0
-  for (const d of (past ?? []) as Array<{ entry_a: string; entry_b: string | null; points_a: number | null; points_b: number | null }>) {
-    const isA = d.entry_a === entryId
-    if (isA ? d.entry_b === null : false) continue // a bye — no opponent, not a tie
-    const pts = isA ? d.points_a : d.points_b
-    const r = duelResult(pts ?? null)
+  for (const d of (past ?? []) as Array<Pick<DuelRow, 'entry_a' | 'entry_b' | 'result'>>) {
+    const r = resultOf(d.result, d.entry_a === entryId ? 'a' : 'b')
     if (r === 'won') won++
     else if (r === 'tied') tied++
     else if (r === 'lost') lost++
@@ -176,7 +174,7 @@ async function main() {
   // the admin's, and those are the ones we refuse to commit.
   let q = db
     .from('league_duels')
-    .select('duel_id, pool_id, matchweek_number, entry_a, entry_b, accuracy_a, accuracy_b, points_a, points_b, settled_at')
+    .select('duel_id, pool_id, matchweek_number, entry_a, entry_b, accuracy_a, accuracy_b, points_a, points_b, result, settled_at')
   if (REVEAL) {
     // ⚠ The OPEN matchweek only. The sealed draw (migration 116) hides future
     // opponents behind `league_duel_is_revealed`, and this script runs with the
@@ -201,8 +199,8 @@ async function main() {
   let skipped = 0
   for (const duel of candidates) {
     const a = await personFor(duel.entry_a)
-    // ⚠ Structural bye check — see the header.
-    const b = duel.entry_b ? await personFor(duel.entry_b) : null
+    // ⚠ Nobody to beat is `null` — see the header.
+    const b = duel.entry_b && duel.result !== 'none' ? await personFor(duel.entry_b) : null
     const allSeeded = a.seeded && (b === null || b.seeded)
     if (!allSeeded && !ANY && !arg) { skipped++; continue }
     if (!allSeeded && (ANY || arg)) {
@@ -249,6 +247,7 @@ async function main() {
         settledAt: duel.settled_at,
         you: { ...a.side, score: duel.accuracy_a ?? 0 },
         them: b ? { ...b.side, score: duel.accuracy_b ?? 0 } : null,
+        result: resultOf(duel.result, 'a') ?? 'none',
         /** What the engine paid entry A. Never recomputed — read from the row. */
         points: duel.points_a ?? 0,
       }

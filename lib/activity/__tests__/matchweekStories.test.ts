@@ -121,6 +121,7 @@ describe('Showdown stories', () => {
     accuracy_b: 9,
     points_a: 500,
     points_b: 0,
+    result: 'a' as const,
     settled_at: '2026-09-28T09:00:00Z',
     ...over,
   })
@@ -156,11 +157,35 @@ describe('Showdown stories', () => {
     const [s] = buildMatchweekStories(
       base({
         pools: [pool({ mode: 'showdown' })],
-        duels: [duel({ entry_b: null, points_a: 250, accuracy_b: null })],
+        duels: [duel({ entry_b: null, points_a: 250, accuracy_b: null, result: 'none' })],
       }),
     )
     expect(s.meta.duel?.outcome).toBe('bye')
     expect(s.title).toBe('Bye week: +250')
+  })
+
+  it('an opponent who left reads as a bye, without their name or score', () => {
+    const [s] = buildMatchweekStories(
+      base({
+        pools: [pool({ mode: 'showdown' })],
+        duels: [duel({ points_a: 250, result: 'none' })],
+        nameByEntry: new Map([['e9', 'Priya']]),
+      }),
+    )
+    expect(s.meta.duel).toMatchObject({ outcome: 'bye', opponent_name: null, their_accuracy: null })
+    expect(s.title).toBe('Bye week: +250')
+  })
+
+  it('a draw that paid nothing is still a draw', () => {
+    const [s] = buildMatchweekStories(
+      base({
+        pools: [pool({ mode: 'showdown' })],
+        duels: [duel({ points_a: 0, points_b: 250, result: 'draw' })],
+        nameByEntry: new Map([['e9', 'Priya']]),
+      }),
+    )
+    expect(s.meta.duel?.outcome).toBe('tied')
+    expect(s.title).toBe('Level with Priya: +0')
   })
 
   it('ignores an unsettled duel', () => {

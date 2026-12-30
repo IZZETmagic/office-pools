@@ -1,12 +1,10 @@
 /**
  * What a Showdown duel is worth.
  *
- * ⚠ SQL OWNS THESE NUMBERS. `league_score_duels` (migration 121) writes them
+ * ⚠ SQL OWNS THESE NUMBERS. `league_score_duels` (migration 237) writes them
  * into `league_duels.points_a/points_b`, and `league_finalize_ranks` adds the
- * sum to `total_points`. Nothing here computes a score — this file exists so
- * the front end can say *"you won"* when it sees a 500 without three different
- * components each carrying their own literal, which is how `DuelsTab` ended up
- * with `points === 3` in three separate places.
+ * sum to `total_points`. Nothing here computes a score: the values are here for
+ * the screens that state the rules, and `resultOf` reads who won.
  *
  * `duelPoints.guard.test.ts` reads the migration and fails if these drift.
  *
@@ -39,17 +37,26 @@ export const DUEL_BYE = 250
 /** Lose. */
 export const DUEL_LOSS = 0
 
+/** What the engine stored when the duel settled (migration 237). */
+export type StoredDuelResult = 'a' | 'b' | 'draw' | 'none'
+
 export type DuelResult = 'won' | 'tied' | 'lost'
 
 /**
- * What a points value on a settled duel means.
+ * What a stored result means for one side of the duel.
  *
- * ⚠ Only valid for a duel that HAD an opponent. A bye scores `DUEL_BYE`, which
- * equals `DUEL_TIE`, so this would call it a tie — check `them` first.
+ * `none` is a week with nobody to beat: no opponent, or one who had left.
+ * Callers treat it exactly as a bye. Null is a duel that has not settled.
+ *
+ * ⚠ NEVER WORK THIS OUT FROM THE POINTS. A bye pays what a draw pays, and with
+ * Double Stakes a draw can pay 0, so the number no longer says who won.
  */
-export function duelResult(points: number | null): DuelResult | null {
-  if (points === null) return null
-  if (points >= DUEL_WIN) return 'won'
-  if (points >= DUEL_TIE) return 'tied'
-  return 'lost'
+export function resultOf(
+  stored: StoredDuelResult | null | undefined,
+  side: 'a' | 'b',
+): DuelResult | 'none' | null {
+  if (!stored) return null
+  if (stored === 'none') return 'none'
+  if (stored === 'draw') return 'tied'
+  return stored === side ? 'won' : 'lost'
 }

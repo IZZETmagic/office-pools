@@ -23,7 +23,12 @@ import revealFixture from './fixtures/reveal.json'
 // visual edits back to the code — "type the component correctly instead". The
 // JSON's inferred shape is assignable to both prop types as written, so the
 // assertion was only ever hiding that fact.
-const duelDefaults: DuelRecapProps = duelFixture
+//
+// `result` is the one field JSON widens (to `string`), so it is narrowed here.
+const duelDefaults: DuelRecapProps = {
+  ...duelFixture,
+  result: (['won', 'tied', 'lost'] as const).find((r) => r === duelFixture.result) ?? 'none',
+}
 const revealDefaults: DuelRevealProps = revealFixture
 
 export const RemotionRoot: React.FC = () => {
@@ -47,7 +52,7 @@ export const RemotionRoot: React.FC = () => {
         fps={30}
         width={DUEL_RECAP_SIZE.width}
         height={DUEL_RECAP_SIZE.height}
-        defaultProps={{ ...duelDefaults, them: null, points: 250 }}
+        defaultProps={{ ...duelDefaults, them: null, result: 'none', points: 250 }}
       />
 
       {/* The other end of the same week: the seal comes off, before anything is

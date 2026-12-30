@@ -275,7 +275,7 @@ function Results({ shell, results }: { shell: LandingShell; results: NonNullable
               <span className="t-num text-sm text-muted">{r.loserPoints}</span>
             </span>
             <span className="whitespace-nowrap rounded-pill px-2.5 py-0.5 text-xs font-extrabold" style={{ background: `${shell.button}40`, color: look(shell).onPage }}>
-              {r.tie ? '+250 each' : '+500'}
+              {r.paid}
             </span>
           </div>
         ))}

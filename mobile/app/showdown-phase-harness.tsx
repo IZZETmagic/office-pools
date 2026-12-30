@@ -98,6 +98,7 @@ function bout(opts: { settled?: boolean; accuracyA?: number; accuracyB?: number 
       accuracy_b: opts.accuracyB ?? null,
       points_a: settled ? 500 : null,
       points_b: settled ? 0 : null,
+      result: settled ? 'a' : null,
       settled_at: settledAt,
     },
     matchweek: 3,

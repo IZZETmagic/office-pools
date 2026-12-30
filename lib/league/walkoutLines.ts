@@ -43,7 +43,7 @@
 // =============================================================
 
 import { MIN_RATE_SAMPLE, type OpponentDossier } from '@/lib/scouting/opponent'
-import { duelResult, type DuelResult } from './duelPoints'
+import { resultOf, type DuelResult } from './duelPoints'
 import { buildDuelRecords, type DuelFormResult } from './duelRecord'
 import type { DuelRow } from './duels'
 
@@ -340,15 +340,15 @@ function lineTwo(i: WalkoutLinesInput): [Line2Kind, string] {
 
   // ---- 1. your history together comes first -------------------------------------
   const meetings = i.duels
-    .filter((d) => d.settled_at && d.entry_b !== null && (
+    // ⚠ `none` is not a meeting: one of the two had left by then.
+    .filter((d) => d.settled_at && d.entry_b !== null && d.result !== 'none' && (
       (d.entry_a === i.viewerEntry && d.entry_b === i.opponentEntry)
       || (d.entry_a === i.opponentEntry && d.entry_b === i.viewerEntry)))
     // ⚠ BY WHEN IT SETTLED, never by matchweek number — see `lastSettledTotals`.
     .sort((a, b) => (a.settled_at ?? '').localeCompare(b.settled_at ?? ''))
   const last = meetings[meetings.length - 1]
   if (last) {
-    const yours = last.entry_a === i.viewerEntry ? last.points_a : last.points_b
-    const outcome = viewerOutcome(duelResult(yours))
+    const outcome = viewerOutcome(resultOf(last.result, last.entry_a === i.viewerEntry ? 'a' : 'b'))
     const key = `${meetings.length === 1 ? 'rematch' : 'again'}_${outcome}` as const
     return ['rematch', fill(pick(words[key], mw), { round: numberWord(meetings.length + 1) })]
   }
@@ -382,7 +382,7 @@ function lineTwo(i: WalkoutLinesInput): [Line2Kind, string] {
 }
 
 /** The viewer's side of a meeting. A null result (no points) reads as a defeat, as `buildDuelRecords` does. */
-function viewerOutcome(r: DuelResult | null): 'won' | 'lost' | 'tied' {
+function viewerOutcome(r: DuelResult | 'none' | null): 'won' | 'lost' | 'tied' {
   return r === 'won' ? 'won' : r === 'tied' ? 'tied' : 'lost'
 }
 

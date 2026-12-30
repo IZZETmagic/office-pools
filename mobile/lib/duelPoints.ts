@@ -39,7 +39,29 @@ export const DUEL_BYE = 250
 /** Lose. */
 export const DUEL_LOSS = 0
 
+/** What the engine stored when the duel settled (migration 237). */
+export type StoredDuelResult = 'a' | 'b' | 'draw' | 'none'
+
 export type DuelResult = 'won' | 'tied' | 'lost'
+
+/**
+ * What a stored result means for one side of the duel.
+ *
+ * `none` is a week with nobody to beat: no opponent, or one who had left.
+ * Callers treat it exactly as a bye. Null is a duel that has not settled.
+ *
+ * ⚠ NEVER WORK THIS OUT FROM THE POINTS. A bye pays what a draw pays, and with
+ * Double Stakes a draw can pay 0, so the number no longer says who won.
+ */
+export function resultOf(
+  stored: StoredDuelResult | null | undefined,
+  side: 'a' | 'b',
+): DuelResult | 'none' | null {
+  if (!stored) return null
+  if (stored === 'none') return 'none'
+  if (stored === 'draw') return 'tied'
+  return stored === side ? 'won' : 'lost'
+}
 
 /**
  * What a points value on a settled duel means.

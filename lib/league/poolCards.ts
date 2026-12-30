@@ -33,7 +33,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { inPlayMatchweekId, openMatchweekId, type MatchweekRow } from './read'
 import { shortClubName } from './clubName'
-import { duelResult } from './duelPoints'
+import { resultOf, type StoredDuelResult } from './duelPoints'
 
 type AdminClient = SupabaseClient
 
@@ -748,7 +748,7 @@ export async function readLeagueCardFacts(
     const [{ data: duelRows }, { data: totalRows }] = await Promise.all([
       admin
         .from('league_duels')
-        .select('pool_id, matchweek_number, entry_a, entry_b, points_a, points_b, settled_at')
+        .select('pool_id, matchweek_number, entry_a, entry_b, points_a, points_b, result, settled_at')
         .in('pool_id', showdownPools.map((p) => p.poolId)),
       // ⚠ The STORED duel points. See the note on ShowdownCardFacts.duelPoints.
       /**
@@ -927,36 +927,17 @@ export async function readLeagueCardFacts(
       const settled: Array<{ mw: number; outcome: DuelOutcome }> = []
 
       for (const d of mine) {
-        const isA = (d.entry_a as string) === me
-        const them = isA ? (d.entry_b as string | null) : (d.entry_a as string)
+        if (!d.settled_at) continue
         const mw = d.matchweek_number as number
 
-        if (!them) {
-          // A bye scores nothing and says so (migration 083). Counted, but it is
-          // not a result — it must never read as a draw.
-          if (d.settled_at) { byes++; settled.push({ mw, outcome: 'bye' }) }
-          continue
-        }
-        if (!d.settled_at) continue
-
-        const mineP = (isA ? d.points_a : d.points_b) as number | null
-        /* ⚠ ASK `duelPoints`, NEVER A LITERAL — and this file is why the guard
-           beside it now scans every reader rather than one function.
-
-           It tested `=== 3` and `=== 1` for four days after migration 121 made
-           a win 500 and a tie 250, so every settled duel fell through to the
-           else. Checked in production 2 Sep: nine duels settled, carrying
-           500/250/0. The card showed a member who had WON as a defeat, with a
-           red form dot, while the Duel pts tile beside it read the stored 500
-           and the leaderboard had them going up. Nothing errored.
-
-           The bye is already handled structurally above, which is the one case
-           `duelResult` cannot see — `DUEL_BYE` equals `DUEL_TIE` by design. */
-        const outcome = duelResult(mineP)
-        // A settled duel with an opponent always carries points. If one somehow
-        // does not, say nothing rather than paint a defeat onto it — that is
-        // precisely the failure this line replaces.
+        // ⚠ THE STORED RESULT, never the points: this card compared them with 3
+        // and 1 for four days after a win became 500, and showed winners as
+        // beaten. `none` is a bye, or an opponent who had left.
+        const outcome = resultOf(d.result as StoredDuelResult | null, (d.entry_a as string) === me ? 'a' : 'b')
+        // A settled duel always carries a result. If one somehow does not, say
+        // nothing rather than paint a defeat onto it.
         if (!outcome) continue
+        if (outcome === 'none') { byes++; settled.push({ mw, outcome: 'bye' }); continue }
         if (outcome === 'won') won++
         else if (outcome === 'tied') tied++
         else lost++

@@ -85,11 +85,10 @@ const ShowdownWalkoutRive = dynamic(() => import('./ShowdownWalkoutRive'), {
   ssr: false,
   loading: () => <div className="fixed inset-0 z-50" style={{ backgroundColor: '#070A14' }} />,
 })
-import { DUEL_WIN, DUEL_TIE, duelResult } from '@/lib/league/duelPoints'
 import { createClient } from '@/lib/supabase/client'
 import { Icon } from '@/components/ui/Icon'
 import { headToHead, type DuelRow } from '@/lib/league/duels'
-import { orientDuels, showdownPhase } from '@/lib/league/showdownPhase'
+import { orientDuels, settledLine, showdownPhase, type MyDuel } from '@/lib/league/showdownPhase'
 import { buildDuelRecords } from '@/lib/league/duelRecord'
 import { ownPickDirections } from '@/lib/league/ownPicks'
 import { useMatchweekPicks } from './useMatchweekPicks'
@@ -257,8 +256,6 @@ type Props = {
   recapSeenAt: string | null
 }
 
-type Side = { entry: string; points: number | null; accuracy: number | null }
-
 /** What a settled duel was, for the form guide. A bye is its own thing. */
 type DuelFormResult = 'won' | 'tied' | 'lost' | 'bye'
 
@@ -268,8 +265,8 @@ type DuelFormResult = 'won' | 'tied' | 'lost' | 'bye'
  * ⚠⚠ THE COUNTING MOVED TO `lib/league/duelRecord.ts` BECAUSE IT WAS WRONG
  * HERE. This walked `[entry_a, points_a]` and `[entry_b, points_b]`, and a bye
  * row has `entry_b` null — so only side A survived, holding 250 points, which
- * `duelResult` reads back as `tied`. `DUEL_BYE === DUEL_TIE` by design, so the
- * points can never tell the two apart.
+ * is what a draw pays. The points can never tell the two apart; the stored
+ * result can.
  *
  * The "Duel record" header three inches above this table counted byes
  * correctly, so one member read "0W 0T 0L · 1 bye" up there and picked up a T
@@ -489,13 +486,10 @@ export default function DuelsTab({
     let won = 0, drawn = 0, lost = 0, byes = 0
     for (const m of mine) {
       if (!m.duel.settled_at) continue
-      // ⚠ `!m.them` FIRST, and it is load-bearing: a bye is worth exactly a
-      // tie (250), so it cannot be told apart from one by looking at points.
-      if (!m.them) { byes++; continue }
-      const r = duelResult(m.you.points)
-      if (r === 'won') won++
-      else if (r === 'tied') drawn++
-      else lost++
+      if (m.result === 'none') byes++
+      else if (m.result === 'won') won++
+      else if (m.result === 'tied') drawn++
+      else if (m.result === 'lost') lost++
     }
     return { won, drawn, lost, byes }
   }, [mine])
@@ -608,11 +602,10 @@ export default function DuelsTab({
         matchweek: m.matchweek,
         you: m.you.accuracy ?? 0,
         them: m.them!.accuracy ?? 0,
-        // ⚠ `duelResult` off the POINTS column, never the two accuracies. That
-        // is what the engine paid and what every other surface reads; comparing
-        // the scores again would be a second opinion that parts company with the
-        // record above after a rescore.
-        result: duelResult(m.you.points),
+        // ⚠ The STORED result, never the two accuracies: comparing the scores
+        // again would be a second opinion that parts company with the record
+        // above after a rescore. `none` cannot reach here — it has no opponent.
+        result: m.result === 'none' ? null : m.result,
       }))
   }, [mine, current])
 
@@ -1974,7 +1967,7 @@ function HeadToHead({
 function DuelPanel({
   m, state, name, person, live, remaining, liveNow, strip,
 }: {
-  m: { duel: DuelRow; you: Side; them: Side | null; matchweek: number }
+  m: MyDuel
   state: 'playing' | 'picking'
   name: (e: string | null) => string
   person: (e: string | null) => AvatarPerson | null
@@ -2210,11 +2203,9 @@ function DuelPanel({
         )}
         {decided && (
           <p className="t-caption text-sm text-center mt-6 pt-5 border-t border-white/10">
-            <span className={duelResult(m.you.points) === 'won' ? 'text-success-400'
-              : duelResult(m.you.points) === 'tied' ? 'text-gold-text' : 'text-white/40'}>
-              {duelResult(m.you.points) === 'won' ? `You won this duel — ${DUEL_WIN} points`
-                : duelResult(m.you.points) === 'tied' ? `A tie — ${DUEL_TIE} each`
-                : 'They took this one'}
+            <span className={m.result === 'won' ? 'text-success-400'
+              : m.result === 'tied' ? 'text-gold-text' : 'text-white/40'}>
+              {settledLine(m)}
             </span>
           </p>
         )}

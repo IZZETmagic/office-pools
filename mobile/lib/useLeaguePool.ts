@@ -35,6 +35,7 @@
 
 import { useQuery } from '@tanstack/react-query'
 import { apiFetch, fetchEntryPredictionsView } from './api'
+import type { StoredDuelResult } from './duelPoints'
 
 /** ⚠ Mirrors the route's response. Widening one without the other is how two
  *  surfaces start disagreeing — the route is the contract, this is the copy. */
@@ -181,11 +182,13 @@ export type DuelRow = {
    *
    * ⚠ NEVER COMPARE AGAINST 3 OR 1. Migration 121 raised the scale from 3/1/0,
    * and `headToHead()` on the web read `=== 3` for a week afterwards — which
-   * scored every meeting as a loss, silently, for everybody. Use `duelResult`
-   * in `mobile/lib/duelPoints.ts`, which mirrors the web's single owner.
+   * scored every meeting as a loss, silently, for everybody. Who won is
+   * `result`, below.
    */
   points_a: number | null
   points_b: number | null
+  /** Who won, stored when the duel settles. Read it with `resultOf`. */
+  result: StoredDuelResult | null
   settled_at: string | null
 }
 

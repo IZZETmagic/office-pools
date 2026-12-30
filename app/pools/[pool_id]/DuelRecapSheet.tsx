@@ -40,7 +40,7 @@ import Link from 'next/link'
 import { Modal } from '@/components/ui/Modal'
 import { Avatar, type AvatarPerson } from '@/components/ui/Avatar'
 import { avatarColor } from '@/lib/design/avatarGradient'
-import { duelResult } from '@/lib/league/duelPoints'
+import type { DuelResult } from '@/lib/league/duelPoints'
 
 export type DuelRecapSide = {
   name: string
@@ -56,11 +56,10 @@ export type DuelRecap = {
   /** ⚠ The instant the "have I seen this" comparison is made against. */
   settledAt: string
   you: DuelRecapSide
-  /**
-   * ⚠ NULL IS A BYE, and it is the only safe way to detect one. A bye pays
-   * `DUEL_BYE`, which IS `DUEL_TIE`, so reading the points would call it a tie.
-   */
+  /** ⚠ NULL IS NOBODY TO BEAT: a bye, or an opponent who had left. */
   them: DuelRecapSide | null
+  /** Who won, as the engine stored it. Null only when `them` is. */
+  result: DuelResult | null
   /** What the engine paid, read from the duel row. Never recomputed here. */
   points: number
 }
@@ -90,10 +89,8 @@ export function DuelRecapSheet({
 }) {
   if (!recap) return null
 
-  // ⚠ Structural, before the points are read — the number cannot tell a bye
-  // from a tie.
   const bye = recap.them === null
-  const outcome = bye ? 'bye' : duelResult(recap.points) ?? 'lost'
+  const outcome = bye ? 'bye' : recap.result
 
   const headline =
     bye ? 'No opponent this week'
@@ -162,7 +159,7 @@ export function DuelRecapSheet({
               nothing — and 500 is a new enough figure that nobody yet reads it
               as a duel result on sight. */}
           <p className="t-num t-num-black text-3xl text-white text-center mt-3">
-            +{recap.points}
+            +{recap.points.toLocaleString('en-GB')}
           </p>
           <p className="t-detail text-white/40 uppercase tracking-widest text-center mt-1">
             duel points

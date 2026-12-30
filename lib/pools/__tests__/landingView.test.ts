@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'fs'
 import { resolve } from 'path'
 import { contrastRatio } from '@/lib/design/colourOnSurface'
-import { entryLabel, gameCopy, landingLook, lightSurfaceButton, plural, prizeList, shareCopy, wordsOn } from '../landingView'
+import { duelResultRow, entryLabel, gameCopy, landingLook, lightSurfaceButton, plural, prizeList, shareCopy, wordsOn } from '../landingView'
 import { designLook } from '../design'
 
 // The landing page's words and colour rules (Customize Design step 7).
@@ -237,5 +237,22 @@ describe('the public pages draw a design by its look (light designs, step 4)', (
     expect(share).toContain('landingLook(look.main, look.accent)')
     expect(read('app/tv/[slug]/TVLeaderboardClient.tsx')).toContain('designLook(poolConfig.primaryColor, poolConfig.accentColor).text')
     expect(read('app/join/[pool_code]/JoinPoolClient.tsx')).toContain('designLook(design.color, design.accent)')
+  })
+})
+
+describe('a settled duel on the landing page', () => {
+  const name = (id: string) => ({ a: 'Ana', b: 'Ben' })[id] ?? 'Player'
+  const duel = { entry_a: 'a', entry_b: 'b', accuracy_a: 300, accuracy_b: 500 }
+
+  it('puts the stored winner first, with what they were paid', () => {
+    expect(duelResultRow({ ...duel, result: 'b', points_a: 0, points_b: 500 }, name)).toEqual({
+      winner: 'Ben', winnerPoints: 500, loser: 'Ana', loserPoints: 300, paid: '+500',
+    })
+    expect(duelResultRow({ ...duel, result: 'a', points_a: 1000, points_b: 0 }, name)).toMatchObject({ winner: 'Ana', paid: '+1,000' })
+  })
+
+  it('a draw says what each side was paid, even when it was not the same', () => {
+    expect(duelResultRow({ ...duel, result: 'draw', points_a: 250, points_b: 250 }, name)).toMatchObject({ paid: '+250 each' })
+    expect(duelResultRow({ ...duel, result: 'draw', points_a: 0, points_b: 250 }, name)).toMatchObject({ winner: 'Ana', paid: '+0 and +250' })
   })
 })

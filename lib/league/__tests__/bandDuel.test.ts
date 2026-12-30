@@ -8,7 +8,7 @@ import { showdownPhase, type ShowdownPhaseInput } from '../showdownPhase'
 
 const duel = (over: Partial<DuelRow> = {}) => ({
   duel_id: 'd1', matchweek_number: 5, entry_a: 'them', entry_b: 'you',
-  points_a: null, points_b: null, accuracy_a: null, accuracy_b: null, settled_at: null, ...over,
+  points_a: null, points_b: null, accuracy_a: null, accuracy_b: null, result: null, settled_at: null, ...over,
 }) as DuelRow
 
 const game = (over: Partial<{ kickoffAt: string; homeScore: number | null; isCompleted: boolean }> = {}) =>
@@ -33,7 +33,7 @@ describe('before the reveal, nothing identifies the opponent', () => {
     ['drawn, walkout not watched', {}, {}],
     ['drawn, nobody to introduce yet', {}, { canReveal: false }],
     ['still sealed', { duels: [] }, {}],
-    ['sealed, with last week finished', { duels: [duel({ settled_at: '2026-09-29T00:00:00Z', points_a: 0, points_b: 500 })] }, {}],
+    ['sealed, with last week finished', { duels: [duel({ settled_at: '2026-09-29T00:00:00Z', points_a: 0, points_b: 500, result: 'b' })] }, {}],
   ] as const)('%s', (_, phase, over) => {
     const answer = show(phase as Partial<ShowdownPhaseInput>, over)
     expect(answer?.them).toBe('sealed')
@@ -65,8 +65,9 @@ describe('the middle', () => {
     expect(show({ inPlayMatchweek: 5 }, { fixtures: [] })?.middle).toMatchObject({ firstKickoff: null })
   })
 
-  it.each([[500, 'won'], [250, 'tied'], [0, 'lost']])('decided: the week\'s own points, and %i means %s', (paid, result) => {
-    const settled = duel({ settled_at: '2026-10-06T00:00:00Z', points_a: 500 - paid, points_b: paid, accuracy_a: 400, accuracy_b: 700 })
+  it.each([['b', 500, 'won'], ['draw', 250, 'tied'], ['draw', 0, 'tied'], ['a', 0, 'lost']] as const)(
+    'decided: the week\'s own points; stored %s, paid %i, means %s', (stored, paid, result) => {
+    const settled = duel({ settled_at: '2026-10-06T00:00:00Z', result: stored, points_a: 250, points_b: paid, accuracy_a: 400, accuracy_b: 700 })
     expect(show({ duels: [settled], recapSeenAt: null })?.middle).toEqual({ kind: 'final', you: 700, them: 400, result })
   })
 
@@ -78,7 +79,7 @@ describe('the middle', () => {
 
 it('a bye is nobody at every stage — never a sealed opponent, never a tie', () => {
   const bye = { entry_a: 'you', entry_b: null }
-  const settled = duel({ ...bye, settled_at: '2026-10-06T00:00:00Z', points_a: 250, accuracy_a: 700 })
+  const settled = duel({ ...bye, settled_at: '2026-10-06T00:00:00Z', result: 'none', points_a: 250, accuracy_a: 700 })
   for (const answer of [
     show({ duels: [duel(bye)] }), show({ duels: [duel(bye)], inPlayMatchweek: 5 }), show({ duels: [settled], recapSeenAt: null }),
   ]) expect(answer).toEqual({ matchweek: 5, you: 'you', them: 'bye', middle: { kind: 'words', text: 'No opponent' } })

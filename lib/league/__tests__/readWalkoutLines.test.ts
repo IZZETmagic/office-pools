@@ -5,7 +5,7 @@ import type { DuelRow } from '../duels'
 
 const duel = (mw: number, settledAt: string | null): DuelRow => ({
   duel_id: `d${mw}`, matchweek_number: mw, entry_a: 'a', entry_b: 'b',
-  accuracy_a: null, accuracy_b: null, points_a: null, points_b: null, settled_at: settledAt,
+  accuracy_a: null, accuracy_b: null, points_a: null, points_b: null, result: settledAt ? 'draw' : null, settled_at: settledAt,
 })
 
 describe('lastSettledMatchweek', () => {

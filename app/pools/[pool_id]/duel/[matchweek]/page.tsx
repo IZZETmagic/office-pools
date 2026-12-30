@@ -1,6 +1,7 @@
 import { redirect, notFound } from 'next/navigation'
 
 import { createClient, createAdminClient } from '@/lib/supabase/server'
+import { resultOf } from '@/lib/league/duelPoints'
 import { readPoolDuels, readMatchweekPoints, headToHead } from '@/lib/league/duels'
 import {
   duelScoreline, duelVerdict, decisiveFixture, bestCall, duelStreak, duelForm,
@@ -69,11 +70,13 @@ export default async function DuelDecisionPage({
     (d) => d.matchweek_number === matchweekNumber &&
       (mine.has(d.entry_a) || (d.entry_b !== null && mine.has(d.entry_b))),
   )
-  if (!duel || !duel.settled_at) notFound()
+  if (!duel || !duel.settled_at || !duel.result) notFound()
 
   const iAmA = mine.has(duel.entry_a)
   const myEntry = iAmA ? duel.entry_a : duel.entry_b!
-  const theirEntry = iAmA ? duel.entry_b : duel.entry_a
+  const result = resultOf(duel.result, iAmA ? 'a' : 'b') ?? 'none'
+  // Nobody to beat: a bye, or an opponent who had left.
+  const theirEntry = result === 'none' ? null : iAmA ? duel.entry_b : duel.entry_a
 
   // Names and faces for both sides, from the members already visible to us.
   const { data: members } = await supabase
@@ -150,7 +153,7 @@ export default async function DuelDecisionPage({
     .maybeSingle()
 
   const scoreline = duelScoreline(perFixture.get(myEntry), theirEntry ? perFixture.get(theirEntry) : undefined)
-  const verdict = duelVerdict(scoreline, iAmA ? duel.points_a : duel.points_b, theirEntry === null)
+  const verdict = duelVerdict(scoreline, result)
   const decisive = theirEntry
     ? decisiveFixture(perFixture.get(myEntry), perFixture.get(theirEntry))
     : null
@@ -295,6 +298,7 @@ export default async function DuelDecisionPage({
       poolName={pool.pool_name}
       matchweek={matchweekNumber}
       verdict={verdict}
+      paid={(iAmA ? duel.points_a : duel.points_b) ?? 0}
       scoreline={scoreline}
       decisiveFixture={decisiveLabel}
       bestCall={bestCallLabel}
@@ -310,7 +314,6 @@ export default async function DuelDecisionPage({
           }
         : null}
       // ⚠ headToHead over EVERY settled duel between the two, this one included.
-      // It read `=== 3` until 2026-08-31 and would have called them all losses.
       record={theirEntry ? headToHead(duels, myEntry, theirEntry) : null}
       position={{ now: totals?.final_rank ?? null, before: totals?.previous_final_rank ?? null }}
       shareUrl={`/pools/${pool_id}/duel/${matchweekNumber}`}

@@ -10,7 +10,7 @@
  * could catch from the outside. The bands below are the whole contract.
  */
 
-import { DUEL_WIN, DUEL_TIE, duelResult } from './duelPoints'
+import { resultOf, type DuelResult, type StoredDuelResult } from './duelPoints'
 
 /** A fixture caps at 100 in BOTH depths — migration 066. So one fixture is 100. */
 export const ONE_FIXTURE = 100
@@ -98,29 +98,20 @@ export function duelScoreline(
 }
 
 /**
- * The verdict, from the scoreline and what the engine paid.
+ * The verdict, from the scoreline and the result the engine stored.
  *
- * `points` is the viewer's `points_a`/`points_b` — read, never recomputed, so a
- * revaluation of a duel needs no change here.
- *
- * ⚠ `isBye` IS PASSED IN, not inferred. A bye pays `DUEL_BYE`, which IS
- * `DUEL_TIE`, so no number reaching this function can tell them apart.
+ * ⚠ `outcome` COMES FROM `resultOf`, never from what was paid: a bye pays what a
+ * draw pays, and a draw can pay 0. `none` is a week with nobody to beat.
  */
 export function duelVerdict(
   scoreline: DuelScoreline,
-  points: number | null,
-  isBye: boolean,
+  outcome: DuelResult | 'none',
 ): DuelVerdict {
   const margin = Math.abs(scoreline.yourPoints - scoreline.theirPoints)
 
-  if (isBye) {
+  if (outcome === 'none') {
     return { term: 'BYE', outcome: 'bye', margin: 0, scorelineDisagrees: false }
   }
-
-  const outcome =
-    points !== null && points >= DUEL_WIN ? 'won'
-      : points !== null && points >= DUEL_TIE ? 'tied'
-        : 'lost'
 
   // The scoreline counts fixtures; the duel was decided on points. See the note
   // on `scorelineDisagrees`.
@@ -228,7 +219,7 @@ export type DuelStreak = { outcome: 'won' | 'lost' | 'tied'; run: number }
 export function duelStreak(
   duels: Array<{
     entry_a: string; entry_b: string | null
-    points_a: number | null; points_b: number | null
+    result: StoredDuelResult | null
     settled_at: string | null
   }>,
   entry: string,
@@ -240,9 +231,8 @@ export function duelStreak(
   let outcome: 'won' | 'lost' | 'tied' | null = null
   let run = 0
   for (const d of mine) {
-    if (d.entry_b === null) continue                    // a bye: neither, skip
-    const r = duelResult(d.entry_a === entry ? d.points_a : d.points_b)
-    if (r === null) continue
+    const r = resultOf(d.result, d.entry_a === entry ? 'a' : 'b')
+    if (r === null || r === 'none') continue            // nobody to beat: neither, skip
     if (outcome === null) { outcome = r; run = 1; continue }
     if (r !== outcome) break
     run++
@@ -263,13 +253,12 @@ export type DuelFormResult = 'won' | 'tied' | 'lost' | 'bye'
  * numerical order (101: a minimum gap of minus 121 days), so numbering them
  * would show a run in an order the season was not played in.
  *
- * ⚠ A BYE IS ITS OWN RESULT and is detected structurally: it pays `DUEL_BYE`,
- * which IS `DUEL_TIE`, so the number cannot tell them apart.
+ * ⚠ A BYE IS ITS OWN RESULT, stored as `none`. So is a week the opponent had left.
  */
 export function duelForm(
   duels: Array<{
     entry_a: string; entry_b: string | null
-    points_a: number | null; points_b: number | null
+    result: StoredDuelResult | null
     settled_at: string | null
   }>,
   entry: string,
@@ -278,8 +267,9 @@ export function duelForm(
   return duels
     .filter((d) => d.settled_at && (d.entry_a === entry || d.entry_b === entry))
     .sort((a, b) => a.settled_at!.localeCompare(b.settled_at!))
-    .map((d): DuelFormResult => d.entry_b === null
-      ? 'bye'
-      : duelResult(d.entry_a === entry ? d.points_a : d.points_b) ?? 'lost')
+    .flatMap((d): DuelFormResult[] => {
+      const r = resultOf(d.result, d.entry_a === entry ? 'a' : 'b')
+      return r === null ? [] : [r === 'none' ? 'bye' : r]
+    })
     .slice(-limit)
 }

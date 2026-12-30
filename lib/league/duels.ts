@@ -14,7 +14,7 @@
 // =============================================================
 
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { duelResult } from './duelPoints'
+import { resultOf, type StoredDuelResult } from './duelPoints'
 
 export type ScheduleResult = {
   written: number
@@ -45,8 +45,11 @@ export type DuelRow = {
   entry_b: string | null
   accuracy_a: number | null
   accuracy_b: number | null
+  /** What each side was paid. ⚠ Never who won — that is `result`. */
   points_a: number | null
   points_b: number | null
+  /** Who won, stored when the duel settles (237). Read it with `resultOf`. */
+  result: StoredDuelResult | null
   settled_at: string | null
 }
 
@@ -78,7 +81,7 @@ export async function readPoolDuels(
   for (let from = 0; ; from += PAGE) {
     const { data, error } = await supabase
       .from('league_duels')
-      .select('duel_id, matchweek_number, entry_a, entry_b, accuracy_a, accuracy_b, points_a, points_b, settled_at')
+      .select('duel_id, matchweek_number, entry_a, entry_b, accuracy_a, accuracy_b, points_a, points_b, result, settled_at')
       .eq('pool_id', poolId)
       .order('matchweek_number', { ascending: true })
       .order('duel_id', { ascending: true })
@@ -110,16 +113,11 @@ export function headToHead(duels: DuelRow[], entryA: string, entryB: string) {
       (d.entry_a === entryA && d.entry_b === entryB) ||
       (d.entry_a === entryB && d.entry_b === entryA)
     if (!isPair) continue
-    // ⚠ `duelResult`, NEVER a literal. This read `mine === 3` / `mine === 1`
-    // until 2026-08-31 — the pre-121 scale — so from the first settled duel it
-    // would have scored every single meeting as a LOSS, silently, and the
-    // head-to-head record on the Tale of the Tape would have read 0-0-N for
-    // everybody. Found while checking what the recap page could show.
-    const mine = d.entry_a === entryA ? d.points_a : d.points_b
-    const r = duelResult(mine)
+    // ⚠ `none` is not a meeting: one of the two had left by then.
+    const r = resultOf(d.result, d.entry_a === entryA ? 'a' : 'b')
     if (r === 'won') won++
     else if (r === 'tied') drawn++
-    else lost++
+    else if (r === 'lost') lost++
   }
   return { won, drawn, lost }
 }

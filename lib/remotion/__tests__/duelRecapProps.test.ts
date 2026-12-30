@@ -28,6 +28,7 @@ function duel(over: Partial<DuelRow> = {}): DuelRow {
     accuracy_b: 200,
     points_a: DUEL_WIN,
     points_b: DUEL_LOSS,
+    result: 'a',
     settled_at: '2026-08-31T20:59:00Z',
     ...over,
   }
@@ -69,6 +70,7 @@ describe('toProps — the card describes the viewer, not entry A', () => {
     expect(p.them!.name).toBe('Mia Torres')
     expect(p.them!.score).toBe(200)
     expect(p.points).toBe(DUEL_WIN)
+    expect(p.result).toBe('won')
   })
 
   it('MIRRORS when the viewer is B — the same row, the other story', () => {
@@ -80,15 +82,25 @@ describe('toProps — the card describes the viewer, not entry A', () => {
     expect(p.them!.name).toBe('Marcus Bell')
     expect(p.them!.score).toBe(400)
     expect(p.points).toBe(DUEL_LOSS)
+    expect(p.result).toBe('lost')
   })
 
   it('carries a bye through as them: null, not as a 0–0 draw', () => {
     const p = toProps(
-      duel({ entry_b: null, accuracy_b: null, points_a: DUEL_BYE, points_b: null }),
+      duel({ entry_b: null, accuracy_b: null, points_a: DUEL_BYE, points_b: null, result: 'none' }),
       true, 'The Office', sideA, null,
     )
     expect(p.them).toBeNull()
     expect(p.points).toBe(DUEL_BYE)
+  })
+
+  it('an opponent who left is nobody, and a draw that paid 0 is a draw', () => {
+    const left = toProps(duel({ points_a: DUEL_BYE, result: 'none' }), true, 'The Office', sideA, sideB)
+    expect(left.them).toBeNull()
+    expect(left.points).toBe(DUEL_BYE)
+    const drawn = toProps(duel({ points_a: 0, points_b: 250, result: 'draw' }), true, 'The Office', sideA, sideB)
+    expect(drawn).toMatchObject({ result: 'tied', points: 0 })
+    expect(drawn.them!.name).toBe('Mia Torres')
   })
 
   it('defaults a null accuracy to 0 rather than rendering NaN', () => {

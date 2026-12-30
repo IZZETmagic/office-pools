@@ -5,9 +5,9 @@
 import { describe, it, expect } from 'vitest'
 
 import {
-  duelScoreline, duelVerdict, decisiveFixture, bestCall, duelStreak, ONE_FIXTURE,
+  duelScoreline, duelVerdict, decisiveFixture, bestCall, duelForm, duelStreak, ONE_FIXTURE,
 } from '../duelVerdict'
-import { DUEL_WIN, DUEL_TIE, DUEL_LOSS, DUEL_BYE } from '../duelPoints'
+import type { DuelResult, StoredDuelResult } from '../duelPoints'
 
 /** Results depth: every fixture is 100 or 0. */
 const results = (...hits: (0 | 1)[]) =>
@@ -43,45 +43,43 @@ describe('the scoreline counts fixtures, not points', () => {
 })
 
 describe('the verdict term', () => {
-  const v = (you: Map<number, number>, them: Map<number, number>, points: number) =>
-    duelVerdict(duelScoreline(you, them), points, false)
+  const v = (you: Map<number, number>, them: Map<number, number>, result: DuelResult) =>
+    duelVerdict(duelScoreline(you, them), result)
 
   it('one fixture in it is a SPLIT DECISION', () => {
-    expect(v(results(1, 1, 1, 1), results(1, 1, 1, 0), DUEL_WIN).term).toBe('SPLIT DECISION')
+    expect(v(results(1, 1, 1, 1), results(1, 1, 1, 0), 'won').term).toBe('SPLIT DECISION')
   })
 
   it('three fixtures is a DECISION', () => {
-    expect(v(results(1, 1, 1, 1), results(1, 0, 0, 0), DUEL_WIN).term).toBe('DECISION')
+    expect(v(results(1, 1, 1, 1), results(1, 0, 0, 0), 'won').term).toBe('DECISION')
   })
 
   it('four or more is UNANIMOUS', () => {
-    expect(v(results(1, 1, 1, 1, 1), results(1, 0, 0, 0, 0), DUEL_WIN).term)
+    expect(v(results(1, 1, 1, 1, 1), results(1, 0, 0, 0, 0), 'won').term)
       .toBe('UNANIMOUS DECISION')
   })
 
   it('level is a DRAW whatever the fixtures did', () => {
-    expect(v(results(1, 0, 1, 0), results(0, 1, 0, 1), DUEL_TIE).term).toBe('DRAW')
+    expect(v(results(1, 0, 1, 0), results(0, 1, 0, 1), 'tied').term).toBe('DRAW')
   })
 
   it('a SHUTOUT is the opponent scoring NOTHING, not merely losing badly', () => {
-    expect(v(results(1, 1), results(0, 0), DUEL_WIN).term).toBe('SHUTOUT')
+    expect(v(results(1, 1), results(0, 0), 'won').term).toBe('SHUTOUT')
     // Losing 500-100 is wide, but they scored. That is a decision, not a shutout.
-    expect(v(scores(100, 100, 100, 100, 100), scores(100, 0, 0, 0, 0), DUEL_WIN).term)
+    expect(v(scores(100, 100, 100, 100, 100), scores(100, 0, 0, 0, 0), 'won').term)
       .not.toBe('SHUTOUT')
   })
 
-  it('a bye is its own thing and is never inferred from the points', () => {
-    // DUEL_BYE is DUEL_TIE, so nothing downstream can tell them apart.
-    expect(DUEL_BYE).toBe(DUEL_TIE)
-    const bye = duelVerdict(duelScoreline(results(1, 1), undefined), DUEL_BYE, true)
+  it('nobody to beat is its own thing, never a draw', () => {
+    const bye = duelVerdict(duelScoreline(results(1, 1), undefined), 'none')
     expect(bye.term).toBe('BYE')
     expect(bye.outcome).toBe('bye')
   })
 
   it('the outcome comes from the engine, not from the scoreline', () => {
-    // Even where the fixtures look level, what the engine paid decides.
-    expect(v(results(1, 1), results(1, 1), DUEL_LOSS).outcome).toBe('lost')
-    expect(v(results(1, 1), results(1, 1), DUEL_WIN).outcome).toBe('won')
+    // Even where the fixtures look level, what the engine stored decides.
+    expect(v(results(1, 1), results(1, 1), 'lost').outcome).toBe('lost')
+    expect(v(results(1, 1), results(1, 1), 'won').outcome).toBe('won')
   })
 
   it('band edges land on the fixture, since a fixture caps at 100 in both depths', () => {
@@ -89,7 +87,7 @@ describe('the verdict term', () => {
       duelVerdict(
         { yourFixtures: 1, theirFixtures: 0, levelFixtures: 0,
           yourPoints: 400 + margin, theirPoints: 400 },
-        DUEL_WIN, false,
+        'won',
       ).term
     expect(at(ONE_FIXTURE)).toBe('SPLIT DECISION')
     expect(at(ONE_FIXTURE + 1)).toBe('DECISION')
@@ -108,7 +106,7 @@ describe('⚠ the scoreline can disagree with the result, and it must be flagged
     expect(s.theirFixtures).toBe(4)
     expect(s.yourPoints).toBeLessThan(s.theirPoints)
 
-    const verdict = duelVerdict(s, DUEL_LOSS, false)
+    const verdict = duelVerdict(s, 'lost')
     expect(verdict.outcome).toBe('lost')
     expect(verdict.scorelineDisagrees, 'the card would show 6-4 over "they beat you"').toBe(true)
   })
@@ -118,9 +116,9 @@ describe('⚠ the scoreline can disagree with the result, and it must be flagged
       const you = results(...Array.from({ length: 10 }, (_, i) => (i < a ? 1 : 0) as 0 | 1))
       const them = results(...Array.from({ length: 10 }, (_, i) => (i >= 10 - b ? 1 : 0) as 0 | 1))
       const s = duelScoreline(you, them)
-      const points = s.yourPoints > s.theirPoints ? DUEL_WIN
-        : s.yourPoints === s.theirPoints ? DUEL_TIE : DUEL_LOSS
-      expect(duelVerdict(s, points, false).scorelineDisagrees, `${a} v ${b}`).toBe(false)
+      const result = s.yourPoints > s.theirPoints ? 'won'
+        : s.yourPoints === s.theirPoints ? 'tied' : 'lost'
+      expect(duelVerdict(s, result).scorelineDisagrees, `${a} v ${b}`).toBe(false)
     }
   })
 })
@@ -172,24 +170,24 @@ describe('the best call', () => {
 })
 
 describe('the streak', () => {
-  const d = (at: string, a: string, b: string | null, pa: number | null, pb: number | null) =>
-    ({ entry_a: a, entry_b: b, points_a: pa, points_b: pb, settled_at: at })
+  const d = (at: string, a: string, b: string | null, result: StoredDuelResult | null) =>
+    ({ entry_a: a, entry_b: b, result, settled_at: at })
   const ME = 'me'
 
   it('counts consecutive results back from the most recent', () => {
     const duels = [
-      d('2026-08-01', ME, 'x', DUEL_WIN, DUEL_LOSS),
-      d('2026-08-08', ME, 'y', DUEL_WIN, DUEL_LOSS),
-      d('2026-08-15', 'z', ME, DUEL_LOSS, DUEL_WIN),
+      d('2026-08-01', ME, 'x', 'a'),
+      d('2026-08-08', ME, 'y', 'a'),
+      d('2026-08-15', 'z', ME, 'b'),
     ]
     expect(duelStreak(duels, ME)).toEqual({ outcome: 'won', run: 3 })
   })
 
   it('stops at the first different result', () => {
     const duels = [
-      d('2026-08-01', ME, 'x', DUEL_WIN, DUEL_LOSS),
-      d('2026-08-08', ME, 'y', DUEL_LOSS, DUEL_WIN),
-      d('2026-08-15', ME, 'z', DUEL_WIN, DUEL_LOSS),
+      d('2026-08-01', ME, 'x', 'a'),
+      d('2026-08-08', ME, 'y', 'b'),
+      d('2026-08-15', ME, 'z', 'a'),
     ]
     expect(duelStreak(duels, ME)).toEqual({ outcome: 'won', run: 1 })
   })
@@ -198,22 +196,32 @@ describe('the streak', () => {
     // Rounds are played out of numerical order (101), so the sequence must come
     // from when they were DECIDED.
     const duels = [
-      d('2026-08-15', ME, 'x', DUEL_LOSS, DUEL_WIN),  // most recent, listed first
-      d('2026-08-01', ME, 'y', DUEL_WIN, DUEL_LOSS),
+      d('2026-08-15', ME, 'x', 'b'),  // most recent, listed first
+      d('2026-08-01', ME, 'y', 'a'),
     ]
     expect(duelStreak(duels, ME)).toEqual({ outcome: 'lost', run: 1 })
   })
 
   it('⚠ a bye neither counts nor breaks the run — the draw hands those out', () => {
     const duels = [
-      d('2026-08-01', ME, 'x', DUEL_WIN, DUEL_LOSS),
-      d('2026-08-08', ME, null, DUEL_BYE, null),
-      d('2026-08-15', ME, 'y', DUEL_WIN, DUEL_LOSS),
+      d('2026-08-01', ME, 'x', 'a'),
+      d('2026-08-08', ME, null, 'none'),
+      d('2026-08-15', ME, 'y', 'a'),
     ]
     expect(duelStreak(duels, ME)).toEqual({ outcome: 'won', run: 2 })
   })
 
+  it('an opponent who left neither counts nor breaks the run', () => {
+    const duels = [
+      d('2026-08-01', ME, 'x', 'a'),
+      d('2026-08-08', 'gone', ME, 'none'),
+      d('2026-08-15', ME, 'y', 'a'),
+    ]
+    expect(duelStreak(duels, ME)).toEqual({ outcome: 'won', run: 2 })
+    expect(duelForm(duels, ME)).toEqual(['won', 'bye', 'won'])
+  })
+
   it('is null when nothing has settled', () => {
-    expect(duelStreak([d('', ME, 'x', null, null)].map(x => ({ ...x, settled_at: null })), ME)).toBeNull()
+    expect(duelStreak([d('', ME, 'x', null)].map(x => ({ ...x, settled_at: null })), ME)).toBeNull()
   })
 })

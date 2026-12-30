@@ -9,7 +9,6 @@
 
 import { describe, it, expect } from 'vitest'
 import { tallySeason } from '@/lib/remotion/duelRevealProps'
-import { DUEL_WIN, DUEL_TIE, DUEL_BYE, DUEL_LOSS } from '@/lib/league/duelPoints'
 
 const ME = 'me'
 
@@ -18,24 +17,22 @@ describe('tallySeason', () => {
     const s = tallySeason(
       ME,
       [
-        { entry_a: ME, entry_b: 'x', points_a: DUEL_WIN, points_b: DUEL_LOSS },
-        { entry_a: 'y', entry_b: ME, points_a: DUEL_WIN, points_b: DUEL_LOSS },
-        { entry_a: ME, entry_b: 'z', points_a: DUEL_TIE, points_b: DUEL_TIE },
+        { entry_a: ME, entry_b: 'x', result: 'a' },
+        { entry_a: 'y', entry_b: ME, result: 'a' },
+        { entry_a: ME, entry_b: 'z', result: 'draw' },
       ],
       { duel_points: 1250, final_rank: 2 },
     )
     expect(s).toEqual({ duelPoints: 1250, rank: 2, won: 1, tied: 1, lost: 1 })
   })
 
-  it('⚠ does NOT count a bye as a tie', () => {
-    // The regression this exists for: DUEL_BYE === DUEL_TIE, so anything reading
-    // the points calls a bye a tie. In an odd-sized pool everybody gets one
-    // every cycle, so the whole pool's record would drift upward together.
-    expect(DUEL_BYE).toBe(DUEL_TIE)
+  it('⚠ does NOT count a bye as a tie, or a week the opponent had left', () => {
+    // In an odd-sized pool everybody gets a bye every cycle, so counting them
+    // would drift the whole pool's record upward together.
     const s = tallySeason(
       ME,
-      [{ entry_a: ME, entry_b: null, points_a: DUEL_BYE, points_b: null }],
-      { duel_points: DUEL_BYE, final_rank: 4 },
+      [{ entry_a: ME, entry_b: null, result: 'none' }, { entry_a: 'gone', entry_b: ME, result: 'none' }],
+      { duel_points: 500, final_rank: 4 },
     )
     expect(s.tied).toBe(0)
     expect(s.won + s.lost).toBe(0)
@@ -44,18 +41,16 @@ describe('tallySeason', () => {
   it('ignores duels the entry is not in', () => {
     const s = tallySeason(
       ME,
-      [{ entry_a: 'a', entry_b: 'b', points_a: DUEL_WIN, points_b: DUEL_LOSS }],
+      [{ entry_a: 'a', entry_b: 'b', result: 'a' }],
       null,
     )
     expect(s).toEqual({ duelPoints: 0, rank: null, won: 0, tied: 0, lost: 0 })
   })
 
-  it('survives a settled row with null points rather than counting it as a loss', () => {
-    // `duelResult(null)` is null, so it falls through every branch. A duel the
-    // engine has not priced is not a defeat.
+  it('a row with no result is not counted as a loss', () => {
     const s = tallySeason(
       ME,
-      [{ entry_a: ME, entry_b: 'x', points_a: null, points_b: null }],
+      [{ entry_a: ME, entry_b: 'x', result: null }],
       null,
     )
     expect(s.won + s.tied + s.lost).toBe(0)

@@ -148,7 +148,7 @@ export async function readLeagueStories(
       ? Promise.resolve({ data: [] as DuelRow[], error: null })
       : admin
           .from('league_duels')
-          .select('pool_id, matchweek_number, entry_a, entry_b, accuracy_a, accuracy_b, points_a, points_b, settled_at')
+          .select('pool_id, matchweek_number, entry_a, entry_b, accuracy_a, accuracy_b, points_a, points_b, result, settled_at')
           .in('pool_id', showdownPools)
           .in('matchweek_number', weekNumbers)
           .not('settled_at', 'is', null),

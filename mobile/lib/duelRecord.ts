@@ -23,10 +23,10 @@
 // is erased at runtime, so the hook it comes from is never loaded.
 // =============================================================
 
-import { duelResult } from './duelPoints'
+import { resultOf } from './duelPoints'
 import type { DuelRow } from './useLeaguePool'
 
-/** One duel's outcome for one side. ⚠ `bye` is not a value `duelResult` returns. */
+/** One duel's outcome for one side. `bye` is a stored `none`: nobody to beat. */
 export type DuelFormResult = 'won' | 'tied' | 'lost' | 'bye'
 
 export type DuelRecord = {
@@ -90,25 +90,17 @@ export function buildDuelRecords(
     if (d.entry_b) ensure(d.entry_b)
     if (!d.settled_at) continue
 
-    // ⚠⚠ THE BYE BRANCH IS FIRST AND IS STRUCTURAL. `entry_b === null` is the
-    // only safe test; the points cannot tell a bye from a tie.
-    if (d.entry_b === null) {
-      const r = ensure(d.entry_a)
-      r.byes++
-      if (d.points_a !== null) summed.set(d.entry_a, (summed.get(d.entry_a) ?? 0) + d.points_a)
-      push(d.entry_a, d.settled_at, 'bye')
-      continue
-    }
-
-    for (const [e, p] of [[d.entry_a, d.points_a], [d.entry_b, d.points_b]] as const) {
-      if (p === null) continue
+    // ⚠⚠ THE STORED RESULT SAYS WHO WON, NEVER THE POINTS. A bye pays what a
+    // draw pays, and a draw can pay 0.
+    for (const [side, e, p] of [['a', d.entry_a, d.points_a], ['b', d.entry_b, d.points_b]] as const) {
+      if (e === null) continue
       const r = ensure(e)
-      summed.set(e, (summed.get(e) ?? 0) + p)
-      const o = duelResult(p)
-      if (o === 'won') r.won++
-      else if (o === 'tied') r.tied++
-      else r.lost++
-      push(e, d.settled_at, o ?? 'lost')
+      if (p !== null) summed.set(e, (summed.get(e) ?? 0) + p)
+      const o = resultOf(d.result, side)
+      if (o === null) continue
+      if (o === 'none') r.byes++
+      else r[o]++
+      push(e, d.settled_at, o === 'none' ? 'bye' : o)
     }
   }
 

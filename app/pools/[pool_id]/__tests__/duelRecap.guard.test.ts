@@ -12,8 +12,8 @@
 //     `last_recap_seen_matchweek >= n` high-water mark would silently stop a
 //     member ever being shown another recap.
 //
-//  2. A bye is detected STRUCTURALLY. It pays DUEL_BYE, which IS DUEL_TIE, so
-//     reading the points would tell a member they tied a duel they never had.
+//  2. A bye is detected STRUCTURALLY. It pays what a draw pays, so reading the
+//     points would tell a member they tied a duel they never had.
 //
 //  3. The write happens on DISMISS, not on open. `has_seen_how_to_play` writes
 //     on mount, which is right when the modal is the page and wrong here: a
@@ -24,7 +24,6 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'fs'
 import { resolve } from 'path'
 
-import { DUEL_BYE, DUEL_TIE, duelResult } from '@/lib/league/duelPoints'
 
 const read = (rel: string) => readFileSync(resolve(process.cwd(), rel), 'utf8')
 const migration = read('lib/migrations/122_the_duel_recap_is_shown_once.sql')
@@ -67,23 +66,18 @@ describe('the seen-marker is a timestamp, not a matchweek number', () => {
 })
 
 describe('a bye is never mistaken for a tie', () => {
-  it('the two values really are identical, which is why this matters', () => {
-    expect(DUEL_BYE).toBe(DUEL_TIE)
-    // Proof that reading the points cannot separate them.
-    expect(duelResult(DUEL_BYE)).toBe('tied')
-  })
-
-  it('the sheet branches on `them === null`, before it reads the points', () => {
+  it('the sheet branches on `them === null`, then says the stored result', () => {
     const byeIdx = sheet.indexOf('const bye = recap.them === null')
     const outcomeIdx = sheet.indexOf('const outcome =')
     expect(byeIdx, 'the bye test is missing').toBeGreaterThan(-1)
     expect(outcomeIdx).toBeGreaterThan(byeIdx)
-    // …and the points are only consulted when it is NOT a bye.
-    expect(sheet).toMatch(/bye \? 'bye'\s*:\s*duelResult\(recap\.points\)/)
+    expect(sheet).toMatch(/bye \? 'bye'\s*:\s*recap\.result/)
   })
 
   it('the server sends null for the opponent rather than an empty side', () => {
     expect(page).toMatch(/them: themEntry \? side\(themEntry\) : null/)
+    // …and an opponent who left is nobody too.
+    expect(page).toMatch(/result === 'none' \? null/)
   })
 
   it('the bye copy is the one sentence the other surfaces use', () => {

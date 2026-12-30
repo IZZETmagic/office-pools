@@ -1,34 +1,33 @@
 // =============================================================
 // The duel's point values must match the engine that writes them
 // =============================================================
-// `lib/league/duelPoints.ts` does not compute anything — SQL does. It exists so
-// the front end can turn a stored number back into "won" / "tied" / "lost", and
-// that only works while the two agree.
+// `lib/league/duelPoints.ts` does not compute anything — SQL does. It names the
+// values a duel pays, and it turns the STORED result (migration 237) into "won"
+// / "tied" / "lost" for one side.
 //
-// Getting it wrong is silent in the worst way: `DuelsTab` would read a settled
-// 500 and classify it as a loss, so a member who WON their duel is shown a
-// defeat while the leaderboard — which reads the same row through SQL — has
-// them going up. Nothing errors. This exact class of split already produced the
-// "false win tick" bug on the team sheet.
+// Until 237 the front end worked the result out from the points, and getting it
+// wrong was silent: a member who WON was shown a defeat while the leaderboard
+// had them going up. With Double Stakes it cannot be done at all — a draw can
+// pay 0. So the second half of this file keeps every screen off the points.
 //
-// So the values are read out of the migration itself rather than restated here.
+// The values are read out of the migration itself rather than restated here.
 
 import { describe, it, expect } from 'vitest'
 import { readFileSync, readdirSync } from 'fs'
 import { resolve } from 'path'
 
-import { DUEL_WIN, DUEL_TIE, DUEL_BYE, DUEL_LOSS, duelResult } from '../duelPoints'
+import { DUEL_WIN, DUEL_TIE, DUEL_BYE, DUEL_LOSS, resultOf } from '../duelPoints'
 
 // ⚠ TWO FILES, because the authority MOVED. 121 set the values and the ranker's
-// ORDER BY; 134 last redefined `league_score_duels` to make a duel against a
-// RETIRED opponent a bye. Pointing the whole file at 121 would leave this guard
+// ORDER BY; 237 last redefined `league_score_duels`, to store who won beside what
+// each side was paid. Pointing the whole file at 121 would leave this guard
 // green while pinning a definition production no longer runs — the same stale-
 // invariant trap the soft-delete guard fell into.
 const MIGRATION = '121_a_duel_is_worth_half_a_perfect_week.sql'
 const sql = readFileSync(resolve(process.cwd(), 'lib/migrations', MIGRATION), 'utf8')
 
 /** Wherever `league_score_duels` is defined LAST. Update both if it moves again. */
-const DUEL_ENGINE = '134_a_member_who_left_is_not_an_opponent.sql'
+const DUEL_ENGINE = '237_a_duel_keeps_who_won.sql'
 const duelSql = readFileSync(resolve(process.cwd(), 'lib/migrations', DUEL_ENGINE), 'utf8')
 
 /**
@@ -52,7 +51,7 @@ describe('duel point values match league_score_duels', () => {
   const c = pointsACase()
 
   it('the CASE was found and parsed — a rewrite must fail here, not pass silently', () => {
-    expect(c, `could not parse the points_a CASE out of ${MIGRATION}`).not.toBeNull()
+    expect(c, `could not parse the points_a CASE out of ${DUEL_ENGINE}`).not.toBeNull()
   })
 
   it('a win is what the engine writes for a win', () => expect(DUEL_WIN).toBe(c!.win))
@@ -68,24 +67,27 @@ describe('duel point values match league_score_duels', () => {
   })
 })
 
-describe('duelResult', () => {
-  it('classifies the three outcomes the engine can write', () => {
-    expect(duelResult(DUEL_WIN)).toBe('won')
-    expect(duelResult(DUEL_TIE)).toBe('tied')
-    expect(duelResult(DUEL_LOSS)).toBe('lost')
+describe('resultOf', () => {
+  it('reads each side of a stored result', () => {
+    expect(resultOf('a', 'a')).toBe('won')
+    expect(resultOf('a', 'b')).toBe('lost')
+    expect(resultOf('b', 'a')).toBe('lost')
+    expect(resultOf('b', 'b')).toBe('won')
+    expect(resultOf('draw', 'a')).toBe('tied')
+    expect(resultOf('draw', 'b')).toBe('tied')
+    expect(resultOf('none', 'a')).toBe('none')
+    expect(resultOf('none', 'b')).toBe('none')
   })
 
-  it('is null for an unsettled duel rather than guessing a loss', () => {
-    // points_b is NULL on a bye and on anything not yet settled. Reading that
-    // as 0 would paint a defeat onto a duel nobody has played.
-    expect(duelResult(null)).toBeNull()
+  it('is null for a duel with no result yet, rather than guessing a loss', () => {
+    expect(resultOf(null, 'a')).toBeNull()
+    expect(resultOf(undefined, 'b')).toBeNull()
   })
 
-  it('survives the values being raised again without a code change', () => {
-    // Thresholds are >=, not ==, so a future migration that pays 600/300 still
-    // classifies correctly even if this file is updated a commit later.
-    expect(duelResult(600)).toBe('won')
-    expect(duelResult(300)).toBe('tied')
+  it('reads every value the engine stores', () => {
+    const stored = duelSql.match(/duel_result_ck CHECK \(result IN \(([^)]*)\)\)/)
+    expect(stored, 'the list of results was not found in the migration').not.toBeNull()
+    expect(stored![1].match(/'(\w+)'/g)).toEqual(["'a'", "'b'", "'draw'", "'none'"])
   })
 })
 
@@ -102,94 +104,81 @@ describe('the SQL and the ranker still agree about what duel points are for', ()
   })
 })
 
-describe('no consumer classifies a duel with a bare literal', () => {
-  // `headToHead` did exactly this — `mine === 3` / `mine === 1` — and survived
-  // the 121 sweep because it lives in `duels.ts` rather than in the tab that
-  // renders it. From the first settled duel it would have scored EVERY meeting
-  // as a loss, with no error and a plausible-looking 0-0-N on screen.
+describe('nothing works out who won from the points', () => {
+  // Five surfaces did, each its own way, and three of them were wrong at some
+  // point: `headToHead` and the Home card compared with 3 and 1 after a win
+  // became 500, and the Duel tab's table counted a bye as a draw. The result is
+  // stored now (237), so the rule is short: nobody asks the points.
   //
-  // ⚠ THE SCAN STRIPS COMMENTS, and that is not incidental. The first version of
-  // this test failed on the ⚠ note left INSIDE `headToHead` recording what the
-  // old code was — a ban on `=== 3` cannot tell "this is how it works" from
-  // "this is what it used to do". That is the THIRD guard in one day to fail on
-  // its own documentation (the `t-display` allowlist, the copy guard, and
-  // migration 122's rejected-design note were the others). Every text-scan
-  // guard in this repo should strip comments by default; a guard that punishes
-  // explanation just gets the explanation deleted.
+  // ⚠ COMMENTS ARE STRIPPED FIRST, or the guard fails on the note explaining
+  // what the old code did, and the note is what gets deleted.
   const code = (src: string) =>
     src.replace(/\/\*[\s\S]*?\*\//g, '')
        .split('\n').filter((l) => !l.trim().startsWith('//')).join('\n')
-  const duels = code(readFileSync(resolve(process.cwd(), 'lib/league/duels.ts'), 'utf8'))
 
-  it('headToHead asks duelResult rather than comparing to 3 and 1', () => {
-    const from = duels.indexOf('export function headToHead')
-    expect(from, 'headToHead was renamed or removed').toBeGreaterThan(-1)
-    const fn = duels.slice(from, from + duels.slice(from).indexOf('\n}'))
-    expect(fn).toMatch(/duelResult\(/)
-    expect(fn, 'a win is not 3 any more').not.toMatch(/=== 3\b/)
-    expect(fn, 'a tie is not 1 any more').not.toMatch(/=== 1\b/)
+  const COL = String.raw`(?:[\w.?!\[\]]*\bpoints_[ab]\b(?:\s*\?\?\s*\w+)?)`
+  const OP = String.raw`\)?\s*(?:===?|!==?|>=?|<=?)\s*\(?`
+  const RULES: Array<[string, RegExp]> = [
+    ['calls duelResult, which is gone', /\bduelResult\(/],
+    ['compares one side\u2019s points with the other\u2019s', new RegExp(`${COL}${OP}${COL}`)],
+    ['compares a side\u2019s points with a number', new RegExp(`${COL}${OP}\\d|\\d${OP}${COL}`)],
+    ['compares with a payout', /(?:===?|!==?|>=?|<=?)\s*DUEL_(?:WIN|TIE|BYE|LOSS)\b|\bDUEL_(?:WIN|TIE|BYE|LOSS)\s*(?:===?|!==?|>=?|<=?)/],
+  ]
+  const broken = (src: string) => RULES.filter(([, re]) => re.test(code(src))).map(([why]) => why)
+
+  it('catches each way it has been done, and lets the honest reads through', () => {
+    expect(broken('const r = duelResult(d.points_a)')).not.toEqual([])
+    expect(broken('const aWon = (d.points_a ?? 0) >= (d.points_b ?? 0)')).not.toEqual([])
+    expect(broken('if (d.points_a === 500) won++')).not.toEqual([])
+    expect(broken('if (0 < d.points_b) won++')).not.toEqual([])
+    expect(broken('points >= DUEL_WIN ? 1 : 2')).not.toEqual([])
+    expect(broken('if (d.points_a !== null) sum += d.points_a')).toEqual([])
+    expect(broken('points_a: number | null\n  points_b: number | null')).toEqual([])
+    expect(broken('points: (youIsA ? duel.points_a : duel.points_b) ?? 0')).toEqual([])
+    expect(broken('// it used to be duelResult(d.points_a)')).toEqual([])
   })
 
   /**
-   * ⚠ WIDENED 2 SEPTEMBER, because pinning one function missed the next one.
-   *
-   * `lib/league/poolCards.ts` builds the DASHBOARD card's Showdown record and
-   * kept `=== 3` / `=== 1` right through the 121 sweep — this guard did not
-   * look at it, because it was written to pin `headToHead`. Checked in
-   * production that day: nine settled duels carrying 500/250/0, so every one of
-   * them was counted as a defeat on the surface most members open first, beside
-   * a Duel pts tile that read the stored 500 correctly.
-   *
-   * So the rule is structural now: ANY file that reads `points_a` or `points_b`
-   * is classifying a duel, and must ask `duelPoints` to do it. That is a rule a
-   * new call site cannot slip past by being somewhere nobody thought to pin.
+   * ⚠ `mobile` IS NOT ON THIS LIST YET. The app's own screens move on the app's
+   * branch, where the current app is; here only its two copies change. That
+   * branch adds `mobile` to the list.
    */
-  /** A duel's points compared against the values migration 121 retired. */
-  const LITERAL = /\b(points?|pts|mine|theirs|yours|them)\w*\s*===\s*[13]\b/i
+  const ROOTS = ['app', 'components', 'lib', 'remotion']
 
-  const READERS = [
-    'lib/league/poolCards.ts',
-    'lib/league/duels.ts',
-    'lib/league/duelVerdict.ts',
-    // ⚠ `DuelsTab` CAME OFF THIS LIST ON 2026-09-07, and the guard is what said
-    // so. It classified a duel inline — and got a bye wrong doing it, because
-    // `DUEL_BYE === DUEL_TIE`. The record moved to `duelRecord.ts`, which is
-    // where the classification now happens and therefore where the guard now
-    // points. A shrinking inventory is the healthy direction for this list.
-    'lib/league/duelRecord.ts',
-  ]
-
-  it.each(READERS)('%s classifies through duelPoints, not a literal', (rel) => {
-    const src = code(readFileSync(resolve(process.cwd(), rel), 'utf8'))
-    expect(src, `${rel} no longer reads points_a — drop it from READERS`).toMatch(/points_[ab]/)
-    expect(src, `${rel} must import from duelPoints`).toMatch(/from '(@\/lib\/league\/)?\.?\.?\/?duelPoints'/)
-    // ⚠ SCOPED TO A POINTS-SHAPED NAME, not to the digits. A blanket ban on
-    // `=== 1` fails on `rows.length === 1 ? 'week' : 'weeks'`, and a guard that
-    // punishes pluralisation gets switched off. The bug shape is a comparison
-    // whose LEFT side is the duel's points — `mine === 3`, `mineP === 3`.
-    expect(src, `${rel} still classifies a duel with a literal`).not.toMatch(LITERAL)
+  it('holds for every file', () => {
+    const found: string[] = []
+    const walk = (dir: string) => {
+      for (const e of readdirSync(resolve(process.cwd(), dir), { withFileTypes: true })) {
+        const p = `${dir}/${e.name}`
+        if (e.isDirectory()) {
+          if (e.name !== '__tests__' && e.name !== 'node_modules') walk(p)
+          continue
+        }
+        if (!/\.tsx?$/.test(e.name)) continue
+        for (const why of broken(readFileSync(resolve(process.cwd(), p), 'utf8'))) found.push(`${p}: ${why}`)
+      }
+    }
+    ROOTS.forEach(walk)
+    expect(found).toEqual([])
   })
 
-  it('every file that reads points_a is in READERS', () => {
-    // The list above is only a guard while it is complete. A new consumer must
-    // land here rather than quietly becoming the third copy.
-    const roots = ['lib/league', 'lib/remotion', 'app/pools/[pool_id]']
+  it('every read of a duel\u2019s points brings the result with it', () => {
+    // A row read without `result` says nothing about who won, and every record
+    // built from it is quietly empty.
     const found: string[] = []
     const walk = (dir: string) => {
       for (const e of readdirSync(resolve(process.cwd(), dir), { withFileTypes: true })) {
         const p = `${dir}/${e.name}`
         if (e.isDirectory()) { if (e.name !== '__tests__') walk(p); continue }
-        if (!/\.tsx?$/.test(e.name) || e.name === 'duelPoints.ts') continue
-        const src = code(readFileSync(resolve(process.cwd(), p), 'utf8'))
-        // A file that only shapes a row for a video (`lib/remotion/*Props.ts`)
-        // passes the number through without ever asking what it means, so it is
-        // a reader without being a classifier. It is caught by the literal test
-        // below rather than forced to import the module.
-        if (/points_[ab]/.test(src) && LITERAL.test(src)) found.push(p)
+        if (!/\.tsx?$/.test(e.name)) continue
+        const src = readFileSync(resolve(process.cwd(), p), 'utf8')
+        for (const m of src.matchAll(/\.select\(\s*'([^']*\bpoints_a\b[^']*)'/g)) {
+          if (!/\bresult\b/.test(m[1])) found.push(p)
+        }
       }
     }
-    roots.forEach(walk)
-    expect(found, 'these read a duel points value and classify it with a literal').toEqual([])
+    ;['app', 'lib'].forEach(walk)
+    expect(found).toEqual([])
   })
 })
 
@@ -211,9 +200,6 @@ describe('the phone agrees with the engine about what a duel is worth', () => {
   const c = pointsACase()
   const mobileSrc = readFileSync(resolve(process.cwd(), 'mobile/lib/duelPoints.ts'), 'utf8')
 
-  // Restated rather than shared: the web arm's copies live inside its own
-  // `describe`. Kept identical on purpose — if one is loosened the other should
-  // be too, deliberately, in the same edit.
   const code = (src: string) =>
     src.replace(/\/\*[\s\S]*?\*\//g, '')
        .split('\n').filter((l) => !l.trim().startsWith('//')).join('\n')
@@ -240,6 +226,17 @@ describe('the phone agrees with the engine about what a duel is worth', () => {
     expect(constant('DUEL_TIE')).toBe(DUEL_TIE)
     expect(constant('DUEL_BYE')).toBe(DUEL_BYE)
     expect(constant('DUEL_LOSS')).toBe(DUEL_LOSS)
+  })
+
+  it('the phone\u2019s resultOf is the website\u2019s, letter for letter', () => {
+    const body = (src: string) => {
+      const from = src.indexOf('export type StoredDuelResult')
+      const to = src.indexOf('\n}\n', src.indexOf('export function resultOf'))
+      expect(from, 'StoredDuelResult is missing').toBeGreaterThan(-1)
+      expect(to, 'resultOf is missing').toBeGreaterThan(from)
+      return src.slice(from, to)
+    }
+    expect(body(mobileSrc)).toBe(body(readFileSync(resolve(process.cwd(), 'lib/league/duelPoints.ts'), 'utf8')))
   })
 
   it('no mobile file classifies a duel with a literal', () => {

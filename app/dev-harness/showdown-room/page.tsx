@@ -58,12 +58,12 @@ function fixtures(week: number, played: boolean): SeasonMatch[] {
 const matches = [...fixtures(5, true), ...fixtures(6, false)]
 
 const duels: DuelRow[] = [
-  { duel_id: 'd5a', matchweek_number: 5, entry_a: 'e1', entry_b: 'e3', accuracy_a: 200, accuracy_b: 100, points_a: 500, points_b: 0, settled_at: '2026-10-05T22:00:00Z' },
-  { duel_id: 'd5b', matchweek_number: 5, entry_a: 'e2', entry_b: 'e4', accuracy_a: 100, accuracy_b: 100, points_a: 250, points_b: 250, settled_at: '2026-10-05T22:00:00Z' },
-  { duel_id: 'd5c', matchweek_number: 5, entry_a: 'e5', entry_b: null, accuracy_a: null, accuracy_b: null, points_a: 250, points_b: null, settled_at: '2026-10-05T22:00:00Z' },
-  { duel_id: 'd6a', matchweek_number: 6, entry_a: 'e1', entry_b: 'e2', accuracy_a: null, accuracy_b: null, points_a: null, points_b: null, settled_at: null },
-  { duel_id: 'd6b', matchweek_number: 6, entry_a: 'e3', entry_b: 'e4', accuracy_a: null, accuracy_b: null, points_a: null, points_b: null, settled_at: null },
-  { duel_id: 'd6c', matchweek_number: 6, entry_a: 'e5', entry_b: null, accuracy_a: null, accuracy_b: null, points_a: null, points_b: null, settled_at: null },
+  { duel_id: 'd5a', matchweek_number: 5, entry_a: 'e1', entry_b: 'e3', accuracy_a: 200, accuracy_b: 100, points_a: 500, points_b: 0, result: 'a', settled_at: '2026-10-05T22:00:00Z' },
+  { duel_id: 'd5b', matchweek_number: 5, entry_a: 'e2', entry_b: 'e4', accuracy_a: 100, accuracy_b: 100, points_a: 250, points_b: 250, result: 'draw', settled_at: '2026-10-05T22:00:00Z' },
+  { duel_id: 'd5c', matchweek_number: 5, entry_a: 'e5', entry_b: null, accuracy_a: null, accuracy_b: null, points_a: 250, points_b: null, result: 'none', settled_at: '2026-10-05T22:00:00Z' },
+  { duel_id: 'd6a', matchweek_number: 6, entry_a: 'e1', entry_b: 'e2', accuracy_a: null, accuracy_b: null, points_a: null, points_b: null, result: null, settled_at: null },
+  { duel_id: 'd6b', matchweek_number: 6, entry_a: 'e3', entry_b: 'e4', accuracy_a: null, accuracy_b: null, points_a: null, points_b: null, result: null, settled_at: null },
+  { duel_id: 'd6c', matchweek_number: 6, entry_a: 'e5', entry_b: null, accuracy_a: null, accuracy_b: null, points_a: null, points_b: null, result: null, settled_at: null },
 ]
 
 const pick = (entry: string, match: string, outcome: 'home' | 'draw' | 'away') => ({ entry_id: entry, match_id: match, outcome })

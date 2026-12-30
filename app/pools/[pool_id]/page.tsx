@@ -2,6 +2,7 @@ import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import { PoolDetail } from './PoolDetail'
 import { getPoolData, fetchAllPages } from '@/lib/poolData'
+import { resultOf } from '@/lib/league/duelPoints'
 import type {
   ExistingPrediction,
   PoolRoundState,
@@ -260,7 +261,9 @@ export default async function PoolPage({
           const myEntry = iAmA ? d.entry_a : d.entry_b!
           const seen = userEntries.find((e) => e.entry_id === myEntry)?.last_recap_seen_at ?? null
           if (seen && d.settled_at! <= seen) continue
-          const themEntry = iAmA ? d.entry_b : d.entry_a
+          const result = resultOf(d.result, iAmA ? 'a' : 'b')
+          // Nobody to beat: a bye, or an opponent who had left.
+          const themEntry = result === 'none' ? null : iAmA ? d.entry_b : d.entry_a
           const side = (e: string) => ({
             name: entryNames.get(e) ?? 'Unknown',
             person: entryPeople.get(e) ?? null,
@@ -275,9 +278,8 @@ export default async function PoolPage({
               person: entryPeople.get(myEntry) ?? null,
               score: (iAmA ? d.accuracy_a : d.accuracy_b) ?? 0,
             },
-            // ⚠ NULL IS A BYE. It is the only safe test — a bye pays DUEL_BYE,
-            // which IS DUEL_TIE, so the points cannot tell them apart.
             them: themEntry ? side(themEntry) : null,
+            result: result === 'none' ? null : result,
             // What the engine paid, read rather than recomputed, so a future
             // revaluation needs no change here.
             points: (iAmA ? d.points_a : d.points_b) ?? 0,

@@ -13,6 +13,7 @@
 // =============================================================
 
 import { contrastRatio } from '@/lib/design/colourOnSurface'
+import type { DuelRow } from '@/lib/league/duels'
 import { designLook, designText, selectedTabColours } from '@/lib/pools/design'
 
 export type LandingKind = 'world_cup' | 'pickem' | 'showdown' | 'last_man_standing' | 'table'
@@ -91,7 +92,23 @@ export type LandingFightCard = { title: string; caption: string; duels: { a: Lan
 export type LandingDuelSide = { name: string; record: string }
 export type LandingResults = {
   lead: string
-  rows: { winner: string; winnerPoints: number; loser: string; loserPoints: number; tie: boolean }[]
+  rows: LandingDuelResult[]
+}
+/** `paid` is what the duel paid: "+500", or both sides of a draw. */
+export type LandingDuelResult = { winner: string; winnerPoints: number; loser: string; loserPoints: number; paid: string }
+
+/** One settled duel, winner first. ⚠ The stored result says who won, never the points. */
+export function duelResultRow(
+  d: Pick<DuelRow, 'entry_a' | 'accuracy_a' | 'accuracy_b' | 'points_a' | 'points_b' | 'result'> & { entry_b: string },
+  name: (entry: string) => string,
+): LandingDuelResult {
+  const a = { name: name(d.entry_a), points: d.accuracy_a ?? 0, paid: `+${(d.points_a ?? 0).toLocaleString('en-GB')}` }
+  const b = { name: name(d.entry_b), points: d.accuracy_b ?? 0, paid: `+${(d.points_b ?? 0).toLocaleString('en-GB')}` }
+  const [w, l] = d.result === 'b' ? [b, a] : [a, b]
+  return {
+    winner: w.name, winnerPoints: w.points, loser: l.name, loserPoints: l.points,
+    paid: d.result !== 'draw' ? w.paid : w.paid === l.paid ? `${w.paid} each` : `${w.paid} and ${l.paid}`,
+  }
 }
 
 export type LandingLmsRound = {

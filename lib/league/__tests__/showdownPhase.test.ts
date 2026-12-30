@@ -16,7 +16,7 @@
 import { describe, it, expect } from 'vitest'
 
 import {
-  orientDuels, currentDuel, lastSettledAt, showdownPhase, unwatchedMatchweek,
+  orientDuels, currentDuel, lastSettledAt, settledLine, showdownPhase, unwatchedMatchweek,
 } from '../showdownPhase'
 import type { DuelRow } from '../duels'
 
@@ -24,6 +24,7 @@ const duel = (over: Partial<DuelRow> & { duel_id: string; matchweek_number: numb
   entry_a: 'me', entry_b: 'them',
   points_a: null, points_b: null,
   accuracy_a: null, accuracy_b: null,
+  result: null,
   settled_at: null,
   ...over,
 } as DuelRow)
@@ -48,12 +49,49 @@ describe('orientDuels', () => {
     expect(rows[0].them).toBeNull()
   })
 
+  it('carries your own result, whichever side you were drawn on', () => {
+    const settled = { settled_at: '2026-08-20T00:00:00Z', result: 'b' as const }
+    const [asB] = orientDuels([duel({ duel_id: 'd1', matchweek_number: 1, entry_a: 'rival', entry_b: 'me', ...settled })], ['me'])
+    const [asA] = orientDuels([duel({ duel_id: 'd1', matchweek_number: 1, ...settled })], ['me'])
+    expect(asB.result).toBe('won')
+    expect(asA.result).toBe('lost')
+    expect(orientDuels([duel({ duel_id: 'd1', matchweek_number: 1 })], ['me'])[0].result).toBeNull()
+  })
+
+  it('an opponent who left is nobody once the duel is settled, like a bye', () => {
+    const [m] = orientDuels(
+      [duel({ duel_id: 'd1', matchweek_number: 1, result: 'none', points_a: 250, points_b: 0, settled_at: '2026-08-20T00:00:00Z' })],
+      ['me'],
+    )
+    expect(m.them).toBeNull()
+    expect(m.result).toBe('none')
+  })
+
   it('skips duels the viewer is not in — The Room shows those, the band does not', () => {
     const rows = orientDuels(
       [duel({ duel_id: 'd1', matchweek_number: 1, entry_a: 'x', entry_b: 'y' })],
       ['me'],
     )
     expect(rows).toEqual([])
+  })
+})
+
+describe('settledLine — the sentence under a finished duel', () => {
+  const line = (over: Partial<DuelRow>) => settledLine(orientDuels(
+    [duel({ duel_id: 'd1', matchweek_number: 1, settled_at: '2026-08-20T00:00:00Z', ...over })], ['me'],
+  )[0])
+
+  it('prints what was paid, never a fixed number', () => {
+    expect(line({ result: 'a', points_a: 500, points_b: 0 })).toBe('You won this duel — 500 points')
+    expect(line({ result: 'a', points_a: 1000, points_b: 0 })).toBe('You won this duel — 1,000 points')
+    expect(line({ result: 'draw', points_a: 250, points_b: 250 })).toBe('A tie — 250 each')
+    expect(line({ result: 'draw', points_a: 0, points_b: 250 })).toBe('A tie — 0 points')
+    expect(line({ result: 'b', points_a: 0, points_b: 500 })).toBe('They took this one')
+  })
+
+  it('says nothing before the duel is settled, or with nobody to beat', () => {
+    expect(line({ settled_at: null })).toBeNull()
+    expect(line({ result: 'none', points_a: 250, points_b: 0 })).toBeNull()
   })
 })
 

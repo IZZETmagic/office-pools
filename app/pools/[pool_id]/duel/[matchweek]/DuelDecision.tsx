@@ -219,13 +219,15 @@ function StatRow({ label, children }: { label: string; children: React.ReactNode
 }
 
 export function DuelDecision({
-  poolId, poolName, matchweek, verdict, scoreline, decisiveFixture, you, them, record, quote,
+  poolId, poolName, matchweek, verdict, paid, scoreline, decisiveFixture, you, them, record, quote,
   position, shareUrl, bestCall, topOfWeek, streak, form,
 }: {
   poolId: string
   poolName: string
   matchweek: number
   verdict: DuelVerdict
+  /** What this duel paid you, from the row. */
+  paid: number
   scoreline: DuelScoreline
   /** The fixture that decided it, or null when no single one did. */
   decisiveFixture: FixtureBadge | null
@@ -483,8 +485,8 @@ export function DuelDecision({
             </StatRow>
           )}
           <StatRow label="Duel points">
-            <span className={verdict.outcome === 'lost' ? 'text-white/50' : 'text-success-400'}>
-              {verdict.outcome === 'lost' ? '+0' : `+${verdict.outcome === 'won' ? 500 : 250}`}
+            <span className={paid > 0 ? 'text-success-400' : 'text-white/50'}>
+              +{paid.toLocaleString('en-GB')}
             </span>
           </StatRow>
           {record && them && (
