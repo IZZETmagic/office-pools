@@ -1,6 +1,7 @@
 // Made-up members, real Matchweek 20 fixtures. Every score below is worked out from the picks, so the screens add up.
 // Brought over from the approved mockup (drafts/2026-12-30_showdown_chips_art/mockup.patch).
 import type { AvatarPerson } from '@/components/ui/Avatar'
+import type { DuelScore, DuelSideScore, PlayedChip } from '@/lib/league/duelChips'
 import type { DuelRow } from '@/lib/league/duels'
 
 type O = 'home' | 'draw' | 'away'
@@ -132,3 +133,28 @@ export const TOTALS = new Map([
   ['joe', { totalPoints: 4800, rank: 4, duelPoints: 4750, correct: 48 }], ['ade', { totalPoints: 4300, rank: 8, duelPoints: 4500, correct: 43 }],
 ])
 export const FORM = new Map([['you', ['exact', 'miss', 'exact', 'exact', 'miss']], ['them', ['exact', 'exact', 'miss', 'exact', 'exact']]])
+
+/**
+ * What the database would say about one matchweek's duels, chips counted: `league_duel_scores`, worked out here
+ * because nothing on this page reaches a database. ⚠ The rules live in migration 238; this only has to agree.
+ */
+export function duelScores(duels: DuelRow[], n: number, picks: Picks, chips: PlayedChip[]): Map<string, DuelScore> {
+  const per = perFixture(n, picks), total = scores(n, picks), room = median(n, picks)
+  return new Map(duels.filter((d) => d.entry_b !== null).map((d) => {
+    const on = chips.filter((c) => c.duelId === d.duel_id && c.returned === null)
+    const calls = on.filter((c) => c.chip === 'call').map((c) => {
+      const a = per.get(d.entry_a)?.get(c.fixture!), b = per.get(d.entry_b!)?.get(c.fixture!)
+      const known = a !== undefined && b !== undefined
+      return { by: c.entryId, effect: known ? Math.abs(a - b) && Math.max(a, b) : null, to: !known || a === b ? null : a > b ? d.entry_a : d.entry_b }
+    })
+    const side = (e: string): DuelSideScore => {
+      const mine = calls.find((c) => c.by === e)
+      const s = {
+        picks: total.get(e) ?? 0, room: on.some((c) => c.entryId === e && c.chip === 'room') ? room : null,
+        call: calls.reduce((t, c) => t + (c.to === e ? c.effect ?? 0 : 0), 0),
+      }
+      return { ...s, score: (s.room ?? s.picks) + s.call, effect: mine?.effect ?? null, effectEntryId: mine?.to ?? null }
+    }
+    return [d.duel_id, { a: side(d.entry_a), b: side(d.entry_b!) }] as const
+  }))
+}

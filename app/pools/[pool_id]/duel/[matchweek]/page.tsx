@@ -4,8 +4,10 @@ import { createClient, createAdminClient } from '@/lib/supabase/server'
 import { resultOf } from '@/lib/league/duelPoints'
 import { readPoolDuels, readMatchweekPoints, headToHead } from '@/lib/league/duels'
 import {
-  duelScoreline, duelVerdict, decisiveFixture, bestCall, duelStreak, duelForm,
+  duelScoreline, duelVerdict, decisiveFixture, bestCall, duelStreak, duelForm, withCalls,
 } from '@/lib/league/duelVerdict'
+import { chipResults, NO_CHIPS, tookRoom } from '@/lib/league/duelChips'
+import { readDuelChips } from '@/lib/league/readDuelChips'
 import { DuelDecision } from './DuelDecision'
 
 // /pools/:pool_id/duel/:matchweek — how one settled duel went.
@@ -53,7 +55,7 @@ export default async function DuelDecisionPage({
   if (!membership) notFound()
 
   const { data: pool } = await supabase
-    .from('pools').select('pool_name, league_mode, league_season_id').eq('pool_id', pool_id).single()
+    .from('pools').select('pool_name, league_mode, league_season_id, league_chips_from').eq('pool_id', pool_id).single()
   if (!pool || pool.league_mode !== 'showdown') notFound()
 
   // ⚠ USER CLIENT. See the header — this read IS the reveal gate.
@@ -152,13 +154,36 @@ export default async function DuelDecisionPage({
     .eq('entry_id', myEntry)
     .maybeSingle()
 
-  const scoreline = duelScoreline(perFixture.get(myEntry), theirEntry ? perFixture.get(theirEntry) : undefined)
-  const verdict = duelVerdict(scoreline, result)
-  const decisive = theirEntry
-    ? decisiveFixture(perFixture.get(myEntry), perFixture.get(theirEntry))
-    : null
+  // The chips on this duel, and what each one did. The member's own client: a chip follows its duel's seal.
+  const chipsRes = pool.league_chips_from !== null
+    ? await readDuelChips(supabase, pool_id)
+    : { chips: NO_CHIPS, error: null }
+  if (chipsRes.error) console.error('[duel recap] chips failed:', chipsRes.error)
+  const onDuel = {
+    chips: chipsRes.chips, duelId: duel.duel_id, youEntry: myEntry, themEntry: theirEntry,
+    themName: theirEntry ? names.get(theirEntry) ?? 'Unknown' : '',
+  }
+  const dim = tookRoom(onDuel)
+  const roomTaken = dim.you || dim.them
 
-  const best = theirEntry ? bestCall(perFixture.get(myEntry), perFixture.get(theirEntry)) : null
+  // ⚠ AS THE DUEL COUNTED THEM, not the season: a called-out match counted twice here, and can be the match it
+  // turned on. When a side took the room no sheet explains the result, so the stored scores are used outright
+  // and nothing is said about which match decided it.
+  const counted = withCalls(perFixture, chipsRes.chips.played.filter((c) => c.duelId === duel.duel_id))
+  const mineCounted = counted.get(myEntry)
+  const theirsCounted = theirEntry ? counted.get(theirEntry) : undefined
+  const bySheet = duelScoreline(mineCounted, theirsCounted)
+  const scoreline = roomTaken
+    ? {
+        ...bySheet,
+        yourPoints: (iAmA ? duel.accuracy_a : duel.accuracy_b) ?? 0,
+        theirPoints: (iAmA ? duel.accuracy_b : duel.accuracy_a) ?? 0,
+      }
+    : bySheet
+  const verdict = duelVerdict(scoreline, result)
+  const decisive = theirEntry && !roomTaken ? decisiveFixture(mineCounted, theirsCounted) : null
+
+  const best = theirEntry && !roomTaken ? bestCall(mineCounted, theirsCounted) : null
 
   // Name the fixtures we are going to mention — the decisive one and the best
   // call. ⚠ ONE QUERY FOR BOTH: they are usually different games but often the
@@ -299,6 +324,8 @@ export default async function DuelDecisionPage({
       matchweek={matchweekNumber}
       verdict={verdict}
       paid={(iAmA ? duel.points_a : duel.points_b) ?? 0}
+      chips={chipResults(onDuel)}
+      roomTaken={roomTaken}
       scoreline={scoreline}
       decisiveFixture={decisiveLabel}
       bestCall={bestCallLabel}

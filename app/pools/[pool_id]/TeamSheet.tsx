@@ -24,7 +24,9 @@
 
 import { Avatar, type AvatarPerson } from '@/components/ui/Avatar'
 import { LocalTime } from '@/components/LocalTime'
+import { ChipArt } from '@/components/showdown/ChipArt'
 import type { AvatarInk } from '@/lib/design/avatarGradient'
+import type { ChipKey, TotalLine } from '@/lib/league/duelChips'
 import type { FixtureOutcome, SheetRow } from '@/lib/league/duelSheet'
 
 export function PickChip({
@@ -120,17 +122,23 @@ export function Scoreline({
  * "you" and "your opponent" everywhere else.
  */
 export function DuelSide({
-  name, person, leading, dimmed, align = 'left',
+  name, person, leading, dimmed, align = 'left', chip = null,
 }: {
   name: string
   person: AvatarPerson | null
   leading: boolean
   dimmed: boolean
   align?: 'left' | 'right'
+  /** The Showdown chip they have on this duel. */
+  chip?: ChipKey | null
 }) {
-  const face = person
+  const bare = person
     ? <span className="shrink-0"><Avatar person={person} size={28} /></span>
     : <span className="w-7 h-7 rounded-pill bg-mist shrink-0" aria-hidden="true" />
+  // A chip sits on the face's corner, so it never costs the name any width.
+  const face = chip
+    ? <span className="relative shrink-0">{bare}<span className="absolute -bottom-2 -right-2"><ChipArt chip={chip} size={24} label /></span></span>
+    : bare
   const label = (
     <span className={`t-body truncate ${leading ? 'text-ink font-bold' : 'text-muted'}`}>{name}</span>
   )
@@ -223,11 +231,15 @@ export function formatKickoff(d: Date): string {
  * What matters is only that the colours agree with the two names above them.
  */
 export function TeamSheetRows({
-  rows, youInk, themInk,
+  rows, youInk, themInk, marks, dim,
 }: {
   rows: SheetRow[]
   youInk: AvatarInk
   themInk: AvatarInk
+  /** Called-out matches, by match number, and what to say about each. */
+  marks?: Map<number, string>
+  /** A side that took the room: their picks do not count here, so they are drawn back. */
+  dim?: { you: boolean; them: boolean }
 }) {
   return (
     <ul>
@@ -235,7 +247,7 @@ export function TeamSheetRows({
         <li key={b.number}
           className={`grid grid-cols-[3.25rem_1fr_3.25rem] sm:grid-cols-[4.75rem_1fr_4.75rem] items-center gap-3 sm:gap-5 px-3 sm:px-5 py-3.5 border-t border-border-default
             ${b.outcome === 'pending' ? 'bg-primary-50/40 dark:bg-primary-900/10 py-4' : ''}`}>
-          <PickChip label={b.myPick} side="you" outcome={b.outcome} colour={youInk} />
+          <span className={dim?.you ? 'opacity-40' : ''}><PickChip label={b.myPick} side="you" outcome={b.outcome} colour={youInk} /></span>
 
           {/* [code][crest] v [crest][code] — mirrored about the v, so the
               two clubs carry the same weight and the eye lands in the
@@ -275,11 +287,39 @@ export function TeamSheetRows({
                 </span>
               </span>
             )}
+            {marks?.has(b.number) && (
+              <span className="flex justify-center">
+                <span className="inline-flex items-center gap-1.5 t-detail uppercase tracking-wider rounded-pill pl-1 pr-2.5 py-0.5 bg-success-50 text-green-text">
+                  <ChipArt chip="call" size={20} />{marks.get(b.number)}
+                </span>
+              </span>
+            )}
           </span>
 
-          <PickChip label={b.theirPick} side="them" outcome={b.outcome} colour={themInk} align="right" />
+          <span className={dim?.them ? 'opacity-40' : ''}><PickChip label={b.theirPick} side="them" outcome={b.outcome} colour={themInk} align="right" /></span>
         </li>
       ))}
     </ul>
+  )
+}
+
+/** How both sides got to the header's score, once a chip has changed one. See `totalLines`. */
+export function DuelTotals({ lines }: { lines: TotalLine[] }) {
+  if (lines.length === 0) return null
+  return (
+    <div>
+      {lines.map((l, i) => {
+        const last = i === lines.length - 1
+        const look = `t-num text-sm ${last ? 't-num-extrabold text-ink' : 't-num-medium text-muted'}`
+        const value = (v: string, off?: boolean) => (off ? <s className="opacity-60">{v}</s> : v)
+        return (
+          <div key={l.label} className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 px-3 sm:px-5 py-2.5 border-t border-border-default">
+            <span className={look}>{value(l.you, l.off?.you)}</span>
+            <span className="t-detail text-muted uppercase tracking-widest whitespace-nowrap">{l.label}</span>
+            <span className={`${look} text-right`}>{value(l.them, l.off?.them)}</span>
+          </div>
+        )
+      })}
+    </div>
   )
 }

@@ -20,12 +20,18 @@
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Suspense, useEffect, useMemo, useState } from 'react'
 
+import { DuelRecapSheet } from '@/app/pools/[pool_id]/DuelRecapSheet'
 import DuelsTab from '@/app/pools/[pool_id]/DuelsTab'
+import { ShowdownRoom } from '@/app/pools/[pool_id]/ShowdownRoom'
+import { DuelDecision } from '@/app/pools/[pool_id]/duel/[matchweek]/DuelDecision'
 import { useDuelChips } from '@/app/pools/[pool_id]/useDuelChips'
 import { AppHeader } from '@/components/ui/AppHeader'
 import { Icon } from '@/components/ui/Icon'
-import { halfOf, NO_CHIPS, type ChipKey, type PlayedChip, type PoolChips } from '@/lib/league/duelChips'
-import { DUEL_PTS, FORM, HISTORY, NAMES, PEOPLE, SERIES, STORY, TOTALS, done, fixtures, perFixture, scores, week, type Picks } from './data'
+import { chipResults, halfOf, NO_CHIPS, tookRoom, type ChipKey, type PlayedChip, type PoolChips } from '@/lib/league/duelChips'
+import type { SeasonMatch } from '@/lib/league/matchweekFixtures'
+import {
+  DUEL_PTS, FORM, HISTORY, NAMES, PEOPLE, SERIES, STORY, TOTALS, done, duelScores, fixtures, perFixture, scores, week, type Picks,
+} from './data'
 
 const LAST = 38
 /** Finished matches in the scenes with one being played. */
@@ -50,6 +56,10 @@ type Scene = {
   played?: PlayedChip[]
   /** Settled duels of yours this season, on top of HISTORY. */
   settled?: ReturnType<typeof done>[]
+  /** The Room, or a finished duel: the sheet that opens once, and its page. */
+  view?: 'room' | 'recap' | 'page'
+  /** The finished duel. */
+  end?: { you: number; them: number; paid: number }
 }
 
 const MATCH: Record<number, string> = { 192: 'BRI v BOU', 194: 'EVE v AST', 196: 'IPS v COV' }
@@ -69,7 +79,10 @@ const usedIn = (a: number, b: number) => ({
   ],
 })
 
-const BEFORE = 'Before picks close'
+const BEFORE = 'Before picks close', DURING = 'During the matches', AFTER = 'Afterwards'
+/** The pool's other duels, so *Elsewhere on the card* and The Room have chips on them too. */
+const OTHERS = [chip('mia', 'stakes', { duelId: 'd2' }), chip('quark', 'room', { duelId: 'd3' })]
+const YOUR_CALL = chip('you', 'call', { fixture: 194 })
 const SCENES: Record<string, Scene> = {
   before: { group: BEFORE, label: 'Three to use' },
   played: { group: BEFORE, label: 'You activated one', played: [chip('you', 'stakes')] },
@@ -84,12 +97,37 @@ const SCENES: Record<string, Scene> = {
   starts: { group: BEFORE, label: 'Not started yet', startsAt: 21 },
   small: { group: BEFORE, label: 'Three members', members: 3 },
   off: { group: BEFORE, label: 'A pool without chips', startsAt: null },
+  'live-call': { group: DURING, label: 'You called a match', live: true, played: [YOUR_CALL, ...OTHERS] },
+  'live-early': { group: DURING, label: 'You called one not played yet', live: true, played: [chip('you', 'call', { fixture: 196 }), ...OTHERS] },
+  'live-room': { group: DURING, label: 'You took the room', live: true, played: [chip('you', 'room'), ...OTHERS] },
+  'live-both': { group: DURING, label: 'Both played one', live: true, played: [YOUR_CALL, chip('them', 'room'), ...OTHERS] },
+  'live-answer': { group: DURING, label: 'Both called a match', live: true, played: [YOUR_CALL, chip('them', 'call', { fixture: 192 }), ...OTHERS] },
+  'live-stakes': { group: DURING, label: 'Double Stakes', live: true, played: [chip('you', 'stakes'), ...OTHERS] },
+  'live-back': { group: DURING, label: 'It came back', live: true, story: 'back', played: [chip('you', 'stakes', { returned: 'opponent_no_picks' }), ...OTHERS] },
+  'live-none': { group: DURING, label: 'Nobody on your duel played one', live: true, played: OTHERS },
+  'live-off': { group: DURING, label: 'A pool without chips', live: true, startsAt: null },
+  'the-room': { group: DURING, label: 'The Room', live: true, view: 'room', played: [YOUR_CALL, chip('them', 'room'), ...OTHERS] },
+  'the-room-off': { group: DURING, label: 'The Room, a pool without chips', live: true, view: 'room', startsAt: null },
+  'the-room-unwatched': { group: DURING, label: 'The Room, walk-out not watched', view: 'room', unwatched: true, played: [YOUR_CALL, chip('them', 'room'), ...OTHERS] },
+  'recap-win': { group: AFTER, label: 'Won', view: 'recap', end: { you: 500, them: 400, paid: 1000 }, played: [chip('you', 'stakes', { effect: 1000 })] },
+  'recap-draw': { group: AFTER, label: 'Drew', view: 'recap', end: { you: 300, them: 300, paid: 0 }, played: [chip('you', 'stakes', { effect: 0 }), chip('them', 'call', { fixture: 194, effect: 0 })] },
+  'recap-loss': { group: AFTER, label: 'Lost', view: 'recap', end: { you: 250, them: 400, paid: 0 }, played: [chip('you', 'room', { effect: 250 })] },
+  'recap-call': { group: AFTER, label: 'Both called a match', view: 'recap', end: { you: 600, them: 500, paid: 500 }, played: [chip('you', 'call', { fixture: 194, effect: 100, effectEntryId: 'you' }), chip('them', 'call', { fixture: 192, effect: 100, effectEntryId: 'them' })] },
+  'recap-back': { group: AFTER, label: 'A chip came back', view: 'recap', end: { you: 500, them: 0, paid: 500 }, played: [chip('you', 'stakes', { returned: 'opponent_no_picks' })] },
+  'recap-off': { group: AFTER, label: 'A pool without chips', view: 'recap', startsAt: null, end: { you: 500, them: 400, paid: 500 } },
+  duelpage: { group: AFTER, label: 'Duel page', view: 'page', end: { you: 500, them: 400, paid: 1000 }, played: [chip('you', 'stakes', { effect: 1000 }), chip('them', 'call', { fixture: 196, effect: 0 })] },
+  'duelpage-room': { group: AFTER, label: 'Duel page, took the room', view: 'page', end: { you: 250, them: 400, paid: 0 }, played: [chip('you', 'room', { effect: 250 })] },
+  'duelpage-off': { group: AFTER, label: 'Duel page, a pool without chips', view: 'page', startsAt: null, end: { you: 500, them: 400, paid: 500 } },
 }
 
 /** What the pretend server holds. The page's own requests read and change it. */
-const server: { chips: PoolChips; refuse: string | null } = { chips: NO_CHIPS, refuse: null }
+const server: { chips: PoolChips; refuse: string | null; picks: Picks } = { chips: NO_CHIPS, refuse: null, picks: STORY.stakes }
 
 function answer(url: string, init?: RequestInit): unknown {
+  if (url.includes('/matchweek-picks')) {
+    const f = fixtures(0)
+    return { matchweek: 20, locked: true, predictions: [], outcomes: Object.entries(server.picks).flatMap(([e, p]) => p.map((outcome, i) => ({ entry_id: e, match_id: f[i].id, outcome }))) }
+  }
   if (!url.includes('/duel-chips')) return url.includes('/api/') ? {} : []
   if (init?.method !== 'POST') return server.chips
   const p = JSON.parse(String(init.body)) as { chip: ChipKey; duelId: string; fixtureNumber: number | null }
@@ -142,6 +180,7 @@ function TabRow({ on }: { on: string }) {
 }
 
 function Duel({ s, lockSeconds }: { s: Scene; lockSeconds: number | null }) {
+  const room = s.view === 'room'
   const mw = s.mw ?? 20
   const picks: Picks = STORY[s.story ?? 'stakes']
   const n = s.live ? PLAYED : 0
@@ -152,11 +191,21 @@ function Duel({ s, lockSeconds }: { s: Scene; lockSeconds: number | null }) {
       open: { matchweek: s.live ? mw + 1 : mw, lockAt }, played: s.played ?? [],
     }
   })
+  // eslint-disable-next-line react-hooks/immutability -- the pretend server is filled before the screen asks it anything
+  if (typeof window !== 'undefined') server.picks = picks
   useEffect(() => { server.chips = first }, [first])
   const duelChips = useDuelChips('mock', first)
 
   const drawn = week(mw, s.bye, s.opp)
   const f = fixtures(n, !!s.live, mw)
+  const duels = [...HISTORY.filter((h) => h.matchweek_number < mw && !s.settled), ...(s.settled ?? []), ...(s.sealed ? [] : drawn)]
+  const live = s.live && s.startsAt !== null ? duelScores(drawn, n, picks, duelChips.chips.played) : new Map()
+  const points = s.live ? scores(PLAYED, picks) : new Map<string, number>()
+  for (const d of drawn) {
+    const got = live.get(d.duel_id)
+    if (got) { points.set(d.entry_a, got.a.score); points.set(d.entry_b!, got.b.score) }
+  }
+  const revealSeen = new Map([['you', s.unwatched ? 'h19' : 'd1']])
   const own = new Map([
     ...picks.you.map((o, i) => [f[i].id, o] as const),
     ...Array.from({ length: 108 }, (_, i) => [`old${i}`, (['home', 'home', 'away', 'home', 'draw', 'away'] as const)[i % 6]] as const),
@@ -164,18 +213,68 @@ function Duel({ s, lockSeconds }: { s: Scene; lockSeconds: number | null }) {
   return (
     <div className="mx-auto max-w-[940px]">
       <DuelsTab
-        poolId="mock" duels={[...HISTORY.filter((h) => h.matchweek_number < mw && !s.settled), ...(s.settled ?? []), ...(s.sealed ? [] : drawn)]}
+        poolId="mock" duels={duels}
         entryNames={NAMES} ownEntryIds={['you']}
         openMatchweek={s.live ? mw + 1 : mw} inPlayMatchweek={s.live ? mw : null} sealedMatchweek={s.sealed ? mw : mw + 1}
         sealedOpensAtLatest={s.sealed ? '2027-01-04T18:30:00Z' : null} openFirstKickoff={first.open ? new Date(Date.parse(first.open.lockAt) + 3_600_000).toISOString() : null}
-        entryPeople={PEOPLE} livePoints={s.live ? scores(PLAYED, picks) : new Map()} perFixture={s.live ? perFixture(n, picks) : new Map()} fixtures={f as never}
+        entryPeople={PEOPLE} livePoints={points} perFixture={s.live ? perFixture(n, picks) : new Map()} fixtures={f as never}
         ownOutcomes={own} ownPredictions={[]} totals={TOTALS} form={FORM as never} duelPoints={DUEL_PTS} onGoToPicks={() => {}}
-        layout="onepage" showContent
-        bandHeader={<AppHeader band={{ title: 'Monday Grief', onShare: () => {} }} />} bandTabs={<TabRow on="Duel" />}
-        series={SERIES} revealSeen={new Map([['you', s.unwatched ? 'h19' : 'd1']])} revealColumnMissing={false} recapSeenAt="2027-01-04T00:00:00Z"
-        duelChips={duelChips}
+        layout="onepage" showContent={!room}
+        bandHeader={<AppHeader band={{ title: 'Monday Grief', onShare: () => {} }} />} bandTabs={<TabRow on={room ? 'The Room' : 'Duel'} />}
+        series={SERIES} revealSeen={revealSeen} revealColumnMissing={false} recapSeenAt="2027-01-04T00:00:00Z"
+        duelChips={duelChips} duelScores={live}
       />
+      {room && (
+        <div className="px-4 sm:px-6 pt-5 pb-10">
+          <ShowdownRoom
+            poolId="mock" duels={duels} entryNames={NAMES} entryPeople={PEOPLE} ownEntryIds={['you']} matches={seasonMatches()}
+            inPlayMatchweek={s.live ? mw : null} openMatchweek={s.live ? mw + 1 : mw} unwatchedMatchweek={null} livePerFixture={perFixture(n, picks)}
+            chips={duelChips.chips} revealSeen={revealSeen} liveDuelScores={live}
+          />
+        </div>
+      )}
     </div>
+  )
+}
+
+function seasonMatches(): SeasonMatch[] {
+  return fixtures(PLAYED, true).map((f) => ({
+    match_id: f.id, match_number: f.number, round_number: 20, match_date: f.kickoffAt,
+    home_team: { country_name: f.homeName, country_code: f.homeAbbr, flag_url: f.homeCrest },
+    away_team: { country_name: f.awayName, country_code: f.awayAbbr, flag_url: f.awayCrest },
+    home_score_ft: f.homeScore, away_score_ft: f.awayScore, is_completed: f.isCompleted, status: f.status,
+    live_minute: f.liveMinute, live_period: f.livePeriod, live_added: null,
+  })) as unknown as SeasonMatch[]
+}
+
+/** A finished duel: the sheet that opens once, or its page. */
+function Finished({ s }: { s: Scene }) {
+  const { you, them, paid } = s.end!
+  const result = you > them ? 'won' as const : you < them ? 'lost' as const : 'tied' as const
+  const onDuel = {
+    chips: { ...NO_CHIPS, startsAt: s.startsAt === null ? null : 1, lastMatchweek: LAST, played: s.played ?? [] },
+    duelId: 'd1', youEntry: 'you', themEntry: 'them', themName: 'Sarah',
+  }
+  const chips = chipResults(onDuel)
+  const priya = { name: 'Priya', person: PEOPLE.get('you')! }, sarah = { name: 'Sarah', person: PEOPLE.get('them')! }
+  if (s.view === 'recap') return (
+    <DuelRecapSheet reviewHref="#" onDismiss={() => {}} recap={{
+      entryId: 'you', matchweek: 20, settledAt: '2027-01-07T22:30:00Z', points: paid, result, chips,
+      you: { ...priya, score: you }, them: { ...sarah, score: them },
+    }} />
+  )
+  const room = tookRoom(onDuel), f = fixtures(10)[2]
+  return (
+    <DuelDecision
+      poolId="mock" poolName="Monday Grief" matchweek={20} paid={paid} chips={chips} roomTaken={room.you || room.them}
+      verdict={{ term: 'DECISION', outcome: result, margin: Math.abs(you - them), scorelineDisagrees: false }}
+      scoreline={{ yourFixtures: 3, theirFixtures: 2, levelFixtures: 5, yourPoints: you, theirPoints: them }}
+      decisiveFixture={null} bestCall={room.you || room.them ? null : { home: { name: f.homeName, crest: f.homeCrest }, away: { name: f.awayName, crest: f.awayCrest } }}
+      you={{ entryId: 'you', ...priya }} them={{ entryId: 'them', ...sarah }}
+      record={result === 'won' ? { won: 1, drawn: 0, lost: 1 } : { won: 0, drawn: 0, lost: 2 }} quote={null}
+      position={result === 'won' ? { now: 2, before: 3 } : { now: 3, before: 3 }} shareUrl="#" topOfWeek={{ name: 'Joe D', points: 700 }}
+      streak={{ outcome: result, run: result === 'won' ? 2 : 1 }} form={(result === 'won' ? ['lost', 'won', 'lost', 'won', 'won'] : ['lost', 'won', 'lost', 'won', 'lost'])}
+    />
   )
 }
 
@@ -208,7 +307,7 @@ function Harness() {
           </select>
         </div>
       )}
-      <Duel key={`${id}-${refuse}-${lock}`} s={s} lockSeconds={lock ? Number(lock) : null} />
+      {s.end ? <Finished key={id} s={s} /> : <Duel key={`${id}-${refuse}-${lock}`} s={s} lockSeconds={lock ? Number(lock) : null} />}
     </div>
   )
 }

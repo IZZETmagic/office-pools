@@ -1300,6 +1300,8 @@ export function PoolDetail({
     mw: number
     points: Record<string, number>
     perFixture: Record<string, Record<string, number>>
+    /** duel_id → how both sides got there. Empty in a pool without chips. */
+    duels: Record<string, DuelScore>
   } | null>(null)
   // ⚠ KEYED BY FIXTURE NUMBER, not an array, because a broadcast is a DELTA:
   // migration 125 sends only the fixtures that actually moved. Merging into a
@@ -1324,9 +1326,10 @@ export function PoolDetail({
       const data = await res.json() as {
         points: Record<string, number>
         perFixture: Record<string, Record<string, number>>
+        duels: Record<string, DuelScore>
         fixtures: LiveFixture[]
       }
-      setDuelPoints({ mw: inPlayMw, points: data.points, perFixture: data.perFixture })
+      setDuelPoints({ mw: inPlayMw, points: data.points, perFixture: data.perFixture, duels: data.duels })
 
       // The fixture half of this response is the FALLBACK, and it matters:
       // Realtime is a pipe, not a log, so a message sent while a socket was
@@ -2072,6 +2075,14 @@ export function PoolDetail({
     [showdownData, recapSeenAt],
   )
 
+  /** The live matchweek's duel scores: the last read of them, or the page's own. */
+  const liveDuelScores = useMemo(
+    () => (duelPoints && duelPoints.mw === inPlayMw
+      ? new Map(Object.entries(duelPoints.duels ?? {}))
+      : showdownData?.duelScores ?? new Map<string, DuelScore>()),
+    [duelPoints, inPlayMw, showdownData],
+  )
+
   const bandOnScreen = onePage && activeTab !== 'community' && isShowdown && !!showdownData
   const stripInBand = bandOnScreen && !stripless
   /** The pool menu behind the chevron — every surface the duel page does not show. */
@@ -2579,6 +2590,7 @@ export function PoolDetail({
           revealColumnMissing={showdownData.revealColumnMissing}
           recapSeenAt={recapSeenAt}
           duelChips={duelChips}
+          duelScores={liveDuelScores}
           form={leagueForm}
           duelPoints={showdownData.duelPoints}
           series={showdownData.series}
@@ -3252,6 +3264,7 @@ export function PoolDetail({
                 revealColumnMissing={showdownData.revealColumnMissing}
                 recapSeenAt={recapSeenAt}
                 duelChips={duelChips}
+                duelScores={liveDuelScores}
                 onGoToPicks={() => handleTabSwitch('predictions')}
                 layout={onePage ? 'onepage' : 'tabs'}
                 series={showdownData.series}
@@ -3293,6 +3306,9 @@ export function PoolDetail({
                       e, new Map(Object.entries(byFx).map(([n, pts]) => [Number(n), pts])),
                     ]))
                   : showdownData.perFixture}
+                chips={duelChips.chips}
+                revealSeen={showdownData.revealSeen}
+                liveDuelScores={liveDuelScores}
               />
             )}
 

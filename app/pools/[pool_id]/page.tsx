@@ -199,7 +199,7 @@ export default async function PoolPage({
       // itself, which is the divergence ShowdownCardFacts warns about.
       const { readEntryTotals } = await import('@/lib/league/duels')
       const { createAdminClient: adminForTotals } = await import('@/lib/supabase/server')
-      const { NO_CHIPS } = await import('@/lib/league/duelChips')
+      const { NO_CHIPS, chipResults } = await import('@/lib/league/duelChips')
       const { readDuelChips } = await import('@/lib/league/readDuelChips')
       const [{ duels, error: duelErr }, totalsRes, chipsRes] = await Promise.all([
         readPoolDuels(supabase, pool_id),
@@ -288,6 +288,10 @@ export default async function PoolPage({
             // What the engine paid, read rather than recomputed, so a future
             // revaluation needs no change here.
             points: (iAmA ? d.points_a : d.points_b) ?? 0,
+            chips: chipResults({
+              chips: chipsRes.chips, duelId: d.duel_id, youEntry: myEntry, themEntry,
+              themName: themEntry ? entryNames.get(themEntry) ?? 'Unknown' : '',
+            }),
           }
         }
         return null

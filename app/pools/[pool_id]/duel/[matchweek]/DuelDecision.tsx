@@ -28,6 +28,8 @@ import { useState } from 'react'
 import Link from 'next/link'
 
 import { Avatar, type AvatarPerson } from '@/components/ui/Avatar'
+import { ChipResults } from '@/components/showdown/ChipResults'
+import type { chipResults } from '@/lib/league/duelChips'
 import { avatarColor, duelColourIndices, AVATAR_GRADIENTS } from '@/lib/design/avatarGradient'
 import type {
   DuelScoreline, DuelVerdict, DuelFormResult,
@@ -220,8 +222,15 @@ function StatRow({ label, children }: { label: string; children: React.ReactNode
 
 export function DuelDecision({
   poolId, poolName, matchweek, verdict, paid, scoreline, decisiveFixture, you, them, record, quote,
-  position, shareUrl, bestCall, topOfWeek, streak, form,
+  position, shareUrl, bestCall, topOfWeek, streak, form, chips, roomTaken,
 }: {
+  /** The chips on this duel and what each one did. Empty when nobody played one. */
+  chips: ReturnType<typeof chipResults>
+  /**
+   * One side's score was the pool's middle score. ⚠ THE BIG NUMBERS ARE THEN POINTS: fixtures won would
+   * describe two sheets, and this duel was not settled by two sheets.
+   */
+  roomTaken: boolean
   poolId: string
   poolName: string
   matchweek: number
@@ -361,11 +370,11 @@ export function DuelDecision({
                 <div className="grid grid-cols-[auto_1fr_auto] items-center gap-3 sm:gap-4 mt-6">
                   <Face side={you} dim={verdict.outcome === 'lost'} />
                   <span className="flex items-center justify-center gap-2 sm:gap-3">
-                    <span className="t-display text-5xl sm:text-6xl"
-                          style={{ color: youColour }}>{scoreline.yourFixtures}</span>
+                    <span className={`t-display ${roomTaken ? 'text-3xl' : 'text-5xl'} sm:text-6xl`}
+                          style={{ color: youColour }}>{roomTaken ? scoreline.yourPoints : scoreline.yourFixtures}</span>
                     <span className="t-display text-2xl text-white/25">&ndash;</span>
-                    <span className="t-display text-5xl sm:text-6xl"
-                          style={{ color: themColour }}>{scoreline.theirFixtures}</span>
+                    <span className={`t-display ${roomTaken ? 'text-3xl' : 'text-5xl'} sm:text-6xl`}
+                          style={{ color: themColour }}>{roomTaken ? scoreline.theirPoints : scoreline.theirFixtures}</span>
                   </span>
                   <Face side={them!} dim={verdict.outcome === 'won'} />
                 </div>
@@ -378,7 +387,7 @@ export function DuelDecision({
                 </div>
 
                 <p className="t-num t-num-medium text-xs text-white/40 text-center mt-4">
-                  fixtures won &middot; {scoreline.yourPoints}&ndash;{scoreline.theirPoints} points
+                  {roomTaken ? 'points' : <>fixtures won &middot; {scoreline.yourPoints}&ndash;{scoreline.theirPoints} points</>}
                 </p>
 
                 {/* ⚠ THE QUOTE LIVES HERE, at the foot of the result — Ryan,
@@ -406,7 +415,7 @@ export function DuelDecision({
                     can take more fixtures and still lose on points, and a 6-4
                     sitting above "Sarah beat you" would look broken unless the
                     card says what happened. */}
-                {verdict.scorelineDisagrees && (
+                {verdict.scorelineDisagrees && !roomTaken && (
                   <p className="t-body text-white/70 text-center mt-4">
                     You took more of the games. {them!.name} took more of the points &mdash; and the
                     duel is decided on points.
@@ -431,13 +440,15 @@ export function DuelDecision({
           <div className="rounded-card overflow-hidden bg-midnight px-5 sm:px-8 pt-6 pb-5">
             <p className="t-card-title text-white pb-4">How it went</p>
 
-            <StatRow label="Decided by">
-              {decisiveFixture
-                ? <Fixture fixture={decisiveFixture} />
-                : <span className="t-body text-white/50">No single fixture</span>}
-            </StatRow>
+            {!roomTaken && (
+              <StatRow label="Decided by">
+                {decisiveFixture
+                  ? <Fixture fixture={decisiveFixture} />
+                  : <span className="t-body text-white/50">No single fixture</span>}
+              </StatRow>
+            )}
 
-            {separated > 0 && (
+            {separated > 0 && !roomTaken && (
               <StatRow label="Turned on">
                 {separated} of {separated + scoreline.levelFixtures} fixtures
               </StatRow>
@@ -459,6 +470,13 @@ export function DuelDecision({
               <StatRow label="Run"><FormRun form={form} streak={streak} /></StatRow>
             )}
 
+          </div>
+        )}
+
+        {chips.length > 0 && (
+          <div className="rounded-card overflow-hidden bg-midnight px-5 sm:px-8 pt-6 pb-5">
+            <p className="t-card-title text-white pb-4">Chips</p>
+            <ChipResults rows={chips} />
           </div>
         )}
 

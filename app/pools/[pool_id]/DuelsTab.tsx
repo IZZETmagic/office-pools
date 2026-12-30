@@ -96,10 +96,13 @@ import { getLiveClock } from '@/lib/matchStatus'
 import type { MatchweekFixture } from './PoolDetail'
 import { ShowdownBand } from './ShowdownBand'
 import { bandDuel } from '@/lib/league/bandDuel'
-import { Crest, DuelSide, Scoreline, TeamSheetRows } from './TeamSheet'
+import { Crest, DuelSide, DuelTotals, Scoreline, TeamSheetRows } from './TeamSheet'
 import { PlayedChips, YourChips } from './DuelChips'
 import { useNowAt, type DuelChips } from './useDuelChips'
-import { chipCard, chipsVisible, picksClosed, playedLines, refusalLine, takenMatch, type ChipKey } from '@/lib/league/duelChips'
+import {
+  callMarks, chipCard, chipOn, chipsVisible, facing, picksClosed, playedLines, refusalLine, takenMatch, tookRoom,
+  totalLines, type ChipKey, type DuelScore,
+} from '@/lib/league/duelChips'
 import { buildSheet, duelVerdict, remainingFixtures as countRemaining, sheetSummary as summariseSheet,
          type SheetFixture, type SheetLive } from '@/lib/league/duelSheet'
 
@@ -259,6 +262,8 @@ type Props = {
   recapSeenAt: string | null
   /** The pool's chips, and the way to play one. Empty in a pool without them. */
   duelChips: DuelChips
+  /** duel_id → how both sides got to their live score. Empty in a pool without chips. */
+  duelScores: Map<string, DuelScore>
 }
 
 /** What a settled duel was, for the form guide. A bye is its own thing. */
@@ -476,6 +481,7 @@ export default function DuelsTab({
   revealColumnMissing,
   recapSeenAt,
   duelChips,
+  duelScores,
 }: Props) {
   const own = useMemo(() => new Set(ownEntryIds), [ownEntryIds])
 
@@ -1079,19 +1085,28 @@ export default function DuelsTab({
     [breakdown],
   )
 
+  /** What the chips on the live duel do to its sheet. */
+  const liveScore = inPlay ? facing(duelScores.get(inPlay.duel.duel_id), inPlay.duel.entry_a === inPlay.you.entry) : null
+  const marks = inPlay ? callMarks({ ...onDuel(inPlay), score: liveScore }) : undefined
+  const dim = inPlay ? tookRoom(onDuel(inPlay)) : undefined
+  /**
+   * ⚠ ONE SIDE'S SCORE IS THE POOL'S, not their picks'. The match-by-match strip and the sentences about dead
+   * heats and games left all describe a duel settled by two sheets, so none of them is shown.
+   */
+  const roomTaken = !!dim && (dim.you || dim.them)
+
   /**
    * Is the live duel already decided? The module's, so the phone's sentence and
-   * this one cannot differ.
+   * this one cannot differ. A called-out match can still swing it twice over.
    */
-  const verdict = useMemo(
-    () => (inPlay?.them
-      ? duelVerdict(breakdown, livePoints.get(inPlay.you.entry) ?? 0, livePoints.get(inPlay.them.entry) ?? 0)
-      : null),
-    [inPlay, breakdown, livePoints],
-  )
+  const verdict = inPlay?.them
+    ? duelVerdict(breakdown, livePoints.get(inPlay.you.entry) ?? 0, livePoints.get(inPlay.them.entry) ?? 0,
+        { called: [...(marks?.keys() ?? [])], room: roomTaken })
+    : null
 
   /** Null when there is no opponent, and so no sheet to count on. */
-  const remainingFixtures = breakdown.length > 0 ? countRemaining(breakdown) : null
+  const remainingFixtures = breakdown.length > 0 && !roomTaken ? countRemaining(breakdown) : null
+  const strip = roomTaken ? [] : breakdown.map((b) => ({ outcome: b.outcome, live: b.clock !== null }))
 
   /**
    * ⚠⚠ THE HEADER DOES NOT CHOOSE. `duelPhase` decides the phase, in an order that is the whole
@@ -1113,7 +1128,7 @@ export default function DuelsTab({
       rank={(e) => totals.get(e)?.rank ?? null}
       points={(e) => totals.get(e)?.totalPoints ?? null}
       liveNow={anyFixtureLive}
-      strip={breakdown.map((b) => ({ outcome: b.outcome, live: b.clock !== null }))}
+      strip={strip}
       onReveal={() => setCeremonyOpen(true)}
       onExpire={onBandClockExpired}
     />
@@ -1259,7 +1274,7 @@ export default function DuelsTab({
           // (`getLiveClock` returns null unless the status is 'live'), so the
           // dot and the flashing chips can never disagree about whether a game
           // is on. Two definitions of "live" on one card would be one too many.
-          strip={breakdown.map((b) => ({ outcome: b.outcome, live: b.clock !== null }))}
+          strip={strip}
         />
       )}
       {layout === 'tabs' && open && (
@@ -1663,12 +1678,13 @@ export default function DuelsTab({
               `TeamSheet` existed there — a chip either side of one grey string,
               no crest, no scoreline, no kickoff. A member switching between the
               two tabs is comparing them directly. */}
-          <TeamSheetRows rows={breakdown} youInk={youInk} themInk={themInk} />
+          <TeamSheetRows rows={breakdown} youInk={youInk} themInk={themInk} marks={marks} dim={dim} />
+          <DuelTotals lines={totalLines(liveScore)} />
 
           {/* What the sheet MEANS, in a sentence. Agreements cannot separate two
               members by definition, so the duel is only ever the divergences —
               which is both the honest reading and the interesting one. */}
-          <div className="px-3 sm:px-5 py-4 border-t border-border-default">
+          {!roomTaken && <div className="px-3 sm:px-5 py-4 border-t border-border-default">
             {sheetSummary && <p className="t-body text-muted mb-1.5">{sheetSummary}</p>}
             {verdict && (
               <p className="t-body text-muted">
@@ -1695,7 +1711,7 @@ export default function DuelsTab({
                 )}
               </p>
             )}
-          </div>
+          </div>}
         </Card>
       )}
 
@@ -1763,7 +1779,7 @@ export default function DuelsTab({
                       card's edges, with the score in the middle. */}
                   <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 sm:gap-5">
                     <DuelSide
-                      name={name(d.a)} person={person(d.a)}
+                      name={name(d.a)} person={person(d.a)} chip={chipOn(chips, d.id, d.a)}
                       leading={lead === 'a'} dimmed={lead === 'b'}
                     />
                     {/* ⚠ THE DASH IS THE AXIS, not the middle of the string.
@@ -1774,7 +1790,7 @@ export default function DuelsTab({
                         every row and the numbers grow outwards from it. */}
                     <Scoreline left={d.pa} right={d.pb} />
                     <DuelSide
-                      name={name(d.b)} person={person(d.b)}
+                      name={name(d.b)} person={person(d.b)} chip={chipOn(chips, d.id, d.b)}
                       leading={lead === 'b'} dimmed={lead === 'a'} align="right"
                     />
                   </div>

@@ -5,7 +5,7 @@
 import { describe, it, expect } from 'vitest'
 
 import {
-  duelScoreline, duelVerdict, decisiveFixture, bestCall, duelForm, duelStreak, ONE_FIXTURE,
+  duelScoreline, duelVerdict, decisiveFixture, bestCall, duelForm, duelStreak, withCalls, ONE_FIXTURE,
 } from '../duelVerdict'
 import type { DuelResult, StoredDuelResult } from '../duelPoints'
 
@@ -223,5 +223,31 @@ describe('the streak', () => {
 
   it('is null when nothing has settled', () => {
     expect(duelStreak([d('', ME, 'x', null)].map(x => ({ ...x, settled_at: null })), ME)).toBeNull()
+  })
+})
+
+describe('a called-out match counts twice', () => {
+  // You called match 2 and were right on it; they were not.
+  const picks = new Map([['you', results(1, 1, 0)], ['them', results(1, 0, 1)]])
+  const call = { chip: 'call' as const, fixture: 2, effect: 100, effectEntryId: 'you' }
+
+  it('for whoever scored more on it, so the points are the duel’s', () => {
+    const w = withCalls(picks, [call])
+    expect(w.get('you')!.get(2)).toBe(200)
+    const s = duelScoreline(w.get('you'), w.get('them'))
+    expect([s.yourPoints, s.theirPoints]).toEqual([300, 200])
+    expect([s.yourFixtures, s.theirFixtures]).toEqual([1, 1])
+  })
+  it('and it is the match the duel turned on', () => {
+    const w = withCalls(picks, [call])
+    const lone = withCalls(new Map([['you', results(1, 1)], ['them', results(1, 0)]]), [call])
+    expect(decisiveFixture(lone.get('you'), lone.get('them'))).toBe(2)
+    expect(bestCall(w.get('you'), w.get('them'))).toBe(2)
+  })
+  it('one that changed nothing changes nothing here, and the season’s points are left alone', () => {
+    const w = withCalls(picks, [{ ...call, effect: 0, effectEntryId: null }, { chip: 'stakes', fixture: null, effect: 1000, effectEntryId: null }])
+    expect(w.get('you')).toEqual(picks.get('you'))
+    withCalls(picks, [call])
+    expect(picks.get('you')!.get(2)).toBe(100)
   })
 })

@@ -195,6 +195,73 @@ export function refusalLine(reason: string | undefined, takenBy: string): string
   }
 }
 
+/** The chip a member has on a duel, for the badge beside their face. One that came back is not on it. */
+export function chipOn(chips: PoolChips, duelId: string, entryId: string | null): ChipKey | null {
+  if (entryId === null) return null;
+  return chips.played.find((c) => c.duelId === duelId && c.entryId === entryId && c.returned === null)?.chip ?? null;
+}
+
+/** Whose score is the pool's middle score, and so whose picks this duel does not count. */
+export function tookRoom(i: OnDuel): { you: boolean; them: boolean } {
+  return {
+    you: chipOn(i.chips, i.duelId, i.youEntry) === 'room',
+    them: chipOn(i.chips, i.duelId, i.themEntry) === 'room',
+  };
+}
+
+/** A duel's score, turned to face one of the two. */
+export type FacingScore = { you: DuelSideScore; them: DuelSideScore | null };
+
+export function facing(score: DuelScore | null | undefined, youAreA: boolean): FacingScore | null {
+  if (!score) return null;
+  if (youAreA) return { you: score.a, them: score.b };
+  return score.b ? { you: score.b, them: score.a } : null;
+}
+
+/**
+ * The marks on called-out matches, by match number: who called it, then what it was worth.
+ *
+ * `youName` is for The Room, where every duel has two names and nobody is "you".
+ */
+export function callMarks(i: OnDuel & { youName?: string; score: FacingScore | null }): Map<number, string> {
+  const marks = new Map<number, string>();
+  const mark = (entryId: string | null, side: DuelSideScore | null, name: string | null) => {
+    const c = onDuel(i, entryId).find((x) => x.chip === 'call' && x.returned === null);
+    if (!c || c.fixture === null) return;
+    const bonus = side?.effect ?? 0;
+    marks.set(c.fixture, bonus > 0
+      ? `${name === null ? 'Your' : `${name}’s`} Call-Out +${bonus}`
+      : `${name ?? 'You'} called it out`);
+  };
+  mark(i.youEntry, i.score?.you ?? null, i.youName ?? null);
+  mark(i.themEntry, i.score?.them ?? null, i.themName);
+  return marks;
+}
+
+export type TotalLine = {
+  label: string;
+  you: string;
+  them: string;
+  /** Picks that do not count here, because that side took the room. */
+  off?: { you: boolean; them: boolean };
+};
+
+/** How both sides got to their score, once a chip has changed one. The last line is the header's score. */
+export function totalLines(score: FacingScore | null): TotalLine[] {
+  if (!score?.them) return [];
+  const { you, them } = score;
+  const room = you.room !== null || them.room !== null;
+  const call = you.call > 0 || them.call > 0;
+  if (!room && !call) return [];
+  const line = (label: string, of: (s: DuelSideScore) => string): TotalLine => ({ label, you: of(you), them: of(them) });
+  return [
+    { ...line('Picks', (s) => `${s.picks}`), off: { you: you.room !== null, them: them.room !== null } },
+    ...(room ? [line('The room', (s) => (s.room === null ? '—' : `${s.room}`))] : []),
+    ...(call ? [line('The Call-Out', (s) => (s.call > 0 ? `+${s.call}` : '—'))] : []),
+    line('Duel score', (s) => `${s.score}`),
+  ];
+}
+
 /** What each chip did, for the recap and the duel page. */
 export function chipResults(i: OnDuel): { chip: ChipKey; label: string; value: string }[] {
   const lines = (entryId: string | null, who: string, whose: string) =>

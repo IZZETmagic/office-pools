@@ -14,6 +14,7 @@
 // Delete when the Room is settled.
 
 import { ShowdownRoom } from '@/app/pools/[pool_id]/ShowdownRoom'
+import { NO_CHIPS } from '@/lib/league/duelChips'
 import type { AvatarPerson } from '@/components/ui/Avatar'
 import type { DuelRow } from '@/lib/league/duels'
 import type { SeasonMatch } from '@/lib/league/matchweekFixtures'
@@ -121,6 +122,9 @@ export default function ShowdownRoomHarness() {
           openMatchweek={6}
           unwatchedMatchweek={null}
           livePerFixture={new Map()}
+          chips={NO_CHIPS}
+          revealSeen={new Map()}
+          liveDuelScores={new Map()}
         />
       </div>
     </main>

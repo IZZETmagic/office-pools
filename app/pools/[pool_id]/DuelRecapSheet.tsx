@@ -40,6 +40,8 @@ import Link from 'next/link'
 import { Modal } from '@/components/ui/Modal'
 import { Avatar, type AvatarPerson } from '@/components/ui/Avatar'
 import { avatarColor } from '@/lib/design/avatarGradient'
+import { ChipResults } from '@/components/showdown/ChipResults'
+import type { chipResults } from '@/lib/league/duelChips'
 import type { DuelResult } from '@/lib/league/duelPoints'
 
 export type DuelRecapSide = {
@@ -62,6 +64,8 @@ export type DuelRecap = {
   result: DuelResult | null
   /** What the engine paid, read from the duel row. Never recomputed here. */
   points: number
+  /** The chips on this duel and what each one did. Empty when nobody played one. */
+  chips: ReturnType<typeof chipResults>
 }
 
 function Face({ person, dim = false }: { person: AvatarPerson | null; dim?: boolean }) {
@@ -164,6 +168,8 @@ export function DuelRecapSheet({
           <p className="t-detail text-white/40 uppercase tracking-widest text-center mt-1">
             duel points
           </p>
+
+          {recap.chips.length > 0 && <div className="mt-6"><ChipResults rows={recap.chips} /></div>}
 
           {/* ⚠ EQUAL WEIGHT, and a rule to sit under. See the header note: the
               exit may not be harder than the entrance. Same height, same type,

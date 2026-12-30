@@ -5,8 +5,9 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  chipButton, chipCard, chipResults, chipsVisible, halfOf, picksClosed, playedLines, refusalLine, takenMatch,
-  type ChipKey, type PlayedChip, type PoolChips,
+  callMarks, chipButton, chipCard, chipOn, chipResults, chipsVisible, facing, halfOf, picksClosed, playedLines,
+  refusalLine, takenMatch, tookRoom, totalLines,
+  type ChipKey, type DuelSideScore, type PlayedChip, type PoolChips,
 } from '../duelChips'
 import { duelVerdict, type SheetRow } from '../duelSheet'
 import type { DuelResult } from '../duelPoints'
@@ -278,5 +279,86 @@ describe('activating a chip', () => {
     for (const r of ['sealed', 'wrong_match', 'used_this_half', 'nonsense', undefined]) {
       expect(refusalLine(r, 'Sarah')).toBe('That didn’t work. Try again.')
     }
+  })
+})
+
+describe('during the matches', () => {
+  const duel = (list: PlayedChip[], score: ReturnType<typeof facing> = null) => ({
+    chips: { ...base().chips, played: list }, duelId: 'd20', youEntry: YOU, themEntry: SARAH, themName: 'Sarah', score,
+  })
+  const side = (over: Partial<DuelSideScore>): DuelSideScore => {
+    const s = { picks: 300, room: null, call: 0, effect: null, effectEntryId: null, ...over }
+    return { ...s, score: (s.room ?? s.picks) + s.call }
+  }
+  const mine = played({ chip: 'call', fixture: 194, fixtureLabel: 'EVE v AST' })
+  const hers = played({ entryId: SARAH, chip: 'call', fixture: 192, fixtureLabel: 'BRI v BOU' })
+
+  it('a called match says who called it', () => {
+    const marks = callMarks(duel([mine, hers]))
+    expect(marks.get(194)).toBe('You called it out')
+    expect(marks.get(192)).toBe('Sarah called it out')
+    expect(marks.size).toBe(2)
+  })
+
+  it('and what it was worth once it counts, whoever got the points', () => {
+    const marks = callMarks(duel([mine, hers], {
+      you: side({ call: 175, effect: 100, effectEntryId: YOU }),
+      them: side({ effect: 75, effectEntryId: YOU }),
+    }))
+    expect(marks.get(194)).toBe('Your Call-Out +100')
+    expect(marks.get(192)).toBe('Sarah’s Call-Out +75')
+  })
+
+  it('a match that separated nobody only says who called it', () => {
+    const marks = callMarks(duel([mine], { you: side({ effect: 0 }), them: side({}) }))
+    expect(marks.get(194)).toBe('You called it out')
+  })
+
+  it('in The Room you have a name like everybody else', () => {
+    const marks = callMarks({ ...duel([mine], { you: side({ effect: 100, effectEntryId: YOU }), them: side({}) }), youName: 'Priya' })
+    expect(marks.get(194)).toBe('Priya’s Call-Out +100')
+    expect(callMarks({ ...duel([mine]), youName: 'Priya' }).get(194)).toBe('Priya called it out')
+  })
+
+  it('a call that came back marks nothing', () => {
+    expect(callMarks(duel([played({ chip: 'call', fixture: 194, returned: 'match_moved' })])).size).toBe(0)
+  })
+
+  it('the badge beside a face is the chip still on the duel', () => {
+    const { chips } = duel([mine, played({ entryId: SARAH, chip: 'stakes', returned: 'opponent_left' })])
+    expect(chipOn(chips, 'd20', YOU)).toBe('call')
+    expect(chipOn(chips, 'd20', SARAH)).toBeNull()
+    expect(chipOn(chips, 'd21', YOU)).toBeNull()
+    expect(chipOn(chips, 'd20', null)).toBeNull()
+  })
+
+  it('knows which side took the room', () => {
+    expect(tookRoom(duel([played({ entryId: SARAH, chip: 'room' })]))).toEqual({ you: false, them: true })
+    expect(tookRoom(duel([mine]))).toEqual({ you: false, them: false })
+    expect(tookRoom(duel([played({ chip: 'room', returned: 'match_moved' })]))).toEqual({ you: false, them: false })
+  })
+
+  it('a score is turned to face whoever is reading it', () => {
+    const a = side({ picks: 100 }), b = side({ picks: 200 })
+    expect(facing({ a, b }, true)).toEqual({ you: a, them: b })
+    expect(facing({ a, b }, false)).toEqual({ you: b, them: a })
+    expect(facing({ a, b: null }, true)).toEqual({ you: a, them: null })
+    expect(facing(undefined, true)).toBeNull()
+    expect(facing({ a, b: null }, false)).toBeNull()
+  })
+
+  it('the lines under the matches add up to the duel score', () => {
+    expect(totalLines({ you: side({ picks: 300, call: 100 }), them: side({ picks: 200, room: 250 }) })).toEqual([
+      { label: 'Picks', you: '300', them: '200', off: { you: false, them: true } },
+      { label: 'The room', you: '—', them: '250' },
+      { label: 'The Call-Out', you: '+100', them: '—' },
+      { label: 'Duel score', you: '400', them: '250' },
+    ])
+  })
+
+  it('and are not there until a chip has changed a score', () => {
+    expect(totalLines({ you: side({}), them: side({}) })).toEqual([])
+    expect(totalLines({ you: side({ room: 250 }), them: null })).toEqual([])
+    expect(totalLines(null)).toEqual([])
   })
 })

@@ -66,7 +66,12 @@ import { buildSheet, sheetSummary, type SheetFixture, type SheetLive } from '@/l
 import { resultOf } from '@/lib/league/duelPoints'
 import type { DuelRow } from '@/lib/league/duels'
 import { matchweekFixtures, type SeasonMatch } from '@/lib/league/matchweekFixtures'
-import { Scoreline, TeamSheetRows } from './TeamSheet'
+import { ChipArt } from '@/components/showdown/ChipArt'
+import {
+  callMarks, CHIP_NAMES, chipOn, chipsVisible, facing, NO_CHIPS, tookRoom, totalLines,
+  type ChipKey, type DuelScore, type PoolChips,
+} from '@/lib/league/duelChips'
+import { DuelTotals, Scoreline, TeamSheetRows } from './TeamSheet'
 import { useMatchweekPicks } from './useMatchweekPicks'
 
 type Props = {
@@ -103,20 +108,28 @@ type Props = {
    * two would visibly disagree mid-afternoon.
    */
   livePerFixture: Map<string, Map<number, number>>
+  /** The pool's chips. `NO_CHIPS` in a pool without them. */
+  chips: PoolChips
+  /** entry_id → the last duel whose walk-out they watched, for the viewer's own entries. */
+  revealSeen: Map<string, string | null>
+  /** The in-play week's duel scores, chips counted. Handed in for the same reason as `livePerFixture`. */
+  liveDuelScores: Map<string, DuelScore>
 }
 
 /** What `/duel-live` returns, for one week. */
 type WeekPoints = {
   perFixture: Map<string, Map<number, number>>
   points: Map<string, number>
+  /** duel_id → how both sides got to their score. Empty in a pool without chips. */
+  duels: Map<string, DuelScore>
 }
 
-const EMPTY: WeekPoints = { perFixture: new Map(), points: new Map() }
+const EMPTY: WeekPoints = { perFixture: new Map(), points: new Map(), duels: new Map() }
 
 export function ShowdownRoom({
   poolId, duels, entryNames, entryPeople, ownEntryIds, matches,
   inPlayMatchweek, openMatchweek, unwatchedMatchweek,
-  livePerFixture,
+  livePerFixture, chips, revealSeen, liveDuelScores,
 }: Props) {
   /**
    * Which weeks this member may look at.
@@ -221,6 +234,7 @@ export function ShowdownRoom({
       .then((json: {
         points: Record<string, number>
         perFixture: Record<string, Record<string, number>>
+        duels?: Record<string, DuelScore>
       }) => {
         if (cancelled) return
         const perFixture = new Map(
@@ -229,7 +243,7 @@ export function ShowdownRoom({
           ]),
         )
         setCache((prev) => new Map(prev).set(shown, {
-          perFixture, points: new Map(Object.entries(json.points ?? {})),
+          perFixture, points: new Map(Object.entries(json.points ?? {})), duels: new Map(Object.entries(json.duels ?? {})),
         }))
       })
       // ⚠ LOGGED, NOT SWALLOWED. A failed fetch leaves the week with no points,
@@ -244,7 +258,7 @@ export function ShowdownRoom({
   const weekPoints: WeekPoints = shown === null
     ? EMPTY
     : shown === inPlayMatchweek
-      ? { perFixture: livePerFixture, points: new Map() }
+      ? { perFixture: livePerFixture, points: new Map(), duels: liveDuelScores }
       : cache.get(shown) ?? EMPTY
 
   const fixtures = useMemo<SheetFixture[]>(
@@ -270,6 +284,21 @@ export function ShowdownRoom({
     ]))),
     [matches, shown],
   )
+
+  /**
+   * May this week's chips be shown? ⚠ ASKED OF THE VIEWER'S OWN DUEL, on top of `unwatchedMatchweek`: with last
+   * week's recap unread that one offers this week too, and a chip on it would be news from an unwatched walk-out.
+   */
+  const weekChips = useMemo(() => {
+    const mine = duels.find((d) => d.matchweek_number === shown
+      && (ownEntryIds.includes(d.entry_a) || (d.entry_b !== null && ownEntryIds.includes(d.entry_b))))
+    if (!mine) return chips
+    const entry = ownEntryIds.includes(mine.entry_a) ? mine.entry_a : mine.entry_b as string
+    return chipsVisible({
+      duelId: mine.duel_id, settled: mine.settled_at !== null, inPlay: shown === inPlayMatchweek,
+      revealSeenDuel: revealSeen.get(entry) ?? null,
+    }) ? chips : NO_CHIPS
+  }, [duels, shown, ownEntryIds, chips, inPlayMatchweek, revealSeen])
 
   const weekDuels = useMemo(
     () => duels
@@ -380,6 +409,8 @@ export function ShowdownRoom({
           picksState={picksState}
           own={own}
           picksRevealed={picksRevealed}
+          chips={weekChips}
+          score={weekPoints.duels.get(d.duel_id) ?? null}
         />
       ))}
     </div>
@@ -393,7 +424,7 @@ const FACE = 44
 
 function DuelCard({
   duel, name, person, isYours, open, onToggle,
-  fixtures, live, inkFor, perFixture, points, pickLabel, picksState, own, picksRevealed,
+  fixtures, live, inkFor, perFixture, points, pickLabel, picksState, own, picksRevealed, chips, score,
 }: {
   duel: DuelRow
   name: (id: string | null) => string
@@ -410,6 +441,9 @@ function DuelCard({
   picksState: 'idle' | 'loading' | 'ready' | 'error'
   own: Set<string>
   picksRevealed: boolean
+  chips: PoolChips
+  /** Both sides' duel scores with chips counted, or null in a pool without them. */
+  score: DuelScore | null
 }) {
   const settled = !!duel.settled_at
   /** Side A's result, as the engine stored it. `none` is nobody to beat. */
@@ -426,6 +460,7 @@ function DuelCard({
    */
   const running = (() => {
     if (duel.entry_b === null) return { a: null, b: null }
+    if (score?.b) return { a: score.a.score, b: score.b.score }
     const a = points.get(duel.entry_a)
     const b = points.get(duel.entry_b)
     if (a === undefined && b === undefined) return { a: null, b: null }
@@ -499,7 +534,8 @@ function DuelCard({
         <div className="grid grid-cols-[1fr_auto_1fr] items-start gap-3 sm:gap-5">
           <Corner name={name(duel.entry_a)} person={personA}
                   colourIndex={pair ? pair.a : undefined}
-                  leading={lead === 'a'} dimmed={lead === 'b'} />
+                  leading={lead === 'a'} dimmed={lead === 'b'}
+                  chip={chipOn(chips, duel.duel_id, duel.entry_a)} />
           {/* Centred on the FACES, not on the column — the band sets its clock
               level with the avatars the same way. */}
           <div className="flex items-center justify-center" style={{ height: FACE }}>
@@ -514,7 +550,8 @@ function DuelCard({
           <Corner name={name(duel.entry_b)} person={personB}
                   colourIndex={pair ? pair.b : undefined}
                   leading={lead === 'b'} dimmed={lead === 'a'}
-                  empty={duel.entry_b === null} />
+                  empty={duel.entry_b === null}
+                  chip={chipOn(chips, duel.duel_id, duel.entry_b)} />
         </div>
       </button>
 
@@ -523,6 +560,7 @@ function DuelCard({
           duel={duel} name={name} fixtures={fixtures} live={live}
           aInk={aInk} bInk={bInk} perFixture={perFixture} pickLabel={pickLabel}
           picksState={picksState} own={own} picksRevealed={picksRevealed} isYours={isYours}
+          chips={chips} score={score}
         />
       )}
     </Card>
@@ -536,8 +574,10 @@ function DuelCard({
  * app's does. Not a lock: nothing is being withheld.
  */
 function Corner({
-  name, person, colourIndex, leading, dimmed, empty = false,
+  name, person, colourIndex, leading, dimmed, empty = false, chip,
 }: {
+  /** The chip they have on this duel, under their name. */
+  chip: ChipKey | null
   name: string
   person: AvatarPerson | null
   /** This side's colour after `duelColourIndices`, or undefined for their own. */
@@ -557,6 +597,12 @@ function Corner({
       }`}>
         {name}
       </span>
+      {chip && (
+        <span className="flex items-center gap-1.5">
+          <ChipArt chip={chip} size={24} />
+          <span className="t-detail text-muted">{CHIP_NAMES[chip]}</span>
+        </span>
+      )}
     </span>
   )
 }
@@ -573,6 +619,7 @@ function Corner({
  */
 function Sheets({
   duel, name, fixtures, live, aInk, bInk, perFixture, pickLabel, picksState, own, picksRevealed, isYours,
+  chips, score,
 }: {
   duel: DuelRow
   name: (id: string | null) => string
@@ -587,6 +634,8 @@ function Sheets({
   own: Set<string>
   picksRevealed: boolean
   isYours: boolean
+  chips: PoolChips
+  score: DuelScore | null
 }) {
   /**
    * One pick, or null for a dash.
@@ -622,7 +671,14 @@ function Sheets({
    * picks are there — and would announce "Identical sheets" over a sheet nobody
    * can see yet.
    */
-  const summary = picksRevealed && picksState === 'ready' ? sheetSummary(rows) : null
+  const onDuel = {
+    chips, duelId: duel.duel_id, youEntry: duel.entry_a, youName: name(duel.entry_a),
+    themEntry: duel.entry_b, themName: name(duel.entry_b),
+  }
+  const sides = facing(score, true)
+  const dim = tookRoom(onDuel)
+  // A side that took the room is not playing on its sheet, so what the two sheets agree on says nothing.
+  const summary = picksRevealed && picksState === 'ready' && !dim.you && !dim.them ? sheetSummary(rows) : null
 
   if (duel.entry_b === null) {
     return (
@@ -655,7 +711,8 @@ function Sheets({
     <div>
       {/* ⚠ THE SAME SHEET THE DUEL TAB SHOWS. A member switching between the
           two tabs is comparing them directly. */}
-      <TeamSheetRows rows={rows} youInk={aInk} themInk={bInk} />
+      <TeamSheetRows rows={rows} youInk={aInk} themInk={bInk} marks={callMarks({ ...onDuel, score: sides })} dim={dim} />
+      <DuelTotals lines={totalLines(sides)} />
 
       {note && (
         <p className="t-body text-muted px-3 sm:px-5 py-4 border-t border-border-default">

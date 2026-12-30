@@ -66,6 +66,26 @@ export type DuelVerdict = {
 }
 
 /**
+ * Both sides' per-fixture points as the DUEL counted them: a match that was called out is worth its bonus
+ * again to whoever got it (238).
+ *
+ * ⚠ A COPY. The maps handed in are what the season counted, and a chip never changes those.
+ */
+export function withCalls(
+  perFixture: Map<string, Map<number, number>>,
+  chips: Array<{ chip: string; fixture: number | null; effect: number | null; effectEntryId: string | null }>,
+): Map<string, Map<number, number>> {
+  const out = new Map(perFixture)
+  for (const c of chips) {
+    if (c.chip !== 'call' || c.fixture === null || !c.effect || !c.effectEntryId) continue
+    const theirs = new Map(out.get(c.effectEntryId))
+    theirs.set(c.fixture, (theirs.get(c.fixture) ?? 0) + c.effect)
+    out.set(c.effectEntryId, theirs)
+  }
+  return out
+}
+
+/**
  * Count the fixtures each side outscored the other on.
  *
  * ⚠ THE UNION OF BOTH MAPS, not one member's keys. An entry with no pick has no
