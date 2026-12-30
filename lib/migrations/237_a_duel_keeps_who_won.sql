@@ -17,7 +17,8 @@
 -- who had left is a bye on the Form tab and earns no duel trophy, which is what 134 already paid. On
 -- 2026-12-30 no settled duel was one of those (0 of 131).
 --
--- ⚠ NOT APPLIED. Before applying: md5(prosrc) of the three functions in production must still be
+-- APPLIED 2026-12-30, 19:17 UTC. 131 settled duels: 49 a, 58 b, 18 draw, 6 none; no point or total moved.
+-- Before it, md5(prosrc) of the three functions in production was, and to apply it again must be
 --     league_score_duels  8d9e6212b0a4befc91c813bceca442a3   (134's code; its comments were shortened)
 --     league_entry_form   58f4fb55c084e295ae26e956f74204a3   (224)
 --     league_trophies_won 429afc80c7c3a0d043f2eec8cad75eb1   (225)
