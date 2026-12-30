@@ -5,6 +5,7 @@
 #   bash scripts/sql/showdown/run.sh 237 238      the second on top of the first
 #
 # For each number: N_before.sql (rows that were there first), the migration, N_test.sql.
+# Then the last one's N_undo.sql: its undo steps, and a week that still settles after them.
 # Needs Postgres 17 or later on this machine: brew install postgresql@18
 set -euo pipefail
 export LC_ALL=C   # without one, Postgres refuses to start on a Mac
@@ -67,6 +68,7 @@ sql -f "$here/base.sql"
   echo "GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO service_role;"
 } >"$work/functions.sql"
 sql -f "$work/functions.sql"
+export OLD_FUNCTIONS="$work/functions.sql"
 
 for n in "$@"; do
   file="$(find "$migrations" -name "${n}_*.sql")"
@@ -75,4 +77,5 @@ for n in "$@"; do
   if [ -n "$file" ]; then sql -f "$file"; else echo "(there is no migration $n yet)"; fi
   sql -f "$here/${n}_test.sql"
 done
+if [ -f "$here/${n}_undo.sql" ]; then sql -f "$here/${n}_undo.sql"; fi
 echo "PASS $*"

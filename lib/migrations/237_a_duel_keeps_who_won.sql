@@ -26,8 +26,12 @@
 --
 -- Tests: bash scripts/sql/showdown/run.sh 237
 --
--- UNDO: run the three functions from 134, 224 and 225 again, then
---   ALTER TABLE public.league_duels DROP COLUMN result;   -- after the website has stopped reading it
+-- UNDO: put the website back to a version that does not read the column. Then, in ONE transaction:
+--   ALTER TABLE public.league_duels DROP COLUMN result;
+--   and the three functions from 134, 224 and 225 again.
+-- ⚠ Never the functions on their own: duel_settled_result_ck would refuse every duel the old
+-- league_score_duels settles, and the match that finishes the week would not score at all.
+-- scripts/sql/showdown/237_undo.sql runs these steps.
 -- =============================================================
 
 BEGIN;
