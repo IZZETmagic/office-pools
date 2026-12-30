@@ -6442,6 +6442,11 @@ The rest of Decision 7 stands, including the override log.
   forward, a past date is refused, a *passed* deadline reopens, the reveal is held at 5-of-6 filed,
   `league_reveal_table_now` overrides it, and the deadline freezes afterwards. Production had been
   running **077**, verified by hashing `prosrc`, not 098.
+- ✅ **192 — APPLIED 2026-12-30.** From 2026-09-12 no Table deadline could be moved at all, open or
+  passed: 143 had rebuilt the trigger from 077's text and undone 104 → 114. 192 restores 114's rule
+  (any future instant, including after the deadline has passed) and keeps 143's start-matchweek rule.
+  Checked live on a rolled-back temporary table; no pool's deadline was moved. The first real move by
+  an admin is still to be seen.
 - ✅ **099 — APPLIED 2026-08-28.** The pre-deadline reminder can now be produced at all; before this
   `pools.table_deadline_reminder_sent_at` did not exist, so `/api/cron/league-notices` would have
   failed at the RPC. ⚠ **Still unreachable in practice — no league cron is scheduled** (`cron.job` has

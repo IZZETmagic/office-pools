@@ -1,6 +1,9 @@
 -- =============================================================
 -- 192 — THE DEADLINE REOPENS, AGAIN
 -- =============================================================
+-- ✅ APPLIED to production 2026-12-30 (UTC). Live body after: b854a5ce… / 2074,
+-- as computed below. VERIFY step 2 held; no pool row changed.
+--
 -- Found 2026-10-15 by reading pg_proc.prosrc in production, and re-read
 -- 2026-10-17 before this file was written.
 --
