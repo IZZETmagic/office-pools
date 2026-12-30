@@ -57,7 +57,7 @@ async function readContact(email: string) {
 
 /** Puts the new address on the mailing list with everything the member has turned off, still off. */
 async function carryChoices(admin: SupabaseClient, c: EmailChange): Promise<void> {
-  const segmentId = process.env.RESEND_AUDIENCE_ID
+  const segmentId = process.env.RESEND_AUDIENCE_ID?.trim()
   if (!segmentId) throw new Error('RESEND_AUDIENCE_ID is not set')
 
   const { data: rows, error } = await admin.from('notification_preferences').select('category, channel, enabled').eq('user_id', c.user_id).eq('channel', 'email')
@@ -78,17 +78,20 @@ async function carryChoices(admin: SupabaseClient, c: EmailChange): Promise<void
 
   const { contacts } = getResendClient()
   const email = c.new_email
+  // ⚠ One thing at a time, the list last. Live, adding a new address together with its list was refused
+  //   ("The `id` must be a valid UUID", 30 Dec 2026); these calls work. A broadcast only goes to the list,
+  //   and notices still go to the old address, so nothing can reach this one before its choices are on it.
   if (!already) {
     const [firstName, ...rest] = (c.full_name ?? '').trim().split(/\s+/)
-    await must('add contact', () => contacts.create({ email, firstName: firstName || c.username, lastName: rest.join(' ') || undefined, unsubscribed, topics, segments: [{ id: segmentId }] }))
-  } else {
-    if (unsubscribed && !already.unsubscribed) await must('unsubscribe', () => contacts.update({ email, unsubscribed: true }))
-    if (topics.length) await must('set topics', () => contacts.topics.update({ email, topics }))
-    await must<unknown>('add to list', async () => {
-      const added = await contacts.segments.add({ email, segmentId })
-      return added.error && /already/i.test(added.error.message) ? { data: true, error: null } : added
-    })
+    await must('add contact', () => contacts.create({ email, firstName: firstName || c.username, lastName: rest.join(' ') || undefined, unsubscribed }))
+  } else if (unsubscribed && !already.unsubscribed) {
+    await must('unsubscribe', () => contacts.update({ email, unsubscribed: true }))
   }
+  if (topics.length) await must('set topics', () => contacts.topics.update({ email, topics }))
+  await must<unknown>('add to list', async () => {
+    const added = await contacts.segments.add({ email, segmentId })
+    return added.error && /already/i.test(added.error.message) ? { data: true, error: null } : added
+  })
   // Read back: a profile never moves to an address that would get what its owner turned off
   const now = await readContact(email)
   if (!now || (unsubscribed && !now.unsubscribed) || topics.some((t) => !now.off.includes(t.id))) throw new Error('choices were not carried over')
@@ -142,6 +145,8 @@ export async function followEmailChanges(admin: SupabaseClient, budgetMs = 15_00
   const until = Date.now() + budgetMs
   let moved = 0
   try {
+    // First, so accounts that keep failing can't use up its time
+    await dropOldAddresses(admin, until)
     for (const c of await readEmailChanges(admin)) {
       if (c.taken) continue
       if (Date.now() > until) break

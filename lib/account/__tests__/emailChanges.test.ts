@@ -26,11 +26,14 @@ vi.mock('@/lib/email/resend', () => {
     return { data: act(p, c as Contact) ?? { id: '1' }, error: null }
   }
   const outs = (topics: Change[]) => (world.ignoresTopics ? [] : topics.filter((t) => t.subscription === 'opt_out').map((t) => t.id))
+  const create = on<{ email: string; unsubscribed: boolean }>('create', false, (p) => void list.set(p.email, { unsubscribed: p.unsubscribed, off: new Set(), listed: false }))
   return {
     getResendClient: () => ({
       contacts: {
         get: on('read', true, (_p, c) => ({ unsubscribed: c.unsubscribed })),
-        create: on<{ email: string; unsubscribed: boolean; topics: Change[]; segments: unknown[] }>('create', false, (p) => void list.set(p.email, { unsubscribed: p.unsubscribed, off: new Set(outs(p.topics)), listed: p.segments.length > 0 })),
+        create: async (p: { email: string; unsubscribed: boolean; topics?: unknown; segments?: unknown }) =>
+          // As the live one did on 30 Dec 2026
+          p.segments || p.topics ? { data: null, error: { name: 'validation_error', message: 'The `id` must be a valid UUID.' } } : create(p),
         update: on<{ email: string; unsubscribed: boolean }>('update', true, (p, c) => void (c.unsubscribed = p.unsubscribed)),
         remove: on('remove', true, (p) => { list.delete(p.email); return { deleted: true } }),
         topics: {
@@ -109,7 +112,7 @@ describe('a changed email', () => {
     list.set('old@x.io', contact())
     const db = database([ana()])
     expect(await run(db.admin)).toEqual({ moved: 1 })
-    expect(world.log).toEqual(['create new@x.io', 'profile new@x.io', 'remove old@x.io'])
+    expect(world.log).toEqual(['create new@x.io', 'segment new@x.io', 'profile new@x.io', 'remove old@x.io'])
     expect([...list.keys()]).toEqual(['new@x.io'])
     expect([list.get('new@x.io')!.listed, db.old.size, reported.mock.calls.length]).toEqual([true, 0, 0])
   })
@@ -123,6 +126,8 @@ describe('a changed email', () => {
     const db = database([ana({ off: ['LEADERBOARD'] })])
     await run(db.admin)
     expect([...list.get('new@x.io')!.off].sort()).toEqual(['leaderboard', 'news'])
+    // Not on the list until they're set
+    expect(world.log.slice(0, 3)).toEqual(['create new@x.io', 'topics new@x.io', 'segment new@x.io'])
     expect(db.saved).toMatchObject([{ user_id: 'ana', category: 'NEWS', channel: 'email', enabled: false }])
   })
   it('keeps a full unsubscribe', async () => {
@@ -143,7 +148,7 @@ describe('a changed email', () => {
 })
 
 describe('when something goes wrong', () => {
-  it.each(['read', 'read topics', 'create'])('%s: the profile and the old address stay, and the next run finishes', async (step) => {
+  it.each(['read', 'read topics', 'create', 'topics', 'segment'])('%s: the profile and the old address stay, and the next run finishes', async (step) => {
     list.set('old@x.io', contact({ off: new Set(['news']) }))
     const db = database([ana()])
     world.broken.add(step)
@@ -169,6 +174,13 @@ describe('when something goes wrong', () => {
     world.broken.clear()
     await run(db.admin)
     expect([list.has('old@x.io'), db.old.size]).toEqual([false, 0])
+  })
+  it('accounts that keep failing don’t hold up an old address', async () => {
+    list.set('left@x.io', contact())
+    world.broken.add('create')
+    const db = database(Array.from({ length: 9 }, (_, i) => ({ user_id: `u${i}`, email: `o${i}@x.io`, login: `n${i}@x.io` })), { old: ['left@x.io'] })
+    expect(await run(db.admin, 1_000)).toEqual({ moved: 0 })
+    expect([list.has('left@x.io'), db.old.size]).toEqual([false, 0])
   })
   it('an old address somebody uses again stays on the list', async () => {
     list.set('old@x.io', contact())
