@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
-import { LANDING_PAGE_ROBOTS, DEMO_PAGE_ROBOTS } from '../searchVisibility'
+import { LANDING_PAGE_ROBOTS } from '../searchVisibility'
 
 // Pool landing pages are hidden from search engines by default (Ryan, 2026-12-20).
 // Source-text guards, per vitest.config: no rendering here.
@@ -18,9 +18,15 @@ describe('landing pages are hidden from search engines', () => {
     expect(layout).toMatch(/robots:\s*LANDING_PAGE_ROBOTS/)
   })
 
-  it('the demo, which is marketing, opts back in', () => {
-    expect(DEMO_PAGE_ROBOTS).toEqual({ index: true, follow: true })
-    expect(read('demo/layout.tsx')).toMatch(/robots:\s*DEMO_PAGE_ROBOTS/)
+  // The demo advertised prizes, which SportPool does not give (taken down 2026-12-29).
+  it('the old demo is gone, its links go home, and the sitemap no longer lists it', () => {
+    const root = path.join(__dirname, '..', '..', '..')
+    expect(existsSync(path.join(root, 'app/play/demo'))).toBe(false)
+    expect(existsSync(path.join(root, 'app/tv/demo'))).toBe(false)
+    expect(readFileSync(path.join(root, 'app/sitemap.ts'), 'utf8')).not.toMatch(/demo/)
+    const config = readFileSync(path.join(root, 'next.config.ts'), 'utf8')
+    expect(config).toMatch(/source: "\/play\/demo\/:path\*", destination: "\/"/)
+    expect(config).toMatch(/source: "\/tv\/demo\/:path\*", destination: "\/"/)
   })
 
   it('no pool page sets its own robots that could undo the default', () => {

@@ -44,8 +44,8 @@ export const LOGO_MAX_BYTES = 2 * 1024 * 1024
 
 /**
  * Addresses no pool may take: our own routes under /play and /tv, and words that would let a page
- * pass as SportPool itself. The static pages `/play/demo` and `/play/sargasso-sea` are real routes,
- * so a pool with those slugs would never be reached.
+ * pass as SportPool itself. `demo` stays taken: /play/demo and /tv/demo redirect home
+ * (next.config.ts), so a pool with that slug would never be reached.
  */
 export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
   'admin', 'administrator', 'api', 'app', 'auth', 'billing', 'contact', 'dashboard', 'demo', 'help',

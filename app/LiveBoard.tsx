@@ -2,7 +2,6 @@
 
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { Icon } from '@/components/ui/Icon'
-import { PODIUM } from './play/demo/mockData'
 
 /**
  * The landing page's one piece of product imagery: a goal goes in, and the
@@ -19,7 +18,7 @@ import { PODIUM } from './play/demo/mockData'
  * the table moves, not an argument for a match ticker in the product. That
  * decision stands — the app tracks consequences, not the ball.
  *
- * It runs on the demo pool (app/play/demo/mockData.ts) and nothing else. A real
+ * It runs on the made-up players below (BASE) and nothing else. A real
  * pool must never render here: the /play/[slug] pages show real boards because
  * those pools opted into being public, and a marketing page has no such opt-in.
  * The header says "sample pool" so nobody wonders whose standings these are.
@@ -28,10 +27,8 @@ import { PODIUM } from './play/demo/mockData'
 type Row = { name: string; points: number; form: string[] }
 
 /**
- * The demo data ships its own colour map, but it's stock Tailwind
- * (`bg-amber-400` and friends). The product's leaderboard colours form by
- * prediction tier, so map onto those tokens instead — the dots here should be
- * the ones people actually meet inside a pool.
+ * The product's leaderboard colours form by prediction tier, so the dots here
+ * use those tokens — they should be the ones people actually meet inside a pool.
  */
 const DOT: Record<string, string> = {
   exact: 'bg-tier-exact',
@@ -44,10 +41,8 @@ const DOT: Record<string, string> = {
  * Named to echo the headline above it: everyone's got an opinion, and these
  * three are the people with the strongest ones and the worst record.
  *
- * Deliberately not POOL_INFO.name from the demo data ("The Anchor's World Cup
- * Pool") — that ties the landing page to both a sponsor and a finished
- * tournament, and a hardcoded tournament in the hero is exactly what this
- * rebuild was undoing.
+ * Deliberately names no venue and no tournament: a hardcoded tournament in the
+ * hero is exactly what this rebuild was undoing.
  *
  * Others that worked, if this one wears thin: "Hot Takes FC", "The Punditry",
  * "Group Chat FC", "We Know Ball". Keep it warm — the product's stated purpose
@@ -56,13 +51,11 @@ const DOT: Record<string, string> = {
  */
 const POOL_NAME = 'Armchair Experts'
 
-const FORM_LEN = 4
-
-const BASE: Row[] = PODIUM.slice(0, 3).map((p) => ({
-  name: p.name,
-  points: p.points,
-  form: (p.form ?? []).slice(-FORM_LEN),
-}))
+const BASE: Row[] = [
+  { name: 'SkipperDan', points: 312, form: ['correct', 'miss', 'exact', 'gd'] },
+  { name: 'JohnnyB', points: 247, form: ['exact', 'gd', 'correct', 'exact'] },
+  { name: 'BermudaBri', points: 231, form: ['exact', 'correct', 'gd', 'exact'] },
+]
 
 // JohnnyB called this one, so the goal is what puts him top. It lands on his
 // form too — a gold "exact" dot arrives and the oldest rolls off — which is

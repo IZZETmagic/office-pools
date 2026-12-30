@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/Button'
 export const metadata: Metadata = {
   title: 'Pricing',
   description:
-    'SportPool pricing — create a pool for free, or upgrade for a one-time seasonal fee. No subscriptions, no auto-renewal, and never a cut of your prize pool.',
+    'SportPool pricing — create a pool for free, or upgrade for a one-time seasonal fee. No subscriptions and no auto-renewal.',
 }
 
 /**
@@ -17,10 +17,11 @@ export const metadata: Metadata = {
  *   1. Admin tiers are ONE-TIME per season/tournament. There is no auto-renewal.
  *      That is a deliberate product decision, not an omission — do not add
  *      renewal language without changing the billing model first.
- *   2. The platform never takes a percentage of a pool's prize money. The
- *      entry-fee assessment (drafts/2026-07-25) treats that as the load-bearing
- *      fact keeping us outside money-transmission and betting-licence
- *      perimeters. `PLATFORM_PROMISE` below is not marketing copy.
+ *   2. SportPool takes no bets, gives no prizes and never handles money between
+ *      players. The entry-fee assessment (drafts/2026-07-25) treats that as the
+ *      load-bearing fact keeping us outside money-transmission and
+ *      betting-licence perimeters. `PLATFORM_PROMISE` below is not marketing copy.
+ *      Keep "prize pool" and "entry fee" off this page: they read as play for money.
  */
 
 const TIERS = [
@@ -123,12 +124,12 @@ const COMPARISON = [
 
 const PLATFORM_PROMISE = [
   {
-    title: 'We never take a cut of your prize pool',
-    body: 'If your pool has an entry fee, 100% of it goes to the players. Our fee is a flat charge for the software, and it is the only money we take.',
+    title: 'One flat price for the software',
+    body: 'You pay once to upgrade a pool. SportPool takes no bets, gives out no prizes and never handles money between players.',
   },
   {
     title: 'We never hold your money',
-    body: 'Entry fees and prizes are arranged directly between you and your members, off the platform. SportPool is not a payment processor, escrow service, or prize sponsor for those arrangements.',
+    body: 'SportPool is not a payment processor or an escrow service. The only payment we take is for an upgrade.',
   },
   {
     title: 'Nothing renews on its own',
@@ -346,16 +347,6 @@ export default function PricingPage() {
               <dt className="font-bold text-neutral-900">What currency?</dt>
               <dd className="mt-2 text-neutral-700 leading-relaxed">
                 All prices are in US dollars (USD). Your bank may apply its own conversion or foreign-transaction fee, which is outside our control.
-              </dd>
-            </div>
-            <div>
-              <dt className="font-bold text-neutral-900">What if my pool has an entry fee?</dt>
-              <dd className="mt-2 text-neutral-700 leading-relaxed">
-                That is entirely separate and has nothing to do with us. Entry fees and prizes are arranged directly between a pool admin and their members, and every cent of them goes to the players. SportPool never collects, holds, or pays out that money &mdash; see our{' '}
-                <Link href="/terms" className="text-primary-text hover:underline">
-                  Terms of Service
-                </Link>
-                .
               </dd>
             </div>
             <div>

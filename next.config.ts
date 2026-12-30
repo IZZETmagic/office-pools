@@ -39,6 +39,9 @@ const nextConfig: NextConfig = {
         destination: "https://sportpool.io/:path*",
         permanent: true,
       },
+      // The World Cup demo pool was taken down 2026-12-29; its links (and QR codes) go home.
+      { source: "/play/demo/:path*", destination: "/", permanent: false },
+      { source: "/tv/demo/:path*", destination: "/", permanent: false },
     ];
   },
   async headers() {
