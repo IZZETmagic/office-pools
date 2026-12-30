@@ -9,6 +9,8 @@
 -- 3. old_member_emails        old addresses still to come off the mailing list. Emptied as they do.
 -- 4. Members can't write the email on their own profile: nothing had confirmed it was theirs.
 --
+-- APPLIED to production 2026-12-30.
+--
 -- Service role only. Changes nobody's address by itself. Safe to run twice, and before the website.
 --
 -- UNDO: run guard_users_privilege_columns() below without its email line, then
