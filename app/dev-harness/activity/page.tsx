@@ -151,5 +151,5 @@ function installSampleFeed() {
 
 export default function ActivityHarness() {
   useState(installSampleFeed)
-  return <ActivityPage userId="sample-member" isSuperAdmin={false} />
+  return <ActivityPage userId="sample-member" />
 }

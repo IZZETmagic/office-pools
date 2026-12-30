@@ -105,7 +105,7 @@ export default async function ProfileServerPage({
 
   return (
     <div className="min-h-screen bg-surface-secondary">
-      <AppHeader isSuperAdmin={me.is_super_admin} />
+      <AppHeader />
 
       <AvatarCard
         userId={me.user_id}

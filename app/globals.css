@@ -129,8 +129,7 @@
   /* ---- RN-native token names ----
      A complete 1:1 mirror of `palette` in mobile/theme/colors.ts: every key,
      kebab-cased, with the same value. Keeping it exhaustive means the RN
-     vocabulary is available verbatim on the web, `app/admin/super/sp-admin.css`
-     can consume it instead of keeping its own copy, and the drift test can
+     vocabulary is available verbatim on the web, and the drift test can
      assert coverage of every mobile token rather than a hand-picked subset. */
   --sp-snow:          #F7F8FC;
   --sp-surface:       #FFFFFF;

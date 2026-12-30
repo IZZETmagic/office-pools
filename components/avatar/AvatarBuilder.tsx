@@ -3,7 +3,7 @@
 // =============================================================
 // The avatar builder — the seven steps a member actually chooses
 // =============================================================
-// Lifted VERBATIM out of app/admin/super/AvatarsTab.tsx, where it was the "Member selector" view
+// Lifted VERBATIM out of the old admin's Avatars tab (retired 2026-12-29), where it was the "Member selector" view
 // and the only place this UI has ever run. It moved because the customer-facing profile page
 // needs the same control, and two copies of a seven-step picker would drift within a week.
 //

@@ -16,9 +16,9 @@ const LINKS = [
 ] as const
 
 export default async function HelpPage() {
-  const { me } = await readMe()
+  await readMe()
   return (
-    <DoorPage door={doorById('help')} isSuperAdmin={me.is_super_admin}>
+    <DoorPage door={doorById('help')}>
       <ul className="rounded-card bg-surface divide-y divide-border-subtle overflow-hidden">
         {LINKS.map((l) => (
           <li key={l.href}>

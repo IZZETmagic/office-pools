@@ -105,7 +105,6 @@ type PoolsClientProps = {
     user_id: string
     username: string
     full_name: string | null
-    is_super_admin: boolean
   }
   pools: PoolData[]
   stats: {
@@ -243,7 +242,7 @@ export function PoolsClient({ user, pools, stats }: PoolsClientProps) {
 
   return (
     <div className="min-h-screen bg-surface-secondary">
-      <AppHeader isSuperAdmin={user.is_super_admin} />
+      <AppHeader />
 
       <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
         {/* The app's Pools title ("Your Pools" / "Discover Pools", word for word as in the app's

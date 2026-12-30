@@ -19,7 +19,7 @@ export async function readMe() {
 
   const { data: profile } = await supabase
     .from('users')
-    .select('user_id, username, full_name, created_at, is_super_admin, avatar_colour, avatar_build')
+    .select('user_id, username, full_name, created_at, avatar_colour, avatar_build')
     .eq('auth_user_id', user.id)
     .single()
   if (!profile) redirect('/login')
@@ -32,7 +32,6 @@ export async function readMe() {
       full_name: (profile.full_name ?? null) as string | null,
       email: user.email ?? '',
       created_at: profile.created_at as string,
-      is_super_admin: Boolean(profile.is_super_admin),
       avatar_colour: (profile.avatar_colour ?? null) as string | null,
       // ⚠ `unknown`: a jsonb column that a different deploy may have written. `readStoredAvatarBuild`
       // is what makes it safe to draw (components/avatar/MemberAvatar.tsx).

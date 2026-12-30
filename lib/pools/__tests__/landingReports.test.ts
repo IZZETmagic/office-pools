@@ -37,10 +37,6 @@ describe('the routes (source guards)', () => {
     expect(r).toMatch(/landingState\(pool\) !== 'live'/)
   })
 
-  it('Super Admin’s route is for super admins only', () => {
-    expect(src('app/api/admin/landing-reports/route.ts')).toMatch(/if \(!auth\.data\.userData\.is_super_admin\)/)
-  })
-
   it('a taken-down page can’t be switched back on by its admin', () => {
     expect(src('lib/pools/saveDesign.ts')).toMatch(/from\('landing_takedowns'\)[\s\S]{0,200}taken down by SportPool/)
   })

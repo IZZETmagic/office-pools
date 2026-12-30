@@ -72,7 +72,7 @@ describe('landing pages are open to pool admins (opened 2026-12-20, once steps 7
 
   it('opened only once report and take-down existed', () => {
     // Steps 7–9 had to be live first (build plan, Order). Their parts are on disk.
-    for (const p of ['app/api/play/[slug]/report/route.ts', 'app/api/admin/landing-reports/route.ts', 'app/play/[slug]/opengraph-image.tsx', 'lib/pools/landingData.ts']) {
+    for (const p of ['app/api/play/[slug]/report/route.ts', 'lib/staff/read/reports.ts', 'app/play/[slug]/opengraph-image.tsx', 'lib/pools/landingData.ts']) {
       expect(existsSync(path.resolve(process.cwd(), p)), p).toBe(true)
     }
   })

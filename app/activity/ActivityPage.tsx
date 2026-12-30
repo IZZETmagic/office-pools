@@ -34,7 +34,7 @@ import { useActivityFeed } from './useActivityFeed'
 // Cards with their own buttons: the crew cards, and the public-page card (Customize Design, 218).
 const isCrewNeed = (n: NeedItem) => n.kind === 'crew_seat' || n.kind === 'crew_invite' || n.kind === 'crew_save' || n.kind === 'public_page'
 
-export function ActivityPage({ userId, isSuperAdmin }: { userId: string; isSuperAdmin: boolean }) {
+export function ActivityPage({ userId }: { userId: string }) {
   const router = useRouter()
   const { showToast } = useToast()
   const feed = useActivityFeed(userId)
@@ -118,7 +118,7 @@ export function ActivityPage({ userId, isSuperAdmin }: { userId: string; isSuper
   return (
     <div className="min-h-screen bg-surface-secondary">
       {/* Not sticky here: the chips are what stays in reach, as in the app. */}
-      <AppHeader isSuperAdmin={isSuperAdmin} sticky={false} />
+      <AppHeader sticky={false} />
       <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
         <header className="mb-4 flex items-end justify-between gap-4">
           <div className="flex flex-col gap-1">

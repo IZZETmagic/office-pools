@@ -39,6 +39,8 @@ const nextConfig: NextConfig = {
         destination: "https://sportpool.io/:path*",
         permanent: true,
       },
+      // The old admin was retired 2026-12-29; staff work happens in the staff portal.
+      { source: "/admin/:path*", destination: "/staff", permanent: false },
       // The World Cup demo pool was taken down 2026-12-29; its links (and QR codes) go home.
       { source: "/play/demo/:path*", destination: "/", permanent: false },
       { source: "/tv/demo/:path*", destination: "/", permanent: false },

@@ -33,7 +33,7 @@ export default async function ScoutingReportPage() {
     : null
 
   return (
-    <DoorPage door={doorById('scouting')} isSuperAdmin={me.is_super_admin} subtitle="How you pick, across every league pool">
+    <DoorPage door={doorById('scouting')} subtitle="How you pick, across every league pool">
       <div className="flex flex-col gap-4">
         {/* The app's scout header: the subject's face and name, and what the report is counted over. */}
         <div className="flex items-center gap-3 rounded-card bg-surface border border-border-subtle px-4 py-3.5">

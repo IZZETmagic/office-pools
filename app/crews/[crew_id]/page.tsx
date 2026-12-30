@@ -29,7 +29,7 @@ export default async function CrewServerPage({ params }: { params: Promise<{ cre
 
   const { data: me } = await supabase
     .from('users')
-    .select('user_id, username, full_name, is_super_admin')
+    .select('user_id, username, full_name')
     .eq('auth_user_id', user.id)
     .single()
   if (!me) redirect('/login')
@@ -42,7 +42,6 @@ export default async function CrewServerPage({ params }: { params: Promise<{ cre
       crew={crew}
       viewerId={me.user_id}
       viewerName={me.full_name?.trim() || me.username || 'You'}
-      isSuperAdmin={!!me.is_super_admin}
     />
   )
 }

@@ -923,7 +923,6 @@ export default async function PoolPage({
       isPastDeadline={isPastDeadline}
       psoEnabled={psoEnabled}
       userEntries={userEntries}
-      isSuperAdmin={userData.is_super_admin ?? false}
       isSuperAdminViewing={isSuperAdminViewing}
       hasSeenHowToPlay={membership?.has_seen_how_to_play ?? true}
       roundStates={roundStates}

@@ -3,9 +3,8 @@ import type { createAdminClient } from '@/lib/supabase/server'
 type AdminClient = ReturnType<typeof createAdminClient>
 
 // Snapshots current_rank -> previous_rank for every entry in the given pools.
-// Shared by the manual admin "set match live" path (/api/pools/snapshot-ranks)
-// and the automated sync-fixtures cron, so both produce an identical
-// per-matchday baseline for the leaderboard movement (▲/▼) indicator.
+// Used by the sync-fixtures cron: the per-matchday baseline for the leaderboard
+// movement (▲/▼) indicator.
 //
 // Done as a single Postgres statement (snapshot_pool_ranks) rather than a JS
 // loop on purpose: snapshotting tournament-wide touches ~5k entries, and a

@@ -206,7 +206,7 @@ async function handle(request: NextRequest) {
 
   // Pre-run live state, from the DB snapshot above (before this run's updates).
   // Used to detect the start of a new matchday for the rank snapshot below —
-  // the automated equivalent of MatchesTab's "no other match currently live"
+  // the automated equivalent of the old admin's "no other match currently live"
   // guard on the manual set-match-live path.
   const someMatchAlreadyLive = (ourMatches || []).some((m) => m.status === 'live')
 
@@ -375,8 +375,7 @@ async function handle(request: NextRequest) {
     }
   }
 
-  // Rank snapshot — automated parity with the manual "set match live" path
-  // (MatchesTab → /api/pools/snapshot-ranks). When a new matchday's first match
+  // Rank snapshot. When a new matchday's first match
   // goes live and nothing was live before this run, snapshot current_rank →
   // previous_rank so the leaderboard movement (▲/▼) arrows measure per-matchday
   // movement. MUST run before the recalc below, so the baseline is the rank as

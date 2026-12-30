@@ -79,7 +79,7 @@ describe('isBlockedHarnessPath', () => {
       '/profile',
       '/api/avatar/me',
       '/avatar-assets.json',
-      '/admin/super',
+      '/staff',
     ]) {
       expect(isBlockedHarnessPath(p), `${p} must NOT be refused`).toBe(false)
     }

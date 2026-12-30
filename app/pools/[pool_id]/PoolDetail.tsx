@@ -475,7 +475,6 @@ type PoolDetailProps = {
   isPastDeadline: boolean
   psoEnabled: boolean
   userEntries: EntryData[]
-  isSuperAdmin?: boolean
   isSuperAdminViewing?: boolean
   hasSeenHowToPlay: boolean
   roundStates?: PoolRoundState[]
@@ -544,7 +543,6 @@ export function PoolDetail({
   isPastDeadline,
   psoEnabled,
   userEntries,
-  isSuperAdmin,
   isSuperAdminViewing,
   hasSeenHowToPlay,
   roundStates = [],
@@ -2310,7 +2308,6 @@ export function PoolDetail({
     { href: '/pools', label: 'Pools' },
     { href: '/activity', label: 'Activity' },
     { href: '/profile', label: 'Profile' },
-    ...(isSuperAdmin ? [{ href: '/admin/super', label: 'Admin' }] : []),
   ]
   // On the customer's colour: the dot without AppHeader's surface ring, which would show as a halo.
   const brandedDot = (link: { href: string }) =>
@@ -2504,7 +2501,6 @@ export function PoolDetail({
                 {isAdmin && <Badge variant="outline-gray">Admin</Badge>}
               </>
             }
-            isSuperAdmin={isSuperAdmin}
           />
         )}
 
@@ -2587,7 +2583,6 @@ export function PoolDetail({
           bandTabs={<>{stripInBand && tabStripNode(true)}{notices}</>}
           bandHeader={
             <AppHeader
-              isSuperAdmin={isSuperAdmin}
               band={{
                 title: pool.pool_name,
                 onShare: pool.pool_code

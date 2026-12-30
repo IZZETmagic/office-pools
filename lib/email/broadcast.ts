@@ -8,8 +8,15 @@ import { TOPICS } from './topics'
 // =============================================================
 // One email to everyone, through Resend Broadcasts
 // =============================================================
-// Used by /staff's Broadcast and the older /api/admin/broadcast. Why it is everyone only, why News
-// carries a topic and an important notice (a policy update) doesn't: see the note on that route.
+// Used by /staff's Broadcast.
+//
+// ⚠ EVERYONE ONLY (Ryan, 2026-10-07). It goes to Resend's fixed General segment (RESEND_AUDIENCE_ID).
+// The old way cleared and refilled one shared list per send, so two sends at once could overwrite each
+// other's recipients; a list each isn't possible, as Resend adds contacts at about two a second.
+//
+// ⚠ NEWS CARRIES THE NEWS TOPIC (179), so Resend skips whoever switched it off, and it is refused while
+// that topic isn't set up. AN IMPORTANT NOTICE (180: Terms, privacy, accounts) carries none and leaves
+// nobody out for that switch. Either way, unsubscribing from all our email stops it.
 //
 // ⚠ Neither function checks for a repeat. The caller spends a one-time key BEFORE sendToEveryone.
 // =============================================================

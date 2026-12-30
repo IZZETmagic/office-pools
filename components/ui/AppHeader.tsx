@@ -15,8 +15,6 @@ type AppHeaderProps = {
   breadcrumbs?: { label: string; href?: string }[]
   /** Optional badges to display after breadcrumbs (e.g. pool status, role) */
   badges?: React.ReactNode
-  /** Whether the current user is a super admin */
-  isSuperAdmin?: boolean
   /** Whether the header should be sticky (default: true) */
   sticky?: boolean
   /**
@@ -37,7 +35,7 @@ type AppHeaderProps = {
 const ROUND = 'grid h-8 w-8 shrink-0 place-items-center rounded-pill bg-[color:var(--band-mist)] '
   + 'text-[color:var(--band-slate)] transition-colors hover:text-[color:var(--band-ink)]'
 
-export function AppHeader({ breadcrumbs, badges, isSuperAdmin, sticky = true, band }: AppHeaderProps) {
+export function AppHeader({ breadcrumbs, badges, sticky = true, band }: AppHeaderProps) {
   const pathname = usePathname()
   const [menuOpen, setMenuOpen] = useState(false)
   // Decision 19: a dot on Activity when something there needs you (lib/activity/dotRule.ts).
@@ -58,7 +56,6 @@ export function AppHeader({ breadcrumbs, badges, isSuperAdmin, sticky = true, ba
     // The web Activity page (2026-10-07) — the app's Activity tab, on the web.
     { href: '/activity', label: 'Activity' },
     { href: '/profile', label: 'Profile' },
-    ...(isSuperAdmin ? [{ href: '/admin/super', label: 'Admin' }] : []),
   ]
 
   const isActive = (href: string) => {
@@ -68,9 +65,6 @@ export function AppHeader({ breadcrumbs, badges, isSuperAdmin, sticky = true, ba
     if (href === '/pools') {
       // A pool's own page counts as Pools: you got there from the Pools list.
       return pathname === '/pools' || pathname.startsWith('/pools/')
-    }
-    if (href === '/admin/super') {
-      return pathname.startsWith('/admin')
     }
     return pathname.startsWith(href)
   }
@@ -233,9 +227,6 @@ export function AppHeader({ breadcrumbs, badges, isSuperAdmin, sticky = true, ba
               )}
               {link.href === '/profile' && (
                 <Icon name="person.crop.circle" size={20} />
-              )}
-              {link.href === '/admin/super' && (
-                <Icon name="gear" size={20} />
               )}
               {link.label}
               {link.href === '/activity' && activityDot && (

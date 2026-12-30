@@ -49,13 +49,11 @@ export function CrewPage({
   crew,
   viewerId,
   viewerName,
-  isSuperAdmin,
 }: {
   crew: CrewDetail
   viewerId: string
   /** Who an email invite will say asked — the viewer. */
   viewerName: string
-  isSuperAdmin: boolean
 }) {
   const router = useRouter()
   const { showToast } = useToast()
@@ -105,7 +103,7 @@ export function CrewPage({
     const when = monthYear(crew.crew.disbandedAt)
     return (
       <div className="min-h-screen bg-surface-secondary">
-        <AppHeader isSuperAdmin={isSuperAdmin} breadcrumbs={[{ label: 'Crews', href: '/profile/crews' }, { label: crew.crew.name }]} />
+        <AppHeader breadcrumbs={[{ label: 'Crews', href: '/profile/crews' }, { label: crew.crew.name }]} />
         <main className="max-w-2xl mx-auto px-4 sm:px-6 py-6 sm:py-8 flex flex-col gap-6">
           <h1 className="text-[26px] font-black text-ink leading-tight break-words">{crew.crew.name}</h1>
           <Card>
@@ -132,7 +130,6 @@ export function CrewPage({
   return (
     <div className="min-h-screen bg-surface-secondary">
       <AppHeader
-        isSuperAdmin={isSuperAdmin}
         breadcrumbs={[{ label: 'Crews', href: '/profile/crews' }, { label: crew.crew.name }]}
       />
 

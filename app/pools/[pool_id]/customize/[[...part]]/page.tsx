@@ -27,12 +27,10 @@ export const dynamic = 'force-dynamic'
 
 export default async function Page({
   params,
-  searchParams,
 }: {
   params: Promise<{ pool_id: string; part?: string[] }>
-  searchParams: Promise<{ from?: string }>
 }) {
-  const [{ pool_id, part }, { from }] = await Promise.all([params, searchParams])
+  const { pool_id, part } = await params
   const key = part?.[0] ?? null
   if ((part && part.length > 1) || (key !== null && !CUSTOMIZE_PARTS.includes(key as CustomizePart))) notFound()
 
@@ -62,7 +60,7 @@ export default async function Page({
 
   return (
     <div className="min-h-screen bg-snow">
-      <AppHeader isSuperAdmin={isSuperAdmin} />
+      <AppHeader />
       <CustomizeDesign
         key={key ?? 'menu'}
         poolId={pool_id}
@@ -73,7 +71,6 @@ export default async function Page({
         saved={savedFromRow(row)}
         previewCard={await previewCard(supabase, admin, userData.user_id, row)}
         landingAllowed={landingAllowed}
-        fromAdmin={isSuperAdmin && from === 'admin'}
       />
     </div>
   )

@@ -23,24 +23,12 @@ import nextTs from "eslint-config-next/typescript";
 
 /** Files that reached predictions/matches/pool_round_states before the rules existed. */
 const TABLE_ACCESS_BASELINE = [
-  'app/admin/super/MatchesTab.tsx',
-  'app/admin/super/page.tsx',
   'app/api/account/delete/route.ts',
   'app/api/admin/advance-teams/route.ts',
-  'app/api/admin/match/\\[id\\]/relinquish/route.ts',
-  'app/api/admin/notify-round-open/route.ts',
-  'app/api/admin/pools/\\[id\\]/actions/route.ts',
-  'app/api/admin/pools/\\[id\\]/route.ts',
-  'app/api/admin/send-pending-reminders/route.ts',
-  'app/api/admin/send-template/route.ts',
-  'app/api/admin/stats/route.ts',
-  'app/api/admin/users/\\[id\\]/actions/route.ts',
-  'app/api/admin/users/\\[id\\]/route.ts',
   'app/api/cron/sync-fixtures/route.ts',
   'app/api/matches/\\[match_id\\]/bracket-stats/route.ts',
   'app/api/matches/\\[match_id\\]/scores/route.ts',
   'app/api/matches/\\[match_id\\]/stats/route.ts',
-  'app/api/pools/\\[pool_id\\]/bonus/calculate/route.ts',
   'app/api/pools/\\[pool_id\\]/bracket-picks/calculate/route.ts',
   'app/api/pools/\\[pool_id\\]/bulk/route.ts',
   'app/api/pools/\\[pool_id\\]/entries/\\[entry_id\\]/analytics/route.ts',
@@ -98,8 +86,6 @@ const TABLE_ACCESS_BASELINE = [
 
 /** Files that spelled a union of prediction-mode strings inline before the rules existed. */
 const MODE_UNION_BASELINE = [
-  'app/api/admin/branded-pools/route.ts',
-  'app/api/pools/\\[pool_id\\]/bonus/calculate/route.ts',
   'app/api/pools/\\[pool_id\\]/entries/\\[entry_id\\]/breakdown/route.ts',
   'app/api/pools/create/route.ts',
   'app/dashboard/DashboardClient.tsx',

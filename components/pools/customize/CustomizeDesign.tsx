@@ -119,22 +119,16 @@ type Props = {
   saved: SavedDesign
   previewCard: WebPoolCard
   landingAllowed: boolean
-  /** A super admin who came from Super Admin → Customize Design: the way out goes back there. */
-  fromAdmin?: boolean
   /** Opened by a member of staff, inside /staff: their own calls and way out, and why, sent with each save. */
   staff?: { api: string; base: string; exit: { href: string; label: string }; why: string; onSaved: () => void }
 }
 
-export function CustomizeDesign({ poolId, poolName, poolDescription, memberCount, part, saved: savedProp, previewCard, landingAllowed, fromAdmin = false, staff }: Props) {
+export function CustomizeDesign({ poolId, poolName, poolDescription, memberCount, part, saved: savedProp, previewCard, landingAllowed, staff }: Props) {
   const router = useRouter()
   const { showToast } = useToast()
-  // `from=admin` rides along between the menu and its parts, so the way out stays the same.
-  const keep = fromAdmin ? '?from=admin' : ''
   const base = staff?.base ?? `/pools/${poolId}/customize`
   const api = staff?.api ?? `/api/pools/${poolId}/design`
-  const exit = staff ? staff.exit : fromAdmin
-    ? { href: '/admin/super?tab=design', label: 'Super Admin' }
-    : { href: `/pools/${poolId}?tab=settings`, label: 'Settings' }
+  const exit = staff ? staff.exit : { href: `/pools/${poolId}?tab=settings`, label: 'Settings' }
   const open: CustomizePart = part ?? 'look'
 
   const [saved, setSaved] = useState(savedProp)
@@ -236,7 +230,7 @@ export function CustomizeDesign({ poolId, poolName, poolDescription, memberCount
       setDraft(draftFrom(next))
       setResetOpen(false)
       showToast('Back to the SportPool look.', 'success')
-      if (part) router.push(base + keep)
+      if (part) router.push(base)
       if (staff) staff.onSaved()
       else router.refresh()
     } finally {
@@ -333,8 +327,8 @@ export function CustomizeDesign({ poolId, poolName, poolDescription, memberCount
       {parts.map((k, i) => (
         <Link
           key={k}
-          href={`${base}/${k}${keep}`}
-          onClick={go(`${base}/${k}${keep}`)}
+          href={`${base}/${k}`}
+          onClick={go(`${base}/${k}`)}
           aria-current={selected === k ? 'page' : undefined}
           className={`flex items-center gap-3.5 px-4 py-3.5 transition-colors hover:bg-mist/60 ${i ? 'border-t border-border-subtle' : ''} ${selected === k ? 'bg-primary-600/10' : ''}`}
         >
@@ -515,7 +509,7 @@ export function CustomizeDesign({ poolId, poolName, poolDescription, memberCount
           </div>
         ) : (
           <div className="flex flex-col gap-3.5">
-            {back(base + keep, 'Customize Design')}
+            {back(base, 'Customize Design')}
             <h1 className="text-3xl font-black text-ink">{TITLE[open]}</h1>
             {preview(open)}
             {card(open, 'm')}

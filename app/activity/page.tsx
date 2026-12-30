@@ -14,10 +14,10 @@ export default async function Page() {
 
   const { data: userData } = await supabase
     .from('users')
-    .select('user_id, is_super_admin')
+    .select('user_id')
     .eq('auth_user_id', user.id)
     .single()
   if (!userData) redirect('/login')
 
-  return <ActivityPage userId={userData.user_id} isSuperAdmin={!!userData.is_super_admin} />
+  return <ActivityPage userId={userData.user_id} />
 }

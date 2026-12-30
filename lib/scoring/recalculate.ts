@@ -577,7 +577,7 @@ async function writeScoresToDB(
 
   // Update entry totals + current_rank on pool_entries
   // NOTE: previous_rank is NOT updated here — it is only snapshotted when a match
-  // is set to live (via /api/pools/snapshot-ranks), so rank deltas show movement
+  // is set to live (by the match feed, lib/scoring/snapshotRanks), so rank deltas show movement
   // since the start of the current matchday, not since the last recalculation.
   if (entryTotals.length > 0) {
     // Compute new ranks with tiebreakers:

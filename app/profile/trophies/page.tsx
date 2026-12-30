@@ -9,7 +9,7 @@ export default async function TrophyRoomPage() {
   const { supabase, me } = await readMe()
   const { trophies, badges, podium } = await readTrophyRoom(supabase, createAdminClient(), me.user_id)
   return (
-    <DoorPage door={doorById('trophies')} isSuperAdmin={me.is_super_admin} subtitle="Everything you’ve won, across all your pools">
+    <DoorPage door={doorById('trophies')} subtitle="Everything you’ve won, across all your pools">
       <TrophyRoom trophies={trophies} badges={badges} podium={podium} />
     </DoorPage>
   )

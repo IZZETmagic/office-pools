@@ -286,8 +286,8 @@ add('Shells', 'contact form (internal, footer: none)', {
 })
 
 // The broadcast composer builds its own body from admin-entered text; this mirrors
-// what app/admin/super/BroadcastTab.tsx produces, including the Resend merge tags.
-add('Shells', 'broadcast (as BroadcastTab builds it)', {
+// what the admin composer produced (now lib/email/broadcastEmail.ts), including the Resend merge tags.
+add('Shells', 'broadcast', {
   subject: 'A note from the SportPool team',
   html: T.brandedTemplate({
     preheader: 'A note from the SportPool team',

@@ -31,7 +31,7 @@ export default async function SeasonsPage() {
   const sections = await readSeasons(supabase, createAdminClient(), me.user_id)
 
   return (
-    <DoorPage door={doorById('seasons')} isSuperAdmin={me.is_super_admin} subtitle="Every competition you’ve played">
+    <DoorPage door={doorById('seasons')} subtitle="Every competition you’ve played">
       {sections.length === 0 ? (
         <p className="rounded-card bg-surface p-6 text-center text-13 font-medium text-muted">
           Join a pool and your seasons collect here, one competition at a time.

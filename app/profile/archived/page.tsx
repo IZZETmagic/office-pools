@@ -6,7 +6,7 @@ import { readMe } from '../_doors/readMe'
 export default async function ArchivedPoolsPage() {
   const { me } = await readMe()
   return (
-    <DoorPage door={doorById('archived')} isSuperAdmin={me.is_super_admin}>
+    <DoorPage door={doorById('archived')}>
       <ArchivedPools userId={me.user_id} />
     </DoorPage>
   )

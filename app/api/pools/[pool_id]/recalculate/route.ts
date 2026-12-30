@@ -16,7 +16,7 @@ import { withPerfLogging } from '@/lib/api-perf'
 //
 // ⚠ TWO CALLERS ARE NOT ORDINARY MEMBERS, so read this before tightening it
 // further:
-//   • Super admins sweep every pool of a tournament from admin/super/MatchesTab
+//   • Super admins sweep every pool of a tournament from the old admin (retired)
 //     and are members of almost none of them — hence the is_super_admin arm.
 //   • Leaving a pool used to POST here from the client immediately AFTER
 //     /leave had deleted the membership row, so the caller was by definition no

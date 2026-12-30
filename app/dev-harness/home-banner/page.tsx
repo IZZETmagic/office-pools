@@ -6,7 +6,7 @@ export default async function HomeBannerHarness({ searchParams }: { searchParams
   const { tone, long, link } = await searchParams
   return (
     <DashboardClient
-      user={{ user_id: 'made-up', username: 'danaw', full_name: 'Dana Whitlock', is_super_admin: false }}
+      user={{ user_id: 'made-up', username: 'danaw', full_name: 'Dana Whitlock' }}
       pools={[]} liveMatches={[]} upcomingMatches={[]} totalPools={0} totalPoints={0} bestRank={null}
       viewerClock={serverViewerClock(null)}
       banner={{

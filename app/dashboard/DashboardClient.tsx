@@ -134,7 +134,6 @@ type DashboardClientProps = {
     user_id: string
     username: string
     full_name: string
-    is_super_admin?: boolean
     /** For the desktop greeting's face (PersonFace). */
     avatar_colour?: string | null
     avatar_build?: unknown
@@ -348,7 +347,7 @@ export function DashboardClient({
 
   return (
     <div className="min-h-screen bg-surface-secondary">
-      <AppHeader isSuperAdmin={user.is_super_admin} />
+      <AppHeader />
 
       <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
         {banner && <HomeBanner key={banner.id} banner={banner} userId={user.user_id} />}

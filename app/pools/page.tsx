@@ -28,7 +28,7 @@ export default async function PoolsPage() {
 
   const { data: userData } = await supabase
     .from('users')
-    .select('user_id, username, full_name, is_super_admin')
+    .select('user_id, username, full_name')
     .eq('auth_user_id', user.id)
     .single()
 

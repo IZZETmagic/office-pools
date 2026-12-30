@@ -237,7 +237,7 @@ export default function Page() {
           /* ⚠ THE HAND-OFF. In the app the clock cannot decide this — the server does, and expiry
              asks it again. There is no server here, so the page does what the answer would. */
           onExpire={() => { if (stage === 'sealed') setStage('reveal') }}
-          header={<AppHeader isSuperAdmin band={{ title: long ? 'The Extremely Long Named Pool of Champions' : 'Monday Grief', onShare: () => {} }} />}
+          header={<AppHeader band={{ title: long ? 'The Extremely Long Named Pool of Champions' : 'Monday Grief', onShare: () => {} }} />}
           tabs={
             <div className="sd-tabrow scrollbar-hide relative flex items-center gap-2 overflow-x-auto py-2">
               {TABS.map(([label, icon], i) => (
