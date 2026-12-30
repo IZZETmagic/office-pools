@@ -12,10 +12,11 @@
 
 import Link from 'next/link'
 import { useState, useSyncExternalStore, type ReactNode } from 'react'
+import { ChipArt } from '@/components/showdown/ChipArt'
 import { Icon } from '@/components/ui/Icon'
 import { DeadlinePill } from '@/components/crews/CrewNeedCard'
 import type { FeedItem } from '@/lib/activity/feed'
-import { readPoolName, relativeTime, resolveColorKey, resolveIcon, type ColorKey } from '@/lib/activity/look'
+import { chipBadge, readPoolName, relativeTime, resolveColorKey, resolveIcon, type ColorKey } from '@/lib/activity/look'
 import type { NeedItem } from '@/lib/activity/needsYou'
 import { avatarBackgroundFor, avatarIndexFor, groundInkFor } from '@/lib/design/avatarGradient'
 
@@ -79,12 +80,17 @@ function Opens({ href, label, children, className }: { href: string | null; labe
 
 export function ActivityRow({ item, href }: { item: FeedItem; href: string | null }) {
   const pool = readPoolName(item)
+  const badge = chipBadge(item)
   return (
     <Opens href={href} className="flex items-start gap-3 rounded-card bg-surface py-3.5 pr-4 pl-1">
       <NewMark show={!item.is_read} />
-      <span className={`grid h-[38px] w-[38px] shrink-0 place-items-center rounded-pill ${CHIP[resolveColorKey(item)]}`}>
-        <Icon name={resolveIcon(item) as never} size={16} />
-      </span>
+      {badge ? (
+        <ChipArt chip={badge} size={38} />
+      ) : (
+        <span className={`grid h-[38px] w-[38px] shrink-0 place-items-center rounded-pill ${CHIP[resolveColorKey(item)]}`}>
+          <Icon name={resolveIcon(item) as never} size={16} />
+        </span>
+      )}
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex items-start gap-2">
           <p className={`min-w-0 flex-1 text-sm text-ink line-clamp-2 ${item.is_read ? 'font-medium' : 'font-bold'}`}>{item.title}</p>

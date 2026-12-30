@@ -14,6 +14,8 @@ type One<T> = T | T[] | null
 const one = <T,>(v: One<T> | undefined): T | null => (Array.isArray(v) ? (v[0] ?? null) : (v ?? null))
 
 type RawClub = { name: string; abbreviation: string | null }
+/** The match a chip calls out, as `CHIP_MATCH` reads it. */
+export type ChipMatch = One<{ fixture_number: number; home: One<RawClub>; away: One<RawClub> }>
 type RawChip = {
   chip_id: string
   duel_id: string
@@ -24,23 +26,29 @@ type RawChip = {
   returned_reason: PlayedChip['returned']
   effect: number | null
   effect_entry: string | null
-  fixture: One<{ fixture_number: number; home: One<RawClub>; away: One<RawClub> }>
+  fixture: ChipMatch
 }
 
-const CHIP_COLUMNS = `chip_id, duel_id, matchweek_number, half, entry_id, chip, returned_reason, effect, effect_entry,
-  fixture:league_fixtures(fixture_number,
+export const CHIP_MATCH = `fixture:league_fixtures(fixture_number,
     home:league_clubs!league_fixtures_home_club_id_fkey(name, abbreviation),
     away:league_clubs!league_fixtures_away_club_id_fkey(name, abbreviation))`
+const CHIP_COLUMNS = `chip_id, duel_id, matchweek_number, half, entry_id, chip, returned_reason, effect, effect_entry,
+  ${CHIP_MATCH}`
 
 /** 'EVE', or the short name for a club without a code. The code is blank-padded in the table. */
 const code = (club: RawClub | null) => club?.abbreviation?.trim() || shortClubName(club?.name ?? 'TBD')
 
+/** 'EVE v AST', or null for a chip that calls no match. */
+export function chipMatchLabel(match: ChipMatch): string | null {
+  const f = one(match)
+  return f && `${code(one(f.home))} v ${code(one(f.away))}`
+}
+
 function toPlayed(r: RawChip): PlayedChip {
-  const f = one(r.fixture)
   return {
     chipId: r.chip_id, duelId: r.duel_id, matchweek: r.matchweek_number, half: r.half, entryId: r.entry_id, chip: r.chip,
-    fixture: f?.fixture_number ?? null,
-    fixtureLabel: f ? `${code(one(f.home))} v ${code(one(f.away))}` : null,
+    fixture: one(r.fixture)?.fixture_number ?? null,
+    fixtureLabel: chipMatchLabel(r.fixture),
     returned: r.returned_reason, effect: r.effect, effectEntryId: r.effect_entry,
   }
 }

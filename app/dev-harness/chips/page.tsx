@@ -20,6 +20,7 @@
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Suspense, useEffect, useMemo, useState } from 'react'
 
+import { ActivityRow } from '@/app/activity/cards'
 import { DuelRecapSheet } from '@/app/pools/[pool_id]/DuelRecapSheet'
 import DuelsTab from '@/app/pools/[pool_id]/DuelsTab'
 import { ShowdownRoom } from '@/app/pools/[pool_id]/ShowdownRoom'
@@ -27,6 +28,7 @@ import { DuelDecision } from '@/app/pools/[pool_id]/duel/[matchweek]/DuelDecisio
 import { useDuelChips } from '@/app/pools/[pool_id]/useDuelChips'
 import { AppHeader } from '@/components/ui/AppHeader'
 import { Icon } from '@/components/ui/Icon'
+import { buildChipStories, type ChipStoryChip, type ChipStoryDuel } from '@/lib/activity/chipStories'
 import { chipResults, halfOf, NO_CHIPS, tookRoom, type ChipKey, type PlayedChip, type PoolChips } from '@/lib/league/duelChips'
 import type { SeasonMatch } from '@/lib/league/matchweekFixtures'
 import {
@@ -57,7 +59,7 @@ type Scene = {
   /** Settled duels of yours this season, on top of HISTORY. */
   settled?: ReturnType<typeof done>[]
   /** The Room, or a finished duel: the sheet that opens once, and its page. */
-  view?: 'room' | 'recap' | 'page'
+  view?: 'room' | 'recap' | 'page' | 'activity'
   /** The finished duel. */
   end?: { you: number; them: number; paid: number }
 }
@@ -118,6 +120,7 @@ const SCENES: Record<string, Scene> = {
   duelpage: { group: AFTER, label: 'Duel page', view: 'page', end: { you: 500, them: 400, paid: 1000 }, played: [chip('you', 'stakes', { effect: 1000 }), chip('them', 'call', { fixture: 196, effect: 0 })] },
   'duelpage-room': { group: AFTER, label: 'Duel page, took the room', view: 'page', end: { you: 250, them: 400, paid: 0 }, played: [chip('you', 'room', { effect: 250 })] },
   'duelpage-off': { group: AFTER, label: 'Duel page, a pool without chips', view: 'page', startsAt: null, end: { you: 500, them: 400, paid: 500 } },
+  activity: { group: AFTER, label: 'Activity', view: 'activity' },
 }
 
 /** What the pretend server holds. The page's own requests read and change it. */
@@ -278,6 +281,33 @@ function Finished({ s }: { s: Scene }) {
   )
 }
 
+/** Every row Activity can say about chips, from the code that says it. */
+function Feed() {
+  const [now] = useState(() => Date.now()), ago = (hours: number) => new Date(now - hours * 3_600_000).toISOString()
+  const theirs = (n: number, key: ChipKey, matchLabel: string | null): ChipStoryChip =>
+    ({ chipId: `t${n}`, entryId: 'them', chip: key, matchLabel, playedAt: ago(n), returnedAt: null, returned: null })
+  const back = (n: number, key: ChipKey, returned: PlayedChip['returned'], matchLabel: string | null): ChipStoryChip =>
+    ({ chipId: `y${n}`, entryId: 'you', chip: key, matchLabel, playedAt: ago(90), returnedAt: ago(n), returned })
+  const duel = (matchweek: number, ...chips: ChipStoryChip[]): ChipStoryDuel =>
+    ({ duelId: `d${matchweek}`, poolId: 'mock', matchweek, entryA: 'you', entryB: 'them', settled: true, lockAt: null, chips })
+  const rows = buildChipStories({
+    viewerId: 'you', now, revealSeen: new Map([['you', null]]), nameByEntry: new Map([['them', 'Sarah']]),
+    pools: [{ poolId: 'mock', poolName: 'Monday Grief', joinedAt: ago(999), chipsFrom: 21, chipsSetAt: ago(120), chipsSetBy: null }],
+    duels: [
+      duel(20, theirs(1, 'call', 'ARS v BRE'), back(26, 'stakes', 'opponent_no_picks', null)),
+      duel(21, theirs(30, 'room', null), back(40, 'call', 'match_moved', 'EVE v AST')),
+      duel(22, theirs(50, 'stakes', null), back(60, 'room', 'opponent_left', null), back(70, 'call', 'no_result', 'EVE v AST')),
+    ],
+  }).sort((a, b) => b.created_at.localeCompare(a.created_at))
+  return (
+    <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
+      <div className="grid gap-2.5 md:grid-cols-2 md:items-start md:gap-4 lg:grid-cols-3">
+        {rows.map((r, i) => <ActivityRow key={r.activity_id} item={{ ...r, is_read: i > 1 }} href="#" />)}
+      </div>
+    </main>
+  )
+}
+
 function Harness() {
   const q = useSearchParams(), router = useRouter()
   const id = q.get('s') ?? 'before', light = q.has('light'), bare = q.has('bare')
@@ -307,7 +337,7 @@ function Harness() {
           </select>
         </div>
       )}
-      {s.end ? <Finished key={id} s={s} /> : <Duel key={`${id}-${refuse}-${lock}`} s={s} lockSeconds={lock ? Number(lock) : null} />}
+      {s.view === 'activity' ? <Feed /> : s.end ? <Finished key={id} s={s} /> : <Duel key={`${id}-${refuse}-${lock}`} s={s} lockSeconds={lock ? Number(lock) : null} />}
     </div>
   )
 }

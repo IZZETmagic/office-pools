@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from 'vitest'
 import type { FeedItem, FeedType } from '../feed'
-import { readPoolName, relativeTime, resolveColorKey, resolveIcon } from '../look'
+import { chipBadge, readPoolName, relativeTime, resolveColorKey, resolveIcon } from '../look'
 
 const item = (type: FeedType, metadata: Record<string, unknown> | null = null): FeedItem => ({
   activity_id: type, pool_id: 'p1', activity_type: type, title: 't', body: null, icon: '', color_key: 'primary',
@@ -27,6 +27,16 @@ describe('icon and colour', () => {
   })
   it('a matchweek story keeps the colour the server gave it', () => {
     expect(resolveColorKey({ ...item('matchweek_story'), color_key: 'accent' })).toBe('accent')
+  })
+  it('a chip row carries its badge; turning chips on is a flame', () => {
+    expect(chipBadge(item('chip_played', { chip: 'call' }))).toBe('call')
+    expect(chipBadge(item('chip_back', { chip: 'stakes' }))).toBe('stakes')
+    expect(chipBadge(item('chips_on'))).toBeNull()
+    // Not a badge we have, so the icon stands in for it.
+    expect(chipBadge(item('chip_played', { chip: 'wildcard' }))).toBeNull()
+    expect([resolveIcon(item('chip_played')), resolveColorKey(item('chip_played'))]).toEqual(['target', 'success'])
+    expect([resolveIcon(item('chip_back')), resolveColorKey(item('chip_back'))]).toEqual(['bolt.fill', 'accent'])
+    expect([resolveIcon(item('chips_on')), resolveColorKey(item('chips_on'))]).toEqual(['flame.fill', 'primary'])
   })
   it('the pool name comes from the row, and an empty one is none', () => {
     expect(readPoolName(item('pool_joined', { pool_name: 'Bermuda Office' }))).toBe('Bermuda Office')

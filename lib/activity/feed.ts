@@ -48,6 +48,9 @@ export type FeedType =
   | 'points_adjusted'
   | 'xp_gain'
   | 'matchweek_story'
+  | 'chip_played'
+  | 'chip_back'
+  | 'chips_on'
   | 'welcome'
 
 /** One page of the feed, as the route answers with ?v=2. */

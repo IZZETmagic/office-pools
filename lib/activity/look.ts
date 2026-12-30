@@ -5,11 +5,17 @@
 //
 // PURE — tested in __tests__/look.test.ts.
 
+import { CHIP_ORDER, type ChipKey } from '@/lib/league/duelChips'
 import type { FeedItem } from './feed'
 
 export type ColorKey = FeedItem['color_key']
 
 const meta = (item: FeedItem) => (item.metadata ?? {}) as Record<string, unknown>
+
+/** The Showdown chip a row is about, drawn as its badge in place of the icon. */
+export function chipBadge(item: FeedItem): ChipKey | null {
+  return CHIP_ORDER.find((c) => c === meta(item).chip) ?? null
+}
 
 export function resolveIcon(item: FeedItem): string {
   const m = meta(item)
@@ -48,6 +54,12 @@ export function resolveIcon(item: FeedItem): string {
       return 'slider.horizontal.3'
     case 'xp_gain':
       return m.source === 'badge' ? 'rosette' : m.source === 'bonus' ? 'sparkles' : 'chart.line.uptrend.xyaxis'
+    case 'chip_played':
+      return 'target'
+    case 'chip_back':
+      return 'bolt.fill'
+    case 'chips_on':
+      return 'flame.fill'
     case 'welcome':
       return 'hand.wave.fill'
   }
@@ -60,6 +72,7 @@ export function resolveColorKey(item: FeedItem): ColorKey {
       return item.color_key
     case 'mention':
     case 'pool_joined':
+    case 'chips_on':
     case 'welcome':
       return 'primary'
     case 'rank_change':
@@ -75,6 +88,7 @@ export function resolveColorKey(item: FeedItem): ColorKey {
     case 'level_up':
     case 'badge_earned':
     case 'matchday_mvp':
+    case 'chip_back':
       return 'accent'
     case 'streak_milestone':
       return m.streak_type === 'cold' ? 'primary' : 'warning'
@@ -83,6 +97,7 @@ export function resolveColorKey(item: FeedItem): ColorKey {
     case 'matchday_recap':
       return typeof m.exact === 'number' && m.exact > 0 ? 'accent' : 'primary'
     case 'prediction_submitted':
+    case 'chip_played':
       return 'success'
     case 'points_adjusted':
       return typeof m.adjustment === 'number' && m.adjustment > 0 ? 'success' : 'warning'

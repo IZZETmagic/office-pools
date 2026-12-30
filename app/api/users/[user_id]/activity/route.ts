@@ -15,6 +15,7 @@ import {
   type LeagueActivityPool,
 } from '@/lib/activity/readLeagueActivity'
 import { pageWeeks, slicePage } from '@/lib/activity/page'
+import { readChipStories } from '@/lib/activity/readChipStories'
 import { sortNeeds, type ActivityLink, type NeedItem } from '@/lib/activity/needsYou'
 import { readCrewNeeds } from '@/lib/crews/needs'
 import { readPublicPageNeeds } from '@/lib/pools/publicPage'
@@ -71,6 +72,9 @@ type ActivityType =
   | 'points_adjusted'
   | 'xp_gain'
   | 'matchweek_story'
+  | 'chip_played'
+  | 'chip_back'
+  | 'chips_on'
   | 'welcome'
 
 type ColorKey = 'primary' | 'success' | 'warning' | 'error' | 'accent'
@@ -209,6 +213,9 @@ async function handleGET(
   // (recommendation 5, step 2). A capability flag for the same reason as
   // `crews`: an app that doesn't send it, and the website, get today's response.
   const withXp = v2 && search.get('xp') === '1'
+  // Showdown's chips (lib/activity/chipStories.ts). A capability flag for the same reason as `crews`:
+  // a build that predates them would draw these rows without an icon.
+  const withChips = v2 && search.get('chips') === '1'
   // Only honoured with v2. A malformed cursor is treated as "first page" rather
   // than an error, so a bad client value cannot strand the feed empty.
   const rawBefore = v2 ? search.get('before') : null
@@ -957,7 +964,28 @@ async function handleGET(
   // Everything above is computed in full (it is cheap, and the World Cup is
   // over); the page is cut from it here. The league stories — the expensive
   // part — are only ever read for this page's three matchweeks.
-  const allWeeks = await readSettledWeeks(adminClient, leaguePools)
+  const [allWeeks, chipStories] = await Promise.all([
+    readSettledWeeks(adminClient, leaguePools),
+    withChips
+      ? readChipStories(adminClient, {
+          viewerId: user_id,
+          nameByEntry,
+          now,
+          pools: memberships.flatMap(({ joined_at, pools: p, pool_entries }) =>
+            p?.league_mode === 'showdown' && p.league_season_id
+              ? [{
+                  poolId: p.pool_id, poolName: p.pool_name, seasonId: p.league_season_id, joinedAt: joined_at,
+                  entryIds: (pool_entries ?? []).map((e) => e.entry_id),
+                }]
+              : []),
+        }).catch((err) => {
+          // Same rule as the stories: chips failing must not take the feed down.
+          console.error('[activity] chips failed', err)
+          return []
+        })
+      : [],
+  ])
+  items.push(...chipStories)
   const pw = pageWeeks(allWeeks, before)
 
   items.sort((a, b) =>
