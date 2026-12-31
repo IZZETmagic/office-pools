@@ -14,7 +14,7 @@
 --
 -- A pool created from now on has chips from its first matchweek. The create route writes that, not this file.
 --
--- NOT APPLIED. Order: this, then the website, then the app update. Nothing changes for anybody until the
+-- APPLIED 2026-12-31. Order: this, then the website, then the app update. Nothing changes for anybody until the
 -- website is out: no pool is turned on here. It replaces no function that is already live.
 --
 -- Tests: bash scripts/sql/showdown/run.sh 237 238 239
