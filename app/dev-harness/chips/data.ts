@@ -158,3 +158,12 @@ export function duelScores(duels: DuelRow[], n: number, picks: Picks, chips: Pla
     return [d.duel_id, { a: side(d.entry_a), b: side(d.entry_b!) }] as const
   }))
 }
+
+/** Four more people, for the scenes where the pool is as big as a real one. Not on the leaderboard yet, so they come last. */
+const MORE: [string, string, string][] = [
+  ['nina', 'Nina Keane', 'Nina K'], ['kofi', 'Kofi Adjei', 'Kofi A'], ['lou', 'Lou Bennett', 'Lou B'], ['sam', 'Sam Whitlock', 'Sam W'],
+]
+export const TWELVE = {
+  names: new Map([...NAMES, ...MORE.map(([e, , short]) => [e, short] as const)]),
+  people: new Map([...PEOPLE, ...MORE.map(([e, full, short]) => [e, { user_id: `u-${e}`, full_name: full, username: short }] as const)]),
+}

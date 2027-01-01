@@ -7,6 +7,7 @@
 
 import { useState } from 'react'
 
+import { PersonFace, type FacePerson } from '@/components/avatar/PersonFace'
 import { Card } from '@/components/ui/Card'
 import { Countdown } from '@/components/ui/Countdown'
 import { DetailRow } from '@/components/ui/DetailCard'
@@ -14,7 +15,8 @@ import { Icon } from '@/components/ui/Icon'
 import { Modal } from '@/components/ui/Modal'
 import { ChipArt } from '@/components/showdown/ChipArt'
 import {
-  CHIP_EFFECTS, CHIP_NAMES, chipButton, type ChipKey, type ChipTile, type chipCard, type playedLines,
+  CHIP_EFFECTS, CHIP_NAMES, chipButton, chipMarkLabel, type ChipKey, type ChipMark, type ChipTile, type chipCard,
+  type opponentsCard, type playedLines,
 } from '@/lib/league/duelChips'
 import type { MatchweekFixture } from './PoolDetail'
 import { Crest } from './TeamSheet'
@@ -131,6 +133,65 @@ export function YourChips({ card, lockAt, fixtures, taken, onOpen, onActivate }:
         />
       )}
     </div>
+  )
+}
+
+/**
+ * *Opponents' chips*: each player's own three in their row. Lit is theirs to play, grey with its matchweek is used,
+ * and gold is on this week's duel. Nothing here is pressed.
+ */
+export function OpponentsChips({ card, names, people }: {
+  card: NonNullable<ReturnType<typeof opponentsCard>>
+  names: Map<string, string>
+  people: Map<string, FacePerson>
+}) {
+  return (
+    <Card padding="none" className="overflow-hidden">
+      <div className="flex items-center justify-between gap-3 px-4 sm:px-5 pt-5 pb-3.5">
+        <p className="t-card-title text-ink">Opponents’ chips</p>
+        <span className={`t-caption ${card.warn ? 'text-amber-text' : 'text-muted'}`}>{card.meta}</span>
+      </div>
+      <ul>
+        {card.rows.map(({ entryId, thisWeek, marks }) => {
+          const person = people.get(entryId)
+          const name = names.get(entryId) ?? 'Unknown'
+          // A tag needs room under its badge. Without one the three sit level with the name.
+          const tagged = marks.some((m) => m.state !== 'left')
+          return (
+            <li key={entryId} className="flex items-center gap-2.5 h-[47px] pl-4 sm:pl-5 pr-2.5 sm:pr-3 border-t border-border-default">
+              {person && <PersonFace person={{ ...person, full_name: name }} size={28} />}
+              <span className="min-w-0 flex-1">
+                <span className="t-body font-bold text-ink block truncate">{name}</span>
+                {thisWeek && <span className="t-detail text-muted block -mt-0.5">This week</span>}
+              </span>
+              <span className="flex shrink-0">
+                {marks.map((m) => <Mark key={m.chip} mark={m} tagged={tagged} />)}
+              </span>
+            </li>
+          )
+        })}
+      </ul>
+    </Card>
+  )
+}
+
+function Mark({ mark, tagged }: { mark: ChipMark; tagged: boolean }) {
+  const active = mark.state === 'active'
+  return (
+    <span role="img" aria-label={chipMarkLabel(mark)} className="relative block w-[46px] h-[46px]">
+      <span
+        className={`block w-[30px] mx-auto ${tagged ? 'mt-1' : 'mt-2'} ${mark.state === 'used' ? 'opacity-45 grayscale' : ''}`}
+        style={active ? { filter: 'drop-shadow(0 0 2px var(--sp-accent)) drop-shadow(0 0 6px var(--sp-accent))' } : undefined}
+      >
+        <ChipArt chip={mark.chip} size={30} />
+      </span>
+      {mark.state !== 'left' && (
+        <span className={`absolute left-1/2 -translate-x-1/2 bottom-[3px] rounded-pill px-1.5 py-[2px] whitespace-nowrap text-11 leading-none
+                          ${active ? 'bg-gold text-midnight font-extrabold' : 'bg-silver text-ink t-num t-num-extrabold'}`}>
+          {active ? 'Active' : `MW${mark.matchweek}`}
+        </span>
+      )}
+    </span>
   )
 }
 

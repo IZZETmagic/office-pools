@@ -18,6 +18,11 @@ describe('chips, joined up', () => {
   it('the page counts to the lock from the clock', () => {
     expect(src('app/pools/[pool_id]/useDuelChips.ts')).toContain('timerTo(at, now, Date.now())')
   })
+  it('the opponents’ chips ask the same question as the rest of the tab before naming one', () => {
+    const tab = src('app/pools/[pool_id]/DuelsTab.tsx')
+    expect(tab).toMatch(/opponentsCard\(\{[\s\S]{0,500}shown: chipsShown\(m\)/)
+    expect(tab).toMatch(/opponentsCard\(\{[\s\S]{0,200}filter\(\(\[entry\]\) => !own\.has\(entry\)\)/)
+  })
   it('a matchweek with only postponed matches left holds back neither the page nor the app', () => {
     // The app gets a field of its own: older versions read inPlayMatchweekNumber and would show the old duel as unplayed.
     const route = src('app/api/pools/[pool_id]/league/route.ts')

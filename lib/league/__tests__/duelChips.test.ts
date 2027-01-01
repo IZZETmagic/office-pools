@@ -5,7 +5,8 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  callable, callMarks, chipButton, chipCard, chipOn, chipResults, chipsRules, chipsSwitch, chipsTurned, chipsVisible, facing, halfOf, picksClosed, playedLines,
+  callable, callMarks, chipButton, chipCard, chipMarkLabel, chipOn, chipResults, chipsRules, chipsSwitch, chipsTurned, chipsVisible, facing, halfOf,
+  opponentsCard, picksClosed, playedLines,
   refusalLine, takenMatch, timerTo, tookRoom, totalLines,
   type ChipKey, type DuelSideScore, type PlayedChip, type PoolChips,
 } from '../duelChips'
@@ -56,6 +57,127 @@ function base(o: Base = {}): Parameters<typeof chipCard>[0] {
     },
   }
 }
+
+describe('Opponents’ chips', () => {
+  const MIA = 'e-mia', LEO = 'e-leo'
+  const PLAYERS = [
+    { entryId: LEO, name: 'Leo', rank: 3 }, { entryId: SARAH, name: 'Sarah', rank: 2 }, { entryId: MIA, name: 'Mia', rank: 1 },
+  ]
+  type Input = Parameters<typeof opponentsCard>[0]
+  /** Matchweek 20 is being picked, 19 is finished, and they have watched who they are playing. */
+  const card = (chips: PlayedChip[] = [], over: Partial<Input> = {}, pool: Partial<PoolChips> = {}) => opponentsCard({
+    chips: {
+      startsAt: 1, lastMatchweek: 38, memberCount: 4, played: chips,
+      open: { matchweek: 20, lockAt: new Date(LOCK).toISOString() }, ...pool,
+    },
+    players: PLAYERS, openMatchweek: 20, inPlayMatchweek: null, waitingMatchweeks: [],
+    mine: [{ matchweek: 19, opponentId: LEO, shown: true }, { matchweek: 20, opponentId: SARAH, shown: true }], ...over,
+  })
+  const marks = (c: ReturnType<typeof card>, entryId: string) =>
+    c!.rows.find((r) => r.entryId === entryId)!.marks.map((m) => `${m.chip} ${m.state}${m.matchweek === null ? '' : ` ${m.matchweek}`}`)
+  const LEFT = ['stakes left', 'room left', 'call left']
+
+  it('puts this week’s opponent first, then everyone in leaderboard order', () => {
+    const c = card()!
+    expect(c.rows.map((r) => r.entryId)).toEqual([SARAH, MIA, LEO])
+    expect(c.rows.map((r) => r.thisWeek)).toEqual([true, false, false])
+  })
+
+  it('level on the leaderboard go by name, and somebody not on it yet goes last', () => {
+    const players = [
+      { entryId: 'new', name: 'Abe', rank: null }, { entryId: LEO, name: 'Leo', rank: 2 }, { entryId: MIA, name: 'Mia', rank: 1 },
+      { entryId: 'dan', name: 'Dan', rank: 2 },
+    ]
+    expect(card([], { players, mine: [] })!.rows.map((r) => r.entryId)).toEqual([MIA, 'dan', LEO, 'new'])
+  })
+
+  it('three each to begin with, always in the same order', () => {
+    expect(marks(card(), SARAH)).toEqual(LEFT)
+  })
+
+  it('a used chip says which matchweek, and this week’s is active', () => {
+    const c = card([
+      played({ entryId: MIA, chip: 'room', matchweek: 20 }),
+      played({ entryId: LEO, chip: 'call', matchweek: 23 }), played({ entryId: LEO, chip: 'stakes', matchweek: 20 }),
+    ], { mine: [{ matchweek: 23, opponentId: null, shown: true }, { matchweek: 20, opponentId: SARAH, shown: true }] })
+    expect(marks(c, MIA)).toEqual(['stakes left', 'room active 20', 'call left'])
+    expect(marks(c, LEO)).toEqual(['stakes active 20', 'room left', 'call used 23'])
+    expect(marks(c, SARAH)).toEqual(LEFT)
+  })
+
+  it('a chip that came back is left again, and only this half of the season counts', () => {
+    const c = card([
+      played({ entryId: MIA, chip: 'stakes', matchweek: 20, returned: 'match_moved' }),
+      played({ entryId: LEO, chip: 'stakes', matchweek: 4, half: 1 }),
+    ])
+    expect(marks(c, MIA)).toEqual(LEFT)
+    expect(marks(c, LEO)).toEqual(LEFT)
+  })
+
+  it('says how long they have', () => {
+    expect(card()).toMatchObject({ meta: 'To MW38', warn: false })
+    expect(card([], { openMatchweek: 5 })).toMatchObject({ meta: 'To MW19', warn: false })
+    expect(card([], { openMatchweek: 19 })).toMatchObject({ meta: 'Last week', warn: true })
+    expect(card([], { openMatchweek: 38 })).toMatchObject({ meta: 'Last week', warn: true })
+  })
+
+  // ⚠ Who played a chip this week, and who you are playing, are both news the walk-out tells first.
+  describe('before the walk-out is watched', () => {
+    const unwatched = [{ matchweek: 19, opponentId: LEO, shown: true }, { matchweek: 20, opponentId: SARAH, shown: false }]
+    const sarah = [played({ entryId: SARAH, chip: 'stakes', matchweek: 20 }), played({ entryId: SARAH, chip: 'room', matchweek: 19 })]
+    /** A season of 34, so that 19 and 20 are in the same half. */
+    const half = { lastMatchweek: 34 }
+
+    it('leaves out this week’s chips and never says who is next', () => {
+      const c = card(sarah, { mine: unwatched }, half)!
+      expect(c.rows.map((r) => r.entryId)).toEqual([MIA, SARAH, LEO])
+      expect(c.rows.some((r) => r.thisWeek)).toBe(false)
+      expect(marks(c, SARAH)).toEqual(['stakes left', 'room used 19', 'call left'])
+    })
+
+    it('nor when the list of chips is newer than the page, and the duel has not arrived', () => {
+      expect(marks(card(sarah, { mine: unwatched.slice(0, 1) }, half), SARAH)).toEqual(['stakes left', 'room used 19', 'call left'])
+      const later = [played({ entryId: SARAH, chip: 'stakes', matchweek: 21 })]
+      expect(marks(card(later), SARAH)).toEqual(LEFT)
+    })
+  })
+
+  it('stays on the matchweek being played until it is over', () => {
+    const c = card([played({ entryId: SARAH, chip: 'stakes', matchweek: 20 })], {
+      inPlayMatchweek: 20, openMatchweek: 21, mine: [{ matchweek: 20, opponentId: SARAH, shown: true }],
+    })
+    expect(c!.rows[0]).toMatchObject({ entryId: SARAH, thisWeek: true })
+    expect(marks(c, SARAH)).toEqual(['stakes active 20', 'room left', 'call left'])
+  })
+
+  it('shows it to somebody with no duel this week, once it is being played', () => {
+    const c = card([played({ entryId: SARAH, chip: 'stakes', matchweek: 20 })], { inPlayMatchweek: 20, openMatchweek: 21, mine: [] })
+    expect(marks(c, SARAH)).toEqual(['stakes active 20', 'room left', 'call left'])
+    expect(c!.rows.some((r) => r.thisWeek)).toBe(false)
+  })
+
+  it('a matchweek waiting on a postponed match is a used chip, whichever walk-out was watched last', () => {
+    const c = card([played({ entryId: LEO, chip: 'stakes', matchweek: 20 })], {
+      openMatchweek: 21, waitingMatchweeks: [20],
+      mine: [{ matchweek: 20, opponentId: SARAH, shown: false }, { matchweek: 21, opponentId: MIA, shown: true }],
+    })
+    expect(marks(c, LEO)).toEqual(['stakes used 20', 'room left', 'call left'])
+  })
+
+  it('is not on the page without chips, before they start, after the season, or alone', () => {
+    expect(card([], {}, { startsAt: null })).toBeNull()
+    expect(card([], {}, { startsAt: 21 })).toBeNull()
+    expect(card([], {}, { startsAt: 20 })).not.toBeNull()
+    expect(card([], { openMatchweek: null })).toBeNull()
+    expect(card([], { players: [] })).toBeNull()
+  })
+
+  it('reads each chip aloud', () => {
+    expect(chipMarkLabel({ chip: 'stakes', state: 'left', matchweek: null })).toBe('Double Stakes, left')
+    expect(chipMarkLabel({ chip: 'room', state: 'used', matchweek: 21 })).toBe('Take the Room, used in Matchweek 21')
+    expect(chipMarkLabel({ chip: 'call', state: 'active', matchweek: 24 })).toBe('The Call-Out, active')
+  })
+})
 
 describe('Your chips', () => {
   it('three left, all ready', () => {

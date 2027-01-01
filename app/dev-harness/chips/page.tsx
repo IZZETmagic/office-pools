@@ -35,7 +35,7 @@ import { buildChipStories, type ChipStoryChip, type ChipStoryDuel } from '@/lib/
 import { chipResults, halfOf, NO_CHIPS, tookRoom, type ChipKey, type ChipsSwitch, type PlayedChip, type PoolChips } from '@/lib/league/duelChips'
 import type { SeasonMatch } from '@/lib/league/matchweekFixtures'
 import {
-  DUEL_PTS, FORM, HISTORY, NAMES, PEOPLE, SERIES, STORY, TOTALS, done, duelScores, fixtures, perFixture, scores, week, type Picks,
+  DUEL_PTS, FORM, HISTORY, NAMES, PEOPLE, SERIES, STORY, TOTALS, TWELVE, done, duelScores, fixtures, perFixture, scores, week, type Picks,
 } from './data'
 
 const LAST = 38
@@ -63,6 +63,8 @@ type Scene = {
   opp?: string
   story?: keyof typeof STORY
   played?: PlayedChip[]
+  /** Twelve in the pool, not eight. */
+  twelve?: boolean
   /** Settled duels of yours this season, on top of HISTORY. */
   settled?: ReturnType<typeof done>[]
   /** The Room, or a finished duel: the sheet that opens once, and its page. */
@@ -90,11 +92,18 @@ const usedIn = (a: number, b: number) => ({
   ],
 })
 
-const BEFORE = 'Before picks close', WAITING = 'After a postponed match', DURING = 'During the matches', AFTER = 'Afterwards', ADMIN = 'The admin, and the rules'
+const BEFORE = 'Before picks close', POOL = 'Opponents’ chips', WAITING = 'After a postponed match', DURING = 'During the matches', AFTER = 'Afterwards', ADMIN = 'The admin, and the rules'
 /** The pool's other duels, so *Elsewhere on the card* and The Room have chips on them too. */
 const OTHERS = [chip('mia', 'stakes', { duelId: 'd2' }), chip('quark', 'room', { duelId: 'd3' })]
 const YOUR_CALL = chip('you', 'call', { fixture: 194 })
 const LAST_WEEK = [YOUR_CALL, chip('them', 'room'), ...OTHERS]
+/** A pool well into the second half, with two chips on this week's duels. */
+const at = (entryId: string, key: ChipKey, matchweek: number, duelId = `x-${entryId}-${matchweek}`) => chip(entryId, key, { matchweek, duelId })
+const BUSY = [
+  at('you', 'call', 24), at('them', 'stakes', 21), at('them', 'room', 27, 'd1'), at('mia', 'stakes', 20), at('mia', 'room', 23),
+  at('mia', 'call', 26), at('tommy', 'room', 25), at('quark', 'call', 22), at('quark', 'stakes', 27, 'd3'), at('joe', 'call', 20),
+  at('nina', 'room', 22), at('lou', 'stakes', 24), at('lou', 'call', 26), at('ade', 'stakes', 12),
+]
 const SCENES: Record<string, Scene> = {
   before: { group: BEFORE, label: 'Three to use' },
   played: { group: BEFORE, label: 'You activated one', played: [chip('you', 'stakes')] },
@@ -109,6 +118,11 @@ const SCENES: Record<string, Scene> = {
   starts: { group: BEFORE, label: 'Not started yet', startsAt: 21 },
   small: { group: BEFORE, label: 'Three members', members: 3 },
   off: { group: BEFORE, label: 'A pool without chips', startsAt: null },
+  rivals: { group: POOL, label: 'Some used, two active', mw: 27, twelve: true, played: BUSY },
+  'rivals-unwatched': { group: POOL, label: 'Walk-out not watched', mw: 27, twelve: true, unwatched: true, played: BUSY },
+  'rivals-sealed': { group: POOL, label: 'Opponent still sealed', mw: 27, twelve: true, sealed: true, played: BUSY.filter((c) => c.matchweek < 27) },
+  'rivals-live': { group: POOL, label: 'Being played', mw: 27, twelve: true, live: true, played: BUSY },
+  'rivals-last': { group: POOL, label: 'Last week of the half', mw: 19, twelve: true, opp: 'tommy', played: [at('mia', 'room', 7), at('tommy', 'stakes', 14)] },
   'wait-sealed': { group: WAITING, label: 'Next opponent still sealed', mw: 21, waiting: true, sealed: true, unwatched: true, played: LAST_WEEK },
   'wait-drawn': { group: WAITING, label: 'Drawn, walk-out not watched', mw: 21, waiting: true, unwatched: true, opp: 'tommy', played: LAST_WEEK },
   'wait-met': { group: WAITING, label: 'Opponent met', mw: 21, waiting: true, opp: 'tommy', played: LAST_WEEK },
@@ -255,6 +269,7 @@ function Duel({ s, lockSeconds }: { s: Scene; lockSeconds: number | null }) {
   }
   const seen = waiting === null ? ['h19', 'd1'] : ['d1', 'nd1']
   const revealSeen = new Map([['you', s.unwatched ? seen[0] : seen[1]]])
+  const { names, people } = s.twelve ? TWELVE : { names: NAMES, people: PEOPLE }
   const own = new Map([
     ...picks.you.map((o, i) => [f[i].id, o] as const),
     ...Array.from({ length: 108 }, (_, i) => [`old${i}`, (['home', 'home', 'away', 'home', 'draw', 'away'] as const)[i % 6]] as const),
@@ -263,10 +278,10 @@ function Duel({ s, lockSeconds }: { s: Scene; lockSeconds: number | null }) {
     <div className="mx-auto max-w-[940px]">
       <DuelsTab
         poolId="mock" duels={duels}
-        entryNames={NAMES} ownEntryIds={['you']}
+        entryNames={names} ownEntryIds={['you']}
         openMatchweek={s.live ? mw + 1 : mw} inPlayMatchweek={s.live ? mw : null} waitingMatchweeks={waiting === null ? [] : [waiting]} sealedMatchweek={s.sealed ? mw : mw + 1}
         sealedOpensAtLatest={s.sealed ? '2027-01-04T18:30:00Z' : null} openFirstKickoff={first.open ? new Date(Date.parse(first.open.lockAt) + 3_600_000).toISOString() : null}
-        entryPeople={PEOPLE} livePoints={points} perFixture={s.live ? perFixture(n, picks) : new Map()} fixtures={f as never}
+        entryPeople={people} livePoints={points} perFixture={s.live ? perFixture(n, picks) : new Map()} fixtures={f as never}
         ownOutcomes={own} ownPredictions={[]} totals={TOTALS} form={FORM as never} duelPoints={DUEL_PTS} onGoToPicks={() => {}}
         layout="onepage" showContent={!room}
         bandHeader={<AppHeader band={{ title: 'Monday Grief', onShare: () => {} }} />} bandTabs={<TabRow on={room ? 'The Room' : 'Duel'} />}

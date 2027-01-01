@@ -6,8 +6,8 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 
-import type { ChipTile } from '@/lib/league/duelChips'
-import { ChipSheet, PlayedChips, YourChips } from '../DuelChips'
+import type { ChipMark, ChipTile } from '@/lib/league/duelChips'
+import { ChipSheet, OpponentsChips, PlayedChips, YourChips } from '../DuelChips'
 
 const match = (number: number, homeAbbr: string, awayAbbr: string) => ({
   number, homeAbbr, awayAbbr, homeName: homeAbbr, awayName: awayAbbr, homeCrest: null, awayCrest: null,
@@ -96,5 +96,51 @@ describe('who played what', () => {
     expect(html).toContain('<b class="font-bold">You</b> played Double Stakes')
     expect(html).toContain('<b class="font-bold">Sarah</b> played Take the Room')
     expect(html).toContain('1,000 or 0')
+  })
+})
+
+describe('Opponents’ chips', () => {
+  const marks = (...states: [ChipMark['state'], number | null][]): ChipMark[] =>
+    (['stakes', 'room', 'call'] as const).map((chip, i) => ({ chip, state: states[i][0], matchweek: states[i][1] }))
+  const html = (warn = false) => renderToStaticMarkup(createElement(OpponentsChips, {
+    card: {
+      meta: warn ? 'Last week' : 'To MW38', warn,
+      rows: [
+        { entryId: 'sarah', thisWeek: true, marks: marks(['left', null], ['active', 24], ['used', 21]) },
+        { entryId: 'mia', thisWeek: false, marks: marks(['left', null], ['left', null], ['left', null]) },
+      ],
+    },
+    names: new Map([['sarah', 'Sarah'], ['mia', 'Mia']]),
+    people: new Map([['sarah', { user_id: 'u1', full_name: 'Sarah' }]]),
+  }))
+  const rows = (h: string) => h.split(/<li[ >]/).slice(1)
+
+  it('one row each, with their own three read aloud', () => {
+    const [sarah, mia] = rows(html())
+    expect(sarah).toContain('Sarah')
+    expect(sarah).toContain('aria-label="Double Stakes, left"')
+    expect(sarah).toContain('aria-label="Take the Room, active"')
+    expect(sarah).toContain('aria-label="The Call-Out, used in Matchweek 21"')
+    expect(mia.match(/role="img"/g)).toHaveLength(3)
+  })
+  it('a tag says when one was used, or that it is active; one that is left has none', () => {
+    const [sarah, mia] = rows(html())
+    expect(sarah).toContain('>MW21<')
+    expect(sarah).toContain('>Active<')
+    expect(sarah.match(/grayscale/g)).toHaveLength(1)
+    expect(mia).not.toMatch(/>MW|>Active<|grayscale/)
+  })
+  it('marks this week’s opponent and nobody else', () => {
+    const [sarah, mia] = rows(html())
+    expect(sarah).toContain('This week')
+    expect(mia).not.toContain('This week')
+  })
+  it('warns in the last week', () => {
+    expect(html()).toContain('To MW38')
+    expect(html()).not.toContain('text-amber-text')
+    expect(html(true)).toContain('text-amber-text')
+  })
+  it('nothing to press', () => {
+    expect(html()).not.toContain('<button')
   })
 })

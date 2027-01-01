@@ -97,10 +97,10 @@ import type { MatchweekFixture } from './PoolDetail'
 import { ShowdownBand } from './ShowdownBand'
 import { bandDuel } from '@/lib/league/bandDuel'
 import { Crest, DuelSide, DuelTotals, Scoreline, TeamSheetRows } from './TeamSheet'
-import { PlayedChips, YourChips } from './DuelChips'
+import { OpponentsChips, PlayedChips, YourChips } from './DuelChips'
 import { useNowAt, type DuelChips } from './useDuelChips'
 import {
-  callable, callMarks, chipCard, chipOn, chipsVisible, facing, picksClosed, playedLines, refusalLine, takenMatch, tookRoom,
+  callable, callMarks, chipCard, chipOn, chipsVisible, facing, opponentsCard, picksClosed, playedLines, refusalLine, takenMatch, tookRoom,
   totalLines, type ChipKey, type DuelScore,
 } from '@/lib/league/duelChips'
 import { buildSheet, duelVerdict, remainingFixtures as countRemaining, sheetSummary as summariseSheet,
@@ -772,6 +772,22 @@ export default function DuelsTab({
         },
       })
     : null
+
+  const opponents = opponentsCard({
+    chips, openMatchweek, inPlayMatchweek, waitingMatchweeks,
+    players: [...entryNames].filter(([entry]) => !own.has(entry))
+      .map(([entryId, name]) => ({ entryId, name, rank: totals.get(entryId)?.rank ?? null })),
+    mine: mine.map((m) => ({ matchweek: m.matchweek, opponentId: m.them?.entry ?? null, shown: chipsShown(m) })),
+  })
+  const opponentsChips = opponents && <OpponentsChips card={opponents} names={entryNames} people={entryPeople} />
+
+  /** The rail's own height, for where it sticks. */
+  const railRef = useCallback((el: HTMLDivElement | null) => {
+    if (!el) return
+    const watch = new ResizeObserver(() => el.style.setProperty('--sd-rail-h', `${el.offsetHeight}px`))
+    watch.observe(el)
+    return () => watch.disconnect()
+  }, [])
 
   const activateChip = async (chip: ChipKey, fixtureNumber: number | null) => {
     if (!pickDuel) return refusalLine(undefined, '')
@@ -1521,6 +1537,9 @@ export default function DuelsTab({
         onOpen={() => { void duelChips.refresh() }}
         onActivate={activateChip}
       />
+      {/* ⚠ UNDER *Your chips* on a phone, where the two are read together. On a desktop it is in the other column, and
+          once picks close a phone has it there too: last, below the matches being played. */}
+      {yourChips && opponentsChips && <div className="md:hidden">{opponentsChips}</div>}
 
       {/* WHAT IT WILL BE DECIDED ON — the matchweek you are picking, during the
           wait. ⚠ Picks are OPEN the whole time the opponent is sealed; that is
@@ -1747,6 +1766,7 @@ export default function DuelsTab({
           moves nothing — the rail is a wrapper around a contiguous range, not a
           reordering. */}
       <div
+        ref={railRef}
         className={layout === 'onepage'
           ? 'space-y-4 md:space-y-5 md:sticky mt-4 md:mt-0'
           : 'space-y-4'}
@@ -1759,9 +1779,11 @@ export default function DuelsTab({
            traded the behaviour he likes for the padding he asked for.
            The offset reads `--sd-band-h`, which the band measures and
            publishes, so the gap tracks the real collapsed height rather than a
-           guess. The fallback covers the first frame. */
+           guess. The fallback covers the first frame.
+           ⚠ A RAIL TALLER THAN THE SCREEN scrolls until its last row is in view and sticks there. Held by its
+           top, the last of the opponents' chips stayed out of reach until the end of the page. */
         style={layout === 'onepage'
-          ? { top: 'calc(var(--sd-band-h, 7rem) + 20px)' }
+          ? { top: 'min(calc(var(--sd-band-h, 7rem) + 20px), calc(100dvh - var(--sd-rail-h, 0px) - 20px))' }
           : undefined}>
       {elsewhere.length > 0 && (
         <Card padding="none" className="overflow-hidden">
@@ -1915,6 +1937,7 @@ export default function DuelsTab({
           />
         )}
       </div>
+      {opponentsChips && <div className={yourChips ? 'hidden md:block' : ''}>{opponentsChips}</div>}
 
       </div>
     </div>

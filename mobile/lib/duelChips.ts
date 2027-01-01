@@ -78,6 +78,10 @@ export function halfOf(matchweek: number, lastMatchweek: number): 1 | 2 {
   return matchweek * 2 <= lastMatchweek ? 1 : 2;
 }
 
+/** The last matchweek of that half, and of its chips. */
+const halfEnd = (matchweek: number, lastMatchweek: number) =>
+  (halfOf(matchweek, lastMatchweek) === 1 ? Math.floor(lastMatchweek / 2) : lastMatchweek);
+
 /** When chips can be played, for the Scoring Rules: this pool's own matchweeks. */
 export function chipsRules(startsAt: number, lastMatchweek: number): string {
   const weeks = (from: number, to: number) => (from === to ? `Matchweek ${from}` : `Matchweeks ${from} to ${to}`);
@@ -180,7 +184,7 @@ export function chipCard(i: {
   }
 
   const half = halfOf(matchweek, chips.lastMatchweek);
-  const end = half === 1 ? Math.floor(chips.lastMatchweek / 2) : chips.lastMatchweek;
+  const end = halfEnd(matchweek, chips.lastMatchweek);
   const mine = chips.played.filter((c) => c.entryId === i.entryId && c.half === half && c.returned === null);
   const active = mine.find((c) => c.matchweek === matchweek);
 
@@ -211,6 +215,62 @@ export function chipCard(i: {
 
   const warn = matchweek === end;
   return { meta: `${CHIP_ORDER.length - mine.length} left · ${warn ? 'last week' : `to MW${end}`}`, warn, tiles };
+}
+
+/** One of somebody's three: still theirs to play, on this matchweek's duel, or used in an earlier one. */
+export type ChipMark = { chip: ChipKey; state: 'left' | 'active' | 'used'; matchweek: number | null };
+
+/** *Opponents' chips*: everyone else's three, this week's opponent first. Null when it is not on the page. */
+export function opponentsCard(i: {
+  chips: PoolChips;
+  /** Everyone in the pool except the member, and where they are on the leaderboard. */
+  players: { entryId: string; name: string; rank: number | null }[];
+  openMatchweek: number | null;
+  inPlayMatchweek: number | null;
+  /** Played, but not settled until a postponed match is. */
+  waitingMatchweeks: number[];
+  /** The member's own duels, and whether the chips in each may be shown yet (`chipsVisible`). */
+  mine: { matchweek: number; opponentId: string | null; shown: boolean }[];
+}): { meta: string; warn: boolean; rows: { entryId: string; thisWeek: boolean; marks: ChipMark[] }[] } | null {
+  const { chips } = i;
+  const week = i.inPlayMatchweek ?? i.openMatchweek;
+  if (week === null || chips.startsAt === null || week < chips.startsAt || i.players.length === 0) return null;
+
+  /**
+   * ⚠ ASKED OF THE MEMBER'S OWN DUEL THAT WEEK: a chip played this week is news from a walk-out they may not have
+   * watched. With no duel in it, the matchweek has to have started. The list of chips can be newer than the page,
+   * and then the duel it gives away is the one that has not arrived.
+   */
+  const told = (matchweek: number) => {
+    if (matchweek === i.inPlayMatchweek || i.waitingMatchweeks.includes(matchweek)) return true;
+    return i.mine.find((d) => d.matchweek === matchweek)?.shown ?? matchweek < week;
+  };
+  const half = halfOf(week, chips.lastMatchweek);
+  const played = chips.played.filter((c) => c.half === half && c.returned === null && told(c.matchweek));
+  const opponentId = told(week) ? i.mine.find((d) => d.matchweek === week)?.opponentId ?? null : null;
+
+  const last = Number.MAX_SAFE_INTEGER;
+  const rows = [...i.players]
+    .sort((a, b) =>
+      Number(b.entryId === opponentId) - Number(a.entryId === opponentId)
+      || (a.rank ?? last) - (b.rank ?? last)
+      || a.name.localeCompare(b.name))
+    .map(({ entryId }) => ({
+      entryId,
+      thisWeek: entryId === opponentId,
+      marks: CHIP_ORDER.map((chip): ChipMark => {
+        const c = played.find((x) => x.entryId === entryId && x.chip === chip);
+        return { chip, state: !c ? 'left' : c.matchweek === week ? 'active' : 'used', matchweek: c?.matchweek ?? null };
+      }),
+    }));
+
+  const end = halfEnd(week, chips.lastMatchweek);
+  return { meta: week === end ? 'Last week' : `To MW${end}`, warn: week === end, rows };
+}
+
+/** One of those, read aloud. */
+export function chipMarkLabel({ chip, state, matchweek }: ChipMark): string {
+  return `${CHIP_NAMES[chip]}, ${state === 'used' ? `used in Matchweek ${matchweek}` : state}`;
 }
 
 type OnDuel = { chips: PoolChips; duelId: string; youEntry: string; themEntry: string | null; themName: string };
