@@ -779,7 +779,7 @@ export default function DuelsTab({
       .map(([entryId, name]) => ({ entryId, name, rank: totals.get(entryId)?.rank ?? null })),
     mine: mine.map((m) => ({ matchweek: m.matchweek, opponentId: m.them?.entry ?? null, shown: chipsShown(m) })),
   })
-  const opponentsChips = opponents && <OpponentsChips card={opponents} names={entryNames} people={entryPeople} />
+  const opponentsChips = opponents && <OpponentsChips card={opponents} people={entryPeople} />
 
   /** The rail's own height, for where it sticks. */
   const railRef = useCallback((el: HTMLDivElement | null) => {

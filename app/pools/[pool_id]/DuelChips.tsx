@@ -140,9 +140,8 @@ export function YourChips({ card, lockAt, fixtures, taken, onOpen, onActivate }:
  * *Opponents' chips*: each player's own three in their row. Lit is theirs to play, grey with its matchweek is used,
  * and gold is on this week's duel. Nothing here is pressed.
  */
-export function OpponentsChips({ card, names, people }: {
+export function OpponentsChips({ card, people }: {
   card: NonNullable<ReturnType<typeof opponentsCard>>
-  names: Map<string, string>
   people: Map<string, FacePerson>
 }) {
   return (
@@ -152,9 +151,8 @@ export function OpponentsChips({ card, names, people }: {
         <span className={`t-caption ${card.warn ? 'text-amber-text' : 'text-muted'}`}>{card.meta}</span>
       </div>
       <ul>
-        {card.rows.map(({ entryId, thisWeek, marks }) => {
+        {card.rows.map(({ entryId, name, thisWeek, marks }) => {
           const person = people.get(entryId)
-          const name = names.get(entryId) ?? 'Unknown'
           // A tag needs room under its badge. Without one the three sit level with the name.
           const tagged = marks.some((m) => m.state !== 'left')
           return (

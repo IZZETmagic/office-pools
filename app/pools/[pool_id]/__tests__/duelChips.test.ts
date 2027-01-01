@@ -106,11 +106,10 @@ describe('Opponents’ chips', () => {
     card: {
       meta: warn ? 'Last week' : 'To MW38', warn,
       rows: [
-        { entryId: 'sarah', thisWeek: true, marks: marks(['left', null], ['active', 24], ['used', 21]) },
-        { entryId: 'mia', thisWeek: false, marks: marks(['left', null], ['left', null], ['left', null]) },
+        { entryId: 'sarah', name: 'Sarah', thisWeek: true, marks: marks(['left', null], ['active', 24], ['used', 21]) },
+        { entryId: 'mia', name: 'Mia', thisWeek: false, marks: marks(['left', null], ['left', null], ['left', null]) },
       ],
     },
-    names: new Map([['sarah', 'Sarah'], ['mia', 'Mia']]),
     people: new Map([['sarah', { user_id: 'u1', full_name: 'Sarah' }]]),
   }))
   const rows = (h: string) => h.split(/<li[ >]/).slice(1)

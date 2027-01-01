@@ -220,6 +220,8 @@ export function chipCard(i: {
 /** One of somebody's three: still theirs to play, on this matchweek's duel, or used in an earlier one. */
 export type ChipMark = { chip: ChipKey; state: 'left' | 'active' | 'used'; matchweek: number | null };
 
+type OpponentRow = { entryId: string; name: string; thisWeek: boolean; marks: ChipMark[] };
+
 /** *Opponents' chips*: everyone else's three, this week's opponent first. Null when it is not on the page. */
 export function opponentsCard(i: {
   chips: PoolChips;
@@ -231,7 +233,7 @@ export function opponentsCard(i: {
   waitingMatchweeks: number[];
   /** The member's own duels, and whether the chips in each may be shown yet (`chipsVisible`). */
   mine: { matchweek: number; opponentId: string | null; shown: boolean }[];
-}): { meta: string; warn: boolean; rows: { entryId: string; thisWeek: boolean; marks: ChipMark[] }[] } | null {
+}): { meta: string; warn: boolean; rows: OpponentRow[] } | null {
   const { chips } = i;
   const week = i.inPlayMatchweek ?? i.openMatchweek;
   if (week === null || chips.startsAt === null || week < chips.startsAt || i.players.length === 0) return null;
@@ -255,8 +257,9 @@ export function opponentsCard(i: {
       Number(b.entryId === opponentId) - Number(a.entryId === opponentId)
       || (a.rank ?? last) - (b.rank ?? last)
       || a.name.localeCompare(b.name))
-    .map(({ entryId }) => ({
+    .map(({ entryId, name }) => ({
       entryId,
+      name,
       thisWeek: entryId === opponentId,
       marks: CHIP_ORDER.map((chip): ChipMark => {
         const c = played.find((x) => x.entryId === entryId && x.chip === chip);

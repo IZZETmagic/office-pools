@@ -79,7 +79,7 @@ describe('Opponents’ chips', () => {
 
   it('puts this week’s opponent first, then everyone in leaderboard order', () => {
     const c = card()!
-    expect(c.rows.map((r) => r.entryId)).toEqual([SARAH, MIA, LEO])
+    expect(c.rows.map((r) => r.name)).toEqual(['Sarah', 'Mia', 'Leo'])
     expect(c.rows.map((r) => r.thisWeek)).toEqual([true, false, false])
   })
 
